@@ -28,7 +28,7 @@ concepts:
     definition: An optional grouping tier inside a pod that holds several sectors, used by large pods to reduce span of control.
     file: ward.md
     code:
-      kotlin: [com.munserv.shared.types.WardId]
+      kotlin: [com.munserv.shared.types.WardId, com.munserv.wards.domain.Ward]
       db: { tables: [wards] }
       typescript: [WardDashboardStats]
       dart: []

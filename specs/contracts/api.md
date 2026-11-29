@@ -24,6 +24,12 @@ Every route has an explicit `@Operation(operationId = ...)`, in lowerCamelCase `
 
 Every route has at least one tag.
 
+## Pod configuration lists
+
+- Wards come from `GET /pod/wards` (`listPodWards`, pod_admin or higher): `{ items: [{ id, name }] }`, ordered by name; `items` is empty for a pod without wards.
+- Sectors come from `GET /sectors` (`listSectors`).
+- `GET /pod/status` holds setup progress only.
+
 ## Error conventions
 
 401 `UNAUTHENTICATED`: no, expired or invalid token; 403: authenticated but not allowed.
@@ -33,7 +39,7 @@ The error bodies differ by area until [#246](https://github.com/ossewawiel/munse
 | Body | Where |
 |---|---|
 | `{ error: { code, message, details? } }` | The target form |
-| `{ code, message }` | Pod Settings, Pod Administrators, Support Access |
+| `{ code, message }` | Pod Settings, Pod Administrators, Wards, Support Access |
 | `{ error, message }` | Authentication |
 | `{ messages: string[] }` | Support Access validation |
 

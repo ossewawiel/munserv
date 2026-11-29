@@ -9,7 +9,7 @@ A metro pod can have dozens of sectors. Wards give pod-level administrators a mi
 ## Code names
 | Platform | Identifier |
 |---|---|
-| Kotlin | `WardId`; ward-level roles in `AdminRole` (`WARD_ADMIN`, `WARD_CHIEF`) |
+| Kotlin | `WardId`, `Ward`, `WardService`; ward-level roles in `AdminRole` (`WARD_ADMIN`, `WARD_CHIEF`) |
 | Database | `wards` (V027), `admins.ward_id`, `sectors.ward_id` |
 | TypeScript | `WardDashboardStats`; ward entries in `PodSetupStatus.wards` |
 | Dart | none (members never see wards) |
