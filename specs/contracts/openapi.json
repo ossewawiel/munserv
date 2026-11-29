@@ -1569,6 +1569,36 @@
         },
         "type" : "object"
       },
+      "PodWardListResponse" : {
+        "description" : "The pod's wards, ordered by name",
+        "properties" : {
+          "items" : {
+            "description" : "Wards ordered by name; empty for a pod without wards",
+            "items" : {
+              "$ref" : "#/components/schemas/PodWardResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PodWardResponse" : {
+        "description" : "A ward of the pod",
+        "properties" : {
+          "id" : {
+            "description" : "Ward id",
+            "example" : "550e8400-e29b-41d4-a716-446655440030",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "Ward name",
+            "example" : "Test Ward North",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RefreshTokenRequest" : {
         "properties" : {
           "refreshToken" : {
@@ -6391,7 +6421,7 @@
     },
     "/api/v1/pod/status" : {
       "get" : {
-        "description" : "Returns the setup completion status for the current pod, including any missing steps. missingSteps holds pod_name, pod_boundaries, wards_sectors, first_admin; empty when complete. The response has no wards or sectors (#59).",
+        "description" : "Returns the setup completion status for the current pod, including any missing steps. missingSteps holds pod_name, pod_boundaries, wards_sectors, first_admin; empty when complete. Wards come from listPodWards, sectors from listSectors.",
         "operationId" : "getPodSetupStatus",
         "responses" : {
           "200" : {
@@ -6440,6 +6470,49 @@
         } ],
         "summary" : "Get pod setup status",
         "tags" : [ "Pod Settings" ]
+      }
+    },
+    "/api/v1/pod/wards" : {
+      "get" : {
+        "description" : "Returns the current pod's wards as {id, name}, ordered by name. items is empty for a pod without wards. Sectors come from listSectors.",
+        "operationId" : "listPodWards",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PodWardListResponse"
+                }
+              }
+            },
+            "description" : "Wards retrieved successfully"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated, or the caller has no pod"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Insufficient permissions"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "List the pod's wards",
+        "tags" : [ "Wards" ]
       }
     },
     "/api/v1/sectors" : {
@@ -7001,5 +7074,8 @@
   }, {
     "description" : "Issue verification workflow",
     "name" : "Verifications"
+  }, {
+    "description" : "The pod's wards. Requires pod_admin role or higher.",
+    "name" : "Wards"
   } ]
 }

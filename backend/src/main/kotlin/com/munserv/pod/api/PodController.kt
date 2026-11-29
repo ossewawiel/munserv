@@ -53,7 +53,7 @@ class PodController(
         description =
             "Returns the setup completion status for the current pod, including any missing steps. " +
                 "missingSteps holds pod_name, pod_boundaries, wards_sectors, first_admin; empty when " +
-                "complete. The response has no wards or sectors (#59).",
+                "complete. Wards come from listPodWards, sectors from listSectors.",
     )
     @ApiResponses(
         value = [

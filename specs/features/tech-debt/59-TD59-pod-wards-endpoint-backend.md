@@ -3,7 +3,7 @@ issue: 59
 story: TD59
 title: "GET /api/v1/pod/wards lists the pod's wards"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/wards, backend/src/main/kotlin/com/munserv/pod/api, domain, specs/contracts]
 ui: false
@@ -14,8 +14,23 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-29"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/wards/domain/Ward.kt
+  - backend/src/main/kotlin/com/munserv/wards/repository/WardEntity.kt
+  - backend/src/main/kotlin/com/munserv/wards/repository/WardRepository.kt
+  - backend/src/main/kotlin/com/munserv/wards/repository/JpaWardRepository.kt
+  - backend/src/main/kotlin/com/munserv/wards/service/WardService.kt
+  - backend/src/main/kotlin/com/munserv/wards/api/WardController.kt
+  - backend/src/main/kotlin/com/munserv/wards/api/WardDto.kt
+  - backend/src/main/kotlin/com/munserv/pod/api/PodController.kt
+  - domain/ward.md
+  - domain/language.yaml
+  - specs/contracts/api.md
+  - specs/contracts/openapi.json
+tests_added:
+  - backend/src/test/kotlin/com/munserv/wards/repository/WardRepositoryTest.kt
+  - backend/src/test/kotlin/com/munserv/wards/service/WardServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/wards/api/WardControllerTest.kt
 ---
 
 # TD59 · GET /api/v1/pod/wards lists the pod's wards (Backend)
