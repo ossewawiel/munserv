@@ -13,6 +13,11 @@ live here.
   asks for `BLOCKED: environment` when a tool is missing, then the platform's lint and tests (the web gate
   installs `node_modules` first in a fresh worktree). On Windows the web probe checks `pnpm`, not `mise`.
   Change a command in both forms.
+- **Every gate also runs CI's handoff lint** (`scripts/lint-handoffs.py --cards --changed-since
+  origin/master`) before the platform's lint and tests, with its own probe for `python3` and PyYAML.
+  Implementers edit their handoff, and the platform gates never read it: on #55 (PR #325) the backend gate
+  passed and CI failed on the same commit, on a handoff of 126 lines. `-X utf8` keeps Windows from reading
+  the files as cp1252.
 - **`handback`** is the marker an implementer ends with to hand a story back (`BLOCKED: <reason>`, as the
   implementer cards and the `factory` skill use it). The gate lets an agent whose last message holds it
   stop without running.
