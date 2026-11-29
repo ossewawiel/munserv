@@ -4,6 +4,7 @@ import com.munserv.TestContainersConfig
 import com.munserv.issues.domain.IssueId
 import com.munserv.shared.enums.VerificationReason
 import com.munserv.shared.types.MemberId
+import com.munserv.shared.types.SectorId
 import com.munserv.verification.domain.IssueVerification
 import com.munserv.verification.domain.VerificationOutcome
 import com.munserv.verification.domain.VerificationStatus
@@ -34,6 +35,8 @@ class IssueVerificationRepositoryTest {
 
     private val issueId = IssueId(UUID.fromString("550e8400-e29b-41d4-a716-446655440103"))
     private val john = MemberId(UUID.fromString("550e8400-e29b-41d4-a716-446655440010"))
+    private val sectorOne = SectorId(UUID.fromString("550e8400-e29b-41d4-a716-446655440001"))
+    private val issueInSectorTwo = IssueId(UUID.fromString("550e8400-e29b-41d4-a716-446655440104"))
 
     private fun saveAndReload(verification: IssueVerification): IssueVerification {
         repository.save(verification)
@@ -74,5 +77,36 @@ class IssueVerificationRepositoryTest {
             )
 
         loaded.reason.shouldNotBeNull() shouldBe reason
+    }
+
+    @Test
+    fun `should count pending per assignee and unassigned when sector has pending verifications`() {
+        saveFixturesAcrossTwoSectors()
+
+        val counts = repository.countPendingInSector(sectorOne)
+
+        counts.unassigned shouldBe 2L
+        counts.byAssignee shouldBe mapOf(john to 1L)
+    }
+
+    @Test
+    fun `should count completed verifications when member answered them`() {
+        saveFixturesAcrossTwoSectors()
+
+        repository.countCompletedByMember(john) shouldBe 1L
+    }
+
+    private fun saveFixturesAcrossTwoSectors() {
+        repository.save(IssueVerification.createExistenceVerification(issueId))
+        repository.save(IssueVerification.createExistenceVerification(issueId))
+        repository.save(IssueVerification.createExistenceVerification(issueId, assignedTo = john))
+        repository.save(
+            IssueVerification
+                .createExistenceVerification(issueId)
+                .complete(verifiedBy = john, outcome = VerificationOutcome.CANNOT_VERIFY, reason = VerificationReason.BUSY),
+        )
+        repository.save(IssueVerification.createExistenceVerification(issueInSectorTwo))
+        entityManager.flush()
+        entityManager.clear()
     }
 }

@@ -16,6 +16,8 @@ import com.munserv.shared.enums.MessageType
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
+import com.munserv.verification.domain.SectorPendingCounts
+import com.munserv.verification.service.VerificationService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -37,6 +39,7 @@ class GroundAdminService(
     private val adminRepository: AdminRepository,
     private val sectorRepository: SectorRepository,
     private val messageService: MessageService,
+    private val verificationService: VerificationService,
 ) {
     companion object {
         private const val ERROR_APPLICATION_NOT_FOUND = "Application not found"
@@ -223,14 +226,13 @@ class GroundAdminService(
             return GroundAdminResult.Success(null)
         }
 
-        // Tracked in #57: source verification counts from the verification module
         val info =
             GroundAdminInfoResponse(
                 status = member.groundAdminStatus!!,
                 since = member.groundAdminSince!!,
                 responseRate = member.groundAdminResponseRate?.toDouble() ?: 100.0,
-                pendingVerifications = 0,
-                totalVerifications = 0,
+                pendingVerifications = verificationService.pendingCountsForSector(member.sectorId).forGroundAdmin(member.id).toInt(),
+                totalVerifications = verificationService.countCompletedBy(member.id).toInt(),
             )
 
         return GroundAdminResult.Success(info)
@@ -498,7 +500,8 @@ class GroundAdminService(
                 memberRepository.findBySectorIdAndIsGroundAdmin(sectorId, true)
             }
 
-        // Tracked in #57: source pending verification counts from the verification module
+        val pendingCounts =
+            if (members.isEmpty()) SectorPendingCounts.NONE else verificationService.pendingCountsForSector(sectorId)
         val items =
             members.map { member ->
                 GroundAdminResponse(
@@ -508,7 +511,8 @@ class GroundAdminService(
                     status = member.groundAdminStatus!!,
                     since = member.groundAdminSince!!,
                     responseRate = member.groundAdminResponseRate?.toDouble() ?: 100.0,
-                    pendingVerifications = 0,
+                    pendingVerifications =
+                        if (member.isCurrentGroundAdmin) pendingCounts.forGroundAdmin(member.id).toInt() else 0,
                 )
             }
 

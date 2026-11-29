@@ -28,6 +28,7 @@ How a request reaches ground admins is a [sector](sector.md) setting: `all_notif
 ## Invariants
 - A `confirmed` existence outcome moves the issue to `confirmed`; a `not_fixed` fix outcome moves it to `reopened`.
 - A ground admin's response rate is derived from verifications answered versus requested.
+- A ground admin's pending count is the pending verifications in their sector assigned to them or unassigned; an ended role has none.
 
 ## Relationships
 - Belongs to an [issue](issue.md) and is assigned to a [ground admin](ground-admin.md).

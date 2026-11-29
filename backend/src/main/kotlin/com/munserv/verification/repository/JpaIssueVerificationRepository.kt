@@ -5,6 +5,12 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
+/** One row of the per-sector pending aggregate: a null assignee means unassigned. */
+interface PendingByAssigneeRow {
+    val assignedTo: UUID?
+    val pending: Long
+}
+
 /**
  * Spring Data JPA repository for Issue Verification entities.
  */
@@ -38,12 +44,14 @@ interface JpaIssueVerificationRepository : JpaRepository<IssueVerificationEntity
 
     @Query(
         """
-        SELECT COUNT(v) FROM IssueVerificationEntity v
-        WHERE v.assignedTo = :memberId
+        SELECT v.assignedTo AS assignedTo, COUNT(v) AS pending FROM IssueVerificationEntity v
+        JOIN com.munserv.issues.repository.IssueEntity i ON i.id = v.issueId
+        WHERE i.sectorId = :sectorId
         AND v.status = 'pending'
+        GROUP BY v.assignedTo
         """,
     )
-    fun countPendingForMember(memberId: UUID): Long
+    fun countPendingInSectorByAssignee(sectorId: UUID): List<PendingByAssigneeRow>
 
     @Query(
         """

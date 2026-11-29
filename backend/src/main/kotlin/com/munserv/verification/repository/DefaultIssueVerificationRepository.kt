@@ -5,6 +5,7 @@ import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
 import com.munserv.verification.domain.IssueVerification
 import com.munserv.verification.domain.IssueVerificationId
+import com.munserv.verification.domain.SectorPendingCounts
 import com.munserv.verification.domain.VerificationStatus
 import com.munserv.verification.domain.VerificationType
 import org.springframework.data.repository.findByIdOrNull
@@ -36,7 +37,13 @@ class DefaultIssueVerificationRepository(
         memberId: MemberId,
     ): List<IssueVerification> = jpa.findPendingForGroundAdmin(sectorId.value, memberId.value).map { it.toDomain() }
 
-    override fun countPendingForMember(memberId: MemberId): Long = jpa.countPendingForMember(memberId.value)
+    override fun countPendingInSector(sectorId: SectorId): SectorPendingCounts {
+        val (unassignedRows, assignedRows) = jpa.countPendingInSectorByAssignee(sectorId.value).partition { it.assignedTo == null }
+        return SectorPendingCounts(
+            unassigned = unassignedRows.sumOf { it.pending },
+            byAssignee = assignedRows.associate { row -> MemberId(requireNotNull(row.assignedTo)) to row.pending },
+        )
+    }
 
     override fun countCompletedByMember(memberId: MemberId): Long = jpa.countCompletedByMember(memberId.value)
 

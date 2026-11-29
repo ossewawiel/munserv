@@ -3,7 +3,7 @@ issue: 57
 story: TD57
 title: "Ground admin responses carry real verification counts"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/verification, backend/src/main/kotlin/com/munserv/groundadmin, domain]
 ui: false
@@ -14,8 +14,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-29"
-files_changed: []
-tests_added: []
+files_changed: [backend/src/main/kotlin/com/munserv/verification/domain/SectorPendingCounts.kt, backend/src/main/kotlin/com/munserv/verification/repository/JpaIssueVerificationRepository.kt, backend/src/main/kotlin/com/munserv/verification/repository/IssueVerificationRepository.kt, backend/src/main/kotlin/com/munserv/verification/repository/DefaultIssueVerificationRepository.kt, backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt, backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt, domain/verification.md]
+tests_added: [SectorPendingCountsTest (2), IssueVerificationRepositoryTest (2), VerificationServiceTest (2), GroundAdminServiceTest (4)]
 ---
 
 # TD57 · Ground admin responses carry real verification counts (Backend)
