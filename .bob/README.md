@@ -2,14 +2,15 @@
 
 `factory.json` tells bob's gate (the `bob-core` plugin, from the `prject-bob` marketplace) which agents it
 holds and which command each one must pass before it may finish. It replaces the `Stop` hooks that used to
-run `.claude/hooks/verify-platform.sh` from each implementer's frontmatter. JSON has no comments, so they
-live here.
+run `.claude/hooks/verify-platform.sh` from each implementer's frontmatter. That script stayed as a
+rollback copy until the canary passed (5 of 5 handoffs clean on 2026-11-29, PRs #340–#344), then it was
+removed. JSON has no comments, so they live here.
 
 - **`agents`** maps munserv's own implementers to a bob pack name. The pack name only picks the key in
   `gates`; munserv does not install the packs.
 - **`gates`** holds one gate per pack, run in the implementer's worktree. Node runs it through a shell:
   `command` through `/bin/sh` on Linux and macOS, `commandWindows` through `cmd.exe` on Windows (bob-core
-  0.3.0 picks the one for the platform). Both keep `verify-platform.sh`'s order: an environment probe that
+  0.3.0 picks the one for the platform). Both keep the old `verify-platform.sh` order: an environment probe that
   asks for `BLOCKED: environment` when a tool is missing, then the platform's lint and tests (the web gate
   installs `node_modules` first in a fresh worktree). On Windows the web probe checks `pnpm`, not `mise`.
   Change a command in both forms.
@@ -22,7 +23,7 @@ live here.
   implementer cards and the `factory` skill use it). The gate lets an agent whose last message holds it
   stop without running.
 
-The gate also keeps what `verify-platform.sh` did: it skips a gate that already passed on the same files,
+The gate also keeps what the old `verify-platform.sh` did: it skips a gate that already passed on the same files,
 and it lets an agent stop when it hits the same red twice in a row. It writes one JSON line per decision
 to `$BOB_GATE_LOG`, which the tick sets to `~/.local/state/munserv-factory/bob-gate.jsonl`.
 

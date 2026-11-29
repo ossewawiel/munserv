@@ -101,8 +101,6 @@ jobs:
         run: python3 scripts/test-hooks.py
       - name: Test the implementer dispatch guard
         run: python3 scripts/test-guard-dispatch.py
-      - name: Test the stop-gate hook
-        run: .claude/hooks/tests/verify-platform-cases.sh
       - name: Test the CI edit guard
         run: python3 scripts/test-ci-edit-guard.py
       - name: Test the infra review guard
