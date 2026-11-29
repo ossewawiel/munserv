@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client';
-import type { PodSettings, UpdatePodSettingsRequest } from './types';
+import type { PodSettings, PodWardListResponse, UpdatePodSettingsRequest } from './types';
 
 export const podSettingsApi = {
   /**
@@ -12,4 +12,9 @@ export const podSettingsApi = {
    */
   updateSettings: (request: UpdatePodSettingsRequest) =>
     apiClient.patch<PodSettings>('/pod/settings', request).then((r) => r.data),
+
+  /**
+   * List the pod's wards, ordered by name.
+   */
+  listWards: () => apiClient.get<PodWardListResponse>('/pod/wards').then((r) => r.data.items),
 };

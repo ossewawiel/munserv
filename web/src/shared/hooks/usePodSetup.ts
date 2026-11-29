@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { usePodSectors, usePodWards } from '@/features/pod-settings/hooks';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { hasPermission, isAdminRole, SUPER_USER_ROLE } from '@/shared/types/admin';
 
@@ -40,12 +41,13 @@ export interface PodSetupState {
   isLoading: boolean;
 }
 
+// The backend never marks the boundary, area and first-admin steps done yet (#338).
+const SETUP_ASSUMED_COMPLETE = { isComplete: true, missingSteps: [] as SetupStep[] };
+
 /**
  * Hook to get pod setup status for navigation and UI decisions.
  * Only returns data for users with pod_admin or higher permissions.
- *
- * For MVP: Returns mock data indicating setup is complete.
- * Tracked in #59: wire to GET /api/v1/pod/status once it returns wards and sectors.
+ * Wards and sectors come from the server; setup completion is assumed.
  */
 export function usePodSetup(): PodSetupState {
   const { admin } = useAuth();
@@ -56,22 +58,9 @@ export function usePodSetup(): PodSetupState {
         (isAdminRole(admin.role) && hasPermission(admin.role, 'pod_admin')))
   );
 
-  // For MVP, use static mock data with real UUIDs from database
-  // Tracked in #59: replace with a React Query hook
-  const mockStatus: PodSetupStatus = useMemo(
-    () => ({
-      isComplete: true,
-      missingSteps: [],
-      wards: [
-        { id: '550e8400-e29b-41d4-a716-446655440030', name: 'Test Ward North' },
-      ],
-      sectors: [
-        { id: '550e8400-e29b-41d4-a716-446655440001', name: 'Ward 42 - Northcliff' },
-        { id: '550e8400-e29b-41d4-a716-446655440002', name: 'Ward 43 - Fairlands' },
-      ],
-    }),
-    []
-  );
+  const wards = usePodWards({ enabled: isPodLevel });
+  const sectors = usePodSectors({ enabled: isPodLevel });
+  const isLoading = isPodLevel && (wards.isLoading || sectors.isLoading);
 
   const state = useMemo<PodSetupState>(() => {
     if (!isPodLevel) {
@@ -85,7 +74,11 @@ export function usePodSetup(): PodSetupState {
       };
     }
 
-    const status = mockStatus;
+    const status: PodSetupStatus = {
+      ...SETUP_ASSUMED_COMPLETE,
+      wards: wards.data ?? [],
+      sectors: sectors.data ?? [],
+    };
 
     // Show area dashboards when areas are configured
     const showAreaDashboards = status.wards.length > 0 || status.sectors.length > 0;
@@ -99,9 +92,9 @@ export function usePodSetup(): PodSetupState {
       showAreaDashboards,
       showPodAdmins,
       isPodLevel: true,
-      isLoading: false,
+      isLoading,
     };
-  }, [isPodLevel, mockStatus]);
+  }, [isPodLevel, wards.data, sectors.data, isLoading]);
 
   return state;
 }
