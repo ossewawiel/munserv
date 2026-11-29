@@ -152,6 +152,31 @@ describe('SupportGrantBanner', () => {
     });
   });
 
+  it('should show the expired label when the current grant answers 401', async () => {
+    const fixedNow = new Date('2026-09-05T10:00:00Z').getTime();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(fixedNow);
+
+    const supportGrant = {
+      grantId: 'grant-1',
+      grantedRole: 'pod_admin',
+      expiresAt: new Date(fixedNow - 1000).toISOString(),
+    };
+    mockUseAuth.mockReturnValue({ supportGrant });
+    localStorage.clear();
+    localStorage.setItem('supportGrant', JSON.stringify(supportGrant));
+    localStorage.setItem('accessToken', 'test-token');
+
+    server.use(http.get('*/support-access/grants/current', () => new HttpResponse(null, { status: 401 })));
+
+    render(<Harness />);
+
+    await waitFor(() => {
+      expect(bannerText()).toBe('Support access expired');
+      expect(localStorage.getItem('supportGrant')).toBeNull();
+    });
+  });
+
   it('should render the expired label and fetch the current grant exactly once at countdown zero, none before it while idle', async () => {
     const fixedNow = new Date('2026-09-05T10:00:00Z').getTime();
     vi.useFakeTimers({ shouldAdvanceTime: true });
