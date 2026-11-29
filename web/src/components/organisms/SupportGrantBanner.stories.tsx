@@ -28,8 +28,9 @@ function withStoredGrant(nowMs: number, expiresAtMs: number) {
 // The banner refetches GET /support-access/grants/current on mount; without an
 // override the browser MSW worker answers with the shared mockCurrentSupportGrant,
 // whose expiresAt does not match the frozen clock above and rewrites the countdown
-// text mid-capture. Each story pins the same grant it stored, or the 403 an
-// expired/revoked grant token actually gets (see specs/contracts/api.md).
+// text mid-capture. Each story pins the grant it stored, or the 401 a revoked or
+// expired grant token gets; 403 not_support_grant is only for a token with no
+// grant (see specs/contracts/api.md, Error conventions).
 function pinCurrentGrant(expiresAtMs: number): void {
   worker.resetHandlers();
   worker.use(
@@ -54,7 +55,7 @@ function pinCurrentGrant(expiresAtMs: number): void {
 
 function pinExpiredCurrentGrant(): void {
   worker.resetHandlers();
-  worker.use(http.get('*/support-access/grants/current', () => new HttpResponse(null, { status: 403 })));
+  worker.use(http.get('*/support-access/grants/current', () => new HttpResponse(null, { status: 401 })));
 }
 
 const meta = {
