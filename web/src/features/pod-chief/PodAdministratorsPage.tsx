@@ -1,6 +1,6 @@
 import { type FC, useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -87,6 +87,8 @@ function getAssignmentLabel(admin: PodAdministrator, t: (key: string) => string)
 export const PodAdministratorsPage: FC = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const { status: podSetupStatus } = usePodSetup();
   const wards = podSetupStatus?.wards ?? [];
 
@@ -96,6 +98,13 @@ export const PodAdministratorsPage: FC = () => {
   const urlRoleKey = searchParams.getAll('role').join(',');
   const urlSortParam = searchParams.get('sort');
   const [searchInput, setSearchInput] = useState(urlSearch);
+
+  // Back and Forward (POP) load the URL's search into the box; a header click keeps typed text.
+  const [synced, setSynced] = useState({ key: location.key, search: urlSearch });
+  if (synced.key !== location.key) {
+    setSynced({ key: location.key, search: urlSearch });
+    if (navigationType === 'POP' || synced.search !== urlSearch) setSearchInput(urlSearch);
+  }
 
   const roles = useMemo(() => urlRoleKey.split(',').filter(isAdminRoleValue), [urlRoleKey]);
   const sort = useMemo(() => parseSort(urlSortParam), [urlSortParam]);
@@ -113,7 +122,9 @@ export const PodAdministratorsPage: FC = () => {
   // Data fetching
   const { data, isLoading, error } = usePodAdministrators(query);
 
-  const writeSearch = useDebouncedCallback((value: string) => {
+  const writeSearch = useDebouncedCallback((value: string, typedAtKey: string) => {
+    // Back or Forward since the last keystroke: the URL wins over the pending search.
+    if (navigationType === 'POP' && typedAtKey !== location.key) return;
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -131,9 +142,9 @@ export const PodAdministratorsPage: FC = () => {
   const handleSearchChange = useCallback(
     (value: string) => {
       setSearchInput(value);
-      writeSearch(value);
+      writeSearch(value, location.key);
     },
-    [writeSearch]
+    [writeSearch, location.key]
   );
 
   const handleSortChange = useCallback(

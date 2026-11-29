@@ -3,7 +3,7 @@ import { render, screen, within, fireEvent, act } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { I18nextProvider } from 'react-i18next';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import i18n from 'i18next';
 
 import { PodAdministratorsPage } from './PodAdministratorsPage';
@@ -120,6 +120,20 @@ function createTestQueryClient() {
   });
 }
 
+function HistoryButtons() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        History back
+      </button>
+      <button type="button" onClick={() => navigate(1)}>
+        History forward
+      </button>
+    </>
+  );
+}
+
 function renderPage(entry = '/pod-administrators') {
   const queryClient = createTestQueryClient();
 
@@ -149,6 +163,7 @@ function renderPage(entry = '/pod-administrators') {
       <ThemeProvider theme={theme}>
         <I18nextProvider i18n={i18n}>
           <MemoryRouter initialEntries={[entry]}>
+            <HistoryButtons />
             <PodAdministratorsPage />
           </MemoryRouter>
         </I18nextProvider>
@@ -241,6 +256,78 @@ describe('PodAdministratorsPage', () => {
 
       expect(lastQuery()).not.toMatchObject({ q: 'ward' });
       expect(screen.getByRole('textbox', { name: 'Search' })).toHaveValue('ward');
+    });
+
+    const searchBox = () => screen.getByRole('textbox', { name: 'Search' });
+    const nameSortButton = () =>
+      within(screen.getByRole('columnheader', { name: 'Name' })).getByRole('button');
+    const advance = (ms: number) => {
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    };
+    const clickHistory = (name: 'History back' | 'History forward') => {
+      act(() => {
+        fireEvent.click(screen.getByRole('button', { name }));
+      });
+    };
+
+    it('should empty the search box when back leaves the search', () => {
+      renderPage();
+
+      fireEvent.click(nameSortButton());
+      fireEvent.change(searchBox(), { target: { value: 'zzzz' } });
+      advance(300);
+      expect(lastQuery()).toMatchObject({ q: 'zzzz' });
+
+      clickHistory('History back');
+
+      expect(searchBox()).toHaveValue('');
+      expect(lastQuery()).toEqual({ sort: undefined });
+    });
+
+    it('should restore the search box when forward returns to the search', () => {
+      renderPage();
+
+      fireEvent.click(nameSortButton());
+      fireEvent.change(searchBox(), { target: { value: 'zzzz' } });
+      advance(300);
+      clickHistory('History back');
+      clickHistory('History forward');
+
+      expect(searchBox()).toHaveValue('zzzz');
+      expect(lastQuery()).toMatchObject({
+        q: 'zzzz',
+        sort: { column: 'displayName', direction: 'asc' },
+      });
+    });
+
+    it('should drop a search typed just before back', () => {
+      renderPage();
+
+      fireEvent.click(nameSortButton());
+      fireEvent.change(searchBox(), { target: { value: 'zzzz' } });
+      advance(100);
+      clickHistory('History back');
+      advance(300);
+
+      expect(searchBox()).toHaveValue('');
+      expect(lastQuery()).toEqual({ sort: undefined });
+    });
+
+    it('should keep the typed text when a header is clicked before the debounce', () => {
+      renderPage();
+
+      fireEvent.change(searchBox(), { target: { value: 'ward' } });
+      advance(100);
+      fireEvent.click(nameSortButton());
+      advance(300);
+
+      expect(searchBox()).toHaveValue('ward');
+      expect(lastQuery()).toMatchObject({
+        q: 'ward',
+        sort: { column: 'displayName', direction: 'asc' },
+      });
     });
   });
 
