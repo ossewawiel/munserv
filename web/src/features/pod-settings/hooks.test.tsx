@@ -2,8 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { http, HttpResponse } from 'msw';
 import { server } from '@/test/mocks/server';
-import { usePodSettings, useUpdatePodSettings, podSettingsKeys } from './hooks';
+import {
+  usePodSettings,
+  useUpdatePodSettings,
+  usePodWards,
+  usePodSectors,
+  podSettingsKeys,
+} from './hooks';
 import { mockPodSettings } from '@/test/mocks/handlers';
 
 function createTestQueryClient() {
@@ -48,6 +55,57 @@ describe('pod-settings hooks', () => {
       expect(result.current.isFetching).toBe(false);
       expect(result.current.data).toBeUndefined();
       expect(result.current.fetchStatus).toBe('idle');
+    });
+  });
+
+  describe('usePodWards', () => {
+    it('should return wards when enabled', async () => {
+      const queryClient = createTestQueryClient();
+      const { result } = renderHook(() => usePodWards({ enabled: true }), {
+        wrapper: createWrapper(queryClient),
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(result.current.data).toEqual([
+        { id: '550e8400-e29b-41d4-a716-446655440030', name: 'Test Ward North' },
+      ]);
+    });
+
+    it('should not request wards when disabled', async () => {
+      let requests = 0;
+      server.use(
+        http.get('*/pod/wards', () => {
+          requests += 1;
+          return HttpResponse.json({ items: [] });
+        })
+      );
+      const queryClient = createTestQueryClient();
+      const { result } = renderHook(() => usePodWards({ enabled: false }), {
+        wrapper: createWrapper(queryClient),
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(result.current.fetchStatus).toBe('idle');
+      expect(result.current.data).toBeUndefined();
+      expect(requests).toBe(0);
+    });
+  });
+
+  describe('usePodSectors', () => {
+    it('should return sectors as id and name', async () => {
+      const queryClient = createTestQueryClient();
+      const { result } = renderHook(() => usePodSectors({ enabled: true }), {
+        wrapper: createWrapper(queryClient),
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(result.current.data).toEqual([
+        { id: 'sector-1', name: 'Ward 42' },
+        { id: 'sector-2', name: 'Ward 43' },
+      ]);
     });
   });
 

@@ -4,6 +4,15 @@ export interface PodSettings {
   logoUrl: string | null;
 }
 
+export interface PodWard {
+  id: string;
+  name: string;
+}
+
+export interface PodWardListResponse {
+  items: PodWard[];
+}
+
 export interface UpdatePodSettingsRequest {
   name?: string;
   logoUrl?: string;

@@ -1014,6 +1014,13 @@ export const handlers = [
     return HttpResponse.json(mockPodSettings);
   }),
 
+  // GET /pod/wards - The pod's wards, ordered by name (the seeded ward)
+  http.get('*/pod/wards', () => {
+    return HttpResponse.json({
+      items: [{ id: '550e8400-e29b-41d4-a716-446655440030', name: 'Test Ward North' }],
+    });
+  }),
+
   // PATCH /pod/settings - Update the pod's name and/or logoUrl
   http.patch('*/pod/settings', async ({ request }) => {
     const body = (await request.json()) as { name?: string; logoUrl?: string };

@@ -3,7 +3,7 @@ issue: 59
 story: TD59
 title: "Portal menus list the pod's real wards and sectors"
 platform: web
-status: pending
+status: completed
 depends_on: [59-TD59-pod-wards-endpoint-backend]
 touches: [web/src/shared/hooks, web/src/features/pod-settings, web/src/features/pod-chief, web/src/features/reports, web/src/test/mocks]
 ui: false
@@ -14,8 +14,28 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-29"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/src/test/mocks/handlers.ts
+  - web/src/features/pod-settings/types.ts
+  - web/src/features/pod-settings/api.ts
+  - web/src/features/pod-settings/api.test.ts
+  - web/src/features/pod-settings/hooks.ts
+  - web/src/features/pod-settings/hooks.test.tsx
+  - web/src/features/pod-settings/PodSettingsPage.stories.tsx
+  - web/src/shared/hooks/usePodSetup.ts
+  - web/src/shared/hooks/usePodSetup.test.ts
+  - web/src/features/pod-chief/components/CreatePodAdminDialog.test.tsx
+  - web/src/features/reports/ReportsPage.stories.tsx
+tests_added:
+  - "web/src/features/pod-settings/api.test.ts: should return the pod's wards"
+  - "web/src/features/pod-settings/hooks.test.tsx: should return wards when enabled"
+  - "web/src/features/pod-settings/hooks.test.tsx: should not request wards when disabled"
+  - "web/src/features/pod-settings/hooks.test.tsx: should return sectors as id and name"
+  - "web/src/shared/hooks/usePodSetup.test.ts: should not request wards when user is sector admin"
+  - "web/src/shared/hooks/usePodSetup.test.ts: should return the pod's wards from the server"
+  - "web/src/shared/hooks/usePodSetup.test.ts: should return sectors from the server as id and name"
+  - "web/src/shared/hooks/usePodSetup.test.ts: should hide area dashboards when pod has no wards or sectors"
+  - "web/src/shared/hooks/usePodSetup.test.ts: should keep pod admins visible while lists load"
 ---
 
 # TD59 · Portal menus list the pod's real wards and sectors (Web)

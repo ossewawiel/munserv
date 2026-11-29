@@ -15,6 +15,16 @@ describe('podSettingsApi', () => {
     });
   });
 
+  describe('listWards', () => {
+    it("should return the pod's wards", async () => {
+      const result = await podSettingsApi.listWards();
+
+      expect(result).toEqual([
+        { id: '550e8400-e29b-41d4-a716-446655440030', name: 'Test Ward North' },
+      ]);
+    });
+  });
+
   describe('updateSettings', () => {
     it('should send only the changed fields when updating', async () => {
       let receivedBody: unknown;

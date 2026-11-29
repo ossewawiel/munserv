@@ -75,8 +75,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // Matches Main.dc.html: pod identity, the pod and ward boundary placeholder
-// cards side by side, and Support access. usePodSetup's mock data always
-// returns one ward, which is the variant drawn on this artboard.
+// cards side by side, and Support access. The shared MSW handler returns
+// one ward, which is the variant drawn on this artboard.
 export const Main: Story = {
   decorators: [withAuthAndPodSettings()],
 };
