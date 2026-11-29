@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "com.munserv.munserv_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_secure_storage 11 compiles against API 37, one above Flutter's default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
