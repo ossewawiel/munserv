@@ -3,7 +3,7 @@ issue: 335
 story: TD335
 title: "Bump the Kotlin Gradle plugin to 2.3.21"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches:
   - mobile/android
@@ -15,7 +15,9 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-29"
-files_changed: []
+files_changed:
+  - mobile/android/settings.gradle.kts
+  - mobile/android/app/build.gradle.kts
 tests_added: []
 ---
 
