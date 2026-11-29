@@ -5,6 +5,7 @@ import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
 import com.munserv.verification.domain.IssueVerification
 import com.munserv.verification.domain.IssueVerificationId
+import com.munserv.verification.domain.SectorPendingCounts
 import com.munserv.verification.domain.VerificationStatus
 import com.munserv.verification.domain.VerificationType
 
@@ -32,7 +33,7 @@ interface IssueVerificationRepository {
         memberId: MemberId,
     ): List<IssueVerification>
 
-    fun countPendingForMember(memberId: MemberId): Long
+    fun countPendingInSector(sectorId: SectorId): SectorPendingCounts
 
     fun countCompletedByMember(memberId: MemberId): Long
 

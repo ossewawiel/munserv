@@ -22,6 +22,7 @@ import com.munserv.verification.api.RequestVerificationRequest
 import com.munserv.verification.api.SubmitVerificationRequest
 import com.munserv.verification.domain.IssueVerification
 import com.munserv.verification.domain.IssueVerificationId
+import com.munserv.verification.domain.SectorPendingCounts
 import com.munserv.verification.domain.VerificationOutcome
 import com.munserv.verification.domain.VerificationStatus
 import com.munserv.verification.domain.VerificationType
@@ -613,6 +614,24 @@ class VerificationServiceTest {
             every { memberRepository.findById(memberId) } returns null
 
             service.mayVerify(issueId, memberId) shouldBe false
+        }
+    }
+
+    @Nested
+    inner class Counts {
+        @Test
+        fun `should return repository counts when pending counts requested for sector`() {
+            val counts = SectorPendingCounts(unassigned = 2, byAssignee = mapOf(memberId to 3L))
+            every { verificationRepository.countPendingInSector(sectorId) } returns counts
+
+            service.pendingCountsForSector(sectorId) shouldBe counts
+        }
+
+        @Test
+        fun `should return completed count when member answered verifications`() {
+            every { verificationRepository.countCompletedByMember(memberId) } returns 4L
+
+            service.countCompletedBy(memberId) shouldBe 4L
         }
     }
 }

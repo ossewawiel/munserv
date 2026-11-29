@@ -12,6 +12,7 @@ import com.munserv.sectors.service.SectorSettingsService
 import com.munserv.shared.enums.GroundAdminStatus
 import com.munserv.shared.enums.VerificationMode
 import com.munserv.shared.types.MemberId
+import com.munserv.shared.types.SectorId
 import com.munserv.verification.api.IssueVerificationResponse
 import com.munserv.verification.api.PendingVerificationResponse
 import com.munserv.verification.api.PendingVerificationsResponse
@@ -20,6 +21,7 @@ import com.munserv.verification.api.SubmitVerificationRequest
 import com.munserv.verification.api.VerificationHistoryResponse
 import com.munserv.verification.domain.IssueVerification
 import com.munserv.verification.domain.IssueVerificationId
+import com.munserv.verification.domain.SectorPendingCounts
 import com.munserv.verification.domain.VerificationOutcome
 import com.munserv.verification.domain.VerificationStatus
 import com.munserv.verification.domain.VerificationType
@@ -44,6 +46,12 @@ class VerificationService(
     private val sectorSettingsService: SectorSettingsService,
     private val messageService: MessageService,
 ) {
+    /** Pending verification counts in the sector, unassigned and per assignee, in one query. */
+    fun pendingCountsForSector(sectorId: SectorId): SectorPendingCounts = verificationRepository.countPendingInSector(sectorId)
+
+    /** Verifications the member answered (completed with them as verifier). */
+    fun countCompletedBy(memberId: MemberId): Long = verificationRepository.countCompletedByMember(memberId)
+
     /**
      * Request verification from Ground Admins (manual admin trigger).
      */

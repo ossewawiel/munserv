@@ -6,6 +6,7 @@ import com.munserv.admin.repository.AdminRepository
 import com.munserv.auth.domain.Member
 import com.munserv.auth.domain.MemberStatus
 import com.munserv.auth.repository.MemberRepository
+import com.munserv.groundadmin.api.GroundAdminInfoResponse
 import com.munserv.groundadmin.domain.ApplicationStatus
 import com.munserv.groundadmin.domain.ApplicationType
 import com.munserv.groundadmin.domain.GroundAdminApplication
@@ -22,6 +23,8 @@ import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.PodId
 import com.munserv.shared.types.SectorId
+import com.munserv.verification.domain.SectorPendingCounts
+import com.munserv.verification.service.VerificationService
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.clearAllMocks
@@ -40,6 +43,7 @@ class GroundAdminServiceTest {
     private lateinit var adminRepository: AdminRepository
     private lateinit var sectorRepository: SectorRepository
     private lateinit var messageService: MessageService
+    private lateinit var verificationService: VerificationService
     private lateinit var service: GroundAdminService
 
     private val sectorId = SectorId.generate()
@@ -54,6 +58,9 @@ class GroundAdminServiceTest {
         adminRepository = mockk(relaxed = true)
         sectorRepository = mockk(relaxed = true)
         messageService = mockk(relaxed = true)
+        verificationService = mockk()
+        every { verificationService.pendingCountsForSector(any()) } returns SectorPendingCounts.NONE
+        every { verificationService.countCompletedBy(any()) } returns 0L
         service =
             GroundAdminService(
                 applicationRepository = applicationRepository,
@@ -61,6 +68,7 @@ class GroundAdminServiceTest {
                 adminRepository = adminRepository,
                 sectorRepository = sectorRepository,
                 messageService = messageService,
+                verificationService = verificationService,
             )
     }
 
@@ -604,6 +612,48 @@ class GroundAdminServiceTest {
 
             result.items.size shouldBe 1
         }
+
+        @Test
+        fun `should add unassigned sector verifications to each pending count when listing ground admins`() {
+            val ga1 = createTestMember(id = MemberId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            val ga2 = createTestMember(id = MemberId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            every { memberRepository.findBySectorIdAndIsGroundAdmin(sectorId, true) } returns listOf(ga1, ga2)
+            every { verificationService.pendingCountsForSector(sectorId) } returns
+                SectorPendingCounts(unassigned = 2, byAssignee = mapOf(ga1.id to 3L))
+
+            val result = service.listGroundAdmins(sectorId)
+
+            result.items.map { it.memberId to it.pendingVerifications } shouldBe
+                listOf(ga1.id.toString() to 5, ga2.id.toString() to 2)
+        }
+
+        @Test
+        fun `should report zero pending when listed ground admin is inactive`() {
+            val active = createTestMember(id = MemberId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            val ended = createTestMember(id = MemberId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.INACTIVE)
+            every { memberRepository.findBySectorIdAndIsGroundAdmin(sectorId, true) } returns listOf(active, ended)
+            every { verificationService.pendingCountsForSector(sectorId) } returns
+                SectorPendingCounts(unassigned = 2, byAssignee = mapOf(ended.id to 4L))
+
+            val result = service.listGroundAdmins(sectorId)
+
+            result.items.map { it.memberId to it.pendingVerifications } shouldBe
+                listOf(active.id.toString() to 2, ended.id.toString() to 0)
+        }
+
+        @Test
+        fun `should read sector pending counts once when listing several ground admins`() {
+            val admins =
+                List(3) { createTestMember(id = MemberId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE) }
+            every { memberRepository.findBySectorIdAndIsGroundAdmin(sectorId, true) } returns admins
+            every { verificationService.pendingCountsForSector(sectorId) } returns
+                SectorPendingCounts(unassigned = 1, byAssignee = emptyMap())
+
+            val result = service.listGroundAdmins(sectorId)
+
+            result.items.map { it.pendingVerifications } shouldBe listOf(1, 1, 1)
+            verify(exactly = 1) { verificationService.pendingCountsForSector(sectorId) }
+        }
     }
 
     @Nested
@@ -629,6 +679,21 @@ class GroundAdminServiceTest {
             val result = service.getMyGroundAdminInfo(memberId)
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
+        }
+
+        @Test
+        fun `should return real pending and total counts when member is a ground admin`() {
+            val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            every { memberRepository.findById(memberId) } returns member
+            every { verificationService.pendingCountsForSector(sectorId) } returns
+                SectorPendingCounts(unassigned = 2, byAssignee = mapOf(memberId to 1L))
+            every { verificationService.countCompletedBy(memberId) } returns 7L
+
+            val result = service.getMyGroundAdminInfo(memberId)
+
+            val info = (result as GroundAdminResult.Success).data.shouldBeInstanceOf<GroundAdminInfoResponse>()
+            info.pendingVerifications shouldBe 3
+            info.totalVerifications shouldBe 7
         }
     }
 }
