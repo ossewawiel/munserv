@@ -225,8 +225,8 @@ summary of changes. If you cannot finish, set `status: blocked` and end your mes
   steps:
     - 'On http://localhost:3000/pod-administrators, type ward into the search field and wait a moment.'
     - 'Clear the field, then type zzzz.'
-    - 'Press the browser Back button.'
-  expect: Typing ward leaves only the ward administrators, roughly a third of a second after the last keystroke, and the address bar gains ?q=ward; zzzz leaves an empty table with a message about no matches for the search or filters, not "no administrators yet"; Back restores the previous result.
+    - 'Click the Email header, then press the browser Back button.'
+  expect: Typing ward leaves only the ward administrators, roughly a third of a second after the last keystroke, and the address bar gains ?q=ward; zzzz leaves an empty table with a message about no matches for the search or filters, not "no administrators yet"; Back removes the arrow from Email and the search field still says zzzz.
 - id: E3
   title: Role and ward filters apply, badge and clear
   as: pod_chief

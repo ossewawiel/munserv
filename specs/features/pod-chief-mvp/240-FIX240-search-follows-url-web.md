@@ -3,7 +3,7 @@ issue: 240
 story: FIX240
 title: "Pod Administrators search box follows the URL after Back and Forward"
 platform: web
-status: pending
+status: completed
 depends_on: []
 touches:
   - web/src/features/pod-chief
@@ -16,8 +16,16 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-29"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/src/features/pod-chief/PodAdministratorsPage.tsx
+  - web/src/features/pod-chief/PodAdministratorsPage.test.tsx
+  - specs/features/pod-chief-mvp/081-W21b-pod-administrators-live-table-web.md
+  - specs/features/pod-chief-mvp/240-FIX240-search-follows-url-web.md
+tests_added:
+  - "PodAdministratorsPage search debounce: should empty the search box when back leaves the search"
+  - "PodAdministratorsPage search debounce: should restore the search box when forward returns to the search"
+  - "PodAdministratorsPage search debounce: should drop a search typed just before back"
+  - "PodAdministratorsPage search debounce: should keep the typed text when a header is clicked before the debounce"
 ---
 
 # FIX240 · Search box follows the URL after Back (Web)
