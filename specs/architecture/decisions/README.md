@@ -9,6 +9,7 @@
 | 005 | [Feature-based Folders](005-feature-folders.md) | Accepted | 2024-12 |
 | 006 | [PostGIS for Geospatial](006-postgis-database.md) | Accepted | 2024-12 |
 | 007 | [Remote eyeball](007-remote-eyeball.md) | Accepted | 2026-10 |
+| 008 | [One pod per deployment](008-one-pod-per-deployment.md) | Accepted | 2026-11 |
 
 ## ADR Template
 

@@ -68,8 +68,8 @@ class AuthServiceTest {
                 refreshTokenTtl = Duration.ofDays(7),
                 clock = clock,
             )
-        // Default: no pod found (MVP single-pod not set up yet)
-        every { podRepository.findFirst() } returns null
+        // Default: no pod row yet
+        every { podRepository.findCurrent() } returns null
         auditService = mockk(relaxed = true)
         supportAccessService = mockk()
         authService =
@@ -325,7 +325,7 @@ class AuthServiceTest {
                 createdAt = clock.instant(),
                 updatedAt = clock.instant(),
             )
-        every { podRepository.findFirst() } returns pod
+        every { podRepository.findCurrent() } returns pod
         bootstrapConfig = BootstrapConfig(enabled = true, email = "super@example.com", password = "super-secret")
         every { bootstrapService.getStatus(testPodId) } returns com.munserv.bootstrap.domain.BootstrapStatus.NotEligible
         authService =

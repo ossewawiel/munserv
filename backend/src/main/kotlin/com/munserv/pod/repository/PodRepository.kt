@@ -14,10 +14,9 @@ interface PodRepository {
     fun findById(id: PodId): Pod?
 
     /**
-     * Find the first/default pod.
-     * Used for MVP single-pod deployment where there's only one pod.
+     * The deployment's one pod (ADR 008); null before the seed pod exists.
      */
-    fun findFirst(): Pod?
+    fun findCurrent(): Pod?
 
     /**
      * Check if a pod exists.

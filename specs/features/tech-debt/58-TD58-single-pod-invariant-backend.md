@@ -3,7 +3,7 @@ issue: 58
 story: TD58
 title: "One pod per deployment is an enforced invariant"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/pod/repository, backend/src/main/kotlin/com/munserv/auth/service, backend/src/main/kotlin/com/munserv/bootstrap/api, backend/src/main/resources/db/migration, domain, specs/architecture/decisions]
 ui: false
@@ -14,8 +14,20 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-30"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/pod/repository/PodRepository.kt
+  - backend/src/main/kotlin/com/munserv/pod/repository/JpaPodRepository.kt
+  - backend/src/main/kotlin/com/munserv/auth/service/AuthService.kt
+  - backend/src/main/kotlin/com/munserv/bootstrap/api/BootstrapController.kt
+  - backend/src/main/resources/db/migration/V038__enforce_single_pod.sql
+  - backend/src/test/kotlin/com/munserv/auth/service/AuthServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/pod/repository/PodRepositoryTest.kt
+  - domain/pod.md
+  - specs/architecture/decisions/008-one-pod-per-deployment.md
+  - specs/architecture/decisions/README.md
+tests_added:
+  - "PodRepositoryTest: should return the seed pod when findCurrent is called"
+  - "PodRepositoryTest: should refuse a second pod when one pod exists"
 ---
 
 # TD58 · One pod per deployment is an enforced invariant (Backend)

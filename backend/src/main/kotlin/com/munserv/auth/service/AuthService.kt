@@ -197,8 +197,8 @@ class AuthService(
         email: String,
         password: String,
     ): AuthResult {
-        // Get the current pod (MVP: single pod deployment)
-        val pod = podRepository.findFirst()
+        // One pod per deployment (ADR 008)
+        val pod = podRepository.findCurrent()
         val podId = pod?.let { PodId(it.id.value) }
 
         // 1. Check if this is a super user login attempt
