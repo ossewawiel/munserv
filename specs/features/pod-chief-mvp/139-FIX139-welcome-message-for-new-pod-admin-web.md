@@ -3,7 +3,7 @@ issue: 139
 story: FIX139
 title: "A new pod admin sees the welcome message on the Messages page"
 platform: web
-status: pending
+status: completed
 depends_on: []
 touches:
   - web/src/features/messages
@@ -15,8 +15,12 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-30"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/src/features/messages/MessagesPage.test.tsx
+tests_added:
+  - "MessagesPage > should list the welcome message for a new administrator"
+  - "MessagesPage > should show the first tasks when the welcome message opens"
+  - "MessagesPage > should mark the welcome message read when it is opened"
 ---
 
 # FIX139 · New pod admin sees the welcome message (Web)
