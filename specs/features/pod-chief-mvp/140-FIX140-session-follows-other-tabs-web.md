@@ -3,7 +3,7 @@ issue: 140
 story: FIX140
 title: "A tab whose sign-in was replaced or removed in another tab ends its session"
 platform: web
-status: pending
+status: completed
 depends_on: []
 touches:
   - web/src/lib
@@ -17,8 +17,28 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-11-30"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/src/lib/jwt.ts
+  - web/src/lib/jwt.test.ts
+  - web/src/lib/api-client.ts
+  - web/src/lib/cross-tab-session.ts
+  - web/src/lib/cross-tab-session.test.ts
+  - web/src/components/organisms/SessionExpiredHandler.tsx
+  - web/src/components/organisms/SessionExpiredHandler.test.tsx
+  - specs/features/pod-chief-mvp/140-FIX140-session-follows-other-tabs-web.md
+tests_added:
+  - "web/src/lib/jwt.test.ts: should read the subject of a token"
+  - "web/src/lib/jwt.test.ts: should return null for a malformed token"
+  - "web/src/lib/jwt.test.ts: should return null when sub is missing"
+  - "web/src/lib/cross-tab-session.test.ts: should end the session when another tab removes the token"
+  - "web/src/lib/cross-tab-session.test.ts: should end the session when another tab clears storage"
+  - "web/src/lib/cross-tab-session.test.ts: should end the session when another tab stores a token for another subject"
+  - "web/src/lib/cross-tab-session.test.ts: should keep the session when another tab stores a token for the same subject"
+  - "web/src/lib/cross-tab-session.test.ts: should ignore other keys"
+  - "web/src/lib/cross-tab-session.test.ts: should stop listening after cleanup"
+  - "web/src/components/organisms/SessionExpiredHandler.test.tsx: should show the message and redirect to login when another tab signs in as a different admin"
+  - "web/src/components/organisms/SessionExpiredHandler.test.tsx: should not show the message when another tab signs in as the same admin"
+  - "web/src/components/organisms/SessionExpiredHandler.test.tsx: should return a support user to login when the revoked grant answers 401"
 ---
 
 # FIX140 · A tab follows sign-in changes made in another tab (Web)

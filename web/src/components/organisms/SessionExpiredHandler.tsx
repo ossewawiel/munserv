@@ -7,6 +7,7 @@ import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 
 import { authEvents } from '@/lib/auth-events';
+import { watchCrossTabSession } from '@/lib/cross-tab-session';
 
 const REDIRECT_DELAY_MS = 2000;
 
@@ -52,6 +53,9 @@ export const SessionExpiredHandler: FC = () => {
 
     return unsubscribe;
   }, [handleSessionExpired]);
+
+  // Event subscription, not data: another tab's sign-in change ends this tab's session (#140).
+  useEffect(() => watchCrossTabSession(), []);
 
   // Reset handler and close snackbar when reaching login page
   // This is intentional - syncing UI state with navigation is a valid effect use case
