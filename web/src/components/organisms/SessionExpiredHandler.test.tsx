@@ -307,6 +307,109 @@ describe('SessionExpiredHandler', () => {
     });
   });
 
+  describe('when another tab changes the stored sign-in (#140)', () => {
+    function dispatchTokenChange(oldValue: string, newValue: string): void {
+      localStorage.setItem('accessToken', newValue);
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'accessToken',
+          oldValue,
+          newValue,
+          storageArea: localStorage,
+        })
+      );
+    }
+
+    it('should show the message and redirect to login when another tab signs in as a different admin', async () => {
+      const chiefToken = makeJwt({ sub: 'chief-1' });
+      localStorage.setItem('accessToken', chiefToken);
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <SessionExpiredHandler />
+        </Wrapper>
+      );
+
+      act(() => {
+        dispatchTokenChange(chiefToken, makeJwt({ sub: 'admin-2' }));
+      });
+
+      expect(await screen.findByText(/session has expired/i)).toBeInTheDocument();
+
+      await act(async () => {
+        vi.advanceTimersByTime(2500);
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('location')).toHaveTextContent('/login');
+      });
+    });
+
+    it('should not show the message when another tab signs in as the same admin', async () => {
+      const chiefToken = makeJwt({ sub: 'chief-1' });
+      localStorage.setItem('accessToken', chiefToken);
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <SessionExpiredHandler />
+        </Wrapper>
+      );
+
+      act(() => {
+        dispatchTokenChange(chiefToken, makeJwt({ sub: 'chief-1', iat: 2 }));
+      });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2500);
+      });
+
+      expect(screen.queryByText(/session has expired/i)).not.toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent('/dashboard');
+    });
+  });
+
+  describe('when a revoked support grant answers 401 (#140)', () => {
+    it('should return a support user to login when the revoked grant answers 401', async () => {
+      localStorage.setItem('accessToken', makeJwt({ sub: 'grant-1' }));
+      localStorage.setItem(
+        'supportGrant',
+        JSON.stringify({ grantedRole: 'pod_admin', expiresAt: '2099-01-01T00:00:00Z' })
+      );
+      server.use(
+        http.get('*/support-access/grants/current', () =>
+          HttpResponse.json(
+            { error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } },
+            { status: 401 }
+          )
+        )
+      );
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <SessionExpiredHandler />
+        </Wrapper>
+      );
+
+      await act(async () => {
+        await apiClient.get('/support-access/grants/current').catch(() => undefined);
+      });
+
+      expect(await screen.findByText(/session has expired/i)).toBeInTheDocument();
+      expect(localStorage.getItem('supportGrant')).toBeNull();
+
+      await act(async () => {
+        vi.advanceTimersByTime(2500);
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('location')).toHaveTextContent('/login');
+      });
+    });
+  });
+
   describe('when user is on login page', () => {
     it('should NOT show session expired for 401 on login attempt', async () => {
       server.use(
