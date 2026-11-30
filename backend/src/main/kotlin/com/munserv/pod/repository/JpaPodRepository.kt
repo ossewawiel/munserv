@@ -14,13 +14,7 @@ import java.util.UUID
 /**
  * Spring Data JPA repository for pods.
  */
-interface SpringDataPodRepository : JpaRepository<PodEntity, UUID> {
-    /**
-     * Find the first pod ordered by creation date.
-     * Used for MVP single-pod deployment.
-     */
-    fun findFirstByOrderByCreatedAtAsc(): PodEntity?
-}
+interface SpringDataPodRepository : JpaRepository<PodEntity, UUID>
 
 /**
  * Spring Data JPA repository for pod setup steps.
@@ -45,7 +39,7 @@ class JpaPodRepository(
 ) : PodRepository {
     override fun findById(id: PodId): Pod? = springDataRepository.findByIdOrNull(id.value)?.toDomain()
 
-    override fun findFirst(): Pod? = springDataRepository.findFirstByOrderByCreatedAtAsc()?.toDomain()
+    override fun findCurrent(): Pod? = springDataRepository.findAll().singleOrNull()?.toDomain()
 
     override fun existsById(id: PodId): Boolean = springDataRepository.existsById(id.value)
 

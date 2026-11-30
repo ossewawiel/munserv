@@ -22,7 +22,7 @@ A pod is either being set up or set up. Setup is complete when every `SetupStep`
 `setupCompletedAt` is set once; there is no "un-setup".
 
 ## Invariants
-- A deployment currently holds exactly one pod. Code that reads "the current pod" relies on this (tracked in #58 for an explicit decision).
+- A deployment holds exactly one pod (ADR 008). The unique index `uq_pods_single_pod` refuses a second row; code reads it with `PodRepository.findCurrent()`.
 - A pod's display name appears in the portal header as "Munserv Pod {name}".
 - Pod settings (name, logo) are editable only by the pod chief.
 
@@ -35,4 +35,4 @@ A pod is either being set up or set up. Setup is complete when every `SetupStep`
 - Say **pod**. Do not say "instance", "tenant" or "deployment" in product text; those describe infrastructure, not the community's unit.
 
 ## Decided by
-ADR 006 (PostGIS), specs/features/pod-chief-mvp, specs/features/pod-chief-bootstrap.
+ADR 006 (PostGIS), ADR 008 (one pod per deployment), specs/features/pod-chief-mvp, specs/features/pod-chief-bootstrap.

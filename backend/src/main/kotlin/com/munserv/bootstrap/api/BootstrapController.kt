@@ -70,9 +70,9 @@ class BootstrapController(
     fun createPodChief(
         @RequestBody request: CreatePodChiefRequest,
     ): ResponseEntity<*> {
-        // Get the current pod (MVP: single pod deployment)
+        // One pod per deployment (ADR 008)
         val pod =
-            podRepository.findFirst()
+            podRepository.findCurrent()
                 ?: return ResponseEntity.internalServerError().body(
                     BootstrapErrorResponse("no_pod", "No pod found"),
                 )
