@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Check the pure parts of scripts/retro-gather.py: verdict extraction, BLOCKED lines, ledger spend,
-CI log de-duplication and body quoting. No gh calls. Exit 1 if any case fails."""
+"""Check the pure parts of scripts/retro-gather.py: verdict extraction, BLOCKED lines, ledger spend
+and denials, CI log de-duplication and body quoting. No gh calls. Exit 1 if any case fails."""
 from __future__ import annotations
 
 import importlib.util
@@ -52,6 +52,31 @@ def case_ledger_spend() -> list[str]:
     ] if isinstance(e, str)]
 
 
+def case_ledger_denials() -> list[str]:
+    rows = [
+        {"date": "2026-10-01", "kind": "story", "story": 1, "permission_denials": ["Bash: old"]},
+        {"date": "2026-11-02", "kind": "story", "story": 149, "permission_denials": 3},
+        {"date": "2026-11-29", "kind": "story", "story": 57, "permission_denials": []},
+        {"date": "2026-11-29", "kind": "story", "story": 59,
+         "permission_denials": ["Bash: cat > /tmp/review.md <<'EOF'", "Bash: B=x; git show $B:a"]},
+        {"date": "2026-11-29", "kind": "select", "stories": []},
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "ticks.jsonl"
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows) + "not json\n")
+        got = rg.ledger_denials(path, "2026-11-01")
+        missing = rg.ledger_denials(Path(tmp) / "absent.jsonl", "2026-11-01")
+    want = [
+        {"story": 149, "date": "2026-11-02", "count": 3, "calls": []},
+        {"story": 59, "date": "2026-11-29", "count": 2,
+         "calls": ["Bash: cat > /tmp/review.md <<'EOF'", "Bash: B=x; git show $B:a"]},
+    ]
+    return [e for e in [
+        got != want and f"denials {got}",
+        missing != [] and f"missing ledger {missing}",
+    ] if isinstance(e, str)]
+
+
 def case_log_key() -> list[str]:
     a = ["web\tLint\t2026-11-01T10:00:00.1234567Z error  'x' is unused"]
     b = ["web\tLint\t2026-11-02T08:30:12.0000001Z error  'x' is unused"]
@@ -97,6 +122,7 @@ CASES = [
     ("verdicts are tagged code or design, oldest first", case_verdicts),
     ("BLOCKED lines are picked out of a report", case_blocked_lines),
     ("ledger spend counts only the window and flags capped runs", case_ledger_spend),
+    ("ledger denials list each denied call in the window, or the old count", case_ledger_denials),
     ("a CI failure rerun on another day matches its first run", case_log_key),
     ("a guard hold is set apart from a guard failure", case_is_hold),
     ("bodies are quoted and clipped", case_clip_quotes),

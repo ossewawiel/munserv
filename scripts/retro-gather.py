@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Collect the evidence for the weekly factory retro (.claude/skills/factory-retro) as one Markdown
 document on stdout: reviewer and design-reviewer verdicts on merged PRs, issues filed by the eyeball,
-review and smoke gates, red CI runs with their failed-log tails, BLOCKED reasons, spend from the tick
-ledger and the cost meter, and the size of every card, agent and skill.
+review and smoke gates, red CI runs with their failed-log tails, BLOCKED reasons, permission denials
+in unattended story runs, spend from the tick ledger and the cost meter, and the size of every card,
+agent and skill.
 
 Read-only. Run it from the checkout the tick uses: the tick ledger and the cost meter's data live
 outside git, so a fresh worktree has neither.
@@ -115,6 +116,27 @@ def ledger_spend(path: Path, since: str) -> dict:
     return totals
 
 
+def ledger_denials(path: Path, since: str) -> list[dict]:
+    """Story runs on or after `since` that had permission denials. factory-tick.sh records each denied
+    call as "<tool>: <command, cut to 120>"; rows written before it did hold only a count."""
+    runs = []
+    if not path.exists():
+        return runs
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict) or (row.get("date") or "") < since:
+            continue
+        denied = row.get("permission_denials")
+        calls = [str(d) for d in denied] if isinstance(denied, list) else []
+        count = len(calls) if isinstance(denied, list) else denied if isinstance(denied, int) else 0
+        if count:
+            runs.append({"story": row.get("story"), "date": row.get("date"), "count": count, "calls": calls})
+    return runs
+
+
 def sizes(root: Path) -> list[tuple[str, int, int]]:
     rows = []
     for pattern in SIZE_GLOBS:
@@ -206,6 +228,17 @@ def section_blocked(since: str, state_dir: Path) -> list[str]:
     return out + [""]
 
 
+def section_denials(since: str, state_dir: Path) -> list[str]:
+    runs = ledger_denials(state_dir / "ticks.jsonl", since)
+    total = sum(r["count"] for r in runs)
+    out = [f"## Permission denials in unattended runs ({total} in {len(runs)} story runs)", ""]
+    for r in runs:
+        out.append(f"### Story #{r['story']} on {r['date']} ({r['count']})")
+        out += [f"- `{c.replace(chr(10), ' ').replace('`', chr(39))}`" for c in r["calls"]] or ["- (count only)"]
+        out.append("")
+    return out + ([] if runs else ["None.", ""])
+
+
 def section_cost(since: str, state_dir: Path) -> list[str]:
     spend = ledger_spend(state_dir / "ticks.jsonl", since)
     out = ["## Spend", "", f"### Tick ledger: ${spend['total']:.2f} since {since}", ""]
@@ -241,7 +274,8 @@ def main() -> int:
                      or Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "munserv-factory")
     doc = [f"# Retro evidence since {since}", ""]
     doc += section_reviews(since) + section_gate_issues(since) + section_red_ci(since)
-    doc += section_blocked(since, state_dir) + section_cost(since, state_dir) + section_sizes()
+    doc += section_blocked(since, state_dir) + section_denials(since, state_dir)
+    doc += section_cost(since, state_dir) + section_sizes()
     print("\n".join(doc))
     return 0
 
