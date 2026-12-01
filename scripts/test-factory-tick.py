@@ -26,7 +26,7 @@ if sys.argv[1:2] == ["plugin"]:
     with open(log, "a") as f:
         f.write(json.dumps({"tool": "claude-plugin", "argv": sys.argv[1:]}) + "\n")
     if sys.argv[2:4] == ["list", "--json"]:
-        print(os.environ.get("STUB_PLUGINS", '[{"id": "bob-core@prject-bob", "version": "0.3.0", "scope": "user", "enabled": true}]'))
+        print(os.environ["STUB_PLUGINS"])
     sys.exit(0)
 with open(log, "a") as f:
     f.write(json.dumps({"tool": "claude", "argv": sys.argv[1:], "otel": os.environ.get("OTEL_RESOURCE_ATTRIBUTES", ""),
@@ -54,6 +54,17 @@ elif sys.argv[1:3] == ["pr", "list"]:
 """
 
 
+# bob-core's own bob-doctor (prject-bob docs/doctor.md), faked: the tick runs it with node from the install
+# path in the plugin list. STUB_DOCTOR_EXIT and STUB_DOCTOR_OUT pick its verdict; it records its cwd.
+DOCTOR_STUB = r"""const fs = require('fs');
+fs.appendFileSync(process.env.STUB_LOG, JSON.stringify({ tool: 'bob-doctor', argv: process.argv.slice(2), cwd: process.cwd() }) + '\n');
+const code = Number(process.env.STUB_DOCTOR_EXIT || 0);
+const out = process.env.STUB_DOCTOR_OUT || 'bob-doctor: ok — bob-core 0.6.0 (user), node v24.0.0, 3 mapped agents';
+(code === 0 ? process.stdout : process.stderr).write(out + '\n');
+process.exit(code);
+"""
+
+
 def write_exe(path: Path, text: str) -> None:
     path.write_text(text)
     path.chmod(0o755)
@@ -76,9 +87,11 @@ class Sandbox:
         write_exe(bin_dir / "claude", CLAUDE_STUB)
         write_exe(bin_dir / "gh", GH_STUB)
         write_exe(bin_dir / "notify-send", "#!/bin/sh\nexit 0\n")
-        # The tick only checks that node exists (bob-core's hook runs on it); the stub keeps the cases off
-        # the runner's own node. path_without() takes it away again.
-        write_exe(bin_dir / "node", "#!/bin/sh\nexit 0\n")
+        # The tick runs real node (the bob-core lookup and bob-doctor); path_without() takes it away.
+        # A fake bob-core install: bin/bob-doctor is DOCTOR_STUB.
+        self.bob_install = tmp / "bob-core-install"
+        (self.bob_install / "bin").mkdir(parents=True)
+        (self.bob_install / "bin" / "bob-doctor").write_text(DOCTOR_STUB)
         origin = tmp / "origin.git"
         git("init", "-q", "--bare", "-b", "master", str(origin), cwd=tmp)
         git("clone", "-q", str(origin), str(self.repo), cwd=tmp)
@@ -96,6 +109,8 @@ class Sandbox:
         if ledger:
             (self.state / "ticks.jsonl").write_text("".join((r if isinstance(r, str) else json.dumps(r)) + "\n" for r in ledger))
         self.env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+                    "STUB_PLUGINS": json.dumps([{"id": "bob-core@prject-bob", "version": "0.6.0", "scope": "user",
+                                                 "enabled": True, "installPath": str(self.bob_install)}]),
                     "MUNSERV_FACTORY_CONFIG": str(self.config), "MUNSERV_FACTORY_STATE": str(self.state),
                     "CLAUDE_CONFIG_DIR": str(tmp / "claude")}
 
@@ -446,48 +461,58 @@ def case_bob_core_updated_and_recorded(sb: Sandbox) -> list[str]:
     story = next((c for c in sb.calls("claude") if c["argv"][:2] == ["-p", "/factory story 12"]), None)
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
-        plugin != [*BOB_UPDATE_CALLS, ["plugin", "list", "--json"]] and f"plugin calls {plugin}",
-        (bob.get("plugin"), bob.get("version")) != ("bob-core@prject-bob", "0.3.0") and f"bob ledger line {bob}",
+        plugin[:2] != BOB_UPDATE_CALLS and f"plugin calls {plugin}, want the update first",
+        not sb.calls("bob-doctor") and "bob-doctor did not run",
+        (bob.get("plugin"), bob.get("version")) != ("bob-core@prject-bob", "0.6.0") and f"bob ledger line {bob}",
         "bob" in kinds and "select" in kinds and kinds.index("bob") > kinds.index("select") and f"bob recorded after the clerk: {kinds}",
         story is None and "no story run",
         story is not None and story["bob_gate_log"] != str(sb.state / "bob-gate.jsonl") and f"BOB_GATE_LOG {story and story['bob_gate_log']!r}",
     ] if isinstance(e, str)]
 
 
-def case_bob_core_disabled_stops_the_tick(sb: Sandbox) -> list[str]:
-    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS='[{"id": "bob-core@prject-bob", "version": "0.3.0", "enabled": false}]')
+def case_bob_doctor_runs_in_the_checkout(sb: Sandbox) -> list[str]:
+    r = sb.run(STUB_PICKS="[]")
+    doctor = sb.calls("bob-doctor")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        len(doctor) != 1 and f"bob-doctor ran {len(doctor)} times, want once",
+        doctor and Path(doctor[0]["cwd"]).resolve() != sb.repo.resolve() and f"bob-doctor ran in {doctor[0]['cwd']}",
+    ] if isinstance(e, str)]
+
+
+def case_bob_doctor_problem_stops_the_tick(sb: Sandbox) -> list[str]:
+    line = ("bob-doctor: bob-core 0.5.0 is below this repo's floor 0.6.0 (requires.bob-core in .bob/factory.json). "
+            "Fix: claude plugin update bob-core@prject-bob, then start a new session")
+    r = sb.run(STUB_PICKS="[12]", STUB_DOCTOR_EXIT="1", STUB_DOCTOR_OUT=line)
     last = sb.ledger()[-1] if sb.ledger() else {}
     return [e for e in [
         r.returncode != 1 and f"exit {r.returncode}, want 1",
-        sb.calls("claude") and "a run started without bob-core's gate",
-        "bob-core@prject-bob is not installed and enabled" not in last.get("reason", "") and f"last ledger line {last}",
+        sb.calls("claude") and "a run started although bob-doctor found a problem",
+        line not in last.get("reason", "") and f"last ledger line {last}, want doctor's line as the reason",
     ] if isinstance(e, str)]
 
 
 def case_bob_core_missing_stops_the_tick(sb: Sandbox) -> list[str]:
     r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS="[]")
-    return [e for e in [
-        r.returncode != 1 and f"exit {r.returncode}, want 1",
-        sb.calls("claude") and "a run started without bob-core installed",
-    ] if isinstance(e, str)]
-
-
-def case_bob_core_too_old_stops_the_tick(sb: Sandbox) -> list[str]:
-    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS='[{"id": "bob-core@prject-bob", "version": "0.2.0", "enabled": true}]')
     last = sb.ledger()[-1] if sb.ledger() else {}
     return [e for e in [
         r.returncode != 1 and f"exit {r.returncode}, want 1",
-        sb.calls("claude") and "a run started on a bob-core that gates hand-backs as red",
-        "0.2.0 is older than 0.3.0" not in last.get("reason", "") and f"last ledger line {last}",
+        sb.calls("claude") and "a run started without bob-core installed",
+        sb.calls("bob-doctor") and "bob-doctor ran although bob-core is not listed",
+        "bob-core@prject-bob is not in claude plugin list --json" not in last.get("reason", "") and f"last ledger line {last}",
     ] if isinstance(e, str)]
 
 
-def case_bob_core_version_compared_as_versions(sb: Sandbox) -> list[str]:
-    r = sb.run(STUB_PICKS="[]", STUB_PLUGINS='[{"id": "bob-core@prject-bob", "version": "0.10.0", "enabled": true}]')
-    bob = next((x for x in sb.ledger() if x["kind"] == "bob"), {})
+def case_bob_core_without_doctor_stops_the_tick(sb: Sandbox) -> list[str]:
+    old = sb.tmp / "bob-core-0.4.0"
+    old.mkdir()
+    plugins = json.dumps([{"id": "bob-core@prject-bob", "version": "0.4.0", "scope": "user", "enabled": True, "installPath": str(old)}])
+    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS=plugins)
+    last = sb.ledger()[-1] if sb.ledger() else {}
     return [e for e in [
-        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
-        bob.get("version") != "0.10.0" and f"bob ledger line {bob}, want 0.10.0 accepted",
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started on a bob-core with no bob-doctor",
+        "bob-core 0.4.0 has no bob-doctor" not in last.get("reason", "") and f"last ledger line {last}",
     ] if isinstance(e, str)]
 
 
@@ -519,7 +544,7 @@ def case_no_node_stops_the_tick(sb: Sandbox) -> list[str]:
     return [e for e in [
         r.returncode != 1 and f"exit {r.returncode}, want 1: {r.stderr}",
         sb.calls("claude") and "a run started with no node for bob-core's hook",
-        "node is not on PATH" not in last.get("reason", "") and f"last ledger line {last}",
+        "node" not in last.get("reason", "") and f"last ledger line {last}, want node named",
     ] if isinstance(e, str)]
 
 
@@ -529,7 +554,8 @@ def case_bob_update_off_pins_bob_core(sb: Sandbox) -> list[str]:
     plugin = [c["argv"] for c in sb.calls("claude-plugin")]
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
-        plugin != [["plugin", "list", "--json"]] and f"plugin calls {plugin}, want only the list",
+        any(c[:2] in (["plugin", "update"], ["plugin", "marketplace"]) for c in plugin) and f"plugin calls {plugin}, want no update",
+        not sb.calls("bob-doctor") and "bob-doctor did not run",
         not any(x["kind"] == "bob" for x in sb.ledger()) and "bob version not recorded",
     ] if isinstance(e, str)]
 
@@ -561,10 +587,10 @@ CASES = [
     ("a failed sync does not stop the tick", case_sync_failure_keeps_the_tick_going, {}),
     ("a dry run does not sync", case_sync_skipped_in_dry_run, {}),
     ("bob-core is updated and its version recorded before the clerk", case_bob_core_updated_and_recorded, {}),
-    ("a disabled bob-core stops the tick before any run", case_bob_core_disabled_stops_the_tick, {}),
+    ("bob-doctor runs once, in the checkout", case_bob_doctor_runs_in_the_checkout, {}),
+    ("a problem bob-doctor reports stops the tick before any run, with its line", case_bob_doctor_problem_stops_the_tick, {}),
     ("a missing bob-core stops the tick before any run", case_bob_core_missing_stops_the_tick, {}),
-    ("a bob-core below BOB_MIN_VERSION stops the tick before any run", case_bob_core_too_old_stops_the_tick, {}),
-    ("bob-core versions compare as versions (0.10.0 passes 0.3.0)", case_bob_core_version_compared_as_versions, {}),
+    ("a bob-core older than bob-doctor stops the tick before any run", case_bob_core_without_doctor_stops_the_tick, {}),
     ("no node on PATH stops the tick before any run", case_no_node_stops_the_tick, {}),
     ("BOB_UPDATE=0 pins bob-core", case_bob_update_off_pins_bob_core, {}),
 ]

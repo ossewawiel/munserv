@@ -5,6 +5,9 @@
     "mobile-implementer": "bob-flutter"
   },
   "handback": "BLOCKED:",
+  "requires": {
+    "bob-core": "0.6.0"
+  },
   "gates": {
     "bob-kotlin": {
       "command": "docker info >/dev/null 2>&1 || { echo 'environment: docker info; end your message with BLOCKED: environment'; exit 1; }; python3 -X utf8 scripts/lint-handoffs.py --help >/dev/null 2>&1 || { echo 'environment: python3 with PyYAML; end your message with BLOCKED: environment'; exit 1; }; python3 -X utf8 scripts/lint-handoffs.py --cards --changed-since origin/master && cd backend && ./gradlew ktlintCheck test -q",
