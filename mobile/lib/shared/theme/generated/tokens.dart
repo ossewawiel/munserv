@@ -100,6 +100,7 @@ abstract class TokensSemanticIssueState {
   static const Color fixed = Color(0xFF4CAF50);
   static const Color rejected = Color(0xFF9E9E9E);
   static const Color reopened = Color(0xFFF44336);
+  static const Color closed = Color(0xFF607D8B);
 }
 
 abstract class TokensSemanticIssueType {
