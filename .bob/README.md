@@ -22,9 +22,11 @@ removed. JSON has no comments, so they live here.
 - **`requires`** is the oldest `bob-core` munserv works with (`"bob-core": "0.6.0"`, the first with the dispatch
   guard). What an older copy does with it: 0.6.0 and later refuse a gated dispatch below the floor (the guard);
   0.5.0 and later have `bob-doctor`, which reports a copy below the floor; 0.4.0 has neither and reads
-  `requires` as an unknown key, so its gate blocks an implementer once with that error and lets it go on the
-  second identical stop, without running the gate command; 0.3.x ignores the key. So a plain session on 0.4.0
-  can finish an implementer ungated: `guard-dispatch.sh` asks only for 0.3.0. Update every machine to 0.6.0.
+  `requires` as an unknown key, so its gate blocks every subagent once with that error, not only an
+  implementer, because it reads the manifest before it checks who is gated (prject-bob 6db3a82). It lets the
+  agent go on the second identical stop, without running the gate command; 0.3.x ignores the key. So a plain
+  session on 0.4.0 can finish an implementer ungated, and every other subagent pays one extra stop:
+  `guard-dispatch.sh` asks only for 0.3.0. Update every machine to 0.6.0.
   The tick and `/factory` refuse anything older than 0.5.0 too, because it has no `bob-doctor` to run. Raise
   the floor in a PR when munserv starts to need a newer feature, after every machine that runs implementers
   has updated.
@@ -59,7 +61,7 @@ Then check it: `bob-doctor` in a session (bob-core puts it on the Bash tool's PA
 (prject-bob `docs/doctor.md`).
 
 The tick then refreshes and updates `bob-core` before each run, runs `bob-doctor` from the checkout, records
-the version in the ledger, and stops with doctor's lines when it finds a problem: `bob-core` missing, disabled
+the version from doctor's `ok` line in the ledger (`unknown` when the line does not name one), and stops with doctor's lines when it finds a problem: `bob-core` missing, disabled
 or below `requires`, no `node`, a broken manifest, a mapped agent with no file. The implementers have no gate
 of their own any more, so a tick that can't vouch for bob-core runs none. In a plain session, `/factory run`
 and `/factory story` run `bob-doctor` before they dispatch an implementer.

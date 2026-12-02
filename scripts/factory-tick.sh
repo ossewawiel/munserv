@@ -180,8 +180,10 @@ if ((BOB_UPDATE)); then
 fi
 doctor="$( { bob=$(claude plugin list --json | node -e 'let s=``;process.stdin.on(`data`,(d)=>s+=d).on(`end`,()=>{let l=[];try{l=JSON.parse(s)}catch{}const P=require(`path`),w=process.platform===`win32`,n=(x)=>{const r=P.resolve(String(x)).replace(/[\\/]+$/,``);return w?r.toLowerCase():r},h=n(process.cwd()),R={local:0,project:1,user:2};const p=(Array.isArray(l)?l:[]).filter((x)=>x&&x.id===`bob-core@prject-bob`&&(x.scope===`user`||((x.scope===`project`||x.scope===`local`)&&typeof x.projectPath===`string`&&n(x.projectPath)===h))).sort((a,b)=>R[a.scope]-R[b.scope])[0];if(!p){console.error(`bob-doctor: bob-core@prject-bob is not in claude plugin list --json for this checkout (user scope, or project or local scope here), so its gate does not run here. Fix: claude plugin install bob-core@prject-bob`);process.exit(1)}if(!require(`fs`).existsSync(p.installPath+`/bin/bob-doctor`)){console.error(`bob-doctor: bob-core ${p.version} has no bob-doctor (it came in 0.5.0), so this tick cannot check its gate. Fix: claude plugin update bob-core@prject-bob`);process.exit(1)}process.stdout.write(p.installPath)})') && node "$bob/bin/bob-doctor"; } 2>&1 )" \
   || stop "$(printf '%s' "${doctor:-bob-doctor did not run}" | tr '\n' ' ' | sed 's/ *$//')"
-bob_version="$({ claude plugin list --json 2>/dev/null || echo '[]'; } \
-  | jq -r --arg id "$BOB_PLUGIN" '[.[] | select(.id == $id and .enabled)][0].version // empty' 2>/dev/null || true)"
+# The ledger version comes from doctor's ok line ("bob-doctor: ok — bob-core 0.6.0 (user), floor ..."), so it
+# is the copy doctor checked for this checkout, not the first entry in the plugin list.
+bob_version="$(sed -n 's/^bob-doctor: ok — bob-core \([^ ]*\) .*/\1/p' <<<"$doctor")"
+bob_version="${bob_version:-unknown}"
 record bob --arg plugin "$BOB_PLUGIN" --arg version "$bob_version"
 echo "factory-tick: $BOB_PLUGIN $bob_version"
 
