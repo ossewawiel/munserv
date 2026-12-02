@@ -167,7 +167,9 @@ git merge -q --ff-only origin/master || stop "master cannot fast-forward to orig
 # docs/doctor.md): installed for this checkout, enabled, at or above requires.bob-core in .bob/factory.json,
 # node, the manifest parses, every mapped agent has its file. Any problem stops the tick with doctor's lines
 # as the reason. A plugin that is not installed cannot check itself, so finding bob-doctor through the
-# plugin list is the one line the repo keeps; with no bob-core, no bob-doctor or no node, it fails and stops.
+# plugin list is the one line the repo keeps, copied from prject-bob docs/doctor.md (tick:bash, cc8983a). It
+# picks the install that counts for this checkout (user scope, or project or local scope whose projectPath is
+# here), not another project's. With no such install, no bob-doctor, an unreadable list or no node, it stops.
 BOB_PLUGIN="${BOB_PLUGIN:-bob-core@prject-bob}"
 export BOB_GATE_LOG="${BOB_GATE_LOG:-$STATE_DIR/bob-gate.jsonl}"
 if ((BOB_UPDATE)); then
@@ -176,7 +178,7 @@ if ((BOB_UPDATE)); then
   claude plugin update "$BOB_PLUGIN" --scope user >/dev/null 2>&1 \
     || echo "factory-tick: updating $BOB_PLUGIN failed; the installed copy runs" >&2
 fi
-doctor="$( { bob=$(claude plugin list --json | node -e 'let s=``;process.stdin.on(`data`,(d)=>s+=d).on(`end`,()=>{let l=[];try{l=JSON.parse(s)}catch{}const p=Array.isArray(l)&&l.find((x)=>x&&x.id===`bob-core@prject-bob`);if(!p){console.error(`bob-doctor: bob-core@prject-bob is not in claude plugin list --json, so its gate does not run here. Fix: claude plugin install bob-core@prject-bob`);process.exit(1)}if(!require(`fs`).existsSync(p.installPath+`/bin/bob-doctor`)){console.error(`bob-doctor: bob-core ${p.version} has no bob-doctor (it came in 0.5.0), so this tick cannot check its gate. Fix: claude plugin update bob-core@prject-bob`);process.exit(1)}process.stdout.write(p.installPath)})') && node "$bob/bin/bob-doctor"; } 2>&1 )" \
+doctor="$( { bob=$(claude plugin list --json | node -e 'let s=``;process.stdin.on(`data`,(d)=>s+=d).on(`end`,()=>{let l=[];try{l=JSON.parse(s)}catch{}const P=require(`path`),w=process.platform===`win32`,n=(x)=>{const r=P.resolve(String(x)).replace(/[\\/]+$/,``);return w?r.toLowerCase():r},h=n(process.cwd()),R={local:0,project:1,user:2};const p=(Array.isArray(l)?l:[]).filter((x)=>x&&x.id===`bob-core@prject-bob`&&(x.scope===`user`||((x.scope===`project`||x.scope===`local`)&&typeof x.projectPath===`string`&&n(x.projectPath)===h))).sort((a,b)=>R[a.scope]-R[b.scope])[0];if(!p){console.error(`bob-doctor: bob-core@prject-bob is not in claude plugin list --json for this checkout (user scope, or project or local scope here), so its gate does not run here. Fix: claude plugin install bob-core@prject-bob`);process.exit(1)}if(!require(`fs`).existsSync(p.installPath+`/bin/bob-doctor`)){console.error(`bob-doctor: bob-core ${p.version} has no bob-doctor (it came in 0.5.0), so this tick cannot check its gate. Fix: claude plugin update bob-core@prject-bob`);process.exit(1)}process.stdout.write(p.installPath)})') && node "$bob/bin/bob-doctor"; } 2>&1 )" \
   || stop "$(printf '%s' "${doctor:-bob-doctor did not run}" | tr '\n' ' ' | sed 's/ *$//')"
 bob_version="$({ claude plugin list --json 2>/dev/null || echo '[]'; } \
   | jq -r --arg id "$BOB_PLUGIN" '[.[] | select(.id == $id and .enabled)][0].version // empty' 2>/dev/null || true)"
