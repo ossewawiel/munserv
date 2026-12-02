@@ -19,6 +19,9 @@ removed. JSON has no comments, so they live here.
   Implementers edit their handoff, and the platform gates never read it: on #55 (PR #325) the backend gate
   passed and CI failed on the same commit, on a handoff of 126 lines. `-X utf8` keeps Windows from reading
   the files as cp1252.
+- **`requires`** is the oldest `bob-core` munserv works with (`"bob-core": "0.6.0"`, the first with the dispatch
+  guard). `bob-doctor` and bob-core's guard refuse an older copy. Raise it in a PR when munserv starts to need a
+  newer feature, after every machine that runs implementers has updated.
 - **`handback`** is the marker an implementer ends with to hand a story back (`BLOCKED: <reason>`, as the
   implementer cards and the `factory` skill use it). The gate lets an agent whose last message holds it
   stop without running.
@@ -42,15 +45,23 @@ one PR.
 
 ```bash
 claude plugin marketplace add ossewawiel/prject-bob   # git credentials must reach the private repo
-claude plugin install bob-core@prject-bob             # user scope: loads in headless runs; 0.3.0 or later
+claude plugin install bob-core@prject-bob             # user scope: loads in headless runs; 0.6.0 or later
 ```
 
-The tick then refreshes and updates `bob-core` before each run, records the version in the ledger, and
-stops if `bob-core` is missing, disabled or older than `BOB_MIN_VERSION` (0.3.0), or if `node` is not on
-PATH, because the implementers have no gate of their own any more. In a plain session, `/factory run` and
-`/factory story` make the same check before they dispatch an implementer, and
-`.claude/hooks/guard-dispatch.sh` enforces it on every `*implementer` dispatch, in every session and in
-the tick's runs. The hook counts a user-scope install, or a project or local install whose `projectPath`
+Then check it: `bob-doctor` in a session (bob-core puts it on the Bash tool's PATH), or
+`node <installPath>/bin/bob-doctor` from a shell. It prints one `ok` line, or one line per problem with its fix
+(prject-bob `docs/doctor.md`).
+
+The tick then refreshes and updates `bob-core` before each run, runs `bob-doctor` from the checkout, records
+the version in the ledger, and stops with doctor's lines when it finds a problem: `bob-core` missing, disabled
+or below `requires`, no `node`, a broken manifest, a mapped agent with no file. The implementers have no gate
+of their own any more, so a tick that can't vouch for bob-core runs none. In a plain session, `/factory run`
+and `/factory story` run `bob-doctor` before they dispatch an implementer.
+
+Two hooks refuse an implementer dispatch on their own. **bob-core's guard** (from 0.6.0) refuses on a broken
+manifest, below `requires`, with no gate command for the pack, or when `node` can't start. It can't see
+bob-core missing or disabled, because then it doesn't run. **`.claude/hooks/guard-dispatch.sh`** covers that
+case, on every `*implementer` dispatch, in every session and in the tick's runs. The hook counts a user-scope install, or a project or local install whose `projectPath`
 is this checkout; `claude plugin list --json` reports other projects' installs as enabled too. It fails
 closed: when it cannot read the plugin list, or the list takes longer than `GUARD_LIST_TIMEOUT` (20 s,
 under the hook's 30 s timeout), it refuses. Each check costs one `claude plugin list --json`, run from the
