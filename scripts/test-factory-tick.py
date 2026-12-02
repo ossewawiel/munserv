@@ -66,7 +66,7 @@ elif sys.argv[1:3] == ["pr", "list"]:
 DOCTOR_STUB = r"""const fs = require('fs');
 fs.appendFileSync(process.env.STUB_LOG, JSON.stringify({ tool: 'bob-doctor', argv: process.argv.slice(2), cwd: process.cwd() }) + '\n');
 const code = Number(process.env.STUB_DOCTOR_EXIT || 0);
-const out = process.env.STUB_DOCTOR_OUT || 'bob-doctor: ok — bob-core 0.6.0 (user), node v24.0.0, 3 mapped agents';
+const out = process.env.STUB_DOCTOR_OUT || 'bob-doctor: ok — bob-core 0.6.0 (user), floor 0.6.0, node v24.0.0, 3 mapped agents';
 (code === 0 ? process.stdout : process.stderr).write(out + '\n');
 process.exit(code);
 """
@@ -542,6 +542,25 @@ def case_another_projects_install_listed_first(sb: Sandbox) -> list[str]:
     ] if isinstance(e, str)]
 
 
+def case_ledger_records_this_checkouts_version(sb: Sandbox) -> list[str]:
+    # Another project's 0.4.0 comes first in the list. The ledger takes the version from doctor's ok line,
+    # so it records the user-scope 0.6.1 that doctor checked for this checkout.
+    other = sb.tmp / "other-project-bob-core-0.4.0"
+    other.mkdir()
+    plugins = json.dumps([
+        {"id": "bob-core@prject-bob", "version": "0.4.0", "scope": "project", "projectPath": str(sb.tmp / "other-project"),
+         "enabled": True, "installPath": str(other)},
+        {"id": "bob-core@prject-bob", "version": "0.6.1", "scope": "user", "enabled": True, "installPath": str(sb.bob_install)},
+    ])
+    ok = "bob-doctor: ok — bob-core 0.6.1 (user), floor 0.6.0, node v24.0.0, 3 mapped agents"
+    r = sb.run(STUB_PICKS="[]", STUB_PLUGINS=plugins, STUB_DOCTOR_OUT=ok)
+    bob = next((x for x in sb.ledger() if x["kind"] == "bob"), {})
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        bob.get("version") != "0.6.1" and f"bob ledger line {bob}, want version 0.6.1",
+    ] if isinstance(e, str)]
+
+
 def case_plugin_list_fails_stops_the_tick(sb: Sandbox) -> list[str]:
     # The list prints a usable entry and then exits 1: pipefail fails the lookup, so doctor never runs.
     r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS_EXIT="1")
@@ -641,6 +660,7 @@ CASES = [
     ("a missing bob-core stops the tick before any run", case_bob_core_missing_stops_the_tick, {}),
     ("a bob-core older than bob-doctor stops the tick before any run", case_bob_core_without_doctor_stops_the_tick, {}),
     ("another project's install listed first does not count; the user copy's doctor runs", case_another_projects_install_listed_first, {}),
+    ("the ledger records the version doctor checked, not another project's", case_ledger_records_this_checkouts_version, {}),
     ("claude plugin list exiting non-zero stops the tick before any run", case_plugin_list_fails_stops_the_tick, {}),
     ("claude plugin list printing no JSON stops the tick before any run", case_plugin_list_not_json_stops_the_tick, {}),
     ("no node on PATH stops the tick before any run", case_no_node_stops_the_tick, {}),
