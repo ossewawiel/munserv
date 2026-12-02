@@ -17,6 +17,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TICK = ROOT / "scripts" / "factory-tick.sh"
+# The tick reads these from tick.env or the environment. A box that runs the tick exports some of them
+# (BOB_GATE_LOG, for one), so the sandbox drops them all and each case sets only what it means to.
+TICK_KNOBS = {line.lstrip("# ").split("=", 1)[0]
+              for line in (ROOT / "infrastructure" / "systemd" / "tick.env.example").read_text().splitlines()
+              if "=" in line and line.lstrip("# ").split("=", 1)[0].isidentifier()
+              and line.lstrip("# ").split("=", 1)[0].isupper()}
 
 CLAUDE_STUB = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -27,6 +33,7 @@ if sys.argv[1:2] == ["plugin"]:
         f.write(json.dumps({"tool": "claude-plugin", "argv": sys.argv[1:]}) + "\n")
     if sys.argv[2:4] == ["list", "--json"]:
         print(os.environ["STUB_PLUGINS"])
+        sys.exit(int(os.environ.get("STUB_PLUGINS_EXIT", "0")))
     sys.exit(0)
 with open(log, "a") as f:
     f.write(json.dumps({"tool": "claude", "argv": sys.argv[1:], "otel": os.environ.get("OTEL_RESOURCE_ATTRIBUTES", ""),
@@ -108,7 +115,8 @@ class Sandbox:
         (self.config / "tick.env").write_text("\n".join(base) + "\n")
         if ledger:
             (self.state / "ticks.jsonl").write_text("".join((r if isinstance(r, str) else json.dumps(r)) + "\n" for r in ledger))
-        self.env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+        inherited = {k: v for k, v in os.environ.items() if k not in TICK_KNOBS}
+        self.env = {**inherited, "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
                     "STUB_PLUGINS": json.dumps([{"id": "bob-core@prject-bob", "version": "0.6.0", "scope": "user",
                                                  "enabled": True, "installPath": str(self.bob_install)}]),
                     "MUNSERV_FACTORY_CONFIG": str(self.config), "MUNSERV_FACTORY_STATE": str(self.state),
@@ -516,6 +524,47 @@ def case_bob_core_without_doctor_stops_the_tick(sb: Sandbox) -> list[str]:
     ] if isinstance(e, str)]
 
 
+def case_another_projects_install_listed_first(sb: Sandbox) -> list[str]:
+    # Another project's old copy comes first in the list; it does not count for this checkout, so the
+    # tick takes the user-scope copy and runs its doctor instead of stopping on "has no bob-doctor".
+    other = sb.tmp / "other-project-bob-core-0.4.0"
+    other.mkdir()
+    plugins = json.dumps([
+        {"id": "bob-core@prject-bob", "version": "0.4.0", "scope": "project", "projectPath": str(sb.tmp / "other-project"),
+         "enabled": True, "installPath": str(other)},
+        {"id": "bob-core@prject-bob", "version": "0.6.0", "scope": "user", "enabled": True, "installPath": str(sb.bob_install)},
+    ])
+    r = sb.run(STUB_PICKS="[]", STUB_PLUGINS=plugins)
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        len(sb.calls("bob-doctor")) != 1 and f"bob-doctor ran {len(sb.calls('bob-doctor'))} times, want once (the user-scope copy)",
+        not any(x["kind"] == "select" for x in sb.ledger()) and f"the clerk did not run: {sb.ledger()}",
+    ] if isinstance(e, str)]
+
+
+def case_plugin_list_fails_stops_the_tick(sb: Sandbox) -> list[str]:
+    # The list prints a usable entry and then exits 1: pipefail fails the lookup, so doctor never runs.
+    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS_EXIT="1")
+    last = sb.ledger()[-1] if sb.ledger() else {}
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started although claude plugin list failed",
+        sb.calls("bob-doctor") and "bob-doctor ran although claude plugin list failed",
+        last.get("kind") != "stop" and f"last ledger line {last}, want a stop",
+    ] if isinstance(e, str)]
+
+
+def case_plugin_list_not_json_stops_the_tick(sb: Sandbox) -> list[str]:
+    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS="Error: not logged in")
+    last = sb.ledger()[-1] if sb.ledger() else {}
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started although claude plugin list printed no JSON",
+        sb.calls("bob-doctor") and "bob-doctor ran although claude plugin list printed no JSON",
+        "bob-core@prject-bob is not in claude plugin list --json" not in last.get("reason", "") and f"last ledger line {last}",
+    ] if isinstance(e, str)]
+
+
 def path_without(sb: Sandbox, tool: str) -> str:
     """sb's PATH with `tool` gone: every PATH folder that holds it is swapped for a shim folder that links
     everything else in it, so bash, jq and git still resolve."""
@@ -591,6 +640,9 @@ CASES = [
     ("a problem bob-doctor reports stops the tick before any run, with its line", case_bob_doctor_problem_stops_the_tick, {}),
     ("a missing bob-core stops the tick before any run", case_bob_core_missing_stops_the_tick, {}),
     ("a bob-core older than bob-doctor stops the tick before any run", case_bob_core_without_doctor_stops_the_tick, {}),
+    ("another project's install listed first does not count; the user copy's doctor runs", case_another_projects_install_listed_first, {}),
+    ("claude plugin list exiting non-zero stops the tick before any run", case_plugin_list_fails_stops_the_tick, {}),
+    ("claude plugin list printing no JSON stops the tick before any run", case_plugin_list_not_json_stops_the_tick, {}),
     ("no node on PATH stops the tick before any run", case_no_node_stops_the_tick, {}),
     ("BOB_UPDATE=0 pins bob-core", case_bob_update_off_pins_bob_core, {}),
 ]

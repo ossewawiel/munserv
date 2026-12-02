@@ -20,8 +20,14 @@ removed. JSON has no comments, so they live here.
   passed and CI failed on the same commit, on a handoff of 126 lines. `-X utf8` keeps Windows from reading
   the files as cp1252.
 - **`requires`** is the oldest `bob-core` munserv works with (`"bob-core": "0.6.0"`, the first with the dispatch
-  guard). `bob-doctor` and bob-core's guard refuse an older copy. Raise it in a PR when munserv starts to need a
-  newer feature, after every machine that runs implementers has updated.
+  guard). What an older copy does with it: 0.6.0 and later refuse a gated dispatch below the floor (the guard);
+  0.5.0 and later have `bob-doctor`, which reports a copy below the floor; 0.4.0 has neither and reads
+  `requires` as an unknown key, so its gate blocks an implementer once with that error and lets it go on the
+  second identical stop, without running the gate command; 0.3.x ignores the key. So a plain session on 0.4.0
+  can finish an implementer ungated: `guard-dispatch.sh` asks only for 0.3.0. Update every machine to 0.6.0.
+  The tick and `/factory` refuse anything older than 0.5.0 too, because it has no `bob-doctor` to run. Raise
+  the floor in a PR when munserv starts to need a newer feature, after every machine that runs implementers
+  has updated.
 - **`handback`** is the marker an implementer ends with to hand a story back (`BLOCKED: <reason>`, as the
   implementer cards and the `factory` skill use it). The gate lets an agent whose last message holds it
   stop without running.
