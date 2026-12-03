@@ -5,7 +5,7 @@
 # `python3 -m scripts.console inbox --publish`; it comments, mentioning the owner, only when items arrived.
 #
 # Order: pause file -> lock -> hours window -> fast-forward master -> bob-core refreshed (the implementers'
-# gate; its version recorded, the tick stops without it, below BOB_MIN_VERSION or without node) -> requirement rows synced from
+# gate) and bob-doctor run (the tick stops on any problem it reports; the version is recorded) -> requirement rows synced from
 # GitHub -> daily budget -> on RETRO_WEEKDAY,
 # the day's first tick runs `/factory-retro` once (Opus, capped at RETRO_BUDGET_USD) -> clerk picks up
 # to STORIES_PER_TICK dispatchable stories (Haiku, structured output) -> one `/factory story <n>` run
@@ -163,25 +163,27 @@ git merge -q --ff-only origin/master || stop "master cannot fast-forward to orig
 
 # bob-core's gate holds the implementers (.bob/factory.json, prject-bob ADR-0029). Claude Code does not
 # document plugin auto-update for headless runs, so the tick refreshes and updates bob-core itself
-# (BOB_UPDATE=0 pins the installed copy), records the version it runs with, and stops when bob-core is
-# missing, disabled or older than BOB_MIN_VERSION, or when node is not on PATH: the implementers have no
-# Stop hook of their own any more, and a hook command that cannot start is a non-blocking error, so they
-# would finish ungated without a sound. 0.3.0 is the first bob-core that honours "handback".
+# (BOB_UPDATE=0 pins the installed copy), then runs bob-core's own bob-doctor (prject-bob ADR-0034,
+# docs/doctor.md): installed for this checkout, enabled, at or above requires.bob-core in .bob/factory.json,
+# node, the manifest parses, every mapped agent has its file. Any problem stops the tick with doctor's lines
+# as the reason. A plugin that is not installed cannot check itself, so finding bob-doctor through the
+# plugin list is the one line the repo keeps, copied from prject-bob docs/doctor.md (tick:bash, cc8983a). It
+# picks the install that counts for this checkout (user scope, or project or local scope whose projectPath is
+# here), not another project's. With no such install, no bob-doctor, an unreadable list or no node, it stops.
 BOB_PLUGIN="${BOB_PLUGIN:-bob-core@prject-bob}"
-BOB_MIN_VERSION="${BOB_MIN_VERSION:-0.3.0}"
 export BOB_GATE_LOG="${BOB_GATE_LOG:-$STATE_DIR/bob-gate.jsonl}"
-command -v node >/dev/null 2>&1 || stop "node is not on PATH; bob-core's gate hook runs on node, so the implementers would run ungated"
 if ((BOB_UPDATE)); then
   claude plugin marketplace update prject-bob >/dev/null 2>&1 \
     || echo "factory-tick: refreshing the prject-bob marketplace failed; the installed bob-core runs" >&2
   claude plugin update "$BOB_PLUGIN" --scope user >/dev/null 2>&1 \
     || echo "factory-tick: updating $BOB_PLUGIN failed; the installed copy runs" >&2
 fi
-bob_version="$({ claude plugin list --json 2>/dev/null || echo '[]'; } \
-  | jq -r --arg id "$BOB_PLUGIN" '[.[] | select(.id == $id and .enabled)][0].version // empty' 2>/dev/null || true)"
-[[ -n "$bob_version" ]] || stop "$BOB_PLUGIN is not installed and enabled; the implementers would run ungated"
-[[ "$(printf '%s\n' "$BOB_MIN_VERSION" "$bob_version" | sort -V | head -n 1)" == "$BOB_MIN_VERSION" ]] \
-  || stop "$BOB_PLUGIN $bob_version is older than $BOB_MIN_VERSION; it would gate hand-backs as red"
+doctor="$( { bob=$(claude plugin list --json | node -e 'let s=``;process.stdin.on(`data`,(d)=>s+=d).on(`end`,()=>{let l=[];try{l=JSON.parse(s)}catch{}const P=require(`path`),w=process.platform===`win32`,n=(x)=>{const r=P.resolve(String(x)).replace(/[\\/]+$/,``);return w?r.toLowerCase():r},h=n(process.cwd()),R={local:0,project:1,user:2};const p=(Array.isArray(l)?l:[]).filter((x)=>x&&x.id===`bob-core@prject-bob`&&(x.scope===`user`||((x.scope===`project`||x.scope===`local`)&&typeof x.projectPath===`string`&&n(x.projectPath)===h))).sort((a,b)=>R[a.scope]-R[b.scope])[0];if(!p){console.error(`bob-doctor: bob-core@prject-bob is not in claude plugin list --json for this checkout (user scope, or project or local scope here), so its gate does not run here. Fix: claude plugin install bob-core@prject-bob`);process.exit(1)}if(!require(`fs`).existsSync(p.installPath+`/bin/bob-doctor`)){console.error(`bob-doctor: bob-core ${p.version} has no bob-doctor (it came in 0.5.0), so this tick cannot check its gate. Fix: claude plugin update bob-core@prject-bob`);process.exit(1)}process.stdout.write(p.installPath)})') && node "$bob/bin/bob-doctor"; } 2>&1 )" \
+  || stop "$(printf '%s' "${doctor:-bob-doctor did not run}" | tr '\n' ' ' | sed 's/ *$//')"
+# The ledger version comes from doctor's ok line ("bob-doctor: ok — bob-core 0.6.0 (user), floor ..."), so it
+# is the copy doctor checked for this checkout, not the first entry in the plugin list.
+bob_version="$(sed -n 's/^bob-doctor: ok — bob-core \([^ ]*\) .*/\1/p' <<<"$doctor")"
+bob_version="${bob_version:-unknown}"
 record bob --arg plugin "$BOB_PLUGIN" --arg version "$bob_version"
 echo "factory-tick: $BOB_PLUGIN $bob_version"
 

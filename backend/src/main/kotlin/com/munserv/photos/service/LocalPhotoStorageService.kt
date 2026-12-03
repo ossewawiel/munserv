@@ -40,9 +40,11 @@ class LocalPhotoStorageService(
     override fun store(
         file: MultipartFile,
         photoId: PhotoId,
-    ): UploadResult =
-        try {
-            val extension = getExtension(file)
+    ): UploadResult {
+        val extension =
+            getExtension(file)
+                ?: return UploadResult.ValidationError(listOf("Unsupported content type: ${file.contentType}"))
+        return try {
             val filename = "${photoId.value}.$extension"
             val targetPath = Paths.get(uploadDir, filename)
 
@@ -61,6 +63,7 @@ class LocalPhotoStorageService(
             logger.error("Failed to store photo: ${e.message}", e)
             UploadResult.StorageError("Failed to store photo: ${e.message}")
         }
+    }
 
     override fun delete(photoId: PhotoId): Boolean {
         return try {
@@ -102,28 +105,11 @@ class LocalPhotoStorageService(
         }
     }
 
-    override fun getExtension(file: MultipartFile): String {
-        // Try to get from original filename
-        val originalFilename = file.originalFilename
-        if (originalFilename != null && originalFilename.contains('.')) {
-            val ext = originalFilename.substringAfterLast('.').lowercase()
-            if (ext.isNotEmpty()) {
-                return ext
-            }
-        }
-
-        // Fall back to content type
-        val contentType = file.contentType
-        if (contentType != null) {
-            val ext = CONTENT_TYPE_TO_EXT[contentType]
-            if (ext != null) {
-                return ext
-            }
-        }
-
-        // Default to jpg
-        return "jpg"
-    }
+    /**
+     * Extension for the validated content type; the client filename is never read.
+     * Null when the type is not jpeg, png or webp.
+     */
+    fun getExtension(file: MultipartFile): String? = file.contentType?.let { CONTENT_TYPE_TO_EXT[it] }
 
     /**
      * Get the full path to the uploads directory.

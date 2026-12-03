@@ -19,6 +19,16 @@ removed. JSON has no comments, so they live here.
   Implementers edit their handoff, and the platform gates never read it: on #55 (PR #325) the backend gate
   passed and CI failed on the same commit, on a handoff of 126 lines. `-X utf8` keeps Windows from reading
   the files as cp1252.
+- **`requires`** is the oldest `bob-core` munserv works with (`"bob-core": "0.6.0"`, the first with the dispatch
+  guard). What an older copy does with it: 0.6.0 and later refuse a gated dispatch below the floor (the guard);
+  0.5.0 and later have `bob-doctor`, which reports a copy below the floor; 0.4.0 has neither and reads
+  `requires` as an unknown key, so its gate blocks every subagent once with that error, not only an
+  implementer, because it reads the manifest before it checks who is gated (prject-bob 6db3a82). It lets the
+  agent go on the second identical stop, without running the gate command; 0.3.x ignores the key. Every
+  munserv check runs `bob-doctor`, so a copy older than 0.5.0 has nothing to vouch for it: the tick,
+  `/factory` and `guard-dispatch.sh` refuse its implementers, and every other subagent on 0.4.0 still pays one
+  extra stop. Update every machine to 0.6.0. Raise the floor in a PR when munserv starts to need a newer
+  feature, after every machine that runs implementers has updated.
 - **`handback`** is the marker an implementer ends with to hand a story back (`BLOCKED: <reason>`, as the
   implementer cards and the `factory` skill use it). The gate lets an agent whose last message holds it
   stop without running.
@@ -42,17 +52,29 @@ one PR.
 
 ```bash
 claude plugin marketplace add ossewawiel/prject-bob   # git credentials must reach the private repo
-claude plugin install bob-core@prject-bob             # user scope: loads in headless runs; 0.3.0 or later
+claude plugin install bob-core@prject-bob             # user scope: loads in headless runs; 0.6.0 or later
 ```
 
-The tick then refreshes and updates `bob-core` before each run, records the version in the ledger, and
-stops if `bob-core` is missing, disabled or older than `BOB_MIN_VERSION` (0.3.0), or if `node` is not on
-PATH, because the implementers have no gate of their own any more. In a plain session, `/factory run` and
-`/factory story` make the same check before they dispatch an implementer, and
-`.claude/hooks/guard-dispatch.sh` enforces it on every `*implementer` dispatch, in every session and in
-the tick's runs. The hook counts a user-scope install, or a project or local install whose `projectPath`
-is this checkout; `claude plugin list --json` reports other projects' installs as enabled too. It fails
-closed: when it cannot read the plugin list, or the list takes longer than `GUARD_LIST_TIMEOUT` (20 s,
-under the hook's 30 s timeout), it refuses. Each check costs one `claude plugin list --json`, run from the
-checkout, about 2 s. It reads what is installed, not what the session loaded, and a session does not load
-a plugin installed after it started: after a refusal, install the fix and start a new session.
+Then check it: `bob-doctor` in a session (bob-core puts it on the Bash tool's PATH), or
+`node <installPath>/bin/bob-doctor` from a shell. It prints one `ok` line, or one line per problem with its fix
+(prject-bob `docs/doctor.md`).
+
+The tick then refreshes and updates `bob-core` before each run, runs `bob-doctor` from the checkout, records
+the version from doctor's `ok` line in the ledger (`unknown` when the line does not name one), and stops with doctor's lines when it finds a problem: `bob-core` missing, disabled
+or below `requires`, no `node`, a broken manifest, a mapped agent with no file. The implementers have no gate
+of their own any more, so a tick that can't vouch for bob-core runs none. In a plain session, `/factory run`
+and `/factory story` run `bob-doctor` before they dispatch an implementer.
+
+Two hooks refuse an implementer dispatch on their own. **bob-core's guard** (from 0.6.0) refuses on a broken
+manifest, below `requires`, with no gate command for the pack, or when `node` can't start. It can't see
+bob-core missing or disabled, because then it doesn't run, and a plugin that is not loaded can't check itself
+(prject-bob `docs/doctor.md`, "What the core can't do"). **`.claude/hooks/guard-dispatch.sh`** covers that
+case, on every `*implementer` dispatch, in every session and in the tick's runs. It judges nothing itself: it
+finds the install that counts for this checkout with the tick's lookup line (copied from prject-bob
+`docs/doctor.md`; a test pins the two copies equal) and runs that copy's `bob-doctor`. Any problem doctor
+reports refuses the dispatch, with doctor's lines. It fails closed: no `node`, no `claude`, a plugin list it
+cannot read, a lookup past `GUARD_LOOKUP_TIMEOUT` (8 s) or a doctor past `GUARD_DOCTOR_TIMEOUT` (18 s)
+refuses, inside the hook's 30 s timeout. Each check runs `claude plugin list --json` twice from the checkout
+(once for the lookup, once inside doctor), about 2 s in all. It reads what is installed, not what the session
+loaded, and a session does not load a plugin installed after it started: after a refusal, install the fix
+and start a new session.

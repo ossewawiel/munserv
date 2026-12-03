@@ -42,4 +42,4 @@ Known drift: web and mobile still carry the old `pending` value and lack `delete
 - Say **member**. Do not say "user", "citizen" or "resident" in product text.
 
 ## Decided by
-Domain model v0.3 §2.5 to §2.7 and §10.1 (email + password, web registration, admin approval).
+Domain model v0.3 §2.5 to §2.7 and §10.1 (email + password, web registration, admin approval). V039 moved legacy `pending` rows to `pending_approval` and removed the value.

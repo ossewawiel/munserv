@@ -15,7 +15,7 @@ design_artboards:
   - design/canvases/pod-chief-mvp/pod-settings/LogoUpload.dc.html
   - design/canvases/pod-chief-mvp/pod-settings/LogoUploadError.dc.html
   - design/canvases/pod-chief-mvp/pod-settings/LogoUploading.dc.html
-design_approved: false
+design_approved: true
 created_by: feature-planner
 created_at: "2026-09-06"
 files_changed: []

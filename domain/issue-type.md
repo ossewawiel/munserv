@@ -25,7 +25,7 @@ Types drive icons, filters, reports and, later, per-type base heat and AI classi
 | `illegal_dumping` | Illegal dumping |
 | `other` | Anything else |
 
-Known drift: the database enum also has `graffiti` (unused by the backend) and mobile has an extra `roadDamage` with no wire value (#61).
+Not issue types (#61, decided 2026-12-01): `graffiti` and `road_damage`. A road defect is a `pothole`; graffiti is out of scope. V039 removed `graffiti` from the database and the API stopped accepting `road_damage`.
 
 ## Invariants
 - Types are a closed set per release. Adding one is a migration plus all three platforms plus this file.
@@ -36,4 +36,4 @@ Known drift: the database enum also has `graffiti` (unused by the backend) and m
 - The wire value is `sewage_leak`; "sewerage" appears only in old specs.
 
 ## Decided by
-Domain model v0.3 §6.
+Domain model v0.3 §6. #61 (graffiti and road_damage removed).

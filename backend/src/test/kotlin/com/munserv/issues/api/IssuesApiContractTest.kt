@@ -320,6 +320,27 @@ class IssuesApiContractTest {
         }
 
         @Test
+        fun `POST api-v1-issues should return 400 Invalid issue type for road_damage`() {
+            val request =
+                mapOf(
+                    "type" to "road_damage",
+                    "sectorId" to "550e8400-e29b-41d4-a716-446655440001",
+                    "latitude" to -26.1350,
+                    "longitude" to 27.9800,
+                )
+
+            mockMvc
+                .post("/api/v1/issues") {
+                    header("Authorization", "Bearer $memberToken")
+                    contentType = MediaType.APPLICATION_JSON
+                    content = objectMapper.writeValueAsString(request)
+                }.andExpect {
+                    status { isBadRequest() }
+                    jsonPath("$.error.message") { value("Invalid issue type") }
+                }
+        }
+
+        @Test
         fun `POST api-v1-issues should return 400 for invalid type`() {
             val request =
                 mapOf(

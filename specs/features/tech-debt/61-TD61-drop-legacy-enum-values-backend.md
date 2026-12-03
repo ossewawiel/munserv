@@ -3,7 +3,7 @@ issue: 61
 story: TD61
 title: "Database and API carry only the canonical issue types and member statuses"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/resources/db/migration, backend/src/main/kotlin/com/munserv/issues/api, specs/contracts, domain]
 ui: false
@@ -14,8 +14,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-01"
-files_changed: []
-tests_added: []
+files_changed: [backend/src/main/resources/db/migration/V039__drop_legacy_enum_values.sql, backend/src/main/kotlin/com/munserv/issues/api/IssueRequest.kt, backend/src/test/kotlin/com/munserv/issues/api/IssuesApiContractTest.kt, backend/src/test/kotlin/com/munserv/shared/persistence/DomainEnumSchemaTest.kt, specs/contracts/openapi.json, domain/issue-type.md, domain/member.md]
+tests_added: [DomainEnumSchemaTest, IssuesApiContractTest road_damage]
 ---
 
 # TD61 · Database and API carry only the canonical issue types and member statuses (Backend)

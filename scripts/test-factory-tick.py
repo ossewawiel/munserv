@@ -17,6 +17,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TICK = ROOT / "scripts" / "factory-tick.sh"
+# The tick reads these from tick.env or the environment. A box that runs the tick exports some of them
+# (BOB_GATE_LOG, for one), so the sandbox drops them all and each case sets only what it means to.
+TICK_KNOBS = {line.lstrip("# ").split("=", 1)[0]
+              for line in (ROOT / "infrastructure" / "systemd" / "tick.env.example").read_text().splitlines()
+              if "=" in line and line.lstrip("# ").split("=", 1)[0].isidentifier()
+              and line.lstrip("# ").split("=", 1)[0].isupper()}
 
 CLAUDE_STUB = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -26,7 +32,8 @@ if sys.argv[1:2] == ["plugin"]:
     with open(log, "a") as f:
         f.write(json.dumps({"tool": "claude-plugin", "argv": sys.argv[1:]}) + "\n")
     if sys.argv[2:4] == ["list", "--json"]:
-        print(os.environ.get("STUB_PLUGINS", '[{"id": "bob-core@prject-bob", "version": "0.3.0", "scope": "user", "enabled": true}]'))
+        print(os.environ["STUB_PLUGINS"])
+        sys.exit(int(os.environ.get("STUB_PLUGINS_EXIT", "0")))
     sys.exit(0)
 with open(log, "a") as f:
     f.write(json.dumps({"tool": "claude", "argv": sys.argv[1:], "otel": os.environ.get("OTEL_RESOURCE_ATTRIBUTES", ""),
@@ -54,6 +61,17 @@ elif sys.argv[1:3] == ["pr", "list"]:
 """
 
 
+# bob-core's own bob-doctor (prject-bob docs/doctor.md), faked: the tick runs it with node from the install
+# path in the plugin list. STUB_DOCTOR_EXIT and STUB_DOCTOR_OUT pick its verdict; it records its cwd.
+DOCTOR_STUB = r"""const fs = require('fs');
+fs.appendFileSync(process.env.STUB_LOG, JSON.stringify({ tool: 'bob-doctor', argv: process.argv.slice(2), cwd: process.cwd() }) + '\n');
+const code = Number(process.env.STUB_DOCTOR_EXIT || 0);
+const out = process.env.STUB_DOCTOR_OUT || 'bob-doctor: ok — bob-core 0.6.0 (user), floor 0.6.0, node v24.0.0, 3 mapped agents';
+(code === 0 ? process.stdout : process.stderr).write(out + '\n');
+process.exit(code);
+"""
+
+
 def write_exe(path: Path, text: str) -> None:
     path.write_text(text)
     path.chmod(0o755)
@@ -76,9 +94,11 @@ class Sandbox:
         write_exe(bin_dir / "claude", CLAUDE_STUB)
         write_exe(bin_dir / "gh", GH_STUB)
         write_exe(bin_dir / "notify-send", "#!/bin/sh\nexit 0\n")
-        # The tick only checks that node exists (bob-core's hook runs on it); the stub keeps the cases off
-        # the runner's own node. path_without() takes it away again.
-        write_exe(bin_dir / "node", "#!/bin/sh\nexit 0\n")
+        # The tick runs real node (the bob-core lookup and bob-doctor); path_without() takes it away.
+        # A fake bob-core install: bin/bob-doctor is DOCTOR_STUB.
+        self.bob_install = tmp / "bob-core-install"
+        (self.bob_install / "bin").mkdir(parents=True)
+        (self.bob_install / "bin" / "bob-doctor").write_text(DOCTOR_STUB)
         origin = tmp / "origin.git"
         git("init", "-q", "--bare", "-b", "master", str(origin), cwd=tmp)
         git("clone", "-q", str(origin), str(self.repo), cwd=tmp)
@@ -95,7 +115,10 @@ class Sandbox:
         (self.config / "tick.env").write_text("\n".join(base) + "\n")
         if ledger:
             (self.state / "ticks.jsonl").write_text("".join((r if isinstance(r, str) else json.dumps(r)) + "\n" for r in ledger))
-        self.env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+        inherited = {k: v for k, v in os.environ.items() if k not in TICK_KNOBS}
+        self.env = {**inherited, "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+                    "STUB_PLUGINS": json.dumps([{"id": "bob-core@prject-bob", "version": "0.6.0", "scope": "user",
+                                                 "enabled": True, "installPath": str(self.bob_install)}]),
                     "MUNSERV_FACTORY_CONFIG": str(self.config), "MUNSERV_FACTORY_STATE": str(self.state),
                     "CLAUDE_CONFIG_DIR": str(tmp / "claude")}
 
@@ -446,48 +469,118 @@ def case_bob_core_updated_and_recorded(sb: Sandbox) -> list[str]:
     story = next((c for c in sb.calls("claude") if c["argv"][:2] == ["-p", "/factory story 12"]), None)
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
-        plugin != [*BOB_UPDATE_CALLS, ["plugin", "list", "--json"]] and f"plugin calls {plugin}",
-        (bob.get("plugin"), bob.get("version")) != ("bob-core@prject-bob", "0.3.0") and f"bob ledger line {bob}",
+        plugin[:2] != BOB_UPDATE_CALLS and f"plugin calls {plugin}, want the update first",
+        not sb.calls("bob-doctor") and "bob-doctor did not run",
+        (bob.get("plugin"), bob.get("version")) != ("bob-core@prject-bob", "0.6.0") and f"bob ledger line {bob}",
         "bob" in kinds and "select" in kinds and kinds.index("bob") > kinds.index("select") and f"bob recorded after the clerk: {kinds}",
         story is None and "no story run",
         story is not None and story["bob_gate_log"] != str(sb.state / "bob-gate.jsonl") and f"BOB_GATE_LOG {story and story['bob_gate_log']!r}",
     ] if isinstance(e, str)]
 
 
-def case_bob_core_disabled_stops_the_tick(sb: Sandbox) -> list[str]:
-    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS='[{"id": "bob-core@prject-bob", "version": "0.3.0", "enabled": false}]')
+def case_bob_doctor_runs_in_the_checkout(sb: Sandbox) -> list[str]:
+    r = sb.run(STUB_PICKS="[]")
+    doctor = sb.calls("bob-doctor")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        len(doctor) != 1 and f"bob-doctor ran {len(doctor)} times, want once",
+        doctor and Path(doctor[0]["cwd"]).resolve() != sb.repo.resolve() and f"bob-doctor ran in {doctor[0]['cwd']}",
+    ] if isinstance(e, str)]
+
+
+def case_bob_doctor_problem_stops_the_tick(sb: Sandbox) -> list[str]:
+    line = ("bob-doctor: bob-core 0.5.0 is below this repo's floor 0.6.0 (requires.bob-core in .bob/factory.json). "
+            "Fix: claude plugin update bob-core@prject-bob, then start a new session")
+    r = sb.run(STUB_PICKS="[12]", STUB_DOCTOR_EXIT="1", STUB_DOCTOR_OUT=line)
     last = sb.ledger()[-1] if sb.ledger() else {}
     return [e for e in [
         r.returncode != 1 and f"exit {r.returncode}, want 1",
-        sb.calls("claude") and "a run started without bob-core's gate",
-        "bob-core@prject-bob is not installed and enabled" not in last.get("reason", "") and f"last ledger line {last}",
+        sb.calls("claude") and "a run started although bob-doctor found a problem",
+        line not in last.get("reason", "") and f"last ledger line {last}, want doctor's line as the reason",
     ] if isinstance(e, str)]
 
 
 def case_bob_core_missing_stops_the_tick(sb: Sandbox) -> list[str]:
     r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS="[]")
-    return [e for e in [
-        r.returncode != 1 and f"exit {r.returncode}, want 1",
-        sb.calls("claude") and "a run started without bob-core installed",
-    ] if isinstance(e, str)]
-
-
-def case_bob_core_too_old_stops_the_tick(sb: Sandbox) -> list[str]:
-    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS='[{"id": "bob-core@prject-bob", "version": "0.2.0", "enabled": true}]')
     last = sb.ledger()[-1] if sb.ledger() else {}
     return [e for e in [
         r.returncode != 1 and f"exit {r.returncode}, want 1",
-        sb.calls("claude") and "a run started on a bob-core that gates hand-backs as red",
-        "0.2.0 is older than 0.3.0" not in last.get("reason", "") and f"last ledger line {last}",
+        sb.calls("claude") and "a run started without bob-core installed",
+        sb.calls("bob-doctor") and "bob-doctor ran although bob-core is not listed",
+        "bob-core@prject-bob is not in claude plugin list --json" not in last.get("reason", "") and f"last ledger line {last}",
     ] if isinstance(e, str)]
 
 
-def case_bob_core_version_compared_as_versions(sb: Sandbox) -> list[str]:
-    r = sb.run(STUB_PICKS="[]", STUB_PLUGINS='[{"id": "bob-core@prject-bob", "version": "0.10.0", "enabled": true}]')
+def case_bob_core_without_doctor_stops_the_tick(sb: Sandbox) -> list[str]:
+    old = sb.tmp / "bob-core-0.4.0"
+    old.mkdir()
+    plugins = json.dumps([{"id": "bob-core@prject-bob", "version": "0.4.0", "scope": "user", "enabled": True, "installPath": str(old)}])
+    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS=plugins)
+    last = sb.ledger()[-1] if sb.ledger() else {}
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started on a bob-core with no bob-doctor",
+        "bob-core 0.4.0 has no bob-doctor" not in last.get("reason", "") and f"last ledger line {last}",
+    ] if isinstance(e, str)]
+
+
+def case_another_projects_install_listed_first(sb: Sandbox) -> list[str]:
+    # Another project's old copy comes first in the list; it does not count for this checkout, so the
+    # tick takes the user-scope copy and runs its doctor instead of stopping on "has no bob-doctor".
+    other = sb.tmp / "other-project-bob-core-0.4.0"
+    other.mkdir()
+    plugins = json.dumps([
+        {"id": "bob-core@prject-bob", "version": "0.4.0", "scope": "project", "projectPath": str(sb.tmp / "other-project"),
+         "enabled": True, "installPath": str(other)},
+        {"id": "bob-core@prject-bob", "version": "0.6.0", "scope": "user", "enabled": True, "installPath": str(sb.bob_install)},
+    ])
+    r = sb.run(STUB_PICKS="[]", STUB_PLUGINS=plugins)
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        len(sb.calls("bob-doctor")) != 1 and f"bob-doctor ran {len(sb.calls('bob-doctor'))} times, want once (the user-scope copy)",
+        not any(x["kind"] == "select" for x in sb.ledger()) and f"the clerk did not run: {sb.ledger()}",
+    ] if isinstance(e, str)]
+
+
+def case_ledger_records_this_checkouts_version(sb: Sandbox) -> list[str]:
+    # Another project's 0.4.0 comes first in the list. The ledger takes the version from doctor's ok line,
+    # so it records the user-scope 0.6.1 that doctor checked for this checkout.
+    other = sb.tmp / "other-project-bob-core-0.4.0"
+    other.mkdir()
+    plugins = json.dumps([
+        {"id": "bob-core@prject-bob", "version": "0.4.0", "scope": "project", "projectPath": str(sb.tmp / "other-project"),
+         "enabled": True, "installPath": str(other)},
+        {"id": "bob-core@prject-bob", "version": "0.6.1", "scope": "user", "enabled": True, "installPath": str(sb.bob_install)},
+    ])
+    ok = "bob-doctor: ok — bob-core 0.6.1 (user), floor 0.6.0, node v24.0.0, 3 mapped agents"
+    r = sb.run(STUB_PICKS="[]", STUB_PLUGINS=plugins, STUB_DOCTOR_OUT=ok)
     bob = next((x for x in sb.ledger() if x["kind"] == "bob"), {})
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
-        bob.get("version") != "0.10.0" and f"bob ledger line {bob}, want 0.10.0 accepted",
+        bob.get("version") != "0.6.1" and f"bob ledger line {bob}, want version 0.6.1",
+    ] if isinstance(e, str)]
+
+
+def case_plugin_list_fails_stops_the_tick(sb: Sandbox) -> list[str]:
+    # The list prints a usable entry and then exits 1: pipefail fails the lookup, so doctor never runs.
+    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS_EXIT="1")
+    last = sb.ledger()[-1] if sb.ledger() else {}
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started although claude plugin list failed",
+        sb.calls("bob-doctor") and "bob-doctor ran although claude plugin list failed",
+        last.get("kind") != "stop" and f"last ledger line {last}, want a stop",
+    ] if isinstance(e, str)]
+
+
+def case_plugin_list_not_json_stops_the_tick(sb: Sandbox) -> list[str]:
+    r = sb.run(STUB_PICKS="[12]", STUB_PLUGINS="Error: not logged in")
+    last = sb.ledger()[-1] if sb.ledger() else {}
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started although claude plugin list printed no JSON",
+        sb.calls("bob-doctor") and "bob-doctor ran although claude plugin list printed no JSON",
+        "bob-core@prject-bob is not in claude plugin list --json" not in last.get("reason", "") and f"last ledger line {last}",
     ] if isinstance(e, str)]
 
 
@@ -519,7 +612,7 @@ def case_no_node_stops_the_tick(sb: Sandbox) -> list[str]:
     return [e for e in [
         r.returncode != 1 and f"exit {r.returncode}, want 1: {r.stderr}",
         sb.calls("claude") and "a run started with no node for bob-core's hook",
-        "node is not on PATH" not in last.get("reason", "") and f"last ledger line {last}",
+        "node" not in last.get("reason", "") and f"last ledger line {last}, want node named",
     ] if isinstance(e, str)]
 
 
@@ -529,7 +622,8 @@ def case_bob_update_off_pins_bob_core(sb: Sandbox) -> list[str]:
     plugin = [c["argv"] for c in sb.calls("claude-plugin")]
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
-        plugin != [["plugin", "list", "--json"]] and f"plugin calls {plugin}, want only the list",
+        any(c[:2] in (["plugin", "update"], ["plugin", "marketplace"]) for c in plugin) and f"plugin calls {plugin}, want no update",
+        not sb.calls("bob-doctor") and "bob-doctor did not run",
         not any(x["kind"] == "bob" for x in sb.ledger()) and "bob version not recorded",
     ] if isinstance(e, str)]
 
@@ -561,10 +655,14 @@ CASES = [
     ("a failed sync does not stop the tick", case_sync_failure_keeps_the_tick_going, {}),
     ("a dry run does not sync", case_sync_skipped_in_dry_run, {}),
     ("bob-core is updated and its version recorded before the clerk", case_bob_core_updated_and_recorded, {}),
-    ("a disabled bob-core stops the tick before any run", case_bob_core_disabled_stops_the_tick, {}),
+    ("bob-doctor runs once, in the checkout", case_bob_doctor_runs_in_the_checkout, {}),
+    ("a problem bob-doctor reports stops the tick before any run, with its line", case_bob_doctor_problem_stops_the_tick, {}),
     ("a missing bob-core stops the tick before any run", case_bob_core_missing_stops_the_tick, {}),
-    ("a bob-core below BOB_MIN_VERSION stops the tick before any run", case_bob_core_too_old_stops_the_tick, {}),
-    ("bob-core versions compare as versions (0.10.0 passes 0.3.0)", case_bob_core_version_compared_as_versions, {}),
+    ("a bob-core older than bob-doctor stops the tick before any run", case_bob_core_without_doctor_stops_the_tick, {}),
+    ("another project's install listed first does not count; the user copy's doctor runs", case_another_projects_install_listed_first, {}),
+    ("the ledger records the version doctor checked, not another project's", case_ledger_records_this_checkouts_version, {}),
+    ("claude plugin list exiting non-zero stops the tick before any run", case_plugin_list_fails_stops_the_tick, {}),
+    ("claude plugin list printing no JSON stops the tick before any run", case_plugin_list_not_json_stops_the_tick, {}),
     ("no node on PATH stops the tick before any run", case_no_node_stops_the_tick, {}),
     ("BOB_UPDATE=0 pins bob-core", case_bob_update_off_pins_bob_core, {}),
 ]

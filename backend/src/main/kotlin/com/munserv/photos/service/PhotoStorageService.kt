@@ -35,12 +35,4 @@ interface PhotoStorageService {
      * @return The public URL
      */
     fun generateUrl(filename: String): String
-
-    /**
-     * Get file extension from multipart file.
-     *
-     * @param file The multipart file
-     * @return The file extension (without dot)
-     */
-    fun getExtension(file: MultipartFile): String
 }

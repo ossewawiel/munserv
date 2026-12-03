@@ -56,8 +56,7 @@
       "Bash(python3 scripts/lint-handoffs.py*)",
       "Bash(python3 scripts/test-*.py)",
       "Bash(cd .claude/worktrees/retro-*)",
-      "Bash(claude plugin list --json)",
-      "Bash(node --version)"
+      "Bash(bob-doctor)"
     ],
     "deny": [
       "Read(./.env)",

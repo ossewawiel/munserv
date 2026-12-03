@@ -500,10 +500,10 @@
           },
           "type" : {
             "description" : "Type of issue",
-            "enum" : [ "pothole", "water_leak", "street_light", "traffic_light", "sewage_leak", "illegal_dumping", "road_damage", "other" ],
+            "enum" : [ "pothole", "water_leak", "street_light", "traffic_light", "sewage_leak", "illegal_dumping", "other" ],
             "example" : "pothole",
             "minLength" : 1,
-            "pattern" : "^(pothole|water_leak|street_light|traffic_light|sewage_leak|illegal_dumping|road_damage|other)$",
+            "pattern" : "^(pothole|water_leak|street_light|traffic_light|sewage_leak|illegal_dumping|other)$",
             "type" : "string"
           }
         },
