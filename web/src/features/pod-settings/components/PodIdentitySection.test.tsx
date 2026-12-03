@@ -75,44 +75,11 @@ describe('PodIdentitySection', () => {
     expect(await screen.findByText(/header now reads/i)).toBeInTheDocument();
   });
 
-  it('should send only the changed logo URL when saved', async () => {
-    let receivedBody: unknown;
-    server.use(
-      http.patch('*/pod/settings', async ({ request }) => {
-        receivedBody = await request.json();
-        return HttpResponse.json({
-          name: mockPodSettings.name,
-          displayName: mockPodSettings.displayName,
-          logoUrl: 'https://cdn.ward42.org.za/branding/new-logo.png',
-        });
-      })
-    );
-
+  it('should render the logo uploader in place of the logo url field', async () => {
     renderWithProviders(<PodIdentitySection />);
 
-    const logoUrlField = await screen.findByLabelText(/logo url/i);
-    await waitFor(() => expect(logoUrlField).toHaveValue(mockPodSettings.logoUrl));
-
-    fireEvent.change(logoUrlField, {
-      target: { value: 'https://cdn.ward42.org.za/branding/new-logo.png' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-
-    await waitFor(() =>
-      expect(receivedBody).toEqual({ logoUrl: 'https://cdn.ward42.org.za/branding/new-logo.png' })
-    );
-  });
-
-  it('should reject a logo URL longer than 500 characters', async () => {
-    renderWithProviders(<PodIdentitySection />);
-
-    const logoUrlField = await screen.findByLabelText(/logo url/i);
-    await waitFor(() => expect(logoUrlField).toHaveValue(mockPodSettings.logoUrl));
-
-    fireEvent.change(logoUrlField, { target: { value: `https://example.com/${'a'.repeat(500)}` } });
-
-    expect(screen.getByText(/500 characters or fewer/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /replace logo/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/logo url/i)).not.toBeInTheDocument();
   });
 
   it('should show the server validation message on 400', async () => {
@@ -233,23 +200,6 @@ describe('PodIdentitySection', () => {
     fireEvent.click(screen.getByRole('button', { name: /reset/i }));
 
     await waitFor(() => expect(nameField).toHaveValue(mockPodSettings.name));
-    expect(screen.getByRole('button', { name: /reset/i })).toBeDisabled();
-  });
-
-  it('should restore the saved logo URL when reset is pressed', async () => {
-    renderWithProviders(<PodIdentitySection />);
-
-    const logoUrlField = await screen.findByLabelText(/logo url/i);
-    await waitFor(() => expect(logoUrlField).toHaveValue(mockPodSettings.logoUrl));
-
-    fireEvent.change(logoUrlField, {
-      target: { value: 'https://cdn.ward42.org.za/branding/wrong-logo.png' },
-    });
-    expect(screen.getByRole('button', { name: /reset/i })).toBeEnabled();
-
-    fireEvent.click(screen.getByRole('button', { name: /reset/i }));
-
-    await waitFor(() => expect(logoUrlField).toHaveValue(mockPodSettings.logoUrl));
     expect(screen.getByRole('button', { name: /reset/i })).toBeDisabled();
   });
 

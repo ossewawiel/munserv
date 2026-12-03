@@ -305,14 +305,24 @@
       "nameHelper": "Tussen 2 en 100 karakters. Administrateurs en lede sien hierdie naam.",
       "displayNamePreview": "Kopvoorskou",
       "previewHint": "Almal in hierdie pod sien dit in die portaalkop. Dit word bygewerk sodra die verandering gestoor is.",
-      "logoUrlLabel": "Logo-URL",
-      "logoUrlHelper": "Direkte skakel na 'n PNG- of SVG-beeld, tot 500 karakters. Los dit leeg om net die Munserv-merk te wys.",
       "save": "Stoor veranderinge",
       "reset": "Herstel",
       "saved": "Gestoor. Die kop lees nou “{{displayName}}”.",
       "nameTooShort": "Pod-naam moet ten minste 2 karakters wees.",
-      "nameTooLong": "Pod-naam moet 100 karakters of minder wees.",
-      "logoUrlTooLong": "Logo-URL moet 500 karakters of minder wees."
+      "nameTooLong": "Pod-naam moet 100 karakters of minder wees."
+    },
+    "logo": {
+      "title": "Pod-logo",
+      "choose": "Kies 'n beeld",
+      "replace": "Vervang logo",
+      "none": "Nog geen logo nie. Die kop wys net die Munserv-merk.",
+      "hint": "JPEG, PNG of WebP, tot 5MB.",
+      "uploading": "Laai op…",
+      "invalidType": "Daardie lêer is nie 'n beeld nie. Kies 'n JPEG, PNG of WebP.",
+      "tooLarge": "Daardie beeld is groter as 5MB. Kies 'n kleiner een.",
+      "uploadFailed": "Die logo kon nie opgelaai word nie. Die huidige logo is onveranderd.",
+      "saved": "Logo opgedateer. Almal in hierdie pod sien dit nou.",
+      "alt": "Pod-logo"
     },
     "boundaries": {
       "configure": "Stel grense op",

@@ -676,14 +676,24 @@
       "nameHelper": "Between 2 and 100 characters. Administrators and members see this name.",
       "displayNamePreview": "Header preview",
       "previewHint": "Everyone in this pod sees this in the portal header. It updates once the change is saved.",
-      "logoUrlLabel": "Logo URL",
-      "logoUrlHelper": "Direct link to a PNG or SVG image, up to 500 characters. Leave it empty to show the Munserv mark on its own.",
       "save": "Save changes",
       "reset": "Reset",
       "saved": "Saved. The header now reads “{{displayName}}”.",
       "nameTooShort": "Pod name must be at least 2 characters.",
-      "nameTooLong": "Pod name must be 100 characters or fewer.",
-      "logoUrlTooLong": "Logo URL must be 500 characters or fewer."
+      "nameTooLong": "Pod name must be 100 characters or fewer."
+    },
+    "logo": {
+      "title": "Pod logo",
+      "choose": "Choose an image",
+      "replace": "Replace logo",
+      "none": "No logo yet. The header shows the Munserv mark on its own.",
+      "hint": "JPEG, PNG or WebP, up to 5MB.",
+      "uploading": "Uploading…",
+      "invalidType": "That file is not an image. Choose a JPEG, PNG or WebP.",
+      "tooLarge": "That image is larger than 5MB. Choose a smaller one.",
+      "uploadFailed": "The logo could not be uploaded. The current logo is unchanged.",
+      "saved": "Logo updated. Everyone in this pod sees it now.",
+      "alt": "Pod logo"
     },
     "boundaries": {
       "configure": "Configure boundaries",

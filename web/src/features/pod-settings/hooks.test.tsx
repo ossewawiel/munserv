@@ -9,6 +9,7 @@ import {
   useUpdatePodSettings,
   usePodWards,
   usePodSectors,
+  useUploadPodLogo,
   podSettingsKeys,
 } from './hooks';
 import { mockPodSettings } from '@/test/mocks/handlers';
@@ -127,6 +128,47 @@ describe('pod-settings hooks', () => {
           logoUrl: mockPodSettings.logoUrl,
         })
       );
+    });
+  });
+
+  describe('useUploadPodLogo', () => {
+    const file = new File(['x'], 'logo.png', { type: 'image/png' });
+
+    it('should save the uploaded logo url to the pod settings', async () => {
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(podSettingsKeys.all, mockPodSettings);
+
+      const { result } = renderHook(() => useUploadPodLogo(), {
+        wrapper: createWrapper(queryClient),
+      });
+
+      result.current.mutate(file);
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(podSettingsKeys.all)).toEqual({
+          ...mockPodSettings,
+          logoUrl: 'http://localhost:8080/uploads/mock-logo.png',
+        })
+      );
+    });
+
+    it('should leave the cached settings unchanged when the upload fails', async () => {
+      server.use(
+        http.post('*/pod/logo', () =>
+          HttpResponse.json({ code: 'internal_error', message: 'boom' }, { status: 500 })
+        )
+      );
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(podSettingsKeys.all, mockPodSettings);
+
+      const { result } = renderHook(() => useUploadPodLogo(), {
+        wrapper: createWrapper(queryClient),
+      });
+
+      result.current.mutate(file);
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(queryClient.getQueryData(podSettingsKeys.all)).toEqual(mockPodSettings);
     });
   });
 });
