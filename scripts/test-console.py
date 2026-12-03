@@ -1560,6 +1560,14 @@ class ServiceTemplateTests(_RemoteTestCase):
         start = services.services_config()["backend"]["start"]
         self.assertIn("MUNSERV_APP_ADMIN_PORTAL_URL=http://192.168.1.42:3000", start)
 
+    def test_remote_backend_start_allows_the_lan_web_origin(self) -> None:
+        start = services.services_config()["backend"]["start"]
+        self.assertIn("http://192.168.1.42:*", start)
+
+    def test_showcase_backend_allows_the_lan_web_origin(self) -> None:
+        command = showcase.backend_command(Path("/w/app.jar"))
+        self.assertIn("http://192.168.1.42:*", command)
+
     def test_health_checks_keep_probing_localhost(self) -> None:
         cfg = services.services_config()
         self.assertEqual(cfg["web"]["health"], "http://localhost:3000")

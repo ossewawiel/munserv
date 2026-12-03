@@ -40,7 +40,9 @@ backend:
   # The mailpit profile sends every e-mail to the Mailpit container the db service starts, so
   # member approval works offline (read the mail with the curl commands in infrastructure/CLAUDE.md).
   # MUNSERV_APP_ADMIN_PORTAL_URL is the web URL e-mailed links point at.
-  start: MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
+  # CORS_ALLOWED_ORIGIN_PATTERNS lists the web origins the backend accepts: the Vite proxy forwards
+  # the browser's Origin, so a remote eyeball arrives from the LAN address.
+  start: CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
   start_timeout: 300
   # The liveness group answers in milliseconds; the full health endpoint aggregates every indicator.
   health: http://localhost:8080/actuator/health/liveness
