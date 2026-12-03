@@ -151,6 +151,33 @@ void main() {
       expect(detail.stateHistory, isEmpty);
     });
 
+    test('IssueDetail fromJson reads reopened and closed history entries', () {
+      final json = {
+        'id': 'issue-4',
+        'type': 'pothole',
+        'state': 'closed',
+        'location': {'latitude': -26.3, 'longitude': 28.3},
+        'heat': 10,
+        'photoUrls': ['https://example.com/photo.jpg'],
+        'sectorId': 'sector-1',
+        'reporterId': 'member-3',
+        'reportCount': 1,
+        'createdAt': '2025-01-15T10:00:00.000Z',
+        'updatedAt': '2025-01-15T10:00:00.000Z',
+        'stateHistory': [
+          {'state': 'reopened', 'changedAt': '2025-01-16T10:00:00.000Z'},
+          {'state': 'closed', 'changedAt': '2025-01-17T10:00:00.000Z'},
+        ],
+      };
+
+      final detail = IssueDetail.fromJson(json);
+
+      expect(detail.stateHistory.map((e) => e.state), [
+        IssueState.reopened,
+        IssueState.closed,
+      ]);
+    });
+
     test('handles null optional fields', () {
       final json = {
         'id': 'issue-3',

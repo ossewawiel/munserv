@@ -6,7 +6,9 @@ enum IssueState {
   confirmed,
   inProgress,
   fixed,
-  rejected;
+  rejected,
+  reopened,
+  closed;
 
   /// Parse from API string (snake_case format)
   static IssueState fromString(String value) => switch (value) {
@@ -15,6 +17,8 @@ enum IssueState {
     'in_progress' => inProgress,
     'fixed' => fixed,
     'rejected' => rejected,
+    'reopened' => reopened,
+    'closed' => closed,
     _ => reported, // Default to reported for unknown states
   };
 
@@ -25,6 +29,8 @@ enum IssueState {
     inProgress => 'in_progress',
     fixed => 'fixed',
     rejected => 'rejected',
+    reopened => 'reopened',
+    closed => 'closed',
   };
 
   String get displayName => switch (this) {
@@ -33,13 +39,17 @@ enum IssueState {
     inProgress => 'In Progress',
     fixed => 'Fixed',
     rejected => 'Rejected',
+    reopened => 'Reopened',
+    closed => 'Closed',
   };
 
   Set<IssueState> get allowedTransitions => switch (this) {
     reported => {confirmed, rejected},
     confirmed => {inProgress, rejected},
     inProgress => {fixed, rejected},
-    fixed => {},
+    fixed => {reopened, closed},
     rejected => {},
+    reopened => {confirmed},
+    closed => {},
   };
 }
