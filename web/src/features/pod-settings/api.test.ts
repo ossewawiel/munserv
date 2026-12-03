@@ -45,4 +45,26 @@ describe('podSettingsApi', () => {
       expect(result.displayName).toBe('Munserv Pod Ward 42');
     });
   });
+
+  describe('uploadLogo', () => {
+    it('should post the chosen file as multipart form data', async () => {
+      let contentType: string | null = null;
+      let rawBody = '';
+      server.use(
+        http.post('*/pod/logo', async ({ request }) => {
+          contentType = request.headers.get('content-type');
+          rawBody = await request.text();
+          return HttpResponse.json({ logoUrl: 'http://localhost:8080/uploads/x.png' });
+        })
+      );
+
+      const result = await podSettingsApi.uploadLogo(
+        new File(['x'], 'logo.png', { type: 'image/png' })
+      );
+
+      expect(result.logoUrl).toBe('http://localhost:8080/uploads/x.png');
+      expect(contentType).toContain('multipart/form-data');
+      expect(rawBody).toContain('name="file"');
+    });
+  });
 });

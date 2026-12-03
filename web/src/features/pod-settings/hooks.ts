@@ -58,6 +58,23 @@ export function usePodSectors({ enabled }: UsePodAreaOptions): UseQueryResult<Po
   });
 }
 
+export const podLogoUploadKey = ['pod', 'logo-upload'] as const;
+
+export function useUploadPodLogo(): UseMutationResult<PodSettings, Error, File> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: podLogoUploadKey,
+    mutationFn: async (file: File) => {
+      const { logoUrl } = await podSettingsApi.uploadLogo(file);
+      return podSettingsApi.updateSettings({ logoUrl });
+    },
+    onSuccess: (settings) => {
+      queryClient.setQueryData(podSettingsKeys.all, settings);
+    },
+  });
+}
+
 export function useUpdatePodSettings(): UseMutationResult<
   PodSettings,
   Error,

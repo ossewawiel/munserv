@@ -3,7 +3,7 @@ issue: 97
 story: W18b
 title: "Upload a pod logo"
 platform: web
-status: pending
+status: completed
 depends_on: [96, 29]
 touches:
   - web/src/features/pod-settings
@@ -18,8 +18,22 @@ design_artboards:
 design_approved: true
 created_by: feature-planner
 created_at: "2026-09-06"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/src/features/pod-settings/types.ts
+  - web/src/features/pod-settings/api.ts
+  - web/src/features/pod-settings/hooks.ts
+  - web/src/features/pod-settings/components/PodLogoUpload.tsx
+  - web/src/features/pod-settings/components/PodIdentitySection.tsx
+  - web/src/features/pod-settings/components/PodIdentitySection.stories.tsx
+  - web/src/test/mocks/handlers.ts
+  - web/src/locales/en/translation.json
+  - web/src/locales/af/translation.json
+  - web/src/locales/zu/translation.json
+tests_added:
+  - web/src/features/pod-settings/api.test.ts
+  - web/src/features/pod-settings/hooks.test.tsx
+  - web/src/features/pod-settings/components/PodLogoUpload.test.tsx
+  - web/src/features/pod-settings/components/PodIdentitySection.test.tsx
 ---
 
 # W18b · Upload a pod logo (Web)

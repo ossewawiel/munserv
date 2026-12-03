@@ -13,6 +13,10 @@ export interface PodWardListResponse {
   items: PodWard[];
 }
 
+export interface PodLogoUploadResponse {
+  logoUrl: string;
+}
+
 export interface UpdatePodSettingsRequest {
   name?: string;
   logoUrl?: string;

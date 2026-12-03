@@ -135,12 +135,12 @@ export const IdentityServerError: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body);
-    const logoUrlField = await canvas.findByLabelText(/logo url/i);
+    const nameField = await canvas.findByLabelText(/pod name/i);
 
-    await waitFor(() => expect(logoUrlField).toHaveValue(podWithLogo.logoUrl));
+    await waitFor(() => expect(nameField).toHaveValue(podWithLogo.name));
 
-    await userEvent.clear(logoUrlField);
-    await userEvent.type(logoUrlField, 'cdn.ward42.org.za/branding/pod-logo.png');
+    await userEvent.clear(nameField);
+    await userEvent.type(nameField, 'Ward 42');
     await userEvent.click(canvas.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() =>
@@ -173,5 +173,53 @@ export const IdentitySaved: Story = {
     await userEvent.click(canvas.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(canvas.getByText(/header now reads/i)).toBeInTheDocument());
+  },
+};
+
+const logoFile = new File(['x'], 'ward42-crest.png', { type: 'image/png' });
+const OVERSIZE_BYTES = 5 * 1024 * 1024 + 1;
+
+async function pickLogo(canvasElement: HTMLElement, file: File): Promise<void> {
+  const canvas = within(canvasElement.ownerDocument.body);
+  await canvas.findByRole('button', { name: /replace logo/i });
+  const input = canvasElement.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!input) throw new Error('file input missing');
+  await userEvent.upload(input, file, { applyAccept: false });
+}
+
+export const LogoUpload: Story = {
+  decorators: [withQueryData(podWithLogo)],
+  beforeEach: () => {
+    worker.use(
+      http.post('*/pod/logo', () => HttpResponse.json({ logoUrl: '/assets/app-mark.png' }))
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await pickLogo(canvasElement, logoFile);
+    await expect(await canvas.findByText(/logo updated/i)).toBeInTheDocument();
+  },
+};
+
+export const LogoUploadError: Story = {
+  decorators: [withQueryData(podWithLogo)],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    const big = new File(['x'], 'council-banner-2026.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(big, 'size', { value: OVERSIZE_BYTES });
+    await pickLogo(canvasElement, big);
+    await expect(await canvas.findByText(/larger than 5MB/i)).toBeInTheDocument();
+  },
+};
+
+export const LogoUploading: Story = {
+  decorators: [withQueryData(podWithLogo)],
+  beforeEach: () => {
+    worker.use(http.post('*/pod/logo', () => new Promise(() => {})));
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await pickLogo(canvasElement, logoFile);
+    await waitFor(() => expect(canvas.getByRole('button', { name: /uploading/i })).toBeDisabled());
   },
 };
