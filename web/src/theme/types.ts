@@ -22,17 +22,6 @@ export interface PodThemeConfig {
 export type ColorMode = 'light' | 'dark' | 'system';
 
 /**
- * Issue state for coloring badges
- */
-export type IssueState =
-  | 'reported'
-  | 'confirmed'
-  | 'in_progress'
-  | 'fixed'
-  | 'rejected'
-  | 'reopened';
-
-/**
  * Heat level for priority indicators
  */
 export type HeatLevel = 'low' | 'medium' | 'high' | 'critical';

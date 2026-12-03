@@ -14,7 +14,9 @@ export type IssueState =
   | 'confirmed'
   | 'in_progress'
   | 'fixed'
-  | 'rejected';
+  | 'rejected'
+  | 'reopened'
+  | 'closed';
 
 export interface Issue {
   id: string;
@@ -49,24 +51,6 @@ export interface StateHistoryEntry {
   changedBy: string | null;
   note?: string;
 }
-
-export const ISSUE_TYPE_LABELS: Record<IssueType, string> = {
-  pothole: 'Pothole',
-  water_leak: 'Water Leak',
-  sewage_leak: 'Sewage Leak',
-  traffic_light: 'Traffic Light',
-  street_light: 'Street Light',
-  illegal_dumping: 'Illegal Dumping',
-  other: 'Other',
-};
-
-export const ISSUE_STATE_LABELS: Record<IssueState, string> = {
-  reported: 'Reported',
-  confirmed: 'Confirmed',
-  in_progress: 'In Progress',
-  fixed: 'Fixed',
-  rejected: 'Rejected',
-};
 
 /**
  * Request to update issue state

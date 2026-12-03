@@ -15,6 +15,7 @@ const statusVariants: Record<
   active: 'success',
   pending_approval: 'warning',
   suspended: 'danger',
+  deleted: 'default',
 };
 
 export const MemberStatusBadge: FC<MemberStatusBadgeProps> = ({ status }) => {
