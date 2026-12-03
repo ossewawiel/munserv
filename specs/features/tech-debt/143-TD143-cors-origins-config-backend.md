@@ -3,7 +3,7 @@ issue: 143
 story: TD143
 title: "CORS allowed origins come from configuration, not WebConfig"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/shared/config, backend/src/main/resources, backend/src/test/kotlin/com/munserv/shared/config, scripts/console, infrastructure]
 ui: false
@@ -14,8 +14,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-03"
-files_changed: []
-tests_added: []
+files_changed: [backend/src/main/kotlin/com/munserv/shared/config/CorsProperties.kt, backend/src/main/kotlin/com/munserv/shared/config/WebConfig.kt, backend/src/main/resources/application.yml, backend/src/test/kotlin/com/munserv/support/api/SupportAccessControllerTest.kt, scripts/console/services.yaml, scripts/console/showcase.py, scripts/test-console.py, infrastructure/CLAUDE.md]
+tests_added: [CorsConfigurationTest, CorsDefaultConfigurationTest, CorsProfileConfigTest, test_remote_backend_start_allows_the_lan_web_origin, test_showcase_backend_allows_the_lan_web_origin]
 ---
 
 # TD143 · CORS allowed origins come from configuration, not WebConfig (Backend)
