@@ -3,7 +3,7 @@ issue: 104
 story: FIX104
 title: "Photo storage names the file by the validated content type, not the client filename"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches:
   - backend/src/main/kotlin/com/munserv/photos
@@ -15,8 +15,16 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-03"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/photos/service/LocalPhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoStorageService.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/LocalPhotoStorageServiceTest.kt
+tests_added:
+  - should return webp when content type is webp
+  - should ignore the client file name when it disagrees with the content type
+  - should return null when content type is not an allowed image
+  - should store a png named logo dot php as a png file
+  - should return a validation error and write nothing when content type is not an allowed image
 ---
 
 # FIX104 · Photo storage names the file by the validated content type (Backend)
