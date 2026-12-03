@@ -58,6 +58,7 @@ A second, independent run of `origin/master` for demos, beside the dev stack. It
 |---|---|---|
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | Datasource | `jdbc:postgresql://localhost:5435/munserv_dev`, `munserv`, `munserv_dev` |
 | `JWT_SECRET` | Token signing | dev value in `application.yml`; must be set outside local |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | Browser origins allowed to call /api/** (comma-separated Spring patterns, e.g. https://portal.example.org) | empty: no cross-origin calls; local profile allows localhost and 127.0.0.1; the console adds the LAN host |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_OVERRIDE_RECIPIENT` | Mail | localhost:587; override redirects all mail in dev/test |
 | `BOOTSTRAP_SUPER_USER_ENABLED`, `SUPER_USER_EMAIL`, `SUPER_USER_PASSWORD` | Bootstrap (see `domain/bootstrap.md`) | disabled |
 | `R2_BUCKET`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `R2_ENDPOINT` | Photo storage when `storage.type: r2` | local disk |

@@ -2,6 +2,7 @@ package com.munserv.support.api
 
 import com.munserv.admin.domain.AdminRole
 import com.munserv.auth.service.JwtService
+import com.munserv.shared.config.CorsProperties
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.PodId
 import com.munserv.support.domain.SupportGrant
@@ -14,6 +15,7 @@ import io.mockk.every
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
@@ -29,6 +31,7 @@ import java.util.UUID
 
 @WebMvcTest(SupportAccessController::class)
 @AutoConfigureMockMvc(addFilters = false)
+@EnableConfigurationProperties(CorsProperties::class)
 @ActiveProfiles("test")
 class SupportAccessControllerTest {
     @Autowired

@@ -52,6 +52,11 @@ server:
     include-message: always
     include-binding-errors: always
 
+munserv:
+  cors:
+    # Comma-separated Spring origin patterns allowed to call /api/**; a pod sets its own.
+    allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:}"
+
 jwt:
   secret: ${JWT_SECRET:dev-secret-key-change-in-production-must-be-at-least-256-bits}
   access-token-expiry: 86400000    # 24 hours in milliseconds
@@ -75,3 +80,14 @@ management:
     mail:
       # The SMTP probe waits ~2s per call in dev; liveness/readiness stay meaningful without it.
       enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+
+munserv:
+  cors:
+    # The console adds the LAN origin of a remote eyeball through CORS_ALLOWED_ORIGIN_PATTERNS.
+    allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}"
