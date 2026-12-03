@@ -177,7 +177,7 @@ app.post('/api/v1/auth/complete-registration', (req, res) => {
       longitude: parseFloat(location.longitude)
     },
     sectorId: sector.id,
-    status: 'active', // MVP: always active. Phase 2: 'pending' until admin approves
+    status: 'active', // MVP: always active. Phase 2: 'pending_approval' until admin approves
     pin,
     createdAt: new Date().toISOString()
   };

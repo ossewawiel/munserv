@@ -28,6 +28,8 @@ const _$IssueStateEnumMap = {
   IssueState.inProgress: 'in_progress',
   IssueState.fixed: 'fixed',
   IssueState.rejected: 'rejected',
+  IssueState.reopened: 'reopened',
+  IssueState.closed: 'closed',
 };
 
 _IssueDetail _$IssueDetailFromJson(Map<String, dynamic> json) => _IssueDetail(

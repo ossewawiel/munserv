@@ -27,10 +27,6 @@ Widget issueTypeIconStreetLight(BuildContext context) =>
 Widget issueTypeIconIllegalDumping(BuildContext context) =>
     const IssueTypeIcon(type: IssueType.illegalDumping);
 
-@widgetbook.UseCase(name: 'Road damage', type: IssueTypeIcon)
-Widget issueTypeIconRoadDamage(BuildContext context) =>
-    const IssueTypeIcon(type: IssueType.roadDamage);
-
 @widgetbook.UseCase(name: 'Other', type: IssueTypeIcon)
 Widget issueTypeIconOther(BuildContext context) =>
     const IssueTypeIcon(type: IssueType.other);

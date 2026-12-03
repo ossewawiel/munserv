@@ -25,8 +25,6 @@ High-trust communities. A member is vouched for by an administrator before they 
 | suspended | active | Sector admin reinstates |
 | any | deleted | Sector admin; audit trail kept |
 
-Known drift: web and mobile still carry the old `pending` value and lack `deleted` (#61).
-
 ## Invariants
 - Email is the username; phone and address are contact and residency data, visible to admins only.
 - First login after approval forces a password change, then PIN setup; biometric login is optional after that.

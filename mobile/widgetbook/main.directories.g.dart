@@ -169,12 +169,6 @@ final directories = <_widgetbook.WidgetbookNode>[
                                 .issueTypeIconPothole,
                       ),
                       _widgetbook.WidgetbookUseCase(
-                        name: 'Road damage',
-                        builder:
-                            _asset_munserv_mobile_widgetbook_use_cases_issue_type_icon
-                                .issueTypeIconRoadDamage,
-                      ),
-                      _widgetbook.WidgetbookUseCase(
                         name: 'Sewage leak',
                         builder:
                             _asset_munserv_mobile_widgetbook_use_cases_issue_type_icon
