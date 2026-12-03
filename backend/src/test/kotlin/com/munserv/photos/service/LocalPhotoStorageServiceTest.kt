@@ -77,7 +77,7 @@ class LocalPhotoStorageServiceTest {
         }
 
         @Test
-        fun `should preserve original file extension`() {
+        fun `should use png extension when content type is png`() {
             val file = createMockFile(name = "photo.png", contentType = "image/png")
             val photoId = PhotoId.generate()
 
@@ -86,6 +86,39 @@ class LocalPhotoStorageServiceTest {
             result.shouldBeInstanceOf<UploadResult.Success>()
             (result as UploadResult.Success).url shouldEndWith ".png"
         }
+
+        @Test
+        fun `should store a png named logo dot php as a png file`() {
+            val file = createMockFile(name = "logo.php", contentType = "image/png")
+            val photoId = PhotoId.generate()
+
+            val result = service.store(file, photoId)
+
+            result.shouldBeInstanceOf<UploadResult.Success>()
+            val success = result as UploadResult.Success
+            success.url shouldEndWith "/${photoId.value}.png"
+            success.thumbnailUrl shouldEndWith "-thumb.png"
+            val names = storedFileNames()
+            names shouldBe listOf("${photoId.value}.png")
+            names.none { it.endsWith(".php") } shouldBe true
+        }
+
+        @Test
+        fun `should return a validation error and write nothing when content type is not an allowed image`() {
+            val file = createMockFile(name = "page.html", contentType = "text/html")
+
+            val result = service.store(file, PhotoId.generate())
+
+            result.shouldBeInstanceOf<UploadResult.ValidationError>()
+            storedFileNames() shouldBe emptyList()
+        }
+
+        private fun storedFileNames(): List<String> =
+            Files
+                .walk(tempDir)
+                .filter { Files.isRegularFile(it) }
+                .map { it.fileName.toString() }
+                .toList()
 
         @Test
         fun `should generate thumbnail URL`() {
@@ -157,39 +190,51 @@ class LocalPhotoStorageServiceTest {
     @Nested
     inner class GetExtension {
         @Test
-        fun `should extract jpg extension`() {
+        fun `should return jpg when content type is jpeg`() {
             val file = createMockFile(name = "photo.jpg")
 
-            val ext = service.getExtension(file)
-
-            ext shouldBe "jpg"
+            service.getExtension(file) shouldBe "jpg"
         }
 
         @Test
-        fun `should extract png extension`() {
+        fun `should return png when content type is png`() {
             val file = createMockFile(name = "photo.png", contentType = "image/png")
 
-            val ext = service.getExtension(file)
-
-            ext shouldBe "png"
+            service.getExtension(file) shouldBe "png"
         }
 
         @Test
-        fun `should fall back to content type for extension`() {
+        fun `should return webp when content type is webp`() {
+            val file = createMockFile(name = "photo.webp", contentType = "image/webp")
+
+            service.getExtension(file) shouldBe "webp"
+        }
+
+        @Test
+        fun `should ignore the client file name when it disagrees with the content type`() {
+            service.getExtension(createMockFile(name = "logo.php", contentType = "image/png")) shouldBe "png"
+            service.getExtension(createMockFile(name = "photo.jpeg", contentType = "image/jpeg")) shouldBe "jpg"
+        }
+
+        @Test
+        fun `should return jpg when there is no client file name`() {
             val file = MockMultipartFile("file", null, "image/jpeg", "content".toByteArray())
 
-            val ext = service.getExtension(file)
-
-            ext shouldBe "jpg"
+            service.getExtension(file) shouldBe "jpg"
         }
 
         @Test
-        fun `should default to jpg when no extension info`() {
+        fun `should return null when there is no content type`() {
             val file = MockMultipartFile("file", null, null, "content".toByteArray())
 
-            val ext = service.getExtension(file)
+            service.getExtension(file) shouldBe null
+        }
 
-            ext shouldBe "jpg"
+        @Test
+        fun `should return null when content type is not an allowed image`() {
+            val file = createMockFile(name = "a.png", contentType = "image/gif")
+
+            service.getExtension(file) shouldBe null
         }
     }
 }
