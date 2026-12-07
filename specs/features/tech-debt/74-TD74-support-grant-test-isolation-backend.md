@@ -3,7 +3,7 @@ issue: 74
 story: TD74
 title: "Support grant test classes cannot collide on the seed pod's one active grant"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/test/kotlin/com/munserv/support, backend/src/test/kotlin/com/munserv/groundadmin/api, backend/src/test/kotlin/com/munserv/issues/api]
 ui: false
@@ -14,8 +14,20 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-07"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/test/kotlin/com/munserv/support/SeedPodGrantLock.kt
+  - backend/src/test/kotlin/com/munserv/support/SeedPodGrantLockTest.kt
+  - backend/src/test/kotlin/com/munserv/support/api/SupportGrantAccessRevocationTest.kt
+  - backend/src/test/kotlin/com/munserv/support/api/SupportGrantSelfControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/support/api/SupportAccessRoleAuthorizationTest.kt
+  - backend/src/test/kotlin/com/munserv/support/repository/JpaSupportGrantRepositoryTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminEndpointsAccessTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/api/IssueAdminEndpointsAccessTest.kt
+tests_added:
+  - "SeedPodGrantLockTest: should find every Spring test class that holds a support grant repository"
+  - "SeedPodGrantLockTest: should lock the seed pod grant in every Spring test class that holds a support grant repository"
+  - "SeedPodGrantLockTest: should leave a revoked grant untouched when revokeIfActive runs"
+  - "SeedPodGrantLockTest: should save an active grant once as revoked when revokeIfActive runs"
 ---
 
 # TD74 · Support grant test classes cannot collide on the seed pod's one active grant (Backend)
