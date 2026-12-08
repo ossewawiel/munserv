@@ -3,7 +3,7 @@ issue: 105
 story: TD105
 title: "Photo upload writes the thumbnail its thumbnailUrl points at"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/photos/service, backend/src/test/kotlin/com/munserv/photos/service, backend/build.gradle.kts, domain]
 ui: false
@@ -14,8 +14,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-07"
-files_changed: []
-tests_added: []
+files_changed: [backend/build.gradle.kts, backend/src/main/kotlin/com/munserv/photos/service/PhotoThumbnailer.kt, backend/src/main/kotlin/com/munserv/photos/service/LocalPhotoStorageService.kt, backend/src/test/kotlin/com/munserv/photos/service/PhotoThumbnailerTest.kt, backend/src/test/kotlin/com/munserv/photos/service/LocalPhotoStorageServiceTest.kt, domain/photo.md]
+tests_added: [PhotoThumbnailerTest (7 cases), LocalPhotoStorageServiceTest (3 new cases)]
 ---
 
 # TD105 · Photo upload writes the thumbnail its thumbnailUrl points at (Backend)
