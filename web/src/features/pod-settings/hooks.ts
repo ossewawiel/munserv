@@ -9,6 +9,7 @@ const AREA_LIST_STALE_TIME_MS = 5 * 60 * 1000;
 export const podSettingsKeys = {
   all: ['pod', 'settings'] as const,
   wards: ['pod', 'wards'] as const,
+  logoUpload: ['pod', 'logo'] as const,
 };
 
 /** Shared with `useSectors` in `features/auth/hooks.ts` so both read one cache entry. */
@@ -58,7 +59,22 @@ export function usePodSectors({ enabled }: UsePodAreaOptions): UseQueryResult<Po
   });
 }
 
-export function useUpdatePodSettings(): UseMutationResult<
+export function useUploadPodLogo(): UseMutationResult<PodSettings, Error, File> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: podSettingsKeys.logoUpload,
+    mutationFn: async (file: File) => {
+      const { logoUrl } = await podSettingsApi.uploadLogo(file);
+      return podSettingsApi.updateSettings({ logoUrl });
+    },
+    onSuccess: (settings) => {
+      queryClient.setQueryData(podSettingsKeys.all, settings);
+    },
+  });
+}
+
+export function useUpdatePodSettings():UseMutationResult<
   PodSettings,
   Error,
   UpdatePodSettingsRequest

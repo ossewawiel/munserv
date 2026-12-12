@@ -17,3 +17,7 @@ export interface UpdatePodSettingsRequest {
   name?: string;
   logoUrl?: string;
 }
+
+export interface PodLogoUploadResponse {
+  logoUrl: string;
+}

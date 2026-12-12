@@ -1,6 +1,7 @@
 import { type FC, type ChangeEvent, useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AxiosError } from 'axios';
+import { useIsMutating } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -12,8 +13,8 @@ import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { PodHeaderLockup } from '@/components/molecules/PodHeaderLockup';
 import { useFeedback } from '@/shared/hooks/useFeedback';
-import { usePodSettings, useUpdatePodSettings } from '../hooks';
-import type { UpdatePodSettingsRequest } from '../types';
+import { podSettingsKeys, usePodSettings, useUpdatePodSettings } from '../hooks';
+import { PodLogoUpload } from './PodLogoUpload';
 
 // The preview's right column matches the artboard's fixed 392px rail
 // (Main.dc.html), expressed as a theme spacing multiple (8px * 49) rather
@@ -22,7 +23,6 @@ const PREVIEW_COLUMN_SPACING_UNITS = 49;
 
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 100;
-const LOGO_URL_MAX_LENGTH = 500;
 
 interface PodSettingsErrorBody {
   code?: string;
@@ -42,13 +42,12 @@ export const PodIdentitySection: FC = () => {
   const { showFeedback } = useFeedback();
 
   const [name, setName] = useState('');
-  const [logoUrl, setLogoUrl] = useState('');
+  const logoUploading = useIsMutating({ mutationKey: podSettingsKeys.logoUpload }) > 0;
   const initializedRef = useRef(false);
 
   useEffect(() => {
     if (data && !initializedRef.current) {
       setName(data.name);
-      setLogoUrl(data.logoUrl ?? '');
       initializedRef.current = true;
     }
   }, [data]);
@@ -62,12 +61,6 @@ export const PodIdentitySection: FC = () => {
       ? t('podSettings.identity.nameTooLong', 'Pod name must be 100 characters or fewer.')
       : undefined;
 
-  const trimmedLogoUrl = logoUrl.trim();
-  const logoUrlTooLong = trimmedLogoUrl.length > LOGO_URL_MAX_LENGTH;
-  const logoUrlError = logoUrlTooLong
-    ? t('podSettings.identity.logoUrlTooLong', 'Logo URL must be 500 characters or fewer.')
-    : undefined;
-
   const serverErrorMessage =
     updateSettings.error instanceof AxiosError
       ? (updateSettings.error.response?.data as PodSettingsErrorBody | undefined)?.message
@@ -77,35 +70,21 @@ export const PodIdentitySection: FC = () => {
     setName(event.target.value);
   }, []);
 
-  const handleLogoUrlChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    setLogoUrl(event.target.value);
-  }, []);
-
-  const isDirty =
-    !!data && (trimmedName !== data.name || trimmedLogoUrl !== (data.logoUrl ?? ''));
+  const isDirty = !!data && trimmedName !== data.name;
 
   const handleReset = useCallback(() => {
     if (!data) return;
     setName(data.name);
-    setLogoUrl(data.logoUrl ?? '');
   }, [data]);
 
   const handleSave = useCallback(() => {
-    // Only the fields the pod chief actually changed: sending name on a
-    // logo-only edit would re-mark the pod_name setup step complete for no
-    // reason (see backend PodService).
-    const request: UpdatePodSettingsRequest = {};
-    if (trimmedName !== data?.name) {
-      request.name = trimmedName;
-    }
-    if (trimmedLogoUrl !== (data?.logoUrl ?? '')) {
-      request.logoUrl = trimmedLogoUrl;
-    }
+    // The logo is saved by its own upload, so Save only ever sends the name,
+    // and only when it changed (see backend PodService on pod_name).
+    const request = trimmedName !== data?.name ? { name: trimmedName } : {};
 
     updateSettings.mutate(request, {
       onSuccess: (response) => {
         setName(response.name);
-        setLogoUrl(response.logoUrl ?? '');
         showFeedback({
           message: t('podSettings.identity.saved', 'Saved. The header now reads “{{displayName}}”.', {
             displayName: response.displayName,
@@ -114,10 +93,10 @@ export const PodIdentitySection: FC = () => {
         });
       },
     });
-  }, [trimmedName, trimmedLogoUrl, data, updateSettings, showFeedback, t]);
+  }, [trimmedName, data, updateSettings, showFeedback, t]);
 
-  const saveDisabled = nameTooShort || nameTooLong || logoUrlTooLong || updateSettings.isPending;
-  const resetDisabled = !isDirty || updateSettings.isPending;
+  const saveDisabled = nameTooShort || nameTooLong || updateSettings.isPending || logoUploading;
+  const resetDisabled = !isDirty || updateSettings.isPending || logoUploading;
 
   return (
     <MainCard title={t('podSettings.identity.title', 'Pod identity')}>
@@ -150,19 +129,7 @@ export const PodIdentitySection: FC = () => {
                   )
                 }
               />
-              <Input
-                label={t('podSettings.identity.logoUrlLabel', 'Logo URL')}
-                value={logoUrl}
-                onChange={handleLogoUrlChange}
-                error={logoUrlError}
-                helperText={
-                  logoUrlError ??
-                  t(
-                    'podSettings.identity.logoUrlHelper',
-                    'Direct link to a PNG or SVG image, up to 500 characters. Leave it empty to show the Munserv mark on its own.'
-                  )
-                }
-              />
+              <PodLogoUpload />
             </Box>
 
             <Box
