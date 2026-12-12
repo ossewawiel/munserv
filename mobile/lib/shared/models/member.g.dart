@@ -33,7 +33,8 @@ Map<String, dynamic> _$MemberToJson(_Member instance) => <String, dynamic>{
 };
 
 const _$MemberStatusEnumMap = {
+  MemberStatus.pendingApproval: 'pending_approval',
   MemberStatus.active: 'active',
-  MemberStatus.pending: 'pending',
   MemberStatus.suspended: 'suspended',
+  MemberStatus.deleted: 'deleted',
 };

@@ -65,13 +65,6 @@ class IssueTypeVisuals {
       lightColor: Color(0xFFE8F5E9),
       semanticLabel: 'Illegal dumping',
     ),
-    IssueType.roadDamage: IssueTypeVisuals(
-      icon: Icons.trending_down_outlined,
-      filledIcon: Icons.trending_down,
-      color: Color(0xFF37474F), // Blue Grey
-      lightColor: Color(0xFFECEFF1),
-      semanticLabel: 'Road damage',
-    ),
     IssueType.other: IssueTypeVisuals(
       icon: Icons.help_outline,
       filledIcon: Icons.help,

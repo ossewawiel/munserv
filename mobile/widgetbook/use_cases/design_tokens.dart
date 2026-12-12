@@ -46,6 +46,7 @@ class DesignTokensShowcase extends StatelessWidget {
           'fixed': TokensSemanticIssueState.fixed,
           'rejected': TokensSemanticIssueState.rejected,
           'reopened': TokensSemanticIssueState.reopened,
+          'closed': TokensSemanticIssueState.closed,
         }),
         _SectionTitle('Issue type'),
         _ColorRow({

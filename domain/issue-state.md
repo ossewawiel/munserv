@@ -31,8 +31,6 @@ Wire values: `reported`, `confirmed`, `in_progress`, `fixed`, `rejected`, `reope
 
 Open states: `reported`, `confirmed`, `in_progress`, `reopened`. Closed states: `fixed`, `rejected`, `closed`.
 
-Known drift: web and mobile lack `reopened` and `closed` (#61).
-
 ## Invariants
 - `IssueState.canTransitionTo` is the only authority; services return `IssueResult.InvalidTransition` rather than throwing.
 - Every transition is recorded in `issue_state_history`.
