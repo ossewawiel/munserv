@@ -6,11 +6,12 @@ import com.munserv.auth.service.JwtService
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.PodId
+import com.munserv.support.SeedPodGrantLock
 import com.munserv.support.domain.SupportGrant
 import com.munserv.support.domain.SupportGrantId
 import com.munserv.support.repository.SupportGrantRepository
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -18,17 +19,21 @@ import org.springframework.context.annotation.Import
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
 /**
  * Verifies that `@RequireRole(AdminRole.POD_CHIEF)` denials on [SupportAccessController]
  * surface as 403, not 500. Uses the real Spring Security filter chain and
  * [com.munserv.shared.security.RoleAuthorizationAspect], which `@WebMvcTest` does not load.
+ * The test transaction rolls back the grant.
  */
 @SpringBootTest
 @Import(TestContainersConfig::class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Transactional
+@ResourceLock(SeedPodGrantLock.KEY)
 class SupportAccessRoleAuthorizationTest {
     @Autowired
     private lateinit var mockMvc: MockMvc
@@ -47,20 +52,6 @@ class SupportAccessRoleAuthorizationTest {
 
     // Pod from V030 migration
     private val testPodId = PodId.fromString("550e8400-e29b-41d4-a716-446655440000")
-
-    private var createdGrantId: SupportGrantId? = null
-
-    @AfterEach
-    fun tearDown() {
-        // The pod allows only one active grant at a time; revoke ours so other test classes
-        // sharing this Testcontainers database can create their own.
-        createdGrantId?.let { id ->
-            supportGrantRepository.findById(id)?.let { grant ->
-                supportGrantRepository.save(grant.revoked(Instant.now(), null))
-            }
-        }
-        createdGrantId = null
-    }
 
     @Test
     fun `GET api-v1-support-access-grants should return 403 for a non pod chief admin`() {
@@ -95,7 +86,6 @@ class SupportAccessRoleAuthorizationTest {
                     grantedAt = Instant.now(),
                 ),
             )
-        createdGrantId = grant.id
         val grantToken =
             jwtService.generateAccessToken(
                 MemberId(grant.id.value),

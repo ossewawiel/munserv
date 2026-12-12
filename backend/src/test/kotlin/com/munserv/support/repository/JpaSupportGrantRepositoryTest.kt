@@ -4,6 +4,7 @@ import com.munserv.TestContainersConfig
 import com.munserv.admin.domain.AdminRole
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.PodId
+import com.munserv.support.SeedPodGrantLock
 import com.munserv.support.domain.SupportGrant
 import com.munserv.support.domain.SupportGrantId
 import com.munserv.support.domain.SupportGrantStatus
@@ -13,6 +14,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
@@ -25,6 +27,7 @@ import java.time.Instant
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(TestContainersConfig::class, JpaSupportGrantRepositoryImpl::class)
+@ResourceLock(SeedPodGrantLock.KEY)
 class JpaSupportGrantRepositoryTest {
     @Autowired
     private lateinit var repository: SupportGrantRepository
