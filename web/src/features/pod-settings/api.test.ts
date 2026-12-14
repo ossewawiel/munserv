@@ -25,6 +25,27 @@ describe('podSettingsApi', () => {
     });
   });
 
+  describe('uploadLogo', () => {
+    it('should post the chosen file as multipart form data', async () => {
+      let contentType: string | null = null;
+      let rawBody = '';
+      server.use(
+        http.post('*/pod/logo', async ({ request }) => {
+          contentType = request.headers.get('content-type');
+          rawBody = await request.text();
+          return HttpResponse.json({ logoUrl: 'http://localhost:8080/uploads/new.png' });
+        })
+      );
+
+      const file = new File(['x'], 'logo.png', { type: 'image/png' });
+      const result = await podSettingsApi.uploadLogo(file);
+
+      expect(contentType).toMatch(/^multipart\/form-data; boundary=/);
+      expect(rawBody).toContain('name="file"');
+      expect(result.logoUrl).toBe('http://localhost:8080/uploads/new.png');
+    });
+  });
+
   describe('updateSettings', () => {
     it('should send only the changed fields when updating', async () => {
       let receivedBody: unknown;
