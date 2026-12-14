@@ -62,7 +62,6 @@ concepts:
         active: [suspended, deleted]
         suspended: [active, deleted]
         deleted: []
-    drift_issue: 61
     relationships: { belongs_to: [sector], has_many: [issue] }
     synonyms_avoid: ["user", "citizen", "resident"]
 
@@ -119,7 +118,6 @@ concepts:
         reopened: [confirmed]
         closed: []
     open_states: [reported, confirmed, in_progress, reopened]
-    drift_issue: 61
     synonyms_avoid: ["status (use state for issues; status is for members, admins, messages, verifications)"]
 
   issue-type:
@@ -132,7 +130,6 @@ concepts:
       dart: [IssueType]
     values:
       issue_type: [pothole, water_leak, sewage_leak, traffic_light, street_light, illegal_dumping, other]
-    drift_issue: 61
     synonyms_avoid: ["category", "sewerage_leak (spelling used in old specs; the wire value is sewage_leak)"]
 
   heat:

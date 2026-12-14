@@ -27,6 +27,16 @@ void main() {
       }
     });
 
+    testWidgets('shows Closed for closed', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: IssueStateBadge(state: IssueState.closed)),
+        ),
+      );
+
+      expect(find.text('Closed'), findsOneWidget);
+    });
+
     testWidgets('renders in compact mode', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
