@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the pure parts of scripts/retro-gather.py: verdict extraction, BLOCKED lines, ledger spend
-and denials, CI log de-duplication and body quoting. No gh calls. Exit 1 if any case fails."""
+and denials, CI log de-duplication, stalled PRs and body quoting. No gh calls. Exit 1 if any case fails."""
 from __future__ import annotations
 
 import importlib.util
@@ -118,6 +118,23 @@ def case_sizes() -> list[str]:
     ] if isinstance(e, str)]
 
 
+def case_stalled() -> list[str]:
+    now = rg.datetime.fromisoformat("2026-12-14T08:00:00+00:00")
+    old, recent = "2026-12-07T14:51:00Z", "2026-12-13T20:00:00Z"
+    red = [{"name": "CI status", "conclusion": "SUCCESS"}, {"name": "CI status", "conclusion": "FAILURE"},
+           {"name": "Backend (Kotlin)", "conclusion": "FAILURE"}, {"context": "legacy", "state": "SUCCESS"}]
+    prs = [
+        {"number": 369, "updatedAt": old, "mergeStateStatus": "BEHIND", "statusCheckRollup": red},
+        {"number": 1, "updatedAt": old, "mergeStateStatus": "CLEAN", "statusCheckRollup": []},
+        {"number": 2, "updatedAt": recent, "mergeStateStatus": "BEHIND", "statusCheckRollup": red},
+        {"number": 3, "updatedAt": old, "isDraft": True, "mergeStateStatus": "BLOCKED", "statusCheckRollup": red},
+        {"number": 4, "updatedAt": "2026-12-01T00:00:00Z", "mergeStateStatus": "DIRTY", "statusCheckRollup": None},
+    ]
+    got = [(p["number"], p["failed"]) for p in rg.stalled(prs, now)]
+    want = [(4, []), (369, ["Backend (Kotlin)", "CI status"])]
+    return [] if got == want else [f"stalled {got}"]
+
+
 CASES = [
     ("verdicts are tagged code or design, oldest first", case_verdicts),
     ("BLOCKED lines are picked out of a report", case_blocked_lines),
@@ -127,6 +144,7 @@ CASES = [
     ("a guard hold is set apart from a guard failure", case_is_hold),
     ("bodies are quoted and clipped", case_clip_quotes),
     ("sizes cover cards and skills, not worktrees", case_sizes),
+    ("stalled PRs are quiet, not drafts, and red or unmergeable", case_stalled),
 ]
 
 
