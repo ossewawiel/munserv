@@ -29,7 +29,7 @@ The main session builds it; there is no infra implementer. A demo leaves reports
 After a demo, one command makes the showcase as it was on its first day, and says so only after it has looked.
 
 ## Acceptance criteria
-- [ ] AC1 (built and tested in parts; the whole run waits for the laptop) `python3 scripts/showcase-reset.py` on the laptop, and a key in the TUI pressed twice, stop the showcase, empty its database and its photo bucket, start it and seed it.
+- [x] AC1 `python3 scripts/showcase-reset.py` on the laptop, and a key in the TUI pressed twice, stop the showcase, empty its database and its photo bucket, start it and seed it.
 - [x] AC2 Before it reports success, it reads every email address in the showcase database. It fails and names the number of addresses when one is outside the invented domains.
 - [x] AC3 The reset touches the database and the bucket of the showcase only. It refuses to run when the settings name the development database or bucket.
 - [x] AC4 A step that fails ends the reset with the step's name, and the next reset starts again from the beginning.
