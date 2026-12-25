@@ -4,7 +4,8 @@
 # On every exit after the lock (skip, stop or run) the pinned "Waiting on you" issue is refreshed from
 # `python3 -m scripts.console inbox --publish`; it comments, mentioning the owner, only when items arrived.
 #
-# Order: pause file -> lock -> hours window -> fast-forward master -> bob-core refreshed (the implementers'
+# Order: lock -> the owner's switches from GitHub (scripts/switchboard.py: pause, resume, approve, first)
+# -> pause file -> hours window -> fast-forward master -> bob-core refreshed (the implementers'
 # gate) and bob-doctor run (the tick stops on any problem it reports; the version is recorded) -> requirement rows synced from
 # GitHub -> daily budget -> on RETRO_WEEKDAY,
 # the day's first tick runs `/factory-retro` once (Opus, capped at RETRO_BUDGET_USD) -> clerk picks up
@@ -35,11 +36,6 @@ CONFIG_DIR="${MUNSERV_FACTORY_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/munserv-
 STATE_DIR="${MUNSERV_FACTORY_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/munserv-factory}"
 PAUSE_FILE="$CONFIG_DIR/pause"
 LEDGER="$STATE_DIR/ticks.jsonl"
-
-if [[ -e "$PAUSE_FILE" ]]; then
-  echo "factory-tick: paused ($PAUSE_FILE exists)"
-  exit 0
-fi
 
 if [[ -f "$CONFIG_DIR/tick.env" ]]; then
   set -a
@@ -104,7 +100,9 @@ left_today() {
 
 # Comment on the pinned "Factory log" issue, creating and pinning it on first use. Never fails the tick.
 log_to_issue() {
-  local body="$1" number url
+  local body number url
+  # Query-string tokens never belong in an issue comment.
+  body="$(sed -E 's/([?&]token=)[A-Za-z0-9_-]+/\1hidden/g' <<<"$1")"
   number="$(gh issue list --state open --search 'in:title "Factory log"' --json number,title \
     --jq '[.[] | select(.title == "Factory log")][0].number // empty' 2>/dev/null || true)"
   if [[ -z "$number" ]]; then
@@ -124,6 +122,23 @@ stop() {
   log_to_issue "**Tick $TICK_ID stopped:** $1"
   exit 1
 }
+
+# The switches come before the pause file, so a resume from the page can reach a paused factory. When
+# GitHub cannot be read, a pause may be waiting there, so the tick stops instead of running past it.
+if [[ -f "$REPO_DIR/scripts/switchboard.py" ]]; then
+  switch_args=(--config "$CONFIG_DIR")
+  ((DRY_RUN)) && switch_args+=(--dry-run)
+  switch_rc=0
+  switched="$(cd "$REPO_DIR" && python3 scripts/switchboard.py "${switch_args[@]}" 2>&1)" || switch_rc=$?
+  [[ -z "$switched" ]] || echo "factory-tick: switches: $switched"
+  if ((switch_rc != 0)) && [[ ! -e "$PAUSE_FILE" ]]; then
+    stop "$switched"
+  fi
+fi
+if [[ -e "$PAUSE_FILE" ]]; then
+  echo "factory-tick: paused ($PAUSE_FILE exists)"
+  exit 0
+fi
 
 # Refresh the pinned "Waiting on you" issue. Never fails the tick and never changes its exit code.
 update_inbox() {
@@ -263,7 +278,7 @@ the issue is open and labelled status:ready; it has a handoff specs/features/*/<
 with status: pending; every depends_on issue is closed; its touches folders do not overlap a story \
 labelled status:in-progress; it has no open PR; a handoff with ui: true has design_approved: true. \
 Skip a story without a handoff and a ui story without approval: both wait on a person. \
-Order backend before web before mobile, then by priority label, then oldest issue first. \
+Order: an issue labelled priority:critical first, then backend before web before mobile, then by priority label, then oldest issue first. \
 Return the issue numbers in stories (an empty list when nothing qualifies) and one line in reason."
 
 select_budget="$(jq -n --argjson a "$SELECT_BUDGET_USD" --argjson b "$left" '[$a, $b] | min')"

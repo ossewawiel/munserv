@@ -101,12 +101,22 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 
 A systemd user timer runs `scripts/factory-tick.sh` every 2 hours from 07:00 to 21:00. Each tick:
 
-1. Exits if `~/.config/munserv-factory/pause` exists, or if another tick holds the lock.
+1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
 3. Sums today's `total_cost_usd` in `~/.local/state/munserv-factory/ticks.jsonl`. It exits when the sum reaches `DAILY_BUDGET_USD`.
 4. Asks the clerk on Haiku, with structured output, for up to `STORIES_PER_TICK` stories it can dispatch now. A story qualifies only when it waits on no person: it is ready, has a pending handoff, its dependencies are closed, and a UI story has its design approved.
 5. Runs `claude -p "/factory story <n>"` on Sonnet for each pick, with `--max-turns 150` and `--permission-mode acceptEdits`. The budget is the smaller of `RUN_BUDGET_USD` and what is left today. `OTEL_RESOURCE_ATTRIBUTES=story.id=<n>` joins the run to the cost meter. `acceptEdits` accepts edits anywhere in the worktree except under `.claude/`, so `Edit` rules do not limit a tick. Shell commands outside the allow list are denied. The ledger's `permission_denials` joins the result's list with the denials in the run's subagent transcripts, because a background implementer's denials never reach the result. Permissions are never bypassed.
 6. Appends one ledger line per Claude run, with the report's `CI:` and `Plan:` lines as its summary and any denied commands. It keeps the raw result in `~/.local/state/munserv-factory/runs/<tick>-<n>.json`, sends one `notify-send` line and comments on the pinned **Factory log** issue (#239). The comment carries each run's full report, so commands the run hands to a person reach your phone.
+
+**Switches.** You steer the factory from any browser by opening an issue with one of these titles. The Operation V1 page has a button for each, which opens the form filled in.
+
+| Title | Effect |
+|---|---|
+| `Switch: pause` / `Switch: resume` | Creates or removes the pause file |
+| `Switch: approve #254` | Moves the story from `status:triage` to `status:ready`; takes several numbers |
+| `Switch: first #254` | Labels it `priority:critical`, which the clerk picks before anything else |
+
+The next tick applies open switches, oldest first, then answers and closes each one (`scripts/switchboard.py`). It reads only issues opened by the repo's owner, because the repo is public. When GitHub cannot be read, the tick stops, because a pause may be waiting there.
 
 **Requirement rows.** After the fast-forward, each tick runs `scripts/render-requirements.py --check`. When a row has drifted from GitHub, it pushes a `chore/sync-requirements-<tick>` branch from a throwaway worktree, and `auto-pr.yml` opens and merges it. No Claude run is involved. It waits while such a PR is open, and a failure never stops the tick. CI checks only the rows a PR changes, so an issue closing elsewhere never turns an unrelated PR red.
 
