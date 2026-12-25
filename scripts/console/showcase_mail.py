@@ -19,6 +19,8 @@ from .config import ROOT
 from .gitops import ApiError, CommandError, run_captured
 
 USER = "demo"
+# Not a setting: a reset deletes every message behind this port, and development's mail is on 8026.
+PORT = 8027
 CONTAINER_SERVICE = "mailpit-demo"
 COMPOSE_DIR = ROOT / "infrastructure" / "docker"
 PASSWORD_BYTES = 8
@@ -34,7 +36,7 @@ def _auth_file() -> Path:
 
 
 def base_url() -> str:
-    return f"http://localhost:{showcase.cfg()['mail_port']}"
+    return f"http://localhost:{PORT}"
 
 
 def read_auth() -> str:
@@ -64,10 +66,12 @@ def ensure_auth() -> str:
 
 
 def ensure_running() -> None:
+    # A running Mailpit keeps the password it started with, so a new file needs a new container.
+    renew = [] if read_auth() else ["--force-recreate"]
     ensure_auth()
     try:
         run_captured(["env", f"DEMO_MAIL_AUTH_FILE={_auth_file()}", "docker", "compose", "--profile", "showcase",
-                      "up", "-d", CONTAINER_SERVICE], cwd=COMPOSE_DIR)
+                      "up", "-d", *renew, CONTAINER_SERVICE], cwd=COMPOSE_DIR)
     except CommandError as e:
         raise ApiError(f"The showcase's mail catcher did not start: {e}", 409) from e
 
@@ -93,7 +97,7 @@ def empty() -> None:
 def link(local_caller: bool) -> dict:
     """Where the page is, and for a caller on this machine also how to log in."""
     host = showcase.vpn_host() or "localhost"
-    result = {"url": f"http://{host}:{showcase.cfg()['mail_port']}"}
+    result = {"url": f"http://{host}:{PORT}"}
     auth = read_auth() if local_caller else ""
     if auth:
         result["user"], _, result["password"] = auth.partition(":")

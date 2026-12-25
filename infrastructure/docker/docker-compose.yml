@@ -20,7 +20,7 @@ services:
   # Catches all mail from a backend run with the mailpit profile (SPRING_PROFILES_ACTIVE=local,mailpit).
   # 1026/8026 rather than Mailpit's 1025/8025 defaults, which other local projects often hold.
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.35.1
     container_name: munserv-mail
     ports:
       - "127.0.0.1:1026:1025"
@@ -31,7 +31,7 @@ services:
   # that file it does not start. The page is on localhost, and behind the tunnel's door.
   mailpit-demo:
     profiles: ["showcase"]
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.35.1
     container_name: munserv-mail-demo
     environment:
       MP_UI_AUTH_FILE: /run/mailpit.auth
@@ -45,7 +45,9 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    networks: [default, tunnel]
+    # Not on the default network: Mailpit fetches pages for its link check, and must not find
+    # development's services. Releases before v1.28.1 fetched any address (CVE-2026-21859).
+    networks: [tunnel]
 
   # An S3 store for the backend's photos. A folder under /data is a bucket and a file in it is an
   # object. The first start copies the photos of backend/uploads in: all of them for development, the

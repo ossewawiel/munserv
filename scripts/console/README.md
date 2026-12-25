@@ -63,7 +63,7 @@ issue is public, so its links carry no console access token.
 | `telemetry_dir` | `infrastructure/telemetry/data` | Directory holding the collector's `metrics.jsonl`, read by the Cost section. |
 | `changelog` | `CHANGELOG.md` | Path to the changelog. |
 | `remote` | disabled | Remote eyeball (see below): `enabled`, `bind` (default `0.0.0.0`), `token_file` (default `$XDG_STATE_HOME/<name>-console/token`, i.e. `~/.local/state/<name>-console/token`), `ports` (`web`, `backend`, `console` -- exposed to the LAN and named in the firewall command), `swagger_path` (default `/swagger-ui.html`), `ensure_services` (default `[db, photo-store, backend, web]`, started in that order). `--remote` / `--local` override `enabled`. |
-| `showcase` | see below | Showcase stack (`checkout_dir`, `database`, `backend_port`, `web_port`, `db_host`, `db_port`, `db_user`, `db_password`, `public_host_file`, `mail_port`, `mail_auth_file`). The ports must match the `demo-*` entries in `services.yaml`. |
+| `showcase` | see below | Showcase stack (`checkout_dir`, `database`, `backend_port`, `web_port`, `db_host`, `db_port`, `db_user`, `db_password`, `public_host_file`, `mail_auth_file`). The ports must match the `demo-*` entries in `services.yaml`. |
 | `links` | `{}` | Name -> URL quick links shown on Overview. |
 | `sections` | all enabled | `{overview: true, knowledge: true, design: true, eyeball: true, release: true, cost: true}` -- set any to `false` to hide it. |
 | `repo` | detected via `gh repo view` | `owner/name` passed to every `gh --repo`; set only if detection is wrong. |

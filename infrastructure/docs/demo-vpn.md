@@ -62,6 +62,8 @@ Open the tunnel, then Routes > Add route > Private hostname. Enter `showcase.mun
 docker logs munserv-tunnel 2>&1 | grep -i "registered\|error" | tail -5
 # the name and the door: this prints {"status":"UP"}
 docker exec munserv-tunnel-door wget -T 5 -qO- http://showcase.munserv.internal:8090/actuator/health/liveness
+# the mail page: this must say "401 Unauthorized", because it asks for the password
+docker exec munserv-tunnel-door wget -T 5 -qO- http://showcase.munserv.internal:8027
 # the console must be out of reach: this must say "Connection refused"
 docker exec munserv-tunnel-door wget -T 5 -qO- http://showcase.munserv.internal:3999
 ```
@@ -78,7 +80,7 @@ sudo ufw allow from 172.30.90.0/24 to any port 4000,8090 proto tcp
 4. Turn Wi-Fi off, so that the phone is really outside. Open `http://showcase.munserv.internal:4000` in the browser.
 5. Open `http://showcase.munserv.internal:4000/munserv-demo.apk` and install it. Android asks once whether the browser may install apps.
 6. In the app, log in as a demo member and report an issue. This is exit M5-1.
-7. For yourself only: open `http://showcase.munserv.internal:8027`. It shows every email that the showcase sent. The name and the password stand in the TUI, on the line `Demo mail`. This is exit M5-3.
+7. For yourself only: open `http://showcase.munserv.internal:8027`. It shows every email that the showcase sent. The name and the password stand in the TUI, on the line `Demo mail`; press `f` there when it does not show them yet. This is exit M5-3.
 
 The site shows no photos on a phone yet: until #408 is built, the backend links to them as `localhost`. The app shows them, because it changes such links itself.
 

@@ -1087,6 +1087,19 @@ class ShowcaseMailTests(unittest.TestCase):
         self.assertIn("http://localhost:8027", seeded.call_args.args[0])
         self.assertEqual(seeded.call_args.kwargs["env"]["MAILPIT_AUTH"], f"demo:{password}")
 
+    def test_a_new_password_gets_a_new_container_and_an_old_one_does_not(self) -> None:
+        with patch.object(showcase_mail, "run_captured") as ran:
+            showcase_mail.ensure_running()
+            showcase_mail.ensure_running()
+            self.auth.unlink()
+            showcase_mail.ensure_running()
+        self.assertEqual(["--force-recreate" in call.args[0] for call in ran.call_args_list], [True, False, True])
+
+    def test_no_setting_can_point_the_reset_at_the_mail_of_development(self) -> None:
+        settings = {**showcase.cfg(), "mail_port": 8026}
+        with patch.object(showcase, "cfg", return_value=settings):
+            self.assertEqual(showcase_mail.base_url(), "http://localhost:8027")
+
     def test_only_this_machine_is_told_the_password(self) -> None:
         self.assertEqual(showcase_mail.link(True), {"url": "http://localhost:8027"})
         password = showcase_mail.ensure_auth().partition(":")[2]
@@ -1119,6 +1132,9 @@ class ShowcaseMailTests(unittest.TestCase):
         ports = {name: compose["services"][name]["ports"] for name in ("mailpit", "mailpit-demo")}
         self.assertEqual(ports["mailpit-demo"], ["127.0.0.1:1027:1025", "127.0.0.1:8027:8025"])
         self.assertFalse(set(ports["mailpit"]) & set(ports["mailpit-demo"]))
+        self.assertEqual(compose["services"]["mailpit-demo"]["networks"], ["tunnel"])
+        version = re.search(r":v(\d+)\.(\d+)\.(\d+)$", compose["services"]["mailpit-demo"]["image"])
+        self.assertGreaterEqual(tuple(map(int, version.groups())), (1, 28, 1))  # CVE-2026-21859
         # Without this, Docker makes a folder where the password file is missing.
         self.assertFalse(compose["services"]["mailpit-demo"]["volumes"][0]["bind"]["create_host_path"])
         profile = yaml.safe_load((ROOT / "backend/src/main/resources/application-demo.yml").read_text(encoding="utf-8"))

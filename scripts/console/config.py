@@ -160,7 +160,7 @@ class Config:
     def showcase(self) -> dict:
         """Showcase stack settings (see showcase.py): the worktree directory name, its database,
         the two ports, the PostgreSQL admin connection used to create that database, the photo
-        bucket that a reset empties, the mail page's port and password file, and the file with the
+        bucket that a reset empties, the mail page's password file, and the file with the
         name that the showcase has on the VPN."""
         raw = self._raw().get("showcase") or {}
         return {
@@ -172,7 +172,6 @@ class Config:
             "db_port": int(raw.get("db_port", 5435)),
             "db_user": raw.get("db_user", self.name),
             "db_password": raw.get("db_password", ""),
-            "mail_port": int(raw.get("mail_port", 8027)),
             "mail_auth_file": Path(raw.get("mail_auth_file", f"~/.config/{self.name}/mailpit-demo.auth")).expanduser(),
             "public_host_file": Path(raw.get("public_host_file", f"~/.config/{self.name}/showcase-host")).expanduser(),
             "photo_bucket": raw.get("photo_bucket", f"{self.name}-demo"),
