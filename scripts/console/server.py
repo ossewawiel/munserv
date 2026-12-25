@@ -134,7 +134,10 @@ class Handler(BaseHTTPRequestHandler):
             local_caller = remote.is_loopback(self.client_address[0])
             snapshot = remote.snapshot(self.server.server_address[1], local_caller)
             if snapshot.get("enabled"):
-                snapshot["showcase"] = showcase.remote_block(local_caller)
+                try:
+                    snapshot["showcase"] = showcase.remote_block(local_caller)
+                except ApiError as e:  # a bad setting of the showcase must not hide the other links
+                    snapshot["showcase"] = {"error": str(e)}
             return self._json(snapshot)
         if path == "/api/github":
             return self._json(github.get_snapshot())

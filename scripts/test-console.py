@@ -974,6 +974,7 @@ class ShowcaseVpnTests(unittest.TestCase):
         command = showcase.backend_command(Path("/w/app.jar"))
         self.assertIn(f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{self.NAME}:4000 ", command)
         self.assertIn(f"PUBLIC_BASE_URL=http://{self.NAME}:8090 ", command)
+        self.assertIn(f"MUNSERV_APP_DOWNLOAD_URL=http://{self.NAME}:4000/munserv-demo.apk ", command)
         self.assertIn(f"http://192.168.1.42:*,http://laptop:*,http://{self.NAME}:*", command)
         self.assertIn(f"ALLOWED_HOSTS={self.NAME} ", showcase.web_command())
         with patch.object(network, "detect_active_firewall", return_value=None):
@@ -983,6 +984,7 @@ class ShowcaseVpnTests(unittest.TestCase):
         self._named(None)
         command = showcase.backend_command(Path("/w/app.jar"))
         self.assertIn("PUBLIC_BASE_URL=http://192.168.1.42:8090 ", command)
+        self.assertNotIn("DOWNLOAD_URL", command)
         self.assertIn("'http://localhost:*,http://127.0.0.1:*,http://192.168.1.42:*,http://laptop:*'", command)
         self.assertIn("ALLOWED_HOSTS=laptop ", showcase.web_command())
 
@@ -1040,6 +1042,8 @@ class ShowcaseVpnTests(unittest.TestCase):
         self.assertNotIn("extra_hosts", tunnel)
         self.assertEqual(tunnel["networks"], ["tunnel"])
         self.assertIn("--token-file", tunnel["command"])
+        # Without this, Docker makes a folder where the token file is missing.
+        self.assertFalse(tunnel["volumes"][0]["bind"]["create_host_path"])
         self.assertEqual(door["networks"]["tunnel"]["aliases"], [self.NAME])
         self.assertNotIn("network_mode", door)
         self.assertIn("TCP-LISTEN:8027,fork,reuseaddr TCP:mailpit-demo:8025", door["command"][0])
