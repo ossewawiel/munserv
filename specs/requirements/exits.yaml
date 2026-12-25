@@ -129,11 +129,8 @@ exits:
     text: 'Average days to fix shows a real number (#55).'
     tests:
       - suite: backend
-        file: backend/src/test/kotlin/com/munserv/admin/service/DashboardServiceTest.kt
-        name: 'should return avgResolutionDays from state history when an issue was fixed in the window'
-      - suite: backend
-        file: backend/src/test/kotlin/com/munserv/admin/api/AdminControllerTest.kt
-        name: 'dashboard response should carry avgResolutionDays when the sector has a fixed issue'
+        file: backend/src/test/kotlin/com/munserv/admin/api/AverageDaysToFixTest.kt
+        name: 'should answer 3,5 days when one issue took 2 days to fix and another took 5'
       - suite: web
         file: web/src/features/dashboard/components/StatsGrid.test.tsx
         name: 'shows the average days to fix from the server'
