@@ -107,7 +107,7 @@ class StubConsole:
                     stub.posts.append(("showcase", verb))
                     if verb == "build" and stub.build_error:
                         return self._json({"ok": False, "error": stub.build_error}, 409)
-                    return self._json({"ok": True, "message": f"showcase {verb}", "job": {"status": "running"}})
+                    return self._json({"ok": True, "message": f"showcase {verb}", "job": {"id": "job-1", "status": "running"}})
                 if self.path.startswith("/api/mobile/"):
                     body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                     stub.bodies.append((self.path.rsplit("/", 1)[-1], body))
@@ -180,6 +180,24 @@ class TuiTest(StubbedTuiCase):
             for key, verb in (("u", "update"), ("b", "build"), ("d", "start"), ("e", "stop")):
                 await pilot.press(key)
                 await wait_for(pilot, lambda verb=verb: ("showcase", verb) in self.stub.posts)
+        self.run_app(scenario)
+
+    def test_demo_reset_needs_a_second_press(self) -> None:
+        async def scenario(app, pilot) -> None:
+            await pilot.press("z")
+            await pilot.pause()
+            self.assertNotIn(("showcase", "reset"), self.stub.posts)
+            await pilot.press("z")
+            await wait_for(pilot, lambda: ("showcase", "reset") in self.stub.posts)
+        self.run_app(scenario)
+
+    def test_demo_reset_forgets_a_single_press(self) -> None:
+        async def scenario(app, pilot) -> None:
+            await pilot.press("z")
+            app.forget_reset()
+            await pilot.press("z")
+            await pilot.pause()
+            self.assertNotIn(("showcase", "reset"), self.stub.posts)
         self.run_app(scenario)
 
     def test_demo_build_shows_the_console_refusal(self) -> None:

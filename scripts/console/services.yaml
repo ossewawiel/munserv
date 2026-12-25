@@ -135,3 +135,9 @@ demo-build:
   showcase: true
   manual: true
   notes: Build log of the showcase stack (Update, then Build, then Start).
+
+demo-reset:
+  cwd: .
+  showcase: true
+  manual: true
+  notes: Log of the showcase resets and of the check on invented addresses.

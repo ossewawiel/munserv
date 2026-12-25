@@ -24,6 +24,8 @@ POLL_SECONDS = 2.0
 STOP_WAIT_SECONDS = 30
 EYEBALL_STACK = ("db", "photo-store", "backend", "web")
 BUILD_LOG_ROW = "demo-build"
+RESET_LOG_ROW = "demo-reset"
+RESET_CONFIRM_SECONDS = 8
 
 # House palette (~/.claude/skills/house-style/design.md, dark set): graphite ground, one warm accent.
 HOUSE_THEME = Theme(
@@ -99,6 +101,7 @@ class OperatorApp(App):
         Binding("b", "showcase('build')", "Demo: build"),
         Binding("d", "showcase('start')", "Demo: start"),
         Binding("e", "showcase('stop')", "Demo: stop"),
+        Binding("z", "showcase_reset", "Demo: reset"),
         Binding("p", "phone", "Phone"),
         Binding("y", "eyeball", "Eyeball"),
         Binding("f", "refresh", "Refresh"),
@@ -112,6 +115,7 @@ class OperatorApp(App):
         self.remote_info: Remote | None = None
         self.last_log = ""
         self.busy: set[str] = set()
+        self.confirming_reset = False
 
     def compose(self) -> ComposeResult:
         yield Static(id="topbar")
@@ -282,6 +286,21 @@ class OperatorApp(App):
             return
         self.call_from_thread(self.poll)
 
+    def action_showcase_reset(self) -> None:
+        """The first press asks, the second one within a few seconds goes ahead."""
+        if not self.confirming_reset:
+            self.confirming_reset = True
+            self.set_timer(RESET_CONFIRM_SECONDS, self.forget_reset)
+            self.notify("This deletes everything in the demo and seeds it again. Press z again to go ahead.",
+                        severity="warning", timeout=RESET_CONFIRM_SECONDS)
+            return
+        self.confirming_reset = False
+        self.select_row(RESET_LOG_ROW)
+        self.run_showcase_action("reset")
+
+    def forget_reset(self) -> None:
+        self.confirming_reset = False
+
     def action_showcase(self, verb: str) -> None:
         if verb == "build":
             self.select_row(BUILD_LOG_ROW)  # the build log fills the log pane
@@ -296,7 +315,8 @@ class OperatorApp(App):
     @work(thread=True, group="showcase")
     def run_showcase_action(self, verb: str) -> None:
         actions = {"update": self.api.showcase_update, "build": self.api.showcase_build,
-                   "start": self.api.showcase_start, "stop": self.api.showcase_stop}
+                   "start": self.api.showcase_start, "stop": self.api.showcase_stop,
+                   "reset": self.start_reset}
         self.call_from_thread(self.notify, f"demo {verb}: working")
         try:
             message = actions[verb]()
@@ -304,6 +324,10 @@ class OperatorApp(App):
         except ConsoleError as err:
             self.call_from_thread(self.notify, str(err), severity="error")
         self.call_from_thread(self.poll)
+
+    def start_reset(self) -> str:
+        self.api.showcase_reset()
+        return "demo reset: running, see the log"
 
     def action_copy(self, key: str) -> None:
         urls = self.remote_info.urls if self.remote_info else {}
