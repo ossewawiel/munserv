@@ -8,6 +8,8 @@ import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.service.IssuePhotoService
 import com.munserv.photos.service.PhotoActor
 import com.munserv.photos.service.PhotoResult
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.ninjasquad.springmockk.MockkBean
 import io.kotest.matchers.shouldBe
@@ -110,7 +112,7 @@ class PhotoControllerTest {
                     header("Authorization", "Bearer $adminToken")
                 }.andExpect { status { isCreated() } }
 
-            verify { photoService.uploadPhoto(testIssueId, any(), PhotoActor.Admin) }
+            verify { photoService.uploadPhoto(testIssueId, any(), PhotoActor.Admin(AdminActor.Administrator(AdminId(testAdminId.value)))) }
         }
 
         @Test
@@ -312,7 +314,7 @@ class PhotoControllerTest {
                     header("Authorization", "Bearer $adminToken")
                 }.andExpect { status { isNoContent() } }
 
-            verify { photoService.deletePhoto(testPhotoId, PhotoActor.Admin) }
+            verify { photoService.deletePhoto(testPhotoId, PhotoActor.Admin(AdminActor.Administrator(AdminId(testAdminId.value)))) }
         }
 
         @Test
