@@ -3,7 +3,7 @@ issue: 572
 story: I41
 title: "The showcase answers over the VPN, and serves its own app"
 platform: infra
-status: pending
+status: completed
 depends_on: []
 touches: [scripts/console, infrastructure/docs, infrastructure/CLAUDE.md]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [infrastructure/docker/docker-compose.yml, infrastructure/docs/demo-vpn.md, infrastructure/CLAUDE.md, scripts/console/config.py, scripts/console/showcase.py, scripts/console/README.md, scripts/tui/app.py]
+tests_added: [scripts/test-console.py]
 ---
 
 # I41 · The showcase answers over the VPN, and serves its own app (Infra)
@@ -29,14 +29,19 @@ The main session builds it; there is no infra implementer. The host for the demo
 A phone anywhere, enrolled by the owner, opens the showcase and installs an app that talks to it.
 
 ## Acceptance criteria
-- [ ] AC1 With `showcase.public_host` set, every link of the showcase, its CORS origins, its mail links and photo links use that name. Without it, all stay as today.
-- [ ] AC2 The showcase build also makes an APK for that host, with the demo accounts, and the showcase site serves it at `/munserv-demo.apk`.
-- [ ] AC3 `infrastructure/docs/demo-vpn.md` gives the owner every step in order: the Cloudflare account, the tunnel, the hostname route, who may enrol, and the phone. Commands for the laptop stand in one `bash` block.
-- [ ] AC4 The page says how to check it from the laptop, how to let a person out again, and how to turn the tunnel off.
-- [ ] AC5 No token, team name or person's address is in the repository.
+- [x] AC1 With a public host set, every link of the showcase, its CORS origins, its mail links and photo links use that name. Without it, all stay as today.
+- [x] AC2 The showcase build also makes an APK for that host, with the demo accounts, and the showcase site serves it at `/munserv-demo.apk`.
+- [x] AC3 `infrastructure/docs/demo-vpn.md` gives the owner every step in order: the Cloudflare account, the tunnel, the hostname route, who may enrol, and the phone. Commands for the laptop stand in one `bash` block.
+- [x] AC4 The page says how to check it from the laptop, how to let a person out again, and how to turn the tunnel off.
+- [x] AC5 No token, team name or person's address is in the repository.
 
 ## Contract
-`showcase.public_host` comes from the environment variable `SHOWCASE_HOST`, which the console's service reads from a file of the owner's user. Name: `showcase.munserv.internal`. ICANN keeps `.internal` for private use.
+The name stands in a file of the owner's user, `~/.config/munserv/showcase-host` (`showcase.public_host_file` in `project.yaml` changes the path). The console reads it at each start and build, so its service needs no change. A file that holds anything but a host name is refused. Name: `showcase.munserv.internal`. ICANN keeps `.internal` for private use.
+
+Decided while building, 2026-12-25:
+- **The name leads to a door, not to the laptop.** With `cloudflared` on the host's network, an enrolled phone would reach every port, and the console gives its access token to whoever comes from localhost. `tunnel-door` passes on 4000 and 8090 only.
+- **`cloudflared` runs in Docker**, so the owner needs no sudo, except for a firewall rule when ufw stops the door.
+- **The APK is a debug build.** CI builds that one on every change and never builds a release; the release build is signed with the debug key today as well.
 
 ## Steps
 1. `scripts/console/showcase.py`: one function `public_host()`; `backend_command`, `web_command` and `remote_block` use it. Tests in `scripts/test-console.py`: with and without the variable.

@@ -223,7 +223,7 @@ class OperatorApp(App):
                  if remote.urls.get(key)]
         if remote.firewall_command:
             lines.append(Text.assemble(("Firewall ", "#9AA3B2"), (remote.firewall_command, "#E5B73B")))
-        for key, label in (("web", "Demo web"), ("swagger", "Demo API")):
+        for key, label in (("web", "Demo web"), ("app", "Demo app"), ("swagger", "Demo API")):
             if remote.showcase_urls.get(key):
                 lines.append(Text.assemble((f"{label:<9}", "#9AA3B2"), (remote.showcase_urls[key], "#E6E9EE")))
         if remote.showcase_firewall_command:
