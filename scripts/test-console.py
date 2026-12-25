@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,7 +25,7 @@ from unittest.mock import PropertyMock, patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from console import autocheck, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, smoke_run  # noqa: E402
+from console import autocheck, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, showcase_reset, smoke_run  # noqa: E402
 from console.config import Config  # noqa: E402
 from console.pipeline import classify_pr  # noqa: E402
 from console.server import Handler  # noqa: E402
@@ -1893,6 +1894,95 @@ class CostAggregateTests(unittest.TestCase):
             snapshot = cost.get_snapshot()
         self.assertFalse(snapshot["available"])
         self.assertEqual(snapshot["agent"], [])
+
+
+class ShowcaseResetTests(unittest.TestCase):
+    SETTINGS = {"database": "munserv_demo", "photo_bucket": "munserv-demo", "photo_container": "munserv-photos",
+                "db_host": "localhost", "db_port": 5435, "db_user": "munserv", "db_password": "secret"}
+
+    def _run(self, steps_of) -> tuple[dict, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            job = services.new_job("demo", "reset")
+            showcase_reset._run_steps(job["id"], Path(tmp), "showcase reset", steps_of)
+            return job, services.log_path(Path(tmp), showcase_reset.RESET_LOG).read_text(encoding="utf-8")
+
+    def test_the_configured_showcase_passes_the_guard(self):
+        showcase_reset.guard(showcase.cfg())
+
+    def test_any_other_database_or_bucket_is_refused(self):
+        for change in ({"database": "munserv_dev"}, {"database": "munserv_demo; DROP DATABASE munserv_dev"},
+                       {"database": "munserv_demo\n"}, {"photo_bucket": "munserv-dev"},
+                       {"photo_bucket": "../munserv-demo"}, {"photo_container": "x; rm -rf /"}):
+            with self.subTest(change=change), self.assertRaises(gitops.ApiError):
+                showcase_reset.guard({**self.SETTINGS, **change})
+
+    def test_a_refused_reset_starts_no_job(self):
+        with patch.object(showcase, "cfg", return_value={**self.SETTINGS, "database": "munserv_dev"}), \
+                patch.object(showcase_reset, "_start_job") as started, self.assertRaises(gitops.ApiError):
+            showcase_reset.start_reset(Path("/w"))
+        started.assert_not_called()
+
+    def test_nothing_is_deleted_when_the_showcase_could_not_start_again(self):
+        refusal = gitops.ApiError("The photo store is down", 409)
+        with patch.object(showcase_reset, "is_worktree", return_value=True), \
+                patch.object(showcase, "require_startable", side_effect=refusal), \
+                patch.object(showcase_reset, "_start_job") as started, self.assertRaises(gitops.ApiError):
+            showcase_reset.start_reset(Path("/w"))
+        started.assert_not_called()
+
+    def test_the_commands_name_the_showcase_only(self):
+        drop = showcase_reset.drop_database_command(self.SETTINGS)
+        self.assertEqual(drop[-1], "DROP DATABASE IF EXISTS munserv_demo WITH (FORCE)")
+        self.assertNotIn("secret", " ".join(drop))
+        refill = showcase_reset.refill_bucket_command(self.SETTINGS)
+        self.assertEqual(refill[:4], ["docker", "exec", "munserv-photos", "sh"])
+        self.assertIn("find /data/munserv-demo -mindepth 1 -delete", refill[-1])
+        self.assertNotIn("munserv-dev", refill[-1])
+        self.assertEqual(showcase_reset.clean_uploads_command(Path("/w/munserv-demo"))[1:3],
+                         ["-C", str(Path("/w/munserv-demo"))])
+
+    def test_the_steps_stop_first_and_check_last(self):
+        names = [name for name, _ in showcase_reset.reset_steps(Path("/w"), self.SETTINGS, None)]
+        self.assertEqual(names[0], "stop the showcase")
+        self.assertLess(names.index("empty the photo bucket"), names.index("start the showcase"))
+        self.assertLess(names.index("start the showcase"), names.index("seed it"))
+        self.assertEqual(names[-1], "check the people")
+
+    def test_a_failing_step_ends_the_reset_under_its_own_name(self):
+        ran = []
+
+        def broken():
+            raise showcase_reset.StepFailed("exit 2")
+
+        job, log = self._run(lambda _logf: [("one", lambda: ran.append("one")), ("two", broken),
+                                            ("three", lambda: ran.append("three"))])
+        self.assertEqual((job["status"], job["message"], ran), ("failed", "two: exit 2", ["one"]))
+        self.assertIn("FAILED: exit 2", log)
+
+    def test_only_domains_that_nobody_can_own_are_invented(self):
+        for address in ("thandi.nkosi@example.com", "admin@ward42.example.com", "Chief@Munserv.LOCAL",
+                        "legacy-1@pending-migration.local"):
+            self.assertTrue(showcase_reset.is_invented(address), address)
+        for address in ("someone@gmail.com", "a@example.com.evil.org", "a@notexample.com", "a@example.co",
+                        "example.com@evil.org", "a@com", ""):
+            self.assertFalse(showcase_reset.is_invented(address), address)
+
+    def test_the_check_tells_a_number_and_never_an_address(self):
+        with patch.object(showcase_reset, "read_addresses", return_value=["a@example.com", "real.person@gmail.com"]):
+            job, log = self._run(lambda _logf: [("check the people", lambda: showcase_reset.check_people(self.SETTINGS))])
+        self.assertEqual(job["message"], "check the people: 1 of 2 email addresses may belong to a real person")
+        self.assertNotIn("gmail", log + job["message"])
+
+    def test_the_check_does_not_pass_on_an_empty_database(self):
+        with patch.object(showcase_reset, "read_addresses", return_value=[]), \
+                self.assertRaises(showcase_reset.StepFailed):
+            showcase_reset.check_people(self.SETTINGS)
+
+    def test_every_dev_account_has_an_invented_address(self):
+        text = (ROOT / "scripts" / "console" / "accounts.yaml").read_text(encoding="utf-8")
+        addresses = re.findall(r"^\s*email:\s*(\S+)", text, re.MULTILINE)
+        self.assertGreater(len(addresses), 5)
+        self.assertEqual([a for a in addresses if not showcase_reset.is_invented(a)], [])
 
 
 class ShowcaseTests(unittest.TestCase):

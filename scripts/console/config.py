@@ -158,7 +158,8 @@ class Config:
     @property
     def showcase(self) -> dict:
         """Showcase stack settings (see showcase.py): the worktree directory name, its database,
-        the two ports and the PostgreSQL admin connection used to create that database."""
+        the two ports, the PostgreSQL admin connection used to create that database, and the photo
+        bucket that a reset empties."""
         raw = self._raw().get("showcase") or {}
         return {
             "checkout_dir": self.root.parent / raw.get("checkout_dir", f"{self.name}-demo"),
@@ -169,6 +170,8 @@ class Config:
             "db_port": int(raw.get("db_port", 5435)),
             "db_user": raw.get("db_user", self.name),
             "db_password": raw.get("db_password", ""),
+            "photo_bucket": raw.get("photo_bucket", f"{self.name}-demo"),
+            "photo_container": raw.get("photo_container", f"{self.name}-photos"),
         }
 
     @property

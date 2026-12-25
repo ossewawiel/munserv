@@ -184,7 +184,7 @@ in `start_timeout` fails the run with its last log line.
 
 ## Showcase stack
 
-`showcase.py` runs a second copy of `origin/master` for demos: worktree `../<name>-demo` (detached, only follows `origin/master`), its own database, `java -jar` backend on 8090 and `vite preview` web on 4000. API: `POST /api/showcase/update|build|start|stop`; `/api/state` carries a `showcase` block (SHA, built SHA, master SHA) and `/api/remote` the demo links and firewall command. The `demo-backend`, `demo-web` and `demo-build` rows in `services.yaml` give it health dots and logs; `demo-build` holds the build log. The TUI binds `u`, `b`, `d`, `e`.
+`showcase.py` runs a second copy of `origin/master` for demos: worktree `../<name>-demo` (detached, only follows `origin/master`), its own database, `java -jar` backend on 8090 and `vite preview` web on 4000. API: `POST /api/showcase/update|build|start|stop|reset|check`; `/api/state` carries a `showcase` block (SHA, built SHA, master SHA) and `/api/remote` the demo links and firewall command. The `demo-backend`, `demo-web` and `demo-build` rows in `services.yaml` give it health dots and logs; `demo-build` holds the build log. `showcase_reset.py` empties the database and the photos, seeds again and fails when an email address outside `example.com`, `munserv.local` or `pending-migration.local` is left; its log is `demo-reset`. The TUI binds `u`, `b`, `d`, `e`, and `z` pressed twice for the reset.
 
 ### Phone over wireless debugging
 

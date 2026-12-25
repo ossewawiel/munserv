@@ -64,7 +64,7 @@ The run commands are also in [`CLAUDE.md`](CLAUDE.md). The factory console (`./d
 |---|---|
 | Eyeball (`y`) | A card per check from the handoff's Eyeball block. `j`/`k` move, `p` pass, `f` fail, `n` note, `1`-`9` run a command step, `[`/`]` switch PR, `s` twice submits and labels the PR like the console |
 | Phone (`p`) | Pairing wizard (Android 11+, wireless debugging) and device list. `i` build and install from the eyeball checkout (API 8080), `s` from the showcase checkout (API 8090), `o` open the app, `l` app log |
-| Showcase | `u` update, `b` build, `d` start, `e` stop. Web on :4000, API on :8090, from the worktree `../munserv-demo` |
+| Showcase | `u` update, `b` build, `d` start, `e` stop, `z` twice to put it back to invented data (or `python3 scripts/showcase-reset.py`; `--check` only looks). Web on :4000, API on :8090, from the worktree `../munserv-demo` |
 
 ## Repository layout
 

@@ -83,14 +83,22 @@ def update() -> str:
 
 # --- build -------------------------------------------------------------------
 
+def psql_base(settings: dict) -> list[str]:
+    """Over TCP with the dev credentials, so no docker access is needed."""
+    return ["psql", "-h", settings["db_host"], "-p", str(settings["db_port"]), "-U", settings["db_user"],
+            "-v", "ON_ERROR_STOP=1"]
+
+
+def psql_env(settings: dict) -> dict:
+    return {**os.environ, "PGPASSWORD": settings["db_password"]}
+
+
 def database_commands(settings: dict) -> list[list[str]]:
-    """The psql invocations that make the showcase database exist with the extensions Flyway needs.
-    Over TCP with the dev credentials, so no docker access is needed."""
+    """The psql invocations that make the showcase database exist with the extensions Flyway needs."""
     name = settings["database"]
     if not _DB_NAME_RE.match(name):
         raise ApiError(f"invalid showcase database name: {name!r}", 400)
-    base = ["psql", "-h", settings["db_host"], "-p", str(settings["db_port"]), "-U", settings["db_user"],
-            "-v", "ON_ERROR_STOP=1"]
+    base = psql_base(settings)
     return [
         base + ["-d", "postgres", "-tAc", f"SELECT 1 FROM pg_database WHERE datname = '{name}'"],
         base + ["-d", "postgres", "-c", f"CREATE DATABASE {name}"],
@@ -101,7 +109,7 @@ def database_commands(settings: dict) -> list[list[str]]:
 def ensure_database(logf) -> bool:
     settings = cfg()
     probe, create, extensions = database_commands(settings)
-    env = {**os.environ, "PGPASSWORD": settings["db_password"]}
+    env = psql_env(settings)
 
     def run(command: list[str], capture: bool = False) -> subprocess.CompletedProcess:
         return subprocess.run(command, env=env, text=True, timeout=DB_STEP_TIMEOUT_SECONDS,
@@ -207,7 +215,8 @@ def web_command() -> str:
             f"pnpm exec vite preview --host {remote.listen_address()} --port {cfg()['web_port']} --strictPort")
 
 
-def start(main: Path, names: tuple[str, ...] = SERVICES) -> list[str]:
+def require_startable(names: tuple[str, ...]) -> Path:
+    """The jar to run, or the reason why the showcase cannot start."""
     jar = built_jar()
     if jar is None or not (checkout() / "web" / "dist").is_dir():
         raise ApiError("Build the showcase first", 409)
@@ -215,10 +224,16 @@ def start(main: Path, names: tuple[str, ...] = SERVICES) -> list[str]:
         raise ApiError("The database is down; start the db service first", 409)
     if BACKEND in names and not services.health_ok(services.services_config()[PHOTO_STORE]["health"]):
         raise ApiError("The photo store is down; start the photo-store service first", 409)
+    return jar
+
+
+def start(main: Path, names: tuple[str, ...] = SERVICES, seed: bool = True) -> list[str]:
+    jar = require_startable(names)
     messages = []
     if BACKEND in names:
         messages.append(services.start_tracked_process(BACKEND, main, backend_command(jar), checkout() / "backend"))
-        threading.Thread(target=_seed_once, args=(main,), daemon=True).start()
+        if seed:
+            threading.Thread(target=seed_once, args=(main,), daemon=True).start()
     if WEB in names:
         messages.append(services.start_tracked_process(WEB, main, web_command(), checkout() / "web"))
     return messages
@@ -228,11 +243,11 @@ def stop(main: Path) -> list[str]:
     return [services.stop_service(name, main) for name in SERVICES]
 
 
-def _seed_once(main: Path) -> None:
-    """After the first start, create the dev accounts through the API. A marker file records
-    success, so later starts skip it; dev-seed.py is idempotent anyway."""
+def seed_once(main: Path) -> bool:
+    """After the first start, create the dev accounts through the API, and say whether they are
+    there. A marker file records success, so later starts skip it; dev-seed.py is idempotent anyway."""
     if state_file("seeded").exists():
-        return
+        return True
     health = f"http://localhost:{cfg()['backend_port']}/actuator/health/liveness"
     deadline = time.monotonic() + SEED_WAIT_SECONDS
     while time.monotonic() < deadline:
@@ -240,7 +255,7 @@ def _seed_once(main: Path) -> None:
             break
         time.sleep(SEED_POLL_SECONDS)
     else:
-        return
+        return False
     command = [sys.executable, str(SEED_SCRIPT), "--base-url", f"http://localhost:{cfg()['backend_port']}"]
     for attempt in range(1, SEED_ATTEMPTS + 1):
         with _log_lock, open(services.log_path(main, BACKEND), "a", encoding="utf-8") as logf:
@@ -249,7 +264,8 @@ def _seed_once(main: Path) -> None:
             result = subprocess.run(command, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT)
         if result.returncode == 0:
             state_file("seeded").write_text("ok", encoding="utf-8")
-            return
+            return True
+    return False
 
 
 # --- what the state and remote endpoints report ------------------------------

@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import autocheck, cost, ensure, eyeball, github, knowledge, mobile, network, release, remote, services, showcase
+from . import autocheck, cost, ensure, eyeball, github, knowledge, mobile, network, release, remote, services, showcase, showcase_reset
 from .config import CONFIG, ROOT
 from .gitops import ApiError, CommandError, checkout_branch, current_branch, current_sha, default_checkout, \
     ensure_checked_out, is_worktree, local_files_copied, resolve_checkout_dir, validate_branch, validate_name
@@ -262,6 +262,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "message": "; ".join(showcase.start(self.checkout))})
         if path == "/api/showcase/stop":
             return self._json({"ok": True, "message": "; ".join(showcase.stop(self.checkout))})
+        if path == "/api/showcase/reset":
+            return self._json({"ok": True, "job": showcase_reset.start_reset(self.checkout)})
+        if path == "/api/showcase/check":
+            return self._json({"ok": True, "job": showcase_reset.start_check(self.checkout)})
         if path == "/api/service/stop":
             name = validate_name(body.get("name", ""), "service name")
             msg = services.stop_service(name, self.checkout)
