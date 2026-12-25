@@ -4,7 +4,7 @@ story: PROOF-M2-2
 title: "Prove exit M2-2: a retried photo makes no duplicate"
 platform: backend
 status: pending
-depends_on: [410, 411, 414, 415]
+depends_on: [410, 411, 414, 415, 425]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv/photos, mobile/test/features/report_queue]
 ui: false
 user_facing: false

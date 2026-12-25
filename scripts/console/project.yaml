@@ -34,7 +34,7 @@ remote:
     backend: 8080
     console: 3999
   swagger_path: /swagger-ui.html
-  ensure_services: [db, backend, web]
+  ensure_services: [db, photo-store, backend, web]
 
 # Showcase stack (scripts/console/showcase.py): a second, independent run of origin/master for demos.
 # Ports here must match the demo-* entries in services.yaml and backend application-demo.yml.

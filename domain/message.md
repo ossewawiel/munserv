@@ -22,6 +22,7 @@ Types: `ground_admin_invitation`, `ground_admin_application`, `ground_admin_appr
 ## Invariants
 - Actionable types carry an action payload; acting on a message performs the domain operation (for example accepting a ground admin invitation) and marks it `actioned`.
 - A message is addressed to one recipient: a member or an admin.
+- A message that names a member points to that member: as recipient, sender or related entity, or with the member's id in its metadata. [Erasure](personal-data.md) and the rejection of a registration delete every message that points to the member.
 - `admin_welcome` is created when a pod chief creates an administrator through `POST /pod/administrators` and carries the initial tasks in `metadata.tasks`.
 
 ## Relationships
