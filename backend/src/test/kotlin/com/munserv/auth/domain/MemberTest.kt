@@ -13,7 +13,7 @@ class MemberTest {
     private val memberId = MemberId.generate()
     private val phoneHash = "a1b2c3d4e5f6789012345678901234567890123456789012345678901234abcd"
     private val pinHash = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
-    private val location = GeoPoint(27.9833, -26.1367)
+    private val location = GeoPoint(latitude = -26.1367, longitude = 27.9833)
     private val now = Instant.parse("2026-01-05T10:00:00Z")
 
     // New test data for email authentication
