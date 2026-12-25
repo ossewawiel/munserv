@@ -33,6 +33,7 @@ A person whose registration is still waiting is rejected, not erased. That delet
 | Name, email, phone, address, place of registration, password, PIN | Gone. The row stays as an empty shell with its id, sector and dates | The issues need a reporter |
 | Issues: type, state, heat, report count, place, street address, state history | Stay | They describe the street, not the person |
 | Free text about those issues, and the member's own notes | Stays, with the member's name, email and phone replaced by `[removed]` | The text belongs to the history of the issue |
+| [Merged reports](issue.md) of the member | Stay with the main issue, like any issue. The main issue's texts are scrubbed of the member's name too | The administrator may have written about the member there |
 | Photos of issues | Stay until their retention period ends | They are the evidence |
 | Photo facts (time and place of the picture) | Gone | They can show where the member lives |
 | Verifications the member did | Stay, without a name. Pending ones expire | The outcome is part of the issue's history |
@@ -53,6 +54,7 @@ Settings of the pod. The defaults are a proposal, and the responsible party deci
 - Photos: 12 months after the issue became `fixed`, `closed` or `rejected`.
 - The issue itself, with its state history, verifications and messages: 36 months after the same day.
 - A reopened issue starts again. An open issue is never deleted, however old it is.
+- A [merged report](issue.md) and its photos go on the same days as those of its main issue, whatever its own state says (story B96).
 
 ## Invariants
 - An erasure happens completely or not at all.

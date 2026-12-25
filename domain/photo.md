@@ -18,7 +18,7 @@ A report without a photo is an opinion. Photos carry the location and time of th
 The camera writes the time and place of a picture into the file, out of sight (EXIF). MunServ reads both once, on upload, and then drops everything the file hides.
 
 - **Photo facts** are that time and place, kept beside the photo. Either can be missing: many phones leave out the place.
-- **The photo check** compares the photo facts with the report. It has a place result and a time result:
+- **The photo check** compares the photo facts with the report that the photo came with. It has a place result and a time result:
 
 | Result | Place | Time |
 |---|---|---|
@@ -29,7 +29,7 @@ The camera writes the time and place of a picture into the file, out of sight (E
 The photo check is a hint and never proof, because a sender can change what a file hides. It refuses no upload and changes no issue state.
 
 ## Invariants
-- One to five photos per issue.
+- One to five photos per report. The main issue of a [merge](issue.md) shows its own photos first and then those of its merged reports, so it can show more.
 - A photo is deleted when its [retention period](personal-data.md) ends (story B58). Erasure of the reporter keeps the photo and clears the photo facts.
 - Uploaded through the app's camera flow; gallery uploads are not allowed for now.
 - Maximum 5 MB per file; JPEG, PNG or WebP.

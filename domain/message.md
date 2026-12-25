@@ -24,7 +24,7 @@ Milestone M8 adds two (story B70): `issue_state_changed` and `issue_reported`.
 ## Who gets what
 | Type | Recipient | Channel |
 |---|---|---|
-| `issue_state_changed` | The member who reported the issue | Push |
+| `issue_state_changed` | The member who reported the issue, and the members of its [merged reports](issue.md) (story B95), one message each | Push |
 | `verify_new_issue`, `verify_fix` | The ground admin who is asked | Push |
 | `ground_admin_invitation`, `ground_admin_approved`, `ground_admin_declined`, `ground_admin_revocation` | The member it is about | Push |
 | `issue_reported`, `member_registration` | Every admin of the sector (`sector_admin` and `sector_chief`) | Portal inbox |
@@ -51,6 +51,8 @@ Push is a way to deliver a message that is already stored. It is not a second ki
 ## Invariants
 - Actionable types carry an action payload; acting on a message performs the domain operation (for example accepting a ground admin invitation) and marks it `actioned`.
 - A message is addressed to one recipient: a member or an admin.
+- An **action message** waits for an answer or an acknowledgement: it has an action type, and that is not `view`. The [dashboard](dashboard.md) counts the unread ones.
+- A merge sends no message by itself.
 - A message that names a member points to that member: as recipient, sender or related entity, or with the member's id in its metadata. [Erasure](personal-data.md) and the rejection of a registration delete every message that points to the member.
 - `admin_welcome` is created with every new administrator, on both routes that create one, and carries the initial tasks in `metadata.tasks`. Until story B74 only `POST /pod/administrators` creates it.
 - `issue_state_changed` and `issue_reported` point to the issue. They name no member, and do not repeat the note of a state change.
