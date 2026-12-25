@@ -13,10 +13,12 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TICK = ROOT / "scripts" / "factory-tick.sh"
+WORKERS = 4
 # The tick reads these from tick.env or the environment. A box that runs the tick exports some of them
 # (BOB_GATE_LOG, for one), so the sandbox drops them all and each case sets only what it means to.
 TICK_KNOBS = {line.lstrip("# ").split("=", 1)[0]
@@ -45,7 +47,7 @@ else:
     print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": float(os.environ.get("STUB_STORY_COST", "1.5")),
                       "num_turns": 12, "duration_ms": 1000, "session_id": "s1",
                       "permission_denials": [{"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": "gh label list"}}],
-                      "result": "Story done\n```bash\ngh issue create\n```\nCI: green, merged\nPlan: no step\n```"}))
+                      "result": os.environ.get("STUB_RESULT", "Story done\n```bash\ngh issue create\n```\nCI: green, merged\nPlan: no step\n```")}))
 """
 
 GH_STUB = r"""#!/usr/bin/env python3
@@ -628,12 +630,197 @@ def case_bob_update_off_pins_bob_core(sb: Sandbox) -> list[str]:
     ] if isinstance(e, str)]
 
 
+SWITCHBOARD = ROOT / "scripts" / "switchboard.py"
+
+# A GitHub with issues in a JSON file, so the real switchboard runs against real label changes.
+SWITCH_GH_STUB = r"""#!/usr/bin/env python3
+import json, os, sys
+argv, path = sys.argv[1:], os.environ["STUB_ISSUES"]
+with open(os.environ["STUB_LOG"], "a") as f:
+    f.write(json.dumps({"tool": "gh", "argv": argv}) + "\n")
+def after(flag): return argv[argv.index(flag) + 1]
+if os.environ.get("STUB_GH_DOWN"):
+    sys.exit("could not reach github.com")
+issues = json.load(open(path))
+if argv[:2] == ["repo", "view"]:
+    print(json.dumps({"owner": {"login": "boss"}}))
+elif argv[:2] == ["issue", "list"] and "--author" in argv:
+    print(json.dumps([{"number": int(n), "title": i["title"], "author": {"login": i["author"]}, "createdAt": i["createdAt"]} for n, i in issues.items() if i["state"] == "OPEN"]))
+elif argv[:2] in (["issue", "view"], ["issue", "edit"], ["issue", "close"]):
+    if argv[2] in os.environ.get("STUB_BROKEN", "").split():
+        sys.exit("HTTP 502")
+    if argv[2] not in issues:
+        sys.exit("GraphQL: Could not resolve to an issue or pull request with the number of " + argv[2])
+    issue = issues[argv[2]]
+    if argv[1] == "view":
+        print(json.dumps({"state": issue["state"], "labels": [{"name": l} for l in issue["labels"]]}))
+    elif argv[1] == "close":
+        if os.environ.get("STUB_CLOSE_FAILS") == argv[2]:
+            sys.exit("HTTP 502")
+        issue.update(state="CLOSED", answer=after("--comment"))
+    else:
+        gone = after("--remove-label").split(",") if "--remove-label" in argv else []
+        issue["labels"] = [l for l in issue["labels"] if l not in gone] + [after("--add-label")]
+    json.dump(issues, open(path, "w"))
+"""
+
+
+def issue(title: str, *labels: str, author: str = "boss", state: str = "OPEN", minute: int = 0) -> dict:
+    return {"title": title, "author": author, "state": state, "labels": list(labels), "createdAt": f"2026-12-01T10:{minute:02}:00Z"}
+
+
+def install_switchboard(sb: Sandbox, issues: dict[int, dict]) -> None:
+    scripts = sb.repo / "scripts"
+    scripts.mkdir(exist_ok=True)
+    (scripts / "switchboard.py").write_text(SWITCHBOARD.read_text())
+    write_exe(sb.tmp / "bin" / "gh", SWITCH_GH_STUB)
+    store = sb.tmp / "issues.json"
+    store.write_text(json.dumps(issues))
+    sb.env |= {"STUB_ISSUES": str(store), "SWITCH_ATTEMPTS": "2", "SWITCH_WAIT_SECONDS": "0"}
+
+
+def switched(sb: Sandbox) -> dict[str, dict]:
+    return json.loads((sb.tmp / "issues.json").read_text())
+
+
+def case_switch_pauses_this_tick(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {7: issue("Switch: Pause.")})
+    r = sb.run(STUB_PICKS="[12]")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        not (sb.config / "pause").exists() and "no pause file",
+        sb.calls("claude") and "claude was called on the tick that read the pause",
+        switched(sb)["7"]["state"] != "CLOSED" and "the switch stayed open",
+    ] if isinstance(e, str)]
+
+
+def case_switch_resumes_a_paused_factory(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {7: issue("Switch: pause"), 9: issue("switch: Resume", minute=5)})
+    (sb.config / "pause").touch()
+    os.utime(sb.config / "pause", (0, 0))
+    r = sb.run(STUB_PICKS="[]")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        (sb.config / "pause").exists() and "still paused although the later switch resumes",
+        len(sb.calls("claude")) != 1 and "the clerk did not run after the resume",
+    ] if isinstance(e, str)]
+
+
+def case_switch_ignores_strangers(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {7: issue("Switch: pause", author="stranger"), 8: issue("Switch: approve #254", author="stranger"),
+                             254: issue("A bug", "status:triage")})
+    sb.run(STUB_PICKS="[]")
+    got = switched(sb)
+    return [e for e in [
+        (sb.config / "pause").exists() and "a stranger paused the factory",
+        got["254"]["labels"] != ["status:triage"] and "a stranger approved a story",
+        got["7"]["state"] != "OPEN" and "a stranger's issue was closed",
+    ] if isinstance(e, str)]
+
+
+def case_switch_approves_and_orders(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {
+        254: issue("A bug", "type:bug", "status:triage", "priority:low"), 255: issue("In work", "status:in-progress"),
+        301: issue("Switch: approve #254, #255 #999"), 302: issue("Switch: first 254"),
+        303: issue("Switch: approve"), 306: issue("Switch: first #99999999999999999999"), 304: issue("Switch: pause; rm -rf /"), 305: issue("Switch the logo")})
+    r = sb.run(STUB_PICKS="[]")
+    got = switched(sb)
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        sorted(got["254"]["labels"]) != ["priority:critical", "status:ready", "type:bug"] and f"#254 labels {got['254']['labels']}",
+        got["255"]["labels"] != ["status:in-progress"] and f"#255 labels {got['255']['labels']}",
+        "#255 was not waiting" not in got["301"].get("answer", "") and f"answer {got['301'].get('answer')!r}",
+        "#999 does not exist" not in got["301"].get("answer", "") and f"answer {got['301'].get('answer')!r}",
+        any("do not know" not in got[n].get("answer", "") for n in ("303", "304", "306")) and "a malformed switch was not refused",
+        (sb.config / "pause").exists() and "a malformed pause paused the factory",
+        got["305"]["state"] != "OPEN" and "an issue that is no switch was closed",
+    ] if isinstance(e, str)]
+
+
+def case_switch_failure_keeps_the_order(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {7: issue("Switch: pause"), 9: issue("Switch: resume", minute=5)})
+    failed = sb.run(STUB_PICKS="[]", STUB_CLOSE_FAILS="7")
+    first = switched(sb)["9"]["state"]
+    sb.run(STUB_PICKS="[]")
+    return [e for e in [
+        failed.returncode != 0 and f"exit {failed.returncode}, want 0: the pause itself was applied",
+        first != "OPEN" and "the resume was used up while the pause before it stayed open",
+        (sb.config / "pause").exists() and "still paused after both switches applied",
+    ] if isinstance(e, str)]
+
+
+def case_switch_failure_before_a_pause_stops_the_tick(sb: Sandbox) -> list[str]:
+    errors = []
+    for title, env in (("Switch: resume", {"STUB_CLOSE_FAILS": "7"}), ("Switch: first #5", {"STUB_BROKEN": "5"})):
+        install_switchboard(sb, {5: issue("A bug"), 7: issue(title), 9: issue("Switch: pause", minute=5)})
+        r = sb.run(STUB_PICKS="[12]", **env)
+        errors += [f"{title}: {e}" for e in [
+            r.returncode != 1 and f"exit {r.returncode}, want 1",
+            sb.calls("claude") and "a run started past a waiting pause",
+            sb.ledger()[-1]["kind"] != "stop" and "no stop line",
+        ] if isinstance(e, str)]
+    return errors
+
+
+def case_switch_resume_keeps_a_newer_pause(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {7: issue("Switch: resume")})
+    (sb.config / "pause").touch()
+    r = sb.run(STUB_PICKS="[12]")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        not (sb.config / "pause").exists() and "an old resume removed a newer pause",
+        "paused again" not in switched(sb)["7"].get("answer", "") and "the answer does not say why",
+        sb.calls("claude") and "claude was called while paused",
+    ] if isinstance(e, str)]
+
+
+def case_switch_unreadable_stops_the_tick(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {})
+    r = sb.run(STUB_PICKS="[12]", STUB_GH_DOWN="1")
+    last = sb.ledger()[-1] if sb.ledger() else {}
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started although a pause could be waiting",
+        "could not be read after 2 attempts" not in last.get("reason", "") and f"last ledger line {last}",
+    ] if isinstance(e, str)]
+
+
+def case_switch_dry_run_changes_nothing(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {7: issue("Switch: pause")})
+    r = sb.run("--dry-run", STUB_PICKS="[]")
+    return [e for e in [
+        "would run" not in r.stdout and f"stdout {r.stdout!r}",
+        (sb.config / "pause").exists() and "dry run paused the factory",
+        switched(sb)["7"]["state"] != "OPEN" and "dry run closed the switch",
+    ] if isinstance(e, str)]
+
+
+def case_console_token_stays_out_of_the_log(sb: Sandbox) -> list[str]:
+    sb.run(STUB_PICKS="[12]", STUB_RESULT="Console: http://console.example:3999/?token=s3cr-et_9 (LAN)\nCI: green, merged")
+    bodies = [arg_after(c["argv"], "--body") for c in sb.calls("gh") if c["argv"][:2] == ["issue", "comment"]]
+    return [e for e in [
+        not bodies and "no Factory log comment",
+        any("s3cr-et_9" in b for b in bodies) and "the console token reached the public log",
+        bodies and "?token=hidden (LAN)" not in bodies[0] and "the link around the token was damaged",
+    ] if isinstance(e, str)]
+
+
 def spent(amount: float) -> list[dict]:
     return [{"date": TODAY, "kind": "story", "total_cost_usd": amount}, {"date": "2000-01-01", "total_cost_usd": 99}]
 
 
 CASES = [
     ("pause file exits before anything", case_pause, {}),
+    ("a pause switch pauses the tick that reads it", case_switch_pauses_this_tick, {}),
+    ("a resume switch reaches a paused factory", case_switch_resumes_a_paused_factory, {}),
+    ("switches from anyone but the owner are left alone", case_switch_ignores_strangers, {}),
+    ("approve and first relabel, and a malformed switch is refused", case_switch_approves_and_orders, {}),
+    ("a switch that fails holds back the later ones", case_switch_failure_keeps_the_order, {}),
+    ("a switch that fails before a pause stops the tick", case_switch_failure_before_a_pause_stops_the_tick, {}),
+    ("an old resume keeps a newer pause", case_switch_resume_keeps_a_newer_pause, {}),
+    ("unreadable switches stop the tick", case_switch_unreadable_stops_the_tick, {}),
+    ("a dry run applies no switch", case_switch_dry_run_changes_nothing, {}),
+    ("the console token stays out of the Factory log", case_console_token_stays_out_of_the_log, {}),
     ("budget reached skips the clerk", case_budget_reached, {"ledger": spent(10)}),
     ("dispatch caps the run at what is left today", case_dispatch, {"ledger": [*spent(6.75), "not json"]}),
     ("a subagent's denials reach the ledger and the log once each", case_subagent_denials, {}),
@@ -668,14 +855,19 @@ CASES = [
 ]
 
 
+def run_case(case: tuple) -> list[str]:
+    _, check, opts = case
+    with tempfile.TemporaryDirectory() as tmp:
+        return check(Sandbox(Path(tmp), opts.get("ledger", []), opts.get("branch", "master")))
+
+
 def main() -> int:
     failures = 0
-    for name, check, opts in CASES:
-        with tempfile.TemporaryDirectory() as tmp:
-            sb = Sandbox(Path(tmp), opts.get("ledger", []), opts.get("branch", "master"))
-            errors = check(sb)
-        failures += bool(errors)
-        print(f"{'FAIL' if errors else 'ok  '}  {name}" + "".join(f"\n      {e}" for e in errors))
+    # Each case has its own sandbox and waits on subprocesses, so a few run side by side.
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for (name, _, _), errors in zip(CASES, pool.map(run_case, CASES)):
+            failures += bool(errors)
+            print(f"{'FAIL' if errors else 'ok  '}  {name}" + "".join(f"\n      {e}" for e in errors))
     print(f"{len(CASES) - failures}/{len(CASES)} passed")
     return 1 if failures else 0
 
