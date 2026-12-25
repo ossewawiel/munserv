@@ -8,7 +8,8 @@ Community infrastructure issue tracker. Members report potholes, leaks and broke
 - `specs/`: `requirements/` (stories, status), `contracts/openapi.json` (generated wire contract; guide in `contracts/api.md`), `contracts/types.md`, `architecture/decisions/` (ADRs), `features/<name>/` (spec, plan, handoffs). `archive/` is history: read it only when asked why something is the way it is.
 - `.claude/skills/`: worked examples per platform, and the procedures named below. Load one when its moment comes.
 
-## Rules, all platforms
+## Critical rules
+On every platform:
 1. Immutability: `val` / `const` / `readonly`, change by copy.
 2. Errors are values: sealed Result types, never exceptions for control flow.
 3. Type-safe ids: a wrapper type for every entity id.
@@ -16,7 +17,8 @@ Community infrastructure issue tracker. Members report potholes, leaks and broke
 5. No dead code and no TODOs: delete it, or open an issue and reference it.
 6. Wire values are `snake_case`; `state` is for issues, `status` for everything else.
 
-Forbidden: `any` / `dynamic`; force-unwrap without a null check; business logic in controllers, widgets or components; hardcoded secrets, URLs or magic numbers; print/console debugging in committed code; wildcard imports.
+## Forbidden
+`any` / `dynamic`; force-unwrap without a null check; business logic in controllers, widgets or components; hardcoded secrets, URLs or magic numbers; print/console debugging in committed code; wildcard imports.
 
 ## Running things
 | What | Command | Where |
@@ -33,18 +35,18 @@ Mail, showcase stack, ports and variables: `infrastructure/CLAUDE.md`. Factory t
 
 ## Git and PRs
 - Every branch starts from the latest `origin/master`: `git fetch origin && git switch -c <branch> origin/master`. Never branch from what happens to be checked out.
-- Run the platform's gate before you push (its card lists the commands). Titles are conventional commits, `feat(web): ...`, with scope backend, web, mobile, db, api, infra, specs or ci.
+- Run the platform's gate before you push (commands per area, domain and design tokens too: `CONTRIBUTING.md`). Titles are conventional commits, `feat(web): ...`, with scope backend, web, mobile, db, api, infra, specs or ci.
 - **A push opens the PR and arms auto-merge.** Load the `pull-request` skill before you push: it covers watching CI, the guards that hold a PR, and what to do after the merge. To stop a PR from merging, add the `hold` label in the same turn as the push.
 - **Watch CI on every PR you open or push to**, with `scripts/watch-ci.sh <n>` in the background. The user does not watch it. Do not call the work done while it runs.
-- Never run `gh pr merge`, push to `master`, force push or rewrite history. Never add `ci-edit-approved`: only the owner does, after reading the diff. Only the `reviewer` agent writes a `Reviewer verdict:` line.
-- Every message that names a PR ends with its `CI:` line and its `Plan:` line.
+- Never merge a PR yourself (arming with `gh pr merge --auto --squash` is the one exception), push to `master`, force push or rewrite history. Never add `ci-edit-approved`: only the owner does, after reading the diff. Only the `reviewer` agent writes a `Reviewer verdict:` line.
+- Every message that names a PR ends with its `CI:` line and its `Plan:` line (`CI: watching` while the watcher runs, `Plan: no step` when it has none).
 
 ## The plan
 The Operation V1 page (https://claude.ai/artifact/3y9tTBbG7o2a7NLm8MnVut) says where the work stands and what waits on the user. Load the `operation-plan` skill before you start a plan step, and when a step, an exit or anything the plan says changes. Keep the page current without being asked: a stale step is a defect.
 
 ## Who approves what
 - A story that traces to an exit in `specs/requirements/v1.md` counts as approved. New scope and deleting a feature go to the user.
-- The user picks the look once. After that, the `design-reviewer` checks each canvas against the pick.
+- The user picks the look once, and `design/direction.md` records it. After that, the `design-reviewer` approves each canvas against it. Until that file exists, a canvas waits for the user.
 - The Rome street map background, the theme colours and the logo are fixed.
 - Decide technical questions yourself, with a sensible default, and say what you chose.
 

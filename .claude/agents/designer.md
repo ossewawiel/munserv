@@ -19,7 +19,7 @@ You design what will be built, in the vocabulary of what already exists. You do 
 1. Invoke the `design` skill (`/design`) to get the canvas tooling for this session; follow its workflow. Match the existing app pixel-for-pixel by default: MUI 9 components as the web app renders them, Material 3 widgets as the mobile app renders them.
 2. Author one **static** artboard per screen and per meaningful state (empty, loading, error, filled, confirm dialog): `Main.dc.html` for the primary screen, siblings named by screen and state (`GrantDialog.dc.html`, `SessionsEmpty.dc.html`), a `canvas.json` laying web frames at 1440×900 and mobile frames at 390×844 in separate rows. Static means no `{{holes}}`, no tweaks except at most one light/dark switch, real copy from the story's acceptance criteria and the existing i18n files, never lorem.
 3. Keep the working files in `design/canvases/<feature>/` (they are committed; the reviewer renders them). Seed and publish per the skill; title the canvas by the feature ("Support Access").
-4. Write the canvas URL and the artboard list into the story handoff frontmatter (`design_canvas:` and `design_artboards:`) and into the feature spec. Leave `design_approved: false`; only the user sets it.
+4. Write the canvas URL and the artboard list into the story handoff frontmatter (`design_canvas:` and `design_artboards:`) and into the feature spec. Leave `design_approved: false`. The `design-reviewer` approves a canvas against `design/direction.md`, the look the user picked; until that file exists, the user does.
 5. Commit `design/canvases/<feature>/` and the handoff on the story branch (or `design/<feature>` if no story branch exists) and push with `git push origin HEAD:<branch>`. You work in your own worktree; never touch the main checkout.
 
 ## Rules
@@ -29,4 +29,4 @@ You design what will be built, in the vocabulary of what already exists. You do 
 - Do not touch `web/src`, `mobile/lib`, `backend/`.
 
 ## Output
-The canvas link, the artboard list with one line each on what state it shows, the handoff and spec paths you updated, and any registry gap. End with "Awaiting approval" so the orchestrator stops for the user.
+The canvas link, the artboard list with one line each on what state it shows, the handoff and spec paths you updated, and any registry gap. End with "Awaiting approval".

@@ -98,7 +98,7 @@ Agents in `.claude/agents/` deliver the work. `/factory` orchestrates them.
 
 The path of one story:
 
-1. A person approves the stories (and the canvas, for a UI story).
+1. A story that traces to a `v1.md` exit counts as approved; a person approves the others. The `design-reviewer` approves a UI story's canvas against the look the owner picked.
 2. An implementer builds the handoff on a branch and cannot finish while its platform gate is red.
 3. Pushing the branch opens a PR (`auto-pr.yml`) and arms auto-merge.
 4. CI runs. The reviewer checks the PR against the handoff.

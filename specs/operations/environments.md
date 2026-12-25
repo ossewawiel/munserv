@@ -22,7 +22,7 @@ cd web && pnpm dev
 cd mobile && flutter run
 ```
 
-The `showcase` stack (web on :4000, API on :8090) and the eyeball stack are described in the root `CLAUDE.md`.
+The `showcase` stack (web on :4000, API on :8090) and the eyeball stack are described in `infrastructure/CLAUDE.md`.
 
 ## Environment variables
 

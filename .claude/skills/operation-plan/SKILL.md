@@ -9,6 +9,8 @@ Page: https://claude.ai/artifact/3y9tTBbG7o2a7NLm8MnVut. Source: `.critique/2026
 
 A headless run (`claude -p`, the factory tick) has no tool for the store. There, print the `Plan:` line in the report and carry on; the next session with the artifact tools writes it.
 
+Before you start a step, list `steps` and `decisions` in the store (`db_list`) and read the step's prompt in the source.
+
 ## The store
 | Document | Holds |
 |---|---|
