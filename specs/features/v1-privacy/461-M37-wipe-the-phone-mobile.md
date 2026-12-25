@@ -36,7 +36,7 @@ When the server says that the account is deleted, the app forgets that member co
 - [ ] AC5 Android's backup and its transfer to a new phone leave out all data of the app.
 
 ## Contract
-From any route except the refresh: `401` `{"error": {"code": "ACCOUNT_DELETED", "message": "…"}}`. From `POST /auth/refresh`: `401`, flat, `{"code": "account_deleted", "message": "…"}`. `AppError.fromDio` keeps neither code of a `401`, so read them from `DioException.response`.
+From any route except the refresh: `401` `{"error": {"code": "ACCOUNT_DELETED", "message": "…"}}`. From `POST /auth/refresh`: `401`, flat, `{"error": "account_deleted", "message": "…"}`. `AppError.fromDio` keeps neither code of a `401`, so read them from `DioException.response`.
 
 For M40 (#464) this story adds `AuthNotifier.forgetMember(String memberId)`.
 

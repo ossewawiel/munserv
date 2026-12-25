@@ -39,6 +39,8 @@ A person whose registration is still waiting is rejected, not erased. That delet
 | Ground admin applications and role | Gone | They are only about the person |
 | Messages to the member, from them or about them | Gone, also from the inbox of an administrator | A name stands in their text |
 | Consents | Gone | Their purpose ended with the account |
+| [Device registrations](device-registration.md) and the choice about push | Gone; the choice goes back to its default | There is nobody to send to |
+| [Password reset](password-reset.md) tokens | Gone. An export leaves them out: a hash that lives one hour says nothing about the member | An old link must open nothing |
 | Audit log | Gets a row with the member's id and no name | The pod must be able to show that it did this |
 | Tokens | Refused on the next call and on the next refresh | A report from a queue must not arrive after erasure |
 | The phone: queued reports, copies of lists and photos, login data | The app deletes them when the member erases, or when the server says that the account is deleted | See [queued report](queued-report.md) |
