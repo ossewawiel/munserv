@@ -18,6 +18,13 @@ factory has no infra implementer: the main session implements these stories dire
 |----|-------|---------------------|--------|-------|
 | I15 | As a developer, I can start a photo store with the other services, so that the backend keeps photos the same way here as on a real host | `docker compose up -d` in `infrastructure/docker` starts `photo-store` on `127.0.0.1:9010`, and Docker reports it healthy ǀ The buckets `munserv-dev` and `munserv-demo` each hold the 12 seed photos that migration V009 names. Photos are still there after `docker compose down` and `up` ǀ The console starts the photo store before the backend, also when the database already runs. The showcase refuses to start its backend while the store is down, and says which service to start ǀ The console starts the backend with `PUBLIC_BASE_URL` set to the address a tester's browser uses, on port 8080, and the showcase does the same on its own port ǀ The infrastructure card lists the service, its port, `PUBLIC_BASE_URL` and the `S3_*` variables, and no longer lists `R2_*` | 🔴 Pending | [#407](https://github.com/ossewawiel/munserv/issues/407) |
 
+## Wards, Sectors and Boundaries Stories (v1 milestone M4)
+
+| ID | Story | Acceptance Criteria | Status | Issue |
+|----|-------|---------------------|--------|-------|
+| I20 | As a tester, I have demo sectors with boundaries and one inside a ward, so that ward accounts have an area to work in after #254 | After `scripts/dev-seed.py`, the pod, Test Ward North and both demo sectors have a boundary ǀ `Ward 42 - Northcliff` lies in Test Ward North, and `Ward 43 - Fairlands` in no ward ǀ The demo ward admin can open an issue of Northcliff and change its state, and gets `403` for one of Fairlands ǀ A second run changes nothing, and a boundary that a person changed stays | 🔴 Pending | [#440](https://github.com/ossewawiel/munserv/issues/440) |
+| I21 | As a tester, I can start the portal on an empty database with one command, so that I can walk through the setup of a new pod myself | `scripts/fresh-pod.sh up` starts a new empty database and a backend on port 8080 without the local profile, and prints the super user's login ǀ The mails of that pod arrive in Mailpit, and the portal of the development stack works with it ǀ `scripts/fresh-pod.sh down` stops both and removes the database. The development database is never touched ǀ When port 8080 is in use, `up` stops and says so | 🔴 Pending | [#441](https://github.com/ossewawiel/munserv/issues/441) |
+
 ## Status Legend
 - 🟢 Done
 - 🟡 In Progress
