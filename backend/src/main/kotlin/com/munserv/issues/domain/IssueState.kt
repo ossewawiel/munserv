@@ -113,7 +113,7 @@ sealed class IssueState {
         /**
          * All possible issue states.
          */
-        val entries: List<IssueState> =
+        val entries: List<IssueState> by lazy {
             listOf(
                 Reported,
                 Confirmed,
@@ -123,6 +123,7 @@ sealed class IssueState {
                 Reopened,
                 Closed,
             )
+        }
 
         /**
          * Parse a state from its API string representation.
