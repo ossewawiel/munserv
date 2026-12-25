@@ -40,7 +40,7 @@ A screen can read the notice, register with a consent, download a member's expor
 ```json
 {"version": "placeholder-1", "language": "en", "title": "…", "sections": [{"heading": "…", "text": "…"}]}
 ```
-`POST /auth/register/web` takes two more fields, optional for now: `"noticeVersion": "placeholder-1", "noticeLanguage": "en"`. New refusal, flat: `409 {"code": "notice_outdated", "message": "…"}`. An email that is taken is also a flat `409`, with another code: read it from `AuthController.registerWeb`.
+`POST /auth/register/web` takes two more fields, optional for now: `"noticeVersion": "placeholder-1", "noticeLanguage": "en"`. New refusal, flat: `409 {"error": "notice_outdated", "message": "…"}`. An email that is taken is also a flat `409`, with another code: read it from `AuthController.registerWeb`.
 
 `GET /admin/members/{id}/export`: `200` `application/zip` with `Content-Disposition: attachment; filename="munserv-export-2026-12-25.zip"`. Errors `{"error": {"code", "message"}}`: `403` `FORBIDDEN`, `404` `NOT_FOUND`, `409` `CONFLICT`, `503` `EXPORT_UNAVAILABLE`.
 

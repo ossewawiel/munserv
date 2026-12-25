@@ -28,7 +28,9 @@ Read in this order the first time; each file is short.
 | [queued-report](queued-report.md) | A report the app keeps on the phone until the server confirms it |
 | [verification](verification.md) | A ground admin confirming an issue or a fix on site |
 | [ground-admin](ground-admin.md) | A trusted member who verifies for their sector |
-| [message](message.md) | A system notification that may require an action |
+| [message](message.md) | A system notification that may require an action, and how it is delivered |
+| [device-registration](device-registration.md) | The record that a phone may get push for a member |
+| [password-reset](password-reset.md) | A link by email with which a person chooses a new password, once |
 | [privacy-notice](privacy-notice.md) | The text that says what a pod does with personal data, in every language |
 | [consent](consent.md) | The record that a member accepted one version of the privacy notice |
 | [personal-data](personal-data.md) | What a pod holds about a member, and its export, erasure and retention period |
