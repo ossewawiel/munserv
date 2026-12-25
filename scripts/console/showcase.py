@@ -254,11 +254,14 @@ def built_jar() -> Path | None:
 
 
 def backend_command(jar: Path) -> str:
+    # The welcome mail links to the app. Only a showcase with a name on the VPN has one to offer.
+    app_link = f"MUNSERV_APP_DOWNLOAD_URL=http://{vpn_host()}:{cfg()['web_port']}/{APK_NAME} " if vpn_host() else ""
     hosts = dict.fromkeys(("localhost", "127.0.0.1", remote.host(), remote.hostname(), public_host()))
     origins = shlex.quote(",".join(f"http://{host}:*" for host in hosts))
     return ('FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
             f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
             f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{public_host()}:{cfg()['web_port']} "
+            f"{app_link}"
             f"PUBLIC_BASE_URL=http://{public_host()}:{cfg()['backend_port']} "
             f"SPRING_PROFILES_ACTIVE=local,mailpit,demo java -jar {shlex.quote(str(jar))}")
 
