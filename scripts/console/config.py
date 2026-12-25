@@ -127,6 +127,7 @@ class Config:
             ".mise.toml",
             "backend/src/main/resources/application-local.yml",
             "web/.env",
+            "mobile/android/app/google-services.json",
         ]
 
     @property

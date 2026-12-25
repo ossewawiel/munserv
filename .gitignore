@@ -56,6 +56,10 @@ backend/uploads/
 .env.*.local
 *.pem
 *.key
+# The pod's Firebase files (infrastructure/docs/push.md)
+google-services.json
+*service-account*.json
+*firebase-adminsdk*.json
 demo-accounts.json
 **/application-local.yml
 

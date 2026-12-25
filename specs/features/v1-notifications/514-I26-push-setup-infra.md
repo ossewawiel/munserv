@@ -3,7 +3,7 @@ issue: 514
 story: I26
 title: "The laptop can send push once the owner has made a Firebase project"
 platform: infra
-status: pending
+status: completed
 depends_on: []
 touches: [infrastructure/docs, infrastructure/CLAUDE.md, scripts/console/services.yaml, scripts/console/project.yaml, scripts/console/showcase.py, .gitignore, specs/privacy]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [infrastructure/docs/push.md, infrastructure/CLAUDE.md, .gitignore, scripts/console/services.yaml, scripts/console/showcase.py, scripts/console/config.py]
+tests_added: [scripts/test-console.py]
 ---
 
 # I26 · The laptop can send push once the owner has made a Firebase project (Infra)
@@ -29,11 +29,11 @@ Infra: the main session does this; there is no infra implementer. It comes first
 The owner can do their part in one sitting, and nothing else has to change afterwards.
 
 ## Acceptance criteria
-- [ ] AC1 `infrastructure/docs/push.md` gives the owner every step in order: what to click in the browser of another machine, and the exact commands for the terminal of the laptop.
-- [ ] AC2 The key of the service account lies in `~/.config/munserv/firebase-service-account.json`, readable only for the owner's user. `google-services.json` lies in `mobile/android/app/`. Git ignores both names everywhere in the repository.
-- [ ] AC3 The development backend and the showcase backend both get the path of the key. Without the file they start as before.
-- [ ] AC4 A build of the app from a worktree of the console or of the showcase finds `google-services.json` when the main checkout has it, and works without it when not.
-- [ ] AC5 The page says how to check that push works, how to replace the key and how to turn push off.
+- [x] AC1 `infrastructure/docs/push.md` gives the owner every step in order: what to click in the browser of another machine, and the exact commands for the terminal of the laptop.
+- [ ] AC2 (the owner's part is open) The key of the service account lies in `~/.config/munserv/firebase-service-account.json`, readable only for the owner's user. `google-services.json` lies in `mobile/android/app/`. Git ignores both names everywhere in the repository.
+- [x] AC3 The development backend and the showcase backend both get the path of the key. Without the file they start as before.
+- [x] AC4 A build of the app from a worktree of the console or of the showcase finds `google-services.json` when the main checkout has it, and works without it when not.
+- [x] AC5 The page says how to check that push works, how to replace the key and how to turn push off.
 
 ## Contract
 The server reads `FCM_SERVICE_ACCOUNT_FILE`, a path. Empty, or a file that is not there: push is off. The app reads `mobile/android/app/google-services.json` at build time.

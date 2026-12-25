@@ -220,7 +220,8 @@ def built_jar() -> Path | None:
 def backend_command(jar: Path) -> str:
     origins = shlex.quote("http://localhost:*,http://127.0.0.1:*,"
                           f"http://{remote.host()}:*,http://{remote.hostname()}:*")
-    return (f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
+    return ('FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
+            f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
             f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{remote.host()}:{cfg()['web_port']} "
             f"PUBLIC_BASE_URL=http://{remote.host()}:{cfg()['backend_port']} "
             f"SPRING_PROFILES_ACTIVE=local,mailpit,demo java -jar {shlex.quote(str(jar))}")
