@@ -24,6 +24,8 @@ Read in this order the first time; each file is short.
 | [issue-type](issue-type.md) | The categories of problem |
 | [heat](heat.md) | The computed urgency score that replaces manual priority |
 | [photo](photo.md) | Evidence attached to an issue |
+| [photo-check](photo-check.md) | A quiet look at each new photo that says "looks right" or "needs a look" |
+| [ai-helper](ai-helper.md) | The parts that ask an AI service for advice, and the pod's own AI account |
 | [verification](verification.md) | A ground admin confirming an issue or a fix on site |
 | [ground-admin](ground-admin.md) | A trusted member who verifies for their sector |
 | [message](message.md) | A system notification that may require an action |

@@ -22,7 +22,7 @@ A report without a photo is an opinion. Photos carry the location and time of th
 - Storage is local disk for now (`storage.type: local`); Cloudflare R2 is the planned production store.
 
 ## Relationships
-- Belongs to an [issue](issue.md).
+- Belongs to an [issue](issue.md). Has at most one [photo check](photo-check.md).
 
 ## Say / do not say
 - Say **photo**. Do not say "image", "attachment" or "upload".
