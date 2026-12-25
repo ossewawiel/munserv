@@ -225,11 +225,12 @@ class TuiTest(StubbedTuiCase):
             self.assertEqual(self.stub.posts, [("stop", "backend"), ("start", "backend")])
         self.run_app(scenario)
 
-    def test_start_stack_starts_db_backend_web_in_order(self) -> None:
+    def test_start_stack_starts_the_stores_before_the_backend_and_web(self) -> None:
         async def scenario(app, pilot) -> None:
             await pilot.press("a")
-            await wait_for(pilot, lambda: len(self.stub.posts) == 3)
-            self.assertEqual(self.stub.posts, [("start", "db"), ("start", "backend"), ("start", "web")])
+            await wait_for(pilot, lambda: len(self.stub.posts) == 4)
+            self.assertEqual(self.stub.posts,
+                             [("start", "db"), ("start", "photo-store"), ("start", "backend"), ("start", "web")])
         self.run_app(scenario)
 
     def test_links_show_the_lan_addresses_and_firewall_command(self) -> None:

@@ -1564,6 +1564,10 @@ class ServiceTemplateTests(_RemoteTestCase):
         start = services.services_config()["backend"]["start"]
         self.assertIn("http://192.168.1.42:*", start)
 
+    def test_backend_photo_links_use_the_address_of_the_testers_browser(self) -> None:
+        self.assertIn(" PUBLIC_BASE_URL=http://192.168.1.42:8080 ", services.services_config()["backend"]["start"])
+        self.assertIn(" PUBLIC_BASE_URL=http://192.168.1.42:8090 ", showcase.backend_command(Path("/w/app.jar")))
+
     def test_showcase_backend_allows_the_lan_web_origin(self) -> None:
         command = showcase.backend_command(Path("/w/app.jar"))
         self.assertIn("http://192.168.1.42:*", command)
@@ -1674,9 +1678,9 @@ class RestartReasonTests(unittest.TestCase):
 
 class EnsureFlowTests(_RemoteTestCase):
     """ensure() with git, gh and the service processes mocked: what it starts, what it keeps."""
-    CFG = {"db": {"health": "tcp:1", "detached": True}, "backend": {"health": "http://h/b"},
-           "web": {"health": "http://h/w"}}
-    HEALTH_OWNER = {"tcp:1": "db", "http://h/b": "backend", "http://h/w": "web"}
+    CFG = {"db": {"health": "tcp:1", "detached": True}, "photo-store": {"health": "http://h/p", "detached": True},
+           "backend": {"health": "http://h/b"}, "web": {"health": "http://h/w"}}
+    HEALTH_OWNER = {"tcp:1": "db", "http://h/p": "photo-store", "http://h/b": "backend", "http://h/w": "web"}
 
     def setUp(self) -> None:
         super().setUp()
@@ -1724,7 +1728,7 @@ class EnsureFlowTests(_RemoteTestCase):
         result = self.run_ensure()
         self.assertEqual(result["pr"], 42)
         self.assertEqual(result["sha"], "aaa1111")
-        self.assertEqual(set(result["services"]), {"db", "backend", "web"})
+        self.assertEqual(set(result["services"]), {"db", "photo-store", "backend", "web"})
         self.assertEqual(result["urls"]["web"], "http://192.168.1.42:3000")
         self.assertEqual(result["urls"]["console"], f"http://192.168.1.42:3999/?token={remote.token()}")
         self.assertEqual(result["accounts"]["admin"]["password"], "pw")
@@ -1733,8 +1737,13 @@ class EnsureFlowTests(_RemoteTestCase):
 
     def test_first_run_starts_everything_without_calling_it_a_restart(self) -> None:
         result = self.run_ensure()
-        self.assertEqual(self.started, ["db", "backend", "web"])
+        self.assertEqual(self.started, ["db", "photo-store", "backend", "web"])
         self.assertTrue(all(not s["restarted"] and s["state"] == "up" for s in result["services"].values()))
+
+    def test_the_photo_store_starts_before_the_backend_when_the_database_already_runs(self) -> None:
+        self.up.add("db")
+        self.run_ensure()
+        self.assertEqual(self.started, ["photo-store", "backend", "web"])
 
     def test_second_run_with_nothing_changed_starts_nothing(self) -> None:
         self.run_ensure()
@@ -1933,6 +1942,18 @@ class ShowcaseTests(unittest.TestCase):
             (libs / "app.jar").write_text("")
             with patch.object(showcase, "checkout", return_value=Path(tmp)):
                 self.assertEqual(showcase.built_jar(), libs / "app.jar")
+
+    def test_start_is_refused_while_the_photo_store_is_down(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(showcase, "checkout", return_value=Path(tmp)), \
+                patch.object(showcase, "built_jar", return_value=Path(tmp) / "app.jar"), \
+                patch.object(services, "health_ok", side_effect=lambda health: health.startswith("tcp:")), \
+                patch.object(services, "start_tracked_process") as started:
+            (Path(tmp) / "web" / "dist").mkdir(parents=True)
+            with self.assertRaises(gitops.ApiError) as raised:
+                showcase.start(Path(tmp))
+        self.assertEqual((raised.exception.status, str(raised.exception)),
+                         (409, "The photo store is down; start the photo-store service first"))
+        started.assert_not_called()
 
     def test_start_without_a_build_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(showcase, "checkout", return_value=Path(tmp)):
