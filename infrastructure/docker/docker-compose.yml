@@ -20,11 +20,34 @@ services:
   # Catches all mail from a backend run with the mailpit profile (SPRING_PROFILES_ACTIVE=local,mailpit).
   # 1026/8026 rather than Mailpit's 1025/8025 defaults, which other local projects often hold.
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.35.1
     container_name: munserv-mail
     ports:
       - "127.0.0.1:1026:1025"
       - "127.0.0.1:8026:8025"
+
+  # The showcase's own mail, apart from development's. The console starts it with the showcase and
+  # makes the file with the name and password of its page (scripts/console/showcase_mail.py); without
+  # that file it does not start. The page is on localhost, and behind the tunnel's door.
+  mailpit-demo:
+    profiles: ["showcase"]
+    image: axllent/mailpit:v1.35.1
+    container_name: munserv-mail-demo
+    environment:
+      MP_UI_AUTH_FILE: /run/mailpit.auth
+    ports:
+      - "127.0.0.1:1027:1025"
+      - "127.0.0.1:8027:8025"
+    volumes:
+      - type: bind
+        source: ${DEMO_MAIL_AUTH_FILE:-${HOME}/.config/munserv/mailpit-demo.auth}
+        target: /run/mailpit.auth
+        read_only: true
+        bind:
+          create_host_path: false
+    # Not on the default network: Mailpit fetches pages for its link check, and must not find
+    # development's services. Releases before v1.28.1 fetched any address (CVE-2026-21859).
+    networks: [tunnel]
 
   # An S3 store for the backend's photos. A folder under /data is a bucket and a file in it is an
   # object. The first start copies the photos of backend/uploads in: all of them for development, the
@@ -88,7 +111,8 @@ services:
     networks: [tunnel]
     depends_on: [tunnel-door]
 
-  # What the showcase's private name leads to: the showcase's two ports, and no other.
+  # What the showcase's private name leads to: the showcase's site and backend and its mail
+  # page, and nothing else.
   tunnel-door:
     profiles: ["tunnel"]
     image: alpine/socat:1.8.0.3
@@ -98,6 +122,7 @@ services:
     command:
       - >-
         socat TCP-LISTEN:4000,fork,reuseaddr TCP:host.docker.internal:4000 &
+        socat TCP-LISTEN:8027,fork,reuseaddr TCP:mailpit-demo:8025 &
         exec socat TCP-LISTEN:8090,fork,reuseaddr TCP:host.docker.internal:8090
     extra_hosts:
       - "host.docker.internal:host-gateway"

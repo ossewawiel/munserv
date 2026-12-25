@@ -92,7 +92,8 @@ class StubConsole:
                     return self._json({"host": "79.6.23.52", "urls": {"web": "http://79.6.23.52:3000",
                                        "swagger": "http://79.6.23.52:8080/swagger-ui.html",
                                        "console_with_token": "http://79.6.23.52:3999/?token=t"},
-                                       "firewall": {"command": "sudo ufw allow from 79.6.23.0/24 to any port 3000,3999,8080 proto tcp"}})
+                                       "firewall": {"command": "sudo ufw allow from 79.6.23.0/24 to any port 3000,3999,8080 proto tcp"},
+                                       "showcase": {"mail": {"url": "http://localhost:8027", "user": "demo", "password": "abc123"}}})
                 if url.path == "/api/eyeball/candidates":
                     return self._json({"candidates": stub.candidates, "accounts": {
                         "sector_admin": {"email": "admin@ward42.example.com", "password": "admin123"}}})
@@ -257,6 +258,7 @@ class TuiTest(StubbedTuiCase):
             links = str(app.query_one("#links").render())
             self.assertIn("http://79.6.23.52:3000", links)
             self.assertIn("sudo ufw allow", links)
+            self.assertIn("http://localhost:8027  demo / abc123", links)
         self.run_app(scenario)
 
 

@@ -1,5 +1,5 @@
-"""Put the showcase back to invented data: stop it, drop its database, empty its photo bucket, start
-it, seed it through the API, and then look whether every email address in it is an invented one.
+"""Put the showcase back to invented data: stop it, empty its mail, drop its database, empty
+its photo bucket, start it, seed it through the API, and then look whether every email address in it is an invented one.
 
 The guard comes first and works by an allow list: only a database that ends in `_demo`, and a bucket
 and a linked worktree that end in `-demo`, can be emptied, so a wrong setting cannot reach the
@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Callable, TextIO
 
-from . import services, showcase
+from . import services, showcase, showcase_mail
 from .config import ROOT
 from .gitops import ApiError, is_worktree
 
@@ -148,6 +148,11 @@ def _empty_database(settings: dict, logf: TextIO) -> None:
         raise StepFailed("the new database was not made")
 
 
+def _empty_mail() -> None:
+    showcase_mail.ensure_running()
+    showcase_mail.empty()
+
+
 def _forget_seed() -> None:
     showcase.state_file("seeded").unlink(missing_ok=True)
 
@@ -164,6 +169,8 @@ def reset_steps(main: Path, settings: dict, logf: TextIO) -> list[tuple[str, Cal
     return [
         ("stop the showcase", lambda: _stop(main)),
         ("forget the last seed", _forget_seed),
+        # Before the database: a mail catcher that cannot start again must not cost the data.
+        ("empty the mail", _empty_mail),
         ("empty the database", lambda: _empty_database(settings, logf)),
         ("empty the photo bucket", lambda: _run(refill_bucket_command(settings), logf, BUCKET_TIMEOUT_SECONDS)),
         ("empty the photos on disk", lambda: _run(clean_uploads_command(directory), logf, BUCKET_TIMEOUT_SECONDS)),

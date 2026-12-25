@@ -131,10 +131,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             return self._api_state()
         if path == "/api/remote":
-            snapshot = remote.snapshot(self.server.server_address[1], remote.is_loopback(self.client_address[0]))
+            local_caller = remote.is_loopback(self.client_address[0])
+            snapshot = remote.snapshot(self.server.server_address[1], local_caller)
             if snapshot.get("enabled"):
                 try:
-                    snapshot["showcase"] = showcase.remote_block()
+                    snapshot["showcase"] = showcase.remote_block(local_caller)
                 except ApiError as e:  # a bad setting of the showcase must not hide the other links
                     snapshot["showcase"] = {"error": str(e)}
             return self._json(snapshot)

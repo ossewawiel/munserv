@@ -21,7 +21,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import demo_input, network, remote, services
+from . import demo_input, network, remote, services, showcase_mail
 from .config import CONFIG, ROOT
 from .gitops import ApiError, CommandError, copy_local_files, current_sha, is_worktree, run_captured
 
@@ -288,6 +288,7 @@ def start(main: Path, names: tuple[str, ...] = SERVICES, seed: bool = True) -> l
     jar = require_startable(names)
     messages = []
     if BACKEND in names:
+        showcase_mail.ensure_running()
         messages.append(services.start_tracked_process(BACKEND, main, backend_command(jar), checkout() / "backend"))
         if seed:
             threading.Thread(target=seed_once, args=(main,), daemon=True).start()
@@ -305,6 +306,7 @@ def seed_once(main: Path) -> bool:
     there. A marker file records success, so later starts skip it; dev-seed.py is idempotent anyway."""
     if state_file("seeded").exists():
         return True
+    env = {**os.environ, "MAILPIT_AUTH": showcase_mail.ensure_auth()}
     health = f"http://localhost:{cfg()['backend_port']}/actuator/health/liveness"
     deadline = time.monotonic() + SEED_WAIT_SECONDS
     while time.monotonic() < deadline:
@@ -313,12 +315,13 @@ def seed_once(main: Path) -> bool:
         time.sleep(SEED_POLL_SECONDS)
     else:
         return False
-    command = [sys.executable, str(SEED_SCRIPT), "--base-url", f"http://localhost:{cfg()['backend_port']}"]
+    command = [sys.executable, str(SEED_SCRIPT), "--base-url", f"http://localhost:{cfg()['backend_port']}",
+               "--mailpit-url", showcase_mail.base_url()]
     for attempt in range(1, SEED_ATTEMPTS + 1):
         with _log_lock, open(services.log_path(main, BACKEND), "a", encoding="utf-8") as logf:
             logf.write(f"\n--- dev-seed (attempt {attempt}) ---\n")
             logf.flush()
-            result = subprocess.run(command, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT)
+            result = subprocess.run(command, cwd=ROOT, env=env, stdout=logf, stderr=subprocess.STDOUT)
         if result.returncode == 0:
             state_file("seeded").write_text("ok", encoding="utf-8")
             return True
@@ -346,8 +349,8 @@ def ports() -> list[int]:
     return [cfg()["web_port"], cfg()["backend_port"]]
 
 
-def remote_block() -> dict:
-    """Links for the showcase and the one firewall command that opens its two ports."""
+def remote_block(local_caller: bool = False) -> dict:
+    """Links for the showcase, its mail page (with the login for a caller on this machine only), and the one firewall command that opens its two ports."""
     base = public_host()
     active = network.detect_active_firewall()
     subnet = network.lan_subnet(network.lan_ip() or "")
@@ -355,4 +358,5 @@ def remote_block() -> dict:
     app = {"app": f"{site}/{APK_NAME}"} if (checkout() / "web" / "dist" / APK_NAME).is_file() else {}
     return {"urls": {"web": site, **app,
                      "swagger": f"http://{base}:{cfg()['backend_port']}{CONFIG.remote['swagger_path']}"},
+            "mail": showcase_mail.link(local_caller),
             "firewall": {"command": network.firewall_remedy_for_ports(active, ports(), subnet)}}
