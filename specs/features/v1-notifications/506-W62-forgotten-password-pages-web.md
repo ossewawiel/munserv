@@ -43,7 +43,7 @@ Match artboard: to be produced by designer, in `design/canvases/v1-notifications
 Through W60 (#504). The link is `<portal>/reset-password#token=<token>`. Routes in the portal: `/forgot-password` and `/reset-password`.
 
 ## Steps
-1. `web/src/features/auth/ForgotPasswordPage.tsx` (new) and its route in `web/src/App.tsx`, beside `/login`. Test: `ForgotPasswordPage.test.tsx`: a sent request shows the one sentence; so does a second address; `429` says to wait; a network error offers another try.
+1. `web/src/features/auth/ForgotPasswordPage.tsx` (new) and its route in `web/src/App.tsx`, beside `/login`, and lazy like the others when W37 (#474) is on master. Test: `ForgotPasswordPage.test.tsx`: a sent request shows the one sentence; so does a second address; `429` says to wait; a network error offers another try.
 2. `web/src/features/auth/ResetPasswordPage.tsx` (new) and its route. It takes the token from `location.hash` once, into state, and then replaces the address without it. Without a token it shows the state for a broken link. Test: `ResetPasswordPage.test.tsx`: the token goes out once and is gone from the address; two different texts are not sent; each problem of W60 shows its text; after `link_not_valid` the way to `/forgot-password` is there.
 3. The rules for a password stand in `web/src/features/onboarding/ChangePasswordPage.tsx` already. Use the same check and the same texts; move them to a shared place when they live inside that page.
 4. `web/src/components/molecules/LoginForm.tsx` or `LoginPage.tsx`: the link, where the artboard puts it. Test: `LoginPage.test.tsx`.

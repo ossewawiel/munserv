@@ -70,6 +70,8 @@ The proofs need PR #393 on master.
 | `auth_providers.dart`, `dio_provider.dart`, M45, M46, M48 | M20 (#413), M37 (#461), M38 (#462) | `depends_on` for M20 in M45; `touches` for the rest. M37 wipes the phone, M45 must not |
 | `MemberActionsCell.tsx`, W63 | W54 (#460) | `touches`, and one artboard for both |
 | `profile_page.dart`, M49 | M39 (#463), M40 (#464) | `touches`; all wait for the same look |
+| `App.tsx`, W62 | W37 (#474), W38 (#475) | `touches`. After W37 a new page is loaded lazily |
+| `IssueService`, B71 | B31 (#470), B33 (#472) | `touches`. They change how lists are read, B71 how an issue is written |
 | The states in the app, M47 | #61 (PR #363) | M47 keeps the state as text |
 | The Android Gradle plugin, M46 and M47 | #334 | Not changed here. If a package needs a newer one, the story stops and names #334 |
 | `processors.md`, I26 | I23 (#465) | Whoever is second fills in the row FCM |

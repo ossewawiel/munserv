@@ -5,7 +5,7 @@ title: "A suspended ground admin loses the role"
 platform: backend
 status: pending
 depends_on: [499, 267, 270, 379]
-touches: [backend/src/main/kotlin/com/munserv/members, backend/src/main/kotlin/com/munserv/groundadmin, backend/src/main/kotlin/com/munserv/shared/email, domain/ground-admin.md]
+touches: [backend/src/main/kotlin/com/munserv/members, backend/src/main/kotlin/com/munserv/groundadmin, backend/src/main/kotlin/com/munserv/shared/email, domain/ground-admin.md, domain/member.md]
 ui: false
 user_facing: true
 proves: ""
@@ -46,7 +46,7 @@ Write step 1 first and see it fail.
    3. Load the member again. `revoke` has saved it, and the copy from before would bring the role back.
    Test: `MemberSuspensionServiceTest`: a plain member never reaches `revoke`; the status is saved on the member as `revoke` left it.
 3. `backend/src/main/kotlin/com/munserv/shared/email/EmailService.kt`, `sendSuspendedEmail`: a parameter `wasGroundAdmin`. Test: `EmailServiceTest`, both values.
-4. `domain/ground-admin.md`, Invariants: "Suspending a member ends the role through the revoke path, and withdraws an open application or invitation. Reinstating does not bring either back." 
+4. `domain/ground-admin.md`, Invariants: "Suspending a member ends the role through the revoke path, and withdraws an open application or invitation. Reinstating does not bring either back." `domain/member.md`: take out "(story B84)".
 
 ## Do not
 - Do not set `ground_admin_status` here. `revoke` is the one place that ends the role.

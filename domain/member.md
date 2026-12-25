@@ -33,7 +33,7 @@ Known drift: web and mobile still carry the old `pending` value and lack `delete
 - A member belongs to exactly one sector and can only report inside it.
 - Other members never see who reported an issue.
 - A `deleted` member cannot log in, and tokens from before stop working. Lists and counts of members leave them out.
-- A `suspended` member cannot log in, and every call and token refresh is refused (story B79). A ground admin who is suspended loses that role, and does not get it back when reinstated.
+- A `suspended` member cannot log in, and every call and token refresh is refused (story B79). A ground admin who is suspended loses that role, and does not get it back when reinstated (story B84).
 - When the email to a member or administrator cannot be sent, the change it reports is not made, and the administrator is told.
 - A member who forgot their password can [reset](password-reset.md) it by email.
 - A member can turn push off for themselves (`push_enabled`, story B81). It is on by default. [Messages](message.md) still arrive in the app.
