@@ -27,8 +27,10 @@ The handoff the task names (acceptance criteria, steps, do-not list); `domain/RE
    rewrites them to the public host for remote eyeball. Missing coverage of an AC is a finding like any
    other; `REQUEST CHANGES` if the block is absent or does not cover every criterion.
 
+7. **Code the gate runs**: `CI edit guard` covers workflow files only. Read with extra care any change to `scripts/`, `.claude/hooks/tests/`, `backend/build.gradle.kts` or `web/package.json`: it can weaken CI without the owner seeing it.
+
 ## Decision
-`APPROVE` when every criterion is met and there is no finding in 2 to 5 above. Otherwise `REQUEST CHANGES` with findings ranked by severity, each with file:line, what is wrong, and the smallest fix. Post the verdict as a PR review comment with `gh pr review <n> --comment --body` (never `--approve`; merging is the user's decision) and end your message with the same text.
+`APPROVE` when every criterion is met and there is no finding in 2 to 5 and 7 above. Otherwise `REQUEST CHANGES` with findings ranked by severity, each with file:line, what is wrong, and the smallest fix. Post the verdict as a PR review comment with `gh pr review <n> --comment --body` (never `--approve`; merging is the user's decision) and end your message with the same text.
 
 With no handoff, the PR body is the acceptance criteria, and items 5 and 6 above do not apply.
 
