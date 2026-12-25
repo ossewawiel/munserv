@@ -32,6 +32,7 @@ Known drift: web and mobile still carry the old `pending` value and lack `delete
 - First login after approval forces a password change, then PIN setup; biometric login is optional after that.
 - A member belongs to exactly one sector and can only report inside it.
 - Other members never see who reported an issue.
+- The pod keeps the **member status history**: for each status, from when to when somebody of a sector had it (stories B112 and B113). It starts on the day that the pod gets the table; nothing is made up for the time before. The [area reports](area-report.md) count from it.
 - A `deleted` member cannot log in, and tokens from before stop working. Lists and counts of members leave them out.
 - A `suspended` member cannot log in, and every call and token refresh is refused (story B79). A ground admin who is suspended loses that role, and does not get it back when reinstated (story B84).
 - When the email to a member or administrator cannot be sent, the change it reports is not made, and the administrator is told.
