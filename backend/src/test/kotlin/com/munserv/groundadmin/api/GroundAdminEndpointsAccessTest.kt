@@ -509,6 +509,44 @@ class GroundAdminEndpointsAccessTest {
             ?.asString()
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["active", "on_hold", "inactive"])
+    fun `should return only the ground admins in the status when the filter is a wire value`(wire: String) {
+        val admin = adminToken(sectorAdminId)
+        val ids = mapOf("active" to newTarget(), "on_hold" to newTarget(), "inactive" to newTarget())
+        ids.forEach { (status, id) ->
+            jdbc.update(
+                "UPDATE members SET is_ground_admin = true, ground_admin_status = ?::ground_admin_status, " +
+                    "ground_admin_since = now() WHERE id = ?",
+                status,
+                id,
+            )
+        }
+
+        val body =
+            mockMvc
+                .get("/api/v1/sectors/$sectorUuid/ground-admins?status=$wire") {
+                    header("Authorization", "Bearer $admin")
+                }.andExpect { status { isOk() } }
+                .andReturn()
+                .response.contentAsString
+
+        val items = objectMapper.readTree(body).get("items").toList()
+        items.any { it.get("memberId").asString() == ids.getValue(wire).toString() } shouldBe true
+        items.all { it.get("status").asString() == wire } shouldBe true
+    }
+
+    @Test
+    fun `should answer 400 when the status filter is unknown`() {
+        mockMvc
+            .get("/api/v1/sectors/$sectorUuid/ground-admins?status=bogus") {
+                header("Authorization", "Bearer ${adminToken(sectorAdminId)}")
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.error.code") { value("VALIDATION_ERROR") }
+            }
+    }
+
     private fun adminListedAsGroundAdmin(memberId: UUID): Boolean {
         val body =
             mockMvc

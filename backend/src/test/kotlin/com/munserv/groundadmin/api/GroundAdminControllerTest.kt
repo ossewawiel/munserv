@@ -407,7 +407,7 @@ class GroundAdminControllerTest {
             mockMvc
                 .get("/api/v1/sectors/$sectorId/ground-admins") {
                     header("Authorization", "Bearer $adminToken")
-                    param("status", "ACTIVE")
+                    param("status", "active")
                 }.andExpect {
                     status { isOk() }
                 }
