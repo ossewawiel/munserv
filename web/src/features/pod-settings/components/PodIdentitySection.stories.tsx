@@ -127,7 +127,7 @@ export const IdentityServerError: Story = {
     worker.use(
       http.patch('*/pod/settings', () =>
         HttpResponse.json(
-          { code: 'validation_error', message: 'Logo URL must be a valid http or https address.' },
+          { code: 'validation_error', message: 'Pod name is already taken.' },
           { status: 400 }
         )
       )
@@ -135,17 +135,65 @@ export const IdentityServerError: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body);
-    const logoUrlField = await canvas.findByLabelText(/logo url/i);
+    const nameField = await canvas.findByLabelText(/pod name/i);
 
-    await waitFor(() => expect(logoUrlField).toHaveValue(podWithLogo.logoUrl));
+    await waitFor(() => expect(nameField).toHaveValue(podWithLogo.name));
 
-    await userEvent.clear(logoUrlField);
-    await userEvent.type(logoUrlField, 'cdn.ward42.org.za/branding/pod-logo.png');
+    await userEvent.clear(nameField);
+    await userEvent.type(nameField, 'Ward 42');
     await userEvent.click(canvas.getByRole('button', { name: /save changes/i }));
 
-    await waitFor(() =>
-      expect(canvas.getByText(/must be a valid http or https address/i)).toBeInTheDocument()
+    await waitFor(() => expect(canvas.getByText(/pod name is already taken/i)).toBeInTheDocument());
+  },
+};
+
+function pickLogo(file: File): (context: { canvasElement: HTMLElement }) => Promise<void> {
+  return async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body);
+    await canvas.findByRole('button', { name: /replace logo/i });
+    const input = canvasElement.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('file input not rendered');
+
+    await userEvent.upload(input, file, { applyAccept: false });
+  };
+}
+
+export const LogoUpload: Story = {
+  decorators: [withQueryData(podWithLogo)],
+  beforeEach: () => {
+    worker.use(
+      http.post('*/pod/logo', () => HttpResponse.json({ logoUrl: '/assets/app-mark.png' }))
     );
+  },
+  play: async (context) => {
+    await pickLogo(new File(['x'], 'ward42-crest.png', { type: 'image/png' }))(context);
+    const canvas = within(context.canvasElement.ownerDocument.body);
+    await waitFor(() => expect(canvas.getByText(/logo updated/i)).toBeInTheDocument());
+  },
+};
+
+export const LogoUploadError: Story = {
+  decorators: [withQueryData(podWithLogo)],
+  play: async (context) => {
+    const tooBig = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'ward42-crest.png', {
+      type: 'image/png',
+    });
+    await pickLogo(tooBig)(context);
+    const canvas = within(context.canvasElement.ownerDocument.body);
+    await waitFor(() => expect(canvas.getByText(/larger than 5MB/i)).toBeInTheDocument());
+  },
+};
+
+export const LogoUploading: Story = {
+  decorators: [withQueryData(podWithLogo)],
+  beforeEach: () => {
+    worker.use(http.post('*/pod/logo', () => new Promise(() => {})));
+  },
+  play: async (context) => {
+    await pickLogo(new File(['x'], 'ward42-crest.png', { type: 'image/png' }))(context);
+    const canvas = within(context.canvasElement.ownerDocument.body);
+    await waitFor(() => expect(canvas.getByRole('button', { name: /uploading/i })).toBeDisabled());
+    await expect(canvas.getByRole('button', { name: /save changes/i })).toBeDisabled();
   },
 };
 

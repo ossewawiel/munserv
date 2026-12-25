@@ -34,6 +34,9 @@ const SKIPPED_STORY_IDS: Record<string, string> = {
     'The story holds a PATCH request open with MSW to freeze the pending state, which the ' +
     'harness cannot screenshot: page.waitForLoadState("networkidle") never resolves while a ' +
     'request is in flight, whether real or MSW-intercepted.',
+  'features-podsettings-podidentitysection--logo-uploading':
+    'The story holds the logo upload open to freeze the uploading state, so networkidle never ' +
+    'resolves here either. Its play function still asserts the disabled buttons.',
 };
 
 function readStorybookIndex(): StorybookIndexEntry[] {
