@@ -28,6 +28,7 @@ Application status: `pending` → `approved` | `declined` (application path) or 
 - A ground admin is always also a [member](member.md) of the same sector.
 - A sector's minimum number of ground admins is a sector setting; the portal warns below it.
 - Revocation and step-down produce [messages](message.md).
+- [Erasure](personal-data.md) of the member ends the role without a message, expires the pending verifications assigned to them, and deletes their applications.
 - An ended role keeps `is_ground_admin = true` with status `inactive`; the member returns only through a new application or invitation. `isCurrentGroundAdmin` is true only while the flag is set and the status is not `inactive`.
 
 ## Relationships

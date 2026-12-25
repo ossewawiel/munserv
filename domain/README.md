@@ -28,8 +28,12 @@ Read in this order the first time; each file is short.
 | [verification](verification.md) | A ground admin confirming an issue or a fix on site |
 | [ground-admin](ground-admin.md) | A trusted member who verifies for their sector |
 | [message](message.md) | A system notification that may require an action |
+| [privacy-notice](privacy-notice.md) | The text that says what a pod does with personal data, in every language |
+| [consent](consent.md) | The record that a member accepted one version of the privacy notice |
+| [personal-data](personal-data.md) | What a pod holds about a member, and its export, erasure and retention period |
+| [processor](processor.md) | An outside company or service that gets personal data |
 | [bootstrap](bootstrap.md) | How a fresh pod gets its first pod chief |
-| [audit](audit.md) | The security log of super user actions |
+| [audit](audit.md) | The security log of super user actions, and of exports and erasures |
 | [support-grant](support-grant.md) | Temporary, pod-chief-issued super user access to a live pod |
 | [demo-account](demo-account.md) | A dev account that demo and dev builds offer for quick login, never production |
 
