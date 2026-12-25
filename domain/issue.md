@@ -29,6 +29,8 @@ It is the thing the whole system tracks: from a member's photo to a municipal fi
 - A state change writes an `issue_state_history` row with the actor and an optional note.
 - Duplicate reports are linked to the existing issue rather than creating a new one; they raise `reportCount` (manual linking for now).
 - Reporter identity is visible to admins only.
+- When the reporter is [erased](personal-data.md), the issue stays with its state, heat and history, and its reporter has no name any more.
+- An issue that is `fixed`, `closed` or `rejected` is deleted when its [retention period](personal-data.md) ends (story B58). An open issue is not.
 - The app keeps a copy of the member's own issue list on the phone. The **last sync** is the time the server last sent that list; the app shows it with the copy.
 - A **map area** is the part of a map that is on the screen, given by its four sides: `west`, `south`, `east` and `north`, in degrees. An issue exactly on a side is inside. A map loads the issues in its map area, the hottest first and at most 500.
 

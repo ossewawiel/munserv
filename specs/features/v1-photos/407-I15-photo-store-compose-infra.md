@@ -3,7 +3,7 @@ issue: 407
 story: I15
 title: "The development stack runs a photo store"
 platform: infra
-status: pending
+status: completed
 depends_on: []
 touches: [infrastructure, scripts/console, scripts/tui, specs/operations]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [infrastructure/docker/docker-compose.yml, infrastructure/CLAUDE.md, scripts/console/services.yaml, scripts/console/project.yaml, scripts/console/config.py, scripts/console/showcase.py, scripts/console/README.md, scripts/tui/app.py, specs/operations/environments.md]
+tests_added: [scripts/test-console.py, scripts/test-tui.py]
 ---
 
 # I15 · The development stack runs a photo store (Infra)
@@ -29,11 +29,11 @@ The plan said MinIO. Its images are gone from Docker Hub and Quay, and its repos
 `docker compose up -d` gives the backend an S3 bucket that already holds the seed photos.
 
 ## Acceptance criteria
-- [ ] AC1 `docker compose up -d` in `infrastructure/docker` starts `photo-store` on `127.0.0.1:9010`, and Docker reports it healthy.
-- [ ] AC2 The buckets `munserv-dev` and `munserv-demo` each hold the 12 seed photos that migration V009 names. Photos are still there after `docker compose down` and `up`.
-- [ ] AC3 The console starts the photo store before the backend, also when the database already runs. The showcase refuses to start its backend while the store is down, and says which service to start.
-- [ ] AC4 The console starts the backend with `PUBLIC_BASE_URL` set to the address a tester's browser uses, on port 8080, and the showcase does the same on its own port.
-- [ ] AC5 The infrastructure card lists the service, its port, `PUBLIC_BASE_URL` and the `S3_*` variables, and no longer lists `R2_*`.
+- [x] AC1 `docker compose up -d` in `infrastructure/docker` starts `photo-store` on `127.0.0.1:9010`, and Docker reports it healthy.
+- [x] AC2 The buckets `munserv-dev` and `munserv-demo` each hold the 12 seed photos that migration V009 names. Photos are still there after `docker compose down` and `up`.
+- [x] AC3 The console starts the photo store before the backend, also when the database already runs. The showcase refuses to start its backend while the store is down, and says which service to start.
+- [x] AC4 The console starts the backend with `PUBLIC_BASE_URL` set to the address a tester's browser uses, on port 8080, and the showcase does the same on its own port.
+- [x] AC5 The infrastructure card lists the service, its port, `PUBLIC_BASE_URL` and the `S3_*` variables, and no longer lists `R2_*`.
 
 ## Contract
 Environment variables that the backend stories read. Setting them earlier does no harm.

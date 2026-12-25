@@ -31,6 +31,8 @@ Potholes and burst pipes are often where the signal is not. The member reports o
 - A refusal keeps the server's reason, and the member can read it.
 - A queued report belongs to the member who made it. Another member on the same phone never sees or sends it.
 - Logging out keeps the queue. It goes on when the same member logs in again.
+- [Erasure](personal-data.md) deletes the queue. When the server says that the account is deleted, the app deletes that member's queue too, and sends nothing (story M37).
+- The queue stays on the phone: Google's backup of the app leaves it out (story M37).
 
 ## Relationships
 - Becomes an [issue](issue.md) with [photos](photo.md) once the server confirms it.

@@ -4,7 +4,7 @@ story: PROOF-M2-4
 title: "Prove exit M2-4: the member sees the refusal and corrects the report"
 platform: mobile
 status: pending
-depends_on: [257, 419]
+depends_on: [257, 419, 425]
 touches: [specs/requirements/exits.yaml, mobile/test/features/report_queue]
 ui: false
 user_facing: false
