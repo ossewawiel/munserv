@@ -1,6 +1,6 @@
 package com.munserv.photos.service
 
-import com.munserv.issues.domain.Issue
+import com.munserv.shared.security.AdminActor
 import com.munserv.shared.types.MemberId
 
 /**
@@ -12,11 +12,7 @@ sealed interface PhotoActor {
         val id: MemberId,
     ) : PhotoActor
 
-    data object Admin : PhotoActor
+    data class Admin(
+        val actor: AdminActor,
+    ) : PhotoActor
 }
-
-fun PhotoActor.isReporterOrAdminOf(issue: Issue): Boolean =
-    when (this) {
-        is PhotoActor.Admin -> true
-        is PhotoActor.Member -> id == issue.reporterId
-    }

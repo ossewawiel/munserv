@@ -12,6 +12,7 @@ import com.munserv.shared.api.ErrorResponse
 import com.munserv.shared.api.forbiddenError
 import com.munserv.shared.api.unauthorizedError
 import com.munserv.shared.security.JwtAuthenticationFilter
+import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.MemberId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -91,7 +92,10 @@ class PhotoController(
             ),
             ApiResponse(responseCode = "400", description = "Invalid file format or size"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
-            ApiResponse(responseCode = "403", description = "Not the reporter, an admin or the verifying ground admin"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Not the reporter, an admin or the verifying ground admin, or outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Issue not found"),
             ApiResponse(responseCode = "500", description = "Storage error"),
         ],
@@ -191,7 +195,10 @@ class PhotoController(
         value = [
             ApiResponse(responseCode = "204", description = "Photo deleted successfully"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
-            ApiResponse(responseCode = "403", description = "Not the reporter or an admin"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Not the reporter or an admin, or the photo's issue is outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Photo not found"),
         ],
     )
@@ -245,7 +252,7 @@ private val ADMIN_AUTHORITIES = setOf("ROLE_ADMIN", JwtAuthenticationFilter.SUPP
  */
 private fun Authentication?.toPhotoActor(): PhotoActor? {
     val auth = this ?: return null
-    if (auth.authorities.any { it.authority in ADMIN_AUTHORITIES }) return PhotoActor.Admin
+    if (auth.authorities.any { it.authority in ADMIN_AUTHORITIES }) return auth.toAdminActor()?.let { PhotoActor.Admin(it) }
     val subject = auth.principal as? String ?: return null
     return runCatching { MemberId.fromString(subject) }.getOrNull()?.let { PhotoActor.Member(it) }
 }
