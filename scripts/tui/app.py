@@ -22,7 +22,7 @@ from .phone import PhoneScreen
 
 POLL_SECONDS = 2.0
 STOP_WAIT_SECONDS = 30
-EYEBALL_STACK = ("db", "backend", "web")
+EYEBALL_STACK = ("db", "photo-store", "backend", "web")
 BUILD_LOG_ROW = "demo-build"
 
 # House palette (~/.claude/skills/house-style/design.md, dark set): graphite ground, one warm accent.
