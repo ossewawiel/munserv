@@ -17,7 +17,7 @@ It is the thing the whole system tracks: from a member's photo to a municipal fi
 ## Fields that carry meaning
 | Field | Meaning |
 |---|---|
-| `sectorId` | Derived from `location`; a member can only report inside their sector |
+| `sectorId` | The sector of the member who reported it; a member can only report in their own sector |
 | `reporterId` | The first member who reported it; hidden from other members |
 | `reportCount` | How many members have reported this same problem; feeds [heat](heat.md) |
 | `location`, `address` | GPS point plus an optional reverse-geocoded address |

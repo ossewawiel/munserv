@@ -46,6 +46,16 @@ concepts:
     relationships: { belongs_to: [pod, ward], has_many: [member, issue, admin] }
     synonyms_avoid: ["community (use sector)", "area"]
 
+  boundary:
+    definition: "The outline of a pod, a ward or a sector on the map: one closed line through its corners."
+    file: boundary.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [pod, ward, sector] }
+    synonyms_avoid: ["polygon", "geofence", "border"]
+
   member:
     definition: A community resident, registered on the web and approved by a sector administrator, who reports and views issues through the mobile app.
     file: member.md
