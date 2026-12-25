@@ -32,6 +32,16 @@ db:
   health: "tcp:5435"
   url: "postgresql://localhost:5435"
 
+# Its own entry, so that ensure starts it when the database already runs.
+photo-store:
+  cwd: infrastructure/docker
+  start: docker compose up -d photo-store
+  stop: docker compose stop photo-store
+  detached: true
+  start_timeout: 60
+  health: http://localhost:9010/health
+  url: http://localhost:9010
+
 backend:
   cwd: backend
   # The local profile is required: bootstrap.super-user (application-local.yml) only loads under
@@ -40,9 +50,10 @@ backend:
   # The mailpit profile sends every e-mail to the Mailpit container the db service starts, so
   # member approval works offline (read the mail with the curl commands in infrastructure/CLAUDE.md).
   # MUNSERV_APP_ADMIN_PORTAL_URL is the web URL e-mailed links point at.
+  # PUBLIC_BASE_URL is what photo links start with, so a tester's browser can open them.
   # CORS_ALLOWED_ORIGIN_PATTERNS lists the web origins the backend accepts: the Vite proxy forwards
   # the browser's Origin, so a remote eyeball arrives from the LAN address.
-  start: CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
+  start: CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 PUBLIC_BASE_URL=http://{host}:8080 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
   start_timeout: 300
   # The liveness group answers in milliseconds; the full health endpoint aggregates every indicator.
   health: http://localhost:8080/actuator/health/liveness

@@ -152,7 +152,7 @@ class Config:
             else state_home / f"{self.name}-console" / "token",
             "ports": raw.get("ports") or {"web": 3000, "backend": 8080, "console": self.port},
             "swagger_path": raw.get("swagger_path", "/swagger-ui.html"),
-            "ensure_services": raw.get("ensure_services") or ["db", "backend", "web"],
+            "ensure_services": raw.get("ensure_services") or ["db", "photo-store", "backend", "web"],
         }
 
     @property
