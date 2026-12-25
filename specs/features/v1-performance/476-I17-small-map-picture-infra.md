@@ -3,7 +3,7 @@ issue: 476
 story: I17
 title: "The street map background weighs 150 KB or less"
 platform: infra
-status: pending
+status: completed
 depends_on: []
 touches: [web/public/assets, web/src/theme, web/src/components/templates, mobile/assets, mobile/pubspec.yaml, mobile/lib/shared/widgets/map_background.dart]
 ui: false
@@ -15,8 +15,18 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/public/assets/
+  - web/src/theme/mapBackground.ts
+  - web/src/components/templates/AuthLayout.tsx
+  - web/src/components/templates/DashboardLayout.tsx
+  - mobile/assets/
+  - mobile/lib/shared/widgets/map_background.dart
+  - mobile/test/goldens/golden_test_helper.dart
+  - mobile/test/goldens/goldens/
+tests_added:
+  - web/src/theme/mapBackground.test.ts
+  - mobile/test/shared/widgets/map_background_test.dart
 ---
 
 # I17 · The street map background weighs 150 KB or less (Infra)

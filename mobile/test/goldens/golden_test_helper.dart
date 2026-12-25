@@ -70,9 +70,27 @@ Future<void> pumpGolden(
       ),
     ),
   );
+  await _loadPictures(tester);
   if (settle) {
     await tester.pumpAndSettle();
   } else {
     await tester.pump();
   }
 }
+
+/// Loads every picture on the screen. The fake test clock does not wait for a
+/// file to be decoded, so without this a golden can miss its picture.
+Future<void> _loadPictures(WidgetTester tester) => tester.runAsync(() async {
+  for (final element in find.byType(DecoratedBox).evaluate().toList()) {
+    final decoration = (element.widget as DecoratedBox).decoration;
+    final picture = decoration is BoxDecoration
+        ? decoration.image?.image
+        : null;
+    if (picture != null) {
+      await precacheImage(picture, element);
+    }
+  }
+  for (final element in find.byType(Image).evaluate().toList()) {
+    await precacheImage((element.widget as Image).image, element);
+  }
+});
