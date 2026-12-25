@@ -166,6 +166,16 @@ concepts:
     relationships: { belongs_to: [pod, ward, sector, admin] }
     synonyms_avoid: ["overview", "home", "widget (say panel)"]
 
+  area-report:
+    definition: The figures of a pod, a ward or a sector over the last twelve months, for its administrators.
+    file: area-report.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [pod, ward, sector] }
+    synonyms_avoid: ["statistics", "analytics", "report alone in code (a report is one member's submission)"]
+
   photo:
     definition: Evidence attached to an issue; a stored image with a thumbnail, captured through the app.
     file: photo.md

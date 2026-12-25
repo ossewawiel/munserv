@@ -39,6 +39,7 @@ A person whose registration is still waiting is rejected, not erased. That delet
 | Verifications the member did | Stay, without a name. Pending ones expire | The outcome is part of the issue's history |
 | Ground admin applications and role | Gone | They are only about the person |
 | Messages to the member, from them or about them | Gone, also from the inbox of an administrator | A name stands in their text |
+| [Member status history](member.md) | The rows lose the link to the member and stay as "somebody in this sector had this status from then to then". An export lists the member's own rows | The counts of past months must not change |
 | Consents | Gone | Their purpose ended with the account |
 | [Device registrations](device-registration.md) and the choice about push | Gone; the choice goes back to its default | There is nobody to send to |
 | [Password reset](password-reset.md) tokens | Gone. An export leaves them out: a hash that lives one hour says nothing about the member | An old link must open nothing |
@@ -53,6 +54,7 @@ The email address is free again: the same person can register anew, as a new mem
 Settings of the pod. The defaults are a proposal, and the responsible party decides:
 - Photos: 12 months after the issue became `fixed`, `closed` or `rejected`.
 - The issue itself, with its state history, verifications and messages: 36 months after the same day.
+- A row of the member status history: 13 months after that status ended, because the reports look back 12 months (story B113). The row of the status that a member has now stays. A row whose registration was rejected has no link to a person from that moment.
 - A reopened issue starts again. An open issue is never deleted, however old it is.
 - A [merged report](issue.md) and its photos go on the same days as those of its main issue, whatever its own state says (story B96).
 
