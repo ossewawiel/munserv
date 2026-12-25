@@ -3,7 +3,7 @@ issue: 165
 story: TD165
 title: "Approving a member answers EMAIL_NOT_SENT when the mail server refuses"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/shared/api, backend/src/main/kotlin/com/munserv/admin/api, backend/src/main/kotlin/com/munserv/bootstrap/api, backend/src/test/kotlin/com/munserv/auth/api, specs/contracts/openapi.json]
 ui: false
@@ -14,8 +14,15 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/shared/api/ErrorResponse.kt
+  - backend/src/main/kotlin/com/munserv/shared/api/GlobalExceptionHandler.kt
+  - backend/src/main/kotlin/com/munserv/admin/api/AdminController.kt
+  - backend/src/main/kotlin/com/munserv/bootstrap/api/BootstrapController.kt
+  - backend/src/test/kotlin/com/munserv/auth/api/WebRegistrationApiContractTest.kt
+  - specs/contracts/openapi.json
+tests_added:
+  - "WebRegistrationApiContractTest > POST api-v1-admin-members-id-approve should answer 502 and keep the member pending when the mail server refuses"
 ---
 
 # TD165 · Approving a member answers EMAIL_NOT_SENT when the mail server refuses (Backend)

@@ -358,6 +358,7 @@ class AdminController(
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
             ApiResponse(responseCode = "403", description = "Forbidden - requires admin role"),
             ApiResponse(responseCode = "404", description = "Member not found"),
+            ApiResponse(responseCode = "502", description = "Approval email not sent; the member stays pending"),
         ],
     )
     @PostMapping("/members/{id}/approve")

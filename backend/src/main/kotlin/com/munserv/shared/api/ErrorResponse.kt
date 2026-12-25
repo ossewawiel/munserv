@@ -42,6 +42,7 @@ object ErrorCodes {
     const val CONFLICT = "CONFLICT"
     const val INVALID_STATE_TRANSITION = "INVALID_STATE_TRANSITION"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
+    const val EMAIL_NOT_SENT = "EMAIL_NOT_SENT"
 }
 
 /**
@@ -84,3 +85,6 @@ fun invalidStateTransitionError(
 )
 
 fun internalError(message: String = "An unexpected error occurred") = ErrorResponse(ErrorBody(ErrorCodes.INTERNAL_ERROR, message))
+
+fun emailNotSentError(message: String = "The email could not be sent, so no change was saved. Try again later.") =
+    ErrorResponse(ErrorBody(ErrorCodes.EMAIL_NOT_SENT, message))
