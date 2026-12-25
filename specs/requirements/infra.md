@@ -51,6 +51,14 @@ factory has no infra implementer: the main session implements these stories dire
 |----|-------|---------------------|--------|-------|
 | I30 | As a tester, I can open every dashboard with data in each panel, so that I judge the page and not an empty box | After `scripts/dev-seed.py`, `GET /admin/dashboard` for the pod, for Test Ward North and for Northcliff has a number above 0 at fixed this month and an average days to fix, and no empty list. ǀ Northcliff has at least one member who waits for approval, one issue that waits for a verification, and one active ground admin against a minimum of 2. ǀ Thandi has reported the pothole at 45 Beyers Naude Drive a second time, a few metres away, so that a tester can merge it. ǀ A second run changes nothing. A run in a new month adds one fixed issue for that month. A run after the tester has merged the duplicate makes no new one. | 🔴 Pending | [#543](https://github.com/ossewawiel/munserv/issues/543) |
 
+## Demo Stack Stories (v1 milestone M5)
+
+| ID | Story | Acceptance Criteria | Status | Issue |
+|----|-------|---------------------|--------|-------|
+| I40 | As the project owner, I can put the showcase back to invented data with one command, so that a demo leaves nobody's data behind | `scripts/showcase-reset.sh` empties the showcase's database and photos, starts it and seeds it ǀ It fails when an address outside the invented domains is left ǀ Development's data is never touched | 🔴 Pending | [#571](https://github.com/ossewawiel/munserv/issues/571) |
+| I41 | As the project owner, I can open the showcase on a phone anywhere, so that I can show it outside my home | Every link of the showcase uses one private name ǀ The showcase site serves an app built for that name ǀ `infrastructure/docs/demo-vpn.md` gives every step | 🔴 Pending | [#572](https://github.com/ossewawiel/munserv/issues/572) |
+| I42 | As the project owner, I can read the showcase's account email on my phone, so that I can show a registration from start to end | The showcase has its own mail catcher with a password ǀ The page opens on a phone ǀ A reset empties it | 🔴 Pending | [#573](https://github.com/ossewawiel/munserv/issues/573) |
+
 ## Status Legend
 - 🟢 Done
 - 🟡 In Progress
