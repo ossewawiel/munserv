@@ -21,5 +21,8 @@ The task names a PR or branch and its handoff. From the handoff take `design_can
 3. Look at both images with Read. Compare artboard by artboard: layout and hierarchy, spacing against the size scale, colours against the tokens (name the token when a colour is off), typography, states covered (empty, loading, error), copy.
 4. Registry compliance: every component in the diff (`gh pr diff <n>`) is in the registry or was declared as new by the designer; no literal colours, no ad-hoc sizes, no duplicated shared widget.
 
+## A canvas before the build
+When the task names a canvas and no PR, judge the artboards against `design/direction.md` and its reference screens: type, spacing, navigation, cards, tables, states, light and dark. Check the registry and the story's acceptance criteria too: every state they need has an artboard, and the copy fits. A choice the direction does not cover is a finding only when it contradicts it. Give the same verdict, as your final message.
+
 ## Verdict
 Per artboard: `matches` / `differs` with the concrete differences (what, where, which token or rule), then a list of registry findings. `APPROVE` when every artboard matches within normal rendering variance and there are no registry findings; otherwise `REQUEST CHANGES` ranked by visual impact, each with the smallest fix. Post it with `gh pr review <n> --comment --body` prefixed "Design review:", and end your message with the same text.
