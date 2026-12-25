@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { mapBackground } from './mapBackground';
 
 const styles = mapBackground('var(--tint)');
-const wide = styles.backgroundImage;
-const tall = styles['@media (max-aspect-ratio: 3/4)'].backgroundImage;
+const [plainWide = '', wide = ''] = styles.backgroundImage;
+const [plainTall = '', tall = ''] = styles['@media (max-aspect-ratio: 3/4)'].backgroundImage;
 const files = (image: string): string[] => [...image.matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1] ?? '');
 
 describe('mapBackground', () => {
@@ -16,6 +16,13 @@ describe('mapBackground', () => {
 
     expect(wide.startsWith(`linear-gradient(${tint}, ${tint}), image-set(`)).toBe(true);
     expect(tall.startsWith(`linear-gradient(${tint}, ${tint}), image-set(`)).toBe(true);
+  });
+
+  it('gives a browser without image-set types the same tint and the WebP file', () => {
+    const tint = 'color-mix(in srgb, var(--tint) 85%, transparent)';
+
+    expect(plainWide).toBe(`linear-gradient(${tint}, ${tint}), url("/assets/vintage-map-landscape.webp")`);
+    expect(plainTall).toBe(`linear-gradient(${tint}, ${tint}), url("/assets/vintage-map-portrait.webp")`);
   });
 
   it('gives a tall screen its own cut, and offers AVIF before WebP', () => {

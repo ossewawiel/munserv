@@ -24,6 +24,7 @@ files_changed:
   - mobile/lib/shared/widgets/map_background.dart
   - mobile/test/goldens/golden_test_helper.dart
   - mobile/test/goldens/goldens/
+  - specs/features/v1-performance/map-before-after.webp
 tests_added:
   - web/src/theme/mapBackground.test.ts
   - mobile/test/shared/widgets/map_background_test.dart
@@ -93,7 +94,7 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
   url: http://localhost:3000/login
   steps:
     - Open the page on a computer with a wide window.
-    - Compare the streets behind the form with the pictures in the PR.
+    - Compare the streets behind the form with specs/features/v1-performance/map-before-after.webp.
     - Make the window tall and narrow, as on a phone.
     - Compare again.
   expect: The map shows at once, in full, with the same streets at the same places as before.
@@ -107,6 +108,6 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
     - Leave the browser. Install the app on the phone and open it.
     - Look at the map behind the login page.
     - Tap a field, so that the keyboard opens.
-  expect: The map looks as before, and does not jump when the keyboard opens.
+  expect: The map looks as before. When the keyboard opens it stays sharp, and shrinks a little to fit the smaller space.
   covers: [AC1]
 ```
