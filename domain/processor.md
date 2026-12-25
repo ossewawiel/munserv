@@ -7,7 +7,7 @@ A company or service outside the pod that gets personal data of members or admin
 Each one is a place where data leaves the community. The responsible party must know them all, and POPIA asks for a ground (s72) when the data crosses the border.
 
 ## Code names
-None. The list is a document, `specs/privacy/processors.md`; story I23 writes it.
+None. The list is a document, `specs/privacy/processors.md`.
 
 ## Values
 Status: `in use`, `planned` (a later milestone brings it) or `off` (the code can use it, and no setting turns it on).
