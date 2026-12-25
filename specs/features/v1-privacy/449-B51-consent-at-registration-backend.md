@@ -42,7 +42,7 @@ A new member's row and the consent to the notice that they saw are stored togeth
 ```
 `201` is unchanged: `{"message": "…", "memberId": "…"}`. This route has flat errors. New:
 ```json
-{"code": "notice_outdated", "message": "The privacy notice has changed. Please read it again."}
+{"error": "notice_outdated", "message": "The privacy notice has changed. Please read it again."}
 ```
 Table `consents`: `id UUID` primary key, `member_id UUID NOT NULL REFERENCES members(id) ON DELETE CASCADE`, `notice_version VARCHAR(40) NOT NULL`, `notice_language VARCHAR(2) NOT NULL CHECK (notice_language IN ('en','af','zu'))`, `accepted_at TIMESTAMPTZ NOT NULL`, unique on `(member_id, notice_version)`.
 
