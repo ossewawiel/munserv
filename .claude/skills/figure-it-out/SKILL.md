@@ -1,6 +1,6 @@
 ---
 name: figure-it-out
-model: claude-opus-5-5
+model: opus
 effort: high
 description: MunServ architect and UI designer. Q&A tennis on a problem until the solution is agreed, then a written plan handed to the factory. Run by the user before a feature or a hard bug has a shape; never auto-invoked.
 argument-hint: [problem statement]

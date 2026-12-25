@@ -308,14 +308,24 @@
       "nameHelper": "Phakathi kwezinhlamvu ezingu-2 kuya kwezingu-100. Abaphathi namalungu babona leli gama.",
       "displayNamePreview": "Ukubuka kwesihloko",
       "previewHint": "Wonke umuntu kule-pod ubona lokhu esihlokweni sesipoteli. Kuvuselelwa uma ushintsho selulondoloziwe.",
-      "logoUrlLabel": "I-URL Yelogo",
-      "logoUrlHelper": "Isixhumanisi esiqondile esiya kumfanekiso we-PNG noma i-SVG, ofinyelela kuzinhlamvu ezingu-500. Shiya kungenalutho ukuze kuvele uphawu lwe-Munserv lodwa.",
       "save": "Londoloza izinguquko",
       "reset": "Setha kabusha",
       "saved": "Kulondoloziwe. Isihloko manje sifundeka ngokuthi “{{displayName}}”.",
       "nameTooShort": "Igama le-Pod kufanele libe okungenani izinhlamvu ezingu-2.",
-      "nameTooLong": "Igama le-Pod kufanele libe izinhlamvu ezingu-100 noma ngaphansi.",
-      "logoUrlTooLong": "I-URL Yelogo kufanele ibe izinhlamvu ezingu-500 noma ngaphansi."
+      "nameTooLong": "Igama le-Pod kufanele libe izinhlamvu ezingu-100 noma ngaphansi."
+    },
+    "logo": {
+      "title": "Ilogo ye-Pod",
+      "choose": "Khetha isithombe",
+      "replace": "Shintsha ilogo",
+      "none": "Ayikho ilogo okwamanje. Isihloko sibonisa uphawu lwe-Munserv lodwa.",
+      "hint": "I-JPEG, i-PNG noma i-WebP, ize ifike ku-5MB.",
+      "uploading": "Iyalayisha…",
+      "invalidType": "Leyo fayela akusona isithombe. Khetha i-JPEG, i-PNG noma i-WebP.",
+      "tooLarge": "Leso sithombe sikhulu kuno-5MB. Khetha esincane.",
+      "uploadFailed": "Ilogo ayikwazanga ukulayishwa. Ilogo yamanje ayishintshanga.",
+      "saved": "Ilogo ivuselelwe. Wonke umuntu kule-pod uyibona manje.",
+      "alt": "Ilogo ye-Pod"
     },
     "boundaries": {
       "configure": "Hlela imingcele",

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import io
 import json
 import re
@@ -40,6 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE_DIR = ROOT / "web" / "e2e" / "visual" / "__screenshots__" / "stories.spec"
 DOWNLOAD_DIR = ROOT / "web" / "test-results" / "visual-web-report"
 ARTIFACT = "visual-web-report"
+REPORT_NAME_LIMIT = 60
 ACTUAL_SUFFIX = "-actual.png"
 TITLE = re.compile(r"^(?P<story>[a-z0-9][a-z0-9-]*--[a-z0-9-]+) \[(?P<theme>light|dark)\]$")
 EMBEDDED_ZIP = re.compile(r"data:application/zip;base64,([A-Za-z0-9+/=]+)")
@@ -106,6 +108,17 @@ def last_actual(results: list[dict]) -> str:
     return paths[-1]
 
 
+def report_name(name: str) -> str:
+    """The name Playwright gives an image in its report: over the limit, its middle becomes a hash."""
+    file = f"{name}.png"
+    if len(file) <= REPORT_NAME_LIMIT:
+        return name
+    middle = f"-{hashlib.sha1(file.encode()).hexdigest()[:5]}-"
+    start = (REPORT_NAME_LIMIT - len(middle)) // 2
+    end = REPORT_NAME_LIMIT - len(middle) - start
+    return (file[:start] + middle + file[-end:]).removesuffix(".png")
+
+
 def baselines_from_report(report_dir: Path) -> list[Baseline]:
     found: list[Baseline] = []
     problems: list[str] = []
@@ -134,7 +147,7 @@ def baselines_from_report(report_dir: Path) -> list[Baseline]:
         }
         if not actuals or None in actuals:
             problems.append(f"{title}: failed before the screenshot, so CI has no image: {first_error(results)}")
-        elif names != {expected}:
+        elif names != {report_name(expected)}:
             problems.append(f"{title}: image named {sorted(names)} does not match {expected}")
         else:
             # Both attempts are kept by name order; the last one is the retry's.

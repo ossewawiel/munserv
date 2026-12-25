@@ -54,7 +54,17 @@ cd mobile && flutter pub get && flutter run
 
 Extra accounts (a second member, a ground admin, a pending verification): `python3 scripts/dev-seed.py`. Mail goes to Mailpit with `SPRING_PROFILES_ACTIVE=local,mailpit`. To work on mobile without the backend, run the mock API (`cd infrastructure/mock-api && npm start`, port 3001) and `flutter run --dart-define=API_PORT=3001`.
 
-The full table of run commands is in [`CLAUDE.md`](CLAUDE.md). The factory console (`./dashboard.sh`) and the operator TUI (`./tui.sh`) show services, PRs and eyeball checks.
+The run commands are also in [`CLAUDE.md`](CLAUDE.md). The factory console (`./dashboard.sh`) and the operator TUI (`./tui.sh`) show services, PRs and eyeball checks.
+
+### Operator TUI
+
+`./tui.sh` runs in a terminal, over SSH too. It talks to the console's API (`scripts/tui/`) and shows services, logs and LAN links.
+
+| Screen | Keys |
+|---|---|
+| Eyeball (`y`) | A card per check from the handoff's Eyeball block. `j`/`k` move, `p` pass, `f` fail, `n` note, `1`-`9` run a command step, `[`/`]` switch PR, `s` twice submits and labels the PR like the console |
+| Phone (`p`) | Pairing wizard (Android 11+, wireless debugging) and device list. `i` build and install from the eyeball checkout (API 8080), `s` from the showcase checkout (API 8090), `o` open the app, `l` app log |
+| Showcase | `u` update, `b` build, `d` start, `e` stop. Web on :4000, API on :8090, from the worktree `../munserv-demo` |
 
 ## Repository layout
 
@@ -88,7 +98,7 @@ Agents in `.claude/agents/` deliver the work. `/factory` orchestrates them.
 
 The path of one story:
 
-1. A person approves the stories (and the canvas, for a UI story).
+1. A story that traces to a `v1.md` exit counts as approved; a person approves the others. The `design-reviewer` approves a UI story's canvas against the look the owner picked (`design/direction.md`); until that file exists, a person does.
 2. An implementer builds the handoff on a branch and cannot finish while its platform gate is red.
 3. Pushing the branch opens a PR (`auto-pr.yml`) and arms auto-merge.
 4. CI runs. The reviewer checks the PR against the handoff.
