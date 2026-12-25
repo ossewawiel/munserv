@@ -14,11 +14,28 @@ A report without a photo is an opinion. Photos carry the location and time of th
 | TypeScript | photo URLs on `Issue` |
 | Dart | photo URLs on `Issue`; gallery and camera pages |
 
+## Photo facts and the photo check
+The camera writes the time and place of a picture into the file, out of sight (EXIF). MunServ reads both once, on upload, and then drops everything the file hides.
+
+- **Photo facts** are that time and place, kept beside the photo. Either can be missing: many phones leave out the place.
+- **The photo check** compares the photo facts with the report. It has a place result and a time result:
+
+| Result | Place | Time |
+|---|---|---|
+| `matches` | Taken within 250 m of the issue | Taken at most 24 hours before the upload, or up to 10 minutes after it (a clock that runs fast) |
+| `differs` | Taken further away | Taken outside that time |
+| `unknown` | The file held no place | The file held no time |
+
+The photo check is a hint and never proof, because a sender can change what a file hides. It refuses no upload and changes no issue state.
+
 ## Invariants
 - One to five photos per issue.
 - Uploaded through the app's camera flow; gallery uploads are not allowed for now.
 - Maximum 5 MB per file; JPEG, PNG or WebP.
+- The first bytes of the file say what it is. The name and type that the sender gives play no part.
+- The server decodes each photo and writes it again as a JPEG, upright, longest edge at most 2048 px, under a name it makes itself. The sender's file is never stored, and no stored file holds EXIF.
 - Each photo has a JPEG thumbnail, longest edge 320 px, written next to it on upload.
+- The photo check is for administrators. No member sees it, not the reporter and not a ground admin. The API gives distances and times, never the place a photo was taken.
 - Storage is local disk for now (`storage.type: local`); Cloudflare R2 is the planned production store.
 
 ## Relationships
@@ -26,6 +43,7 @@ A report without a photo is an opinion. Photos carry the location and time of th
 
 ## Say / do not say
 - Say **photo**. Do not say "image", "attachment" or "upload".
+- Say **photo check**. Do not say "verification": that is a ground admin on site.
 
 ## Decided by
-Domain model v0.3 §7; Tech stack selection §7 (R2).
+Domain model v0.3 §7; Tech stack selection §7 (R2). Photo facts, the photo check and the rewrite: `specs/features/v1-security/spec.md`.
