@@ -28,7 +28,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from console import autocheck, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, showcase_reset, smoke_run  # noqa: E402
+from console import autocheck, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, showcase_mail, showcase_reset, smoke_run  # noqa: E402
 from console.config import Config  # noqa: E402
 from console.pipeline import classify_pr  # noqa: E402
 from console.server import Handler  # noqa: E402
@@ -1042,9 +1042,83 @@ class ShowcaseVpnTests(unittest.TestCase):
         self.assertIn("--token-file", tunnel["command"])
         self.assertEqual(door["networks"]["tunnel"]["aliases"], [self.NAME])
         self.assertNotIn("network_mode", door)
+        self.assertIn("TCP-LISTEN:8027,fork,reuseaddr TCP:mailpit-demo:8025", door["command"][0])
+        self.assertEqual(len(re.findall("TCP-LISTEN", door["command"][0])), 3)
         opened = re.findall(r"TCP-LISTEN:(\d+)\S* TCP:host\.docker\.internal:(\d+)", door["command"][0])
         settings = showcase.cfg()
         self.assertEqual(opened, [(str(settings[key]),) * 2 for key in ("web_port", "backend_port")])
+
+
+class ShowcaseMailTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.auth = Path(self.enterContext(tempfile.TemporaryDirectory())) / "munserv" / "mailpit-demo.auth"
+        settings = {**showcase.cfg(), "mail_auth_file": self.auth, "public_host_file": self.auth.parent / "none"}
+        self.enterContext(patch.object(showcase, "cfg", return_value=settings))
+
+    def test_the_first_start_makes_a_password_that_only_the_owner_reads(self) -> None:
+        first = showcase_mail.ensure_auth()
+        self.assertRegex(first, r"^demo:[0-9a-f]{16}$")
+        self.assertEqual(self.auth.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.auth.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(showcase_mail.ensure_auth(), first)
+
+    def test_a_file_without_a_password_is_refused(self) -> None:
+        self.auth.parent.mkdir()
+        for text in ("", "demo", "demo:", ":x", "a:b\nc:d"):
+            with self.subTest(text=text):
+                self.auth.write_text(text, encoding="utf-8")
+                with self.assertRaises(gitops.ApiError):
+                    showcase_mail.ensure_auth()
+
+    def test_the_password_is_in_no_command_line(self) -> None:
+        with patch.object(showcase_mail, "run_captured") as ran:
+            showcase_mail.ensure_running()
+        password = showcase_mail.read_auth().partition(":")[2]
+        self.assertNotIn(password, " ".join(ran.call_args.args[0]))
+        with patch.object(showcase, "state_file", return_value=self.auth.parent / "seeded"), \
+                patch.object(services, "health_ok", return_value=True), \
+                patch.object(showcase.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as seeded:
+            self.assertTrue(showcase.seed_once(self.auth.parent))
+        self.assertNotIn(password, " ".join(seeded.call_args.args[0]))
+        self.assertIn("http://localhost:8027", seeded.call_args.args[0])
+        self.assertEqual(seeded.call_args.kwargs["env"]["MAILPIT_AUTH"], f"demo:{password}")
+
+    def test_only_this_machine_is_told_the_password(self) -> None:
+        self.assertEqual(showcase_mail.link(True), {"url": "http://localhost:8027"})
+        password = showcase_mail.ensure_auth().partition(":")[2]
+        with patch.object(network, "detect_active_firewall", return_value=None):
+            self.assertEqual(showcase.remote_block(True)["mail"]["password"], password)
+            self.assertNotIn(password, json.dumps(showcase.remote_block(False)))
+            self.assertNotIn(password, json.dumps(showcase.remote_block()))
+
+    def test_a_reset_empties_the_mail_before_the_database(self) -> None:
+        names = [name for name, _ in showcase_reset.reset_steps(Path("/w"), showcase.cfg(), None)]
+        self.assertLess(names.index("stop the showcase"), names.index("empty the mail"))
+        self.assertLess(names.index("empty the mail"), names.index("empty the database"))
+        seen = []
+
+        def answer(request, timeout):
+            seen.append((request.get_method(), request.full_url, request.get_header("Authorization")))
+            if len(seen) == 1:
+                raise ConnectionRefusedError
+            return self.enterContext(tempfile.TemporaryFile())
+
+        with patch.object(showcase_mail, "run_captured"), patch.object(showcase_mail, "READY_POLL_SECONDS", 0), \
+                patch.object(showcase_mail.urllib.request, "urlopen", side_effect=answer):
+            showcase_reset._empty_mail()
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[1][:2], ("DELETE", "http://localhost:8027/api/v1/messages"))
+        self.assertTrue(seen[1][2].startswith("Basic "))
+
+    def test_showcase_and_development_mail_go_to_different_catchers(self) -> None:
+        compose = yaml.safe_load((ROOT / "infrastructure/docker/docker-compose.yml").read_text(encoding="utf-8"))
+        ports = {name: compose["services"][name]["ports"] for name in ("mailpit", "mailpit-demo")}
+        self.assertEqual(ports["mailpit-demo"], ["127.0.0.1:1027:1025", "127.0.0.1:8027:8025"])
+        self.assertFalse(set(ports["mailpit"]) & set(ports["mailpit-demo"]))
+        # Without this, Docker makes a folder where the password file is missing.
+        self.assertFalse(compose["services"]["mailpit-demo"]["volumes"][0]["bind"]["create_host_path"])
+        profile = yaml.safe_load((ROOT / "backend/src/main/resources/application-demo.yml").read_text(encoding="utf-8"))
+        self.assertEqual(profile["spring"]["mail"]["port"], 1027)
 
 
 class PushSetupTests(unittest.TestCase):

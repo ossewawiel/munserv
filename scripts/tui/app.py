@@ -226,6 +226,10 @@ class OperatorApp(App):
         for key, label in (("web", "Demo web"), ("app", "Demo app"), ("swagger", "Demo API")):
             if remote.showcase_urls.get(key):
                 lines.append(Text.assemble((f"{label:<9}", "#9AA3B2"), (remote.showcase_urls[key], "#E6E9EE")))
+        if remote.showcase_mail.get("url"):
+            mail = remote.showcase_mail
+            login = f"  {mail['user']} / {mail['password']}" if mail.get("password") else "  (login after the first start)"
+            lines.append(Text.assemble(("Demo mail", "#9AA3B2"), (mail["url"], "#E6E9EE"), (login, "#9AA3B2")))
         if remote.showcase_firewall_command:
             lines.append(Text.assemble(("Demo fw  ", "#9AA3B2"), (remote.showcase_firewall_command, "#E5B73B")))
         self.query_one("#links", Static).update(Text("\n").join(lines))

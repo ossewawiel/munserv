@@ -131,9 +131,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             return self._api_state()
         if path == "/api/remote":
-            snapshot = remote.snapshot(self.server.server_address[1], remote.is_loopback(self.client_address[0]))
+            local_caller = remote.is_loopback(self.client_address[0])
+            snapshot = remote.snapshot(self.server.server_address[1], local_caller)
             if snapshot.get("enabled"):
-                snapshot["showcase"] = showcase.remote_block()
+                snapshot["showcase"] = showcase.remote_block(local_caller)
             return self._json(snapshot)
         if path == "/api/github":
             return self._json(github.get_snapshot())

@@ -136,6 +136,7 @@ class Remote:
     firewall_command: str
     showcase_urls: dict[str, str] = field(default_factory=dict)
     showcase_firewall_command: str = ""
+    showcase_mail: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -235,6 +236,7 @@ class ConsoleApi:
             firewall_command=(data.get("firewall") or {}).get("command") or "",
             showcase_urls=dict((data.get("showcase") or {}).get("urls") or {}),
             showcase_firewall_command=((data.get("showcase") or {}).get("firewall") or {}).get("command") or "",
+            showcase_mail=dict((data.get("showcase") or {}).get("mail") or {}),
         )
 
     def refresh(self) -> None:
