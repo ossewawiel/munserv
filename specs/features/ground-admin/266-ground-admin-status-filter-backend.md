@@ -3,7 +3,7 @@ issue: 266
 story: FIX266
 title: "The ground admin list accepts its status filter"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/shared/config, backend/src/test/kotlin/com/munserv/groundadmin/api]
 ui: false
@@ -14,8 +14,13 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/shared/config/EnumConverters.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminEndpointsAccessTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminControllerTest.kt
+tests_added:
+  - "GroundAdminEndpointsAccessTest: should return only the ground admins in the status when the filter is a wire value"
+  - "GroundAdminEndpointsAccessTest: should answer 400 when the status filter is unknown"
 ---
 
 # #266 · The ground admin list accepts its status filter (Backend)
