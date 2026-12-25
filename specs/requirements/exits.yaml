@@ -173,11 +173,11 @@ exits:
     text: 'With no key, a used-up limit or a service that is down, a report goes through as before and no AI part shows.'
     missing: 'a report is accepted with no key, over the limit and with the service down, and no AI part shows'
   - id: M11-3
-    text: 'Admins and ground admins see a photo check on each new photo, and members do not. On the labelled photo set, at most 2 in 100 honest photos need a look, and at least 9 in 10 unrelated ones do.'
-    missing: 'the labelled set scores inside both limits, and a member''s response carries no photo check'
+    text: 'Admins, and a ground admin on an issue they verify, see a photo check on each new photo, and other members do not. On the labelled photo set, at most 2 in 100 honest photos need a look, and at least 9 in 10 unrelated ones do.'
+    missing: 'the labelled set scores inside both limits, and the reporter''s response carries no photo check'
   - id: M11-4
-    text: 'A photo that was used in another report, was taken far from the report or was taken long before it needs a look, with no AI call.'
-    missing: 'each of the three facts gives its reason, with the AI service switched off'
+    text: 'A photo that was used in another report, or whose time or place differs from the report, needs a look, with no AI call.'
+    missing: 'each of the three reasons shows, with the AI service switched off'
   - id: M11-5
     text: 'No AI result changes a state, heat or a photo, or stops a report. Text inside a photo does not change the result.'
     missing: 'a result of every kind leaves the state, the heat and the photo as they were, and written words in a photo do not change the result'
