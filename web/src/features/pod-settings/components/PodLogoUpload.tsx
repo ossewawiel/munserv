@@ -13,6 +13,7 @@ import { usePodSettings, useUploadPodLogo } from '../hooks';
 const ACCEPTED_LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 const PREVIEW_SIZE_PX = 56;
+const LOGO_SIZE_PX = 48;
 const SPINNER_SIZE_PX = 16;
 
 interface UploadErrorBody {
@@ -97,7 +98,7 @@ export const PodLogoUpload: FC = () => {
     <Box>
       <Typography
         variant="caption"
-        sx={{ fontWeight: 500, letterSpacing: '0.4px', color: 'text.secondary' }}
+        sx={{ display: 'block', fontWeight: 500, letterSpacing: '0.4px', color: 'text.secondary' }}
       >
         {t('podSettings.logo.title', 'Pod logo')}
       </Typography>
@@ -112,7 +113,7 @@ export const PodLogoUpload: FC = () => {
             justifyContent: 'center',
             border: 1,
             borderColor: 'divider',
-            borderRadius: 2,
+            borderRadius: 1,
             bgcolor: 'tertiaryLight',
             overflow: 'hidden',
           })}
@@ -122,7 +123,11 @@ export const PodLogoUpload: FC = () => {
               component="img"
               src={logoUrl}
               alt={t('podSettings.logo.alt', 'Pod logo')}
-              sx={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              sx={(theme) => ({
+                width: theme.spacing(LOGO_SIZE_PX / 8),
+                height: theme.spacing(LOGO_SIZE_PX / 8),
+                objectFit: 'contain',
+              })}
             />
           )}
         </Box>
