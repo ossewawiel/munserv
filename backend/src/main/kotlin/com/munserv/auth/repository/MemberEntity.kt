@@ -95,7 +95,7 @@ class MemberEntity(
             firstName = firstName,
             surname = surname,
             address = address,
-            registrationLocation = GeoPoint(registrationLocation.x, registrationLocation.y),
+            registrationLocation = GeoPoint(latitude = registrationLocation.y, longitude = registrationLocation.x),
             status = MemberStatus.fromString(status),
             createdAt = createdAt,
             updatedAt = updatedAt,
