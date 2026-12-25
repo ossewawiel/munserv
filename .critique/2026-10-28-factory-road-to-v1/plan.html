@@ -1,0 +1,1580 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MunServ Operation V1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one 1120px column with a 220px sticky contents rail; step cards render from inline data; status and decisions live in the artifact db. */
+:root{
+  --bg:#F7F8FA;--surface:#FFFFFF;--ink:#1B2027;--ink-2:#5B6472;--line:#E1E5EB;
+  --accent:#C2410C;--accent-soft:rgba(194,65,12,.10);
+  --sev-crit:#B3261E;--sev-high:#C2410C;--sev-med:#B58105;--sev-low:#3B6E8F;
+  --good:#2E7D4F;--good-soft:rgba(46,125,79,.10);--code-bg:#EEF1F5;--on-sev:#FFFFFF;
+  --f-display:"Fraunces",Georgia,serif;--f-body:"Source Sans 3",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101317;--surface:#171B21;--ink:#E6E9EE;--ink-2:#9AA3B2;--line:#2A313B;
+  --accent:#F0873F;--accent-soft:rgba(240,135,63,.14);
+  --sev-crit:#FF6B62;--sev-high:#F0873F;--sev-med:#E5B73B;--sev-low:#7FB3D5;
+  --good:#5DBE8A;--good-soft:rgba(93,190,138,.14);--code-bg:#1F252D;--on-sev:#101317;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101317;--surface:#171B21;--ink:#E6E9EE;--ink-2:#9AA3B2;--line:#2A313B;
+  --accent:#F0873F;--accent-soft:rgba(240,135,63,.14);
+  --sev-crit:#FF6B62;--sev-high:#F0873F;--sev-med:#E5B73B;--sev-low:#7FB3D5;
+  --good:#5DBE8A;--good-soft:rgba(93,190,138,.14);--code-bg:#1F252D;--on-sev:#101317;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;padding-block:48px 80px}
+nav.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow-y:auto}
+nav.rail a{display:block;color:var(--ink-2);text-decoration:none;padding:3px 0}
+nav.rail a:hover,nav.rail a:focus-visible{color:var(--accent)}
+nav.rail .sub{padding-left:12px;font-size:13px}
+main{min-width:0}
+.eyebrow{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:0 0 8px}
+h1{font:600 40px/1.15 var(--f-display);font-variation-settings:"opsz" 96;margin:0 0 16px;text-wrap:balance}
+h2{font:600 28px/1.2 var(--f-body);margin:0 0 16px;text-wrap:balance}
+h3{font:600 20px/1.3 var(--f-body);margin:0;text-wrap:balance}
+h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:16px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.verdict{font-size:20px;line-height:1.5;max-width:64ch}
+section{margin-top:72px}
+code,.mono{font-family:var(--f-mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--accent)}
+.strip{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;background:var(--surface);margin-top:32px}
+.strip>div{padding:18px 20px;border-left:1px solid var(--line);min-width:0}
+.strip>div:first-child{border-left:0}
+.big{font:600 64px/1 var(--f-display);color:var(--accent)}
+.tile .n{font:400 28px/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px;color:var(--ink-2)}
+#t-sizes{font-size:22px;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 10px;font-weight:600;white-space:nowrap}
+.sev-crit{background:var(--sev-crit);color:var(--on-sev)}.sev-high{background:var(--sev-high);color:var(--on-sev)}
+.sev-med{background:var(--sev-med);color:var(--on-sev)}.sev-low{background:var(--sev-low);color:var(--on-sev)}
+.size,.model,.track{border:1px solid var(--line);color:var(--ink-2);background:transparent}
+.model{color:var(--ink);font-family:var(--f-mono);font-weight:400;letter-spacing:0;text-transform:none}
+.st-done{background:var(--good);color:var(--on-sev)}.st-running{background:var(--sev-low);color:var(--on-sev)}
+.st-blocked{background:var(--sev-crit);color:var(--on-sev)}.st-changed{background:var(--sev-med);color:var(--on-sev)}
+.st-none{border:1px solid var(--line);color:var(--ink-2)}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+figcaption{font-size:13px;color:var(--ink-2);margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{overflow-x:auto}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.phase{border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:16px 18px;min-width:0}
+.phase .when{font:400 13px var(--f-mono);color:var(--ink-2)}
+.phase h3{font-size:17px;margin:4px 0 8px}
+.phase p{font-size:14px;margin-bottom:8px}
+.pbar{height:6px;border-radius:999px;background:var(--code-bg);overflow:hidden;margin-top:6px}
+.pbar i{display:block;height:100%;background:var(--good);width:0}
+.phase .pct{font-size:12px;color:var(--ink-2);font-family:var(--f-mono)}
+.store{border:1px solid var(--line);border-radius:6px;padding:10px 14px;font-size:14px;color:var(--ink-2);margin-top:16px;background:var(--surface)}
+.store.warn{border-color:var(--sev-med)}
+.phase-h{margin-top:56px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.phase-h .eyebrow{margin:0}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 26px;margin-top:18px}
+.step.is-done{border-color:var(--good)}
+.step header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+.step .sid{font:400 14px var(--f-mono);color:var(--ink-2)}
+.step header h3{flex:1 1 320px}
+.step .links{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 16px;margin-top:14px;font-size:15px}
+.kv dt{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding-top:3px}
+.kv dd{margin:0;min-width:0}
+.kv dd.done{color:var(--good);font-weight:600}
+.prompt{position:relative;margin:0}
+.prompt pre{margin:0;background:var(--code-bg);border-radius:6px;padding:12px 14px;padding-right:72px;font:400 13px/1.55 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.copy{position:absolute;top:8px;right:8px;font:600 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 10px;cursor:pointer}
+.copy:focus-visible,.seg button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tracker{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 13px var(--f-body);border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:transparent}
+.seg button[data-v="running"][aria-pressed="true"]{background:var(--sev-low);color:var(--on-sev)}
+.seg button[data-v="done"][aria-pressed="true"]{background:var(--good);color:var(--on-sev)}
+.seg button[data-v="blocked"][aria-pressed="true"]{background:var(--sev-crit);color:var(--on-sev)}
+.seg button[data-v="changed"][aria-pressed="true"]{background:var(--sev-med);color:var(--on-sev)}
+.seg button.opt[aria-pressed="true"]{background:var(--good);color:var(--on-sev)}
+textarea{width:100%;min-height:44px;font:400 14px/1.45 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;resize:vertical}
+.note-wrap{flex:1 1 280px;min-width:0}
+.saved{font-size:12px;color:var(--ink-2);font-family:var(--f-mono);white-space:nowrap}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px 24px;margin-top:16px}
+.q header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.q .qid{font:400 14px var(--f-mono);color:var(--ink-2)}
+.q h3{flex:1 1 320px;font-size:18px}
+.qopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.qopt{border:1px solid var(--line);border-radius:6px;padding:12px 14px;font-size:14px;min-width:0}
+.qopt.rec{border-color:var(--accent);background:var(--accent-soft)}
+.qopt.chosen{border-color:var(--good);background:var(--good-soft)}
+.qopt b{display:block;font-size:15px;margin-bottom:4px}
+.qopt .star{color:var(--accent);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.list{padding-left:20px;max-width:68ch}.list li{margin-bottom:10px}
+.method{font-size:14px;color:var(--ink-2)}
+.nowcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:16px}
+.nowcol{border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:14px 18px;min-width:0}
+.nowcol h4{margin-top:0}
+.nowcol ul{margin:0;padding-left:18px;font-size:15px}
+.nowcol li{margin-bottom:6px}
+.nowcol .sid{font:400 13px var(--f-mono);color:var(--ink-2);margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-2);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav.rail{display:none}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.strip>div:first-child{grid-column:1/-1}.strip>div{border-left:0;border-top:1px solid var(--line)}.strip>div:first-child{border-top:0}}
+@media (max-width:520px){h1{font-size:32px}.step,.q{padding:16px}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{padding-top:6px}}
+@media (prefers-reduced-motion:no-preference){.pbar i{transition:width .4s ease}}
+</style>
+
+<div class="wrap">
+<nav class="rail" aria-label="Contents">
+  <a href="#summary">Summary</a>
+  <a href="#now">Where we are</a>
+  <a href="#pieces">How the pieces fit</a>
+  <a href="#travel">How a change travels</a>
+  <a href="#checkpoint">Checkpoint 1</a>
+  <a href="#alive">How the plan stays alive</a>
+  <a href="#decisions">Decisions for you</a>
+  <a href="#target">Target factory</a>
+  <a href="#routing">Model routing</a>
+  <a href="#tools">MCP and plugins</a>
+  <a href="#pipeline">Pipeline</a>
+  <a href="#order">Order of work</a>
+  <a href="#steps">Steps</a>
+  <div id="rail-phases"></div>
+  <a href="#verify" style="margin-top:10px">Verify the whole</a>
+  <a href="#rollback">Roll back</a>
+  <a href="#notin">Not in this plan</a>
+  <a href="#method">Method</a>
+</nav>
+
+<main>
+<header id="summary">
+  <p class="eyebrow">MunServ · The factory and the road to v1 · 2026-10-28 · checkpoint 1 the same day · from the <a id="findings-link" href="#method">Findings report</a></p>
+  <h1>The road to v1 — remediation plan</h1>
+  <p class="verdict">After this plan the factory starts itself on a timer, inside a budget you set. It stops only where a person must judge, and it tells you what waits and for how long. Each review finding becomes a rule instead of a repeat, and each story shows what it cost. The product it ships keeps photos safe and durable, loads fast on a phone in a taxi rank, and runs somewhere other than this laptop. Ward and sector admins work from their own dashboards and reports, and a resident hears back when an issue moves.</p>
+  <div class="strip" role="group" aria-label="Plan summary">
+    <div><span class="big" id="t-done">0</span><div class="tile"><div class="l">of <span id="t-total">48</span> steps done</div></div></div>
+    <div class="tile"><div class="n" id="t-shape">6 · 5</div><div class="l">phases · tracks</div></div>
+    <div class="tile"><div class="n" id="t-sizes">–</div><div class="l">size mix S · M · L</div></div>
+    <div class="tile"><div class="n" id="t-run">0 · 0</div><div class="l">running · blocked</div></div>
+    <div class="tile"><div class="n">12 / 12</div><div class="l">findings with a step</div></div>
+  </div>
+  <div class="store" id="store-msg">Connecting to the plan's store…</div>
+</header>
+
+<section id="now">
+  <p class="eyebrow">Where we are · drawn live from the plan's store</p>
+  <h2 id="now-claim">Where the road stands today</h2>
+  <p>Each dot is a step, grouped by phase. The colour is its status in the store, so this map moves the moment a status changes. A ringed dot is ready to start: every step it depends on is done.</p>
+  <figure><svg id="roadmap" width="100%" role="img" aria-label="Progress map: steps by phase, coloured by status"></svg>
+  <figcaption>The marker sits on the earliest phase that still has open work. Tap a dot to jump to its step.</figcaption></figure>
+  <div class="legend"><span><i style="background:var(--good)"></i>Done</span><span><i style="background:var(--sev-low)"></i>Running</span><span><i style="background:var(--sev-crit)"></i>Blocked</span><span><i style="background:var(--sev-med)"></i>Plan changed</span><span><i style="background:var(--surface);border:1px solid var(--ink-2)"></i>Not started</span><span><i style="background:var(--surface);border:2px solid var(--accent)"></i>Ready next</span></div>
+  <div class="nowcols">
+    <div class="nowcol"><h4>Running now</h4><ul id="now-running"></ul></div>
+    <div class="nowcol"><h4>Ready next</h4><ul id="now-ready"></ul></div>
+    <div class="nowcol"><h4>Latest done</h4><ul id="now-done"></ul></div>
+  </div>
+</section>
+
+<section id="pieces">
+  <p class="eyebrow">How the pieces fit</p>
+  <h2>You drive the laptop from your PC through one SSH terminal</h2>
+  <p>The laptop runs everything. Your remote PC holds a terminal and a browser. The operator TUI runs inside the SSH session and talks to the factory console, which owns every process. Two stacks run side by side: the eyeball stack follows a PR, and the showcase stack follows master. The phone joins over Wi-Fi debugging.</p>
+  <figure>
+  <svg viewBox="0 0 1100 600" width="100%" style="max-width:1100px;min-width:760px" role="img" aria-label="Components: remote PC, laptop with operator TUI, factory console, eyeball and showcase stacks, phone, GitHub and Claude">
+    <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)"/></marker></defs>
+    <g font-size="12" letter-spacing=".06em" fill="var(--ink-2)">
+      <text x="20" y="24">YOUR REMOTE PC</text><text x="250" y="24">THE LAPTOP · 79.6.23.52</text><text x="900" y="24">ONLINE</text>
+    </g>
+    <rect x="240" y="34" width="620" height="500" rx="6" fill="none" stroke="var(--line)"/>
+    <g font-size="13">
+      <rect x="20" y="60" width="180" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="110" y="84" text-anchor="middle" font-weight="600" fill="var(--ink)">Terminal</text><text x="110" y="102" text-anchor="middle" font-size="12" fill="var(--ink-2)">ssh into the laptop</text>
+      <rect x="20" y="250" width="180" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="110" y="274" text-anchor="middle" font-weight="600" fill="var(--ink)">Browser</text><text x="110" y="292" text-anchor="middle" font-size="12" fill="var(--ink-2)">LAN links only</text>
+      <rect x="20" y="440" width="180" height="56" rx="6" fill="var(--surface)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="110" y="464" text-anchor="middle" font-weight="600" fill="var(--ink)">Android phone</text><text x="110" y="482" text-anchor="middle" font-size="12" fill="var(--ink-2)">app calls :8090 or :8080</text>
+
+      <rect x="270" y="60" width="200" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="370" y="84" text-anchor="middle" font-weight="600" fill="var(--ink)">Operator TUI</text><text x="370" y="102" text-anchor="middle" font-size="12" fill="var(--ink-2)">./tui.sh · S42–S45</text>
+      <rect x="560" y="60" width="270" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="695" y="84" text-anchor="middle" font-weight="600" fill="var(--ink)">Factory console :3999</text><text x="695" y="102" text-anchor="middle" font-size="12" fill="var(--ink-2)">owns every process · API · web UI</text>
+
+      <rect x="270" y="170" width="270" height="200" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="285" y="192" font-weight="600" fill="var(--ink)">Eyeball stack</text><text x="285" y="210" font-size="12" fill="var(--ink-2)">~/Work/munserv-console · a PR or master</text>
+      <text x="285" y="240" font-size="12" fill="var(--ink)">web :3000 · dev server</text>
+      <text x="285" y="262" font-size="12" fill="var(--ink)">backend :8080 · local,mailpit</text>
+      <text x="285" y="284" font-size="12" fill="var(--ink)">db munserv_dev</text>
+      <text x="285" y="306" font-size="12" fill="var(--ink-2)">dev-seed.py accounts</text>
+
+      <rect x="560" y="170" width="270" height="200" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>
+      <text x="575" y="192" font-weight="600" fill="var(--ink)">Showcase stack · S43</text><text x="575" y="210" font-size="12" fill="var(--ink-2)">~/Work/munserv-demo · master only</text>
+      <text x="575" y="240" font-size="12" fill="var(--ink)">web :4000 · built bundle</text>
+      <text x="575" y="262" font-size="12" fill="var(--ink)">backend :8090 · java -jar, demo</text>
+      <text x="575" y="284" font-size="12" fill="var(--ink)">db munserv_demo</text>
+      <text x="575" y="306" font-size="12" fill="var(--ink-2)">quick-login picker · S46</text>
+
+      <rect x="270" y="420" width="560" height="90" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="285" y="444" font-weight="600" fill="var(--ink)">Shared on the laptop</text>
+      <text x="285" y="468" font-size="12" fill="var(--ink)">PostGIS 18 :5435 (both databases) · Mailpit :1026 SMTP, :8026 API · adb · flutter</text>
+      <text x="285" y="490" font-size="12" fill="var(--ink-2)">Docker compose in infrastructure/docker</text>
+
+      <rect x="890" y="60" width="190" height="80" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="985" y="84" text-anchor="middle" font-weight="600" fill="var(--ink)">GitHub</text><text x="985" y="102" text-anchor="middle" font-size="12" fill="var(--ink-2)">auto-PR · CI · auto-merge</text><text x="985" y="120" text-anchor="middle" font-size="12" fill="var(--ink-2)">issues · labels · board</text>
+      <rect x="890" y="250" width="190" height="80" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="985" y="274" text-anchor="middle" font-weight="600" fill="var(--ink)">Claude session</text><text x="985" y="292" text-anchor="middle" font-size="12" fill="var(--ink-2)">factory agents</text><text x="985" y="310" text-anchor="middle" font-size="12" fill="var(--ink-2)">runs in the laptop repo</text>
+      <rect x="890" y="430" width="190" height="80" rx="6" fill="var(--good-soft)" stroke="var(--good)"/><text x="985" y="454" text-anchor="middle" font-weight="600" fill="var(--ink)">This plan</text><text x="985" y="472" text-anchor="middle" font-size="12" fill="var(--ink-2)">store: steps, decisions</text><text x="985" y="490" text-anchor="middle" font-size="12" fill="var(--ink-2)">source of truth</text>
+    </g>
+    <g stroke="var(--ink-2)" fill="none">
+      <line x1="200" y1="88" x2="268" y2="88" marker-end="url(#ar3)"/>
+      <line x1="470" y1="88" x2="558" y2="88" marker-end="url(#ar3)"/>
+      <line x1="660" y1="116" x2="440" y2="168" marker-end="url(#ar3)"/>
+      <line x1="730" y1="116" x2="730" y2="168" marker-end="url(#ar3)"/>
+      <line x1="200" y1="270" x2="268" y2="250" marker-end="url(#ar3)"/>
+      <polyline points="200,296 250,296 250,395 695,395 695,372" marker-end="url(#ar3)"/>
+            <line x1="270" y1="470" x2="202" y2="470" marker-end="url(#ar3)"/>
+      <line x1="888" y1="100" x2="832" y2="100" marker-end="url(#ar3)"/>
+      <line x1="985" y1="248" x2="985" y2="142" marker-end="url(#ar3)"/>
+      <line x1="985" y1="332" x2="985" y2="428" marker-end="url(#ar3)"/>
+    </g>
+    <g font-size="11" fill="var(--ink-2)">
+      <text x="234" y="80" text-anchor="middle">ssh</text>
+      <text x="514" y="80" text-anchor="middle">API · localhost</text>
+      <text x="470" y="160">start · stop · logs</text>
+      <text x="740" y="146">build · run</text>
+      <text x="210" y="248">:3000 · :8080</text>
+      <text x="470" y="389">:4000 · :8090</text>
+            <text x="236" y="462" text-anchor="middle">adb · Wi-Fi</text>
+      <text x="860" y="92" text-anchor="middle">fetch</text>
+      <text x="995" y="200">push · gh</text>
+      <text x="995" y="384">ArtifactData</text>
+    </g>
+    <text x="550" y="586" text-anchor="middle" font-size="12" fill="var(--accent)">dashed orange: what this plan adds (S42–S46)</text>
+  </svg>
+  <figcaption>The TUI never starts a process itself. It asks the console, so the TUI, the console's web UI and the factory always agree on what runs.</figcaption>
+  </figure>
+</section>
+
+<section id="travel">
+  <p class="eyebrow">How a change travels</p>
+  <h2>From a paragraph to master, then to your eyes</h2>
+  <p>A change moves left to right. Agents do the solid boxes. You act at the dashed ones. Auto-merge lands a PR once CI is green, so the review and the eyeball pass can arrive after the merge; the smoke job in S41 catches what slips through.</p>
+  <figure>
+  <svg viewBox="0 0 1100 330" width="100%" style="max-width:1100px;min-width:760px" role="img" aria-label="Delivery flow: idea, plan, build, PR and CI, merge, review, sync and plan update, eyeball and showcase">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)"/></marker></defs>
+    <g font-size="13">
+      <rect x="10" y="60" width="118" height="64" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="69" y="86" text-anchor="middle" font-weight="600" fill="var(--ink)">Idea or bug</text><text x="69" y="104" text-anchor="middle" font-size="12" fill="var(--ink-2)">you</text>
+      <rect x="148" y="60" width="128" height="64" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="212" y="86" text-anchor="middle" font-weight="600" fill="var(--ink)">Plan</text><text x="212" y="104" text-anchor="middle" font-size="12" fill="var(--ink-2)">planner · investigator</text>
+      <rect x="296" y="60" width="118" height="64" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="355" y="86" text-anchor="middle" font-weight="600" fill="var(--ink)">Build</text><text x="355" y="104" text-anchor="middle" font-size="12" fill="var(--ink-2)">implementer</text>
+      <rect x="434" y="60" width="118" height="64" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="493" y="86" text-anchor="middle" font-weight="600" fill="var(--ink)">PR + CI</text><text x="493" y="104" text-anchor="middle" font-size="12" fill="var(--ink-2)">auto-PR</text>
+      <rect x="572" y="60" width="118" height="64" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="631" y="86" text-anchor="middle" font-weight="600" fill="var(--ink)">Merge</text><text x="631" y="104" text-anchor="middle" font-size="12" fill="var(--ink-2)">auto, on green</text>
+      <rect x="710" y="60" width="118" height="64" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="769" y="86" text-anchor="middle" font-weight="600" fill="var(--ink)">Sync</text><text x="769" y="104" text-anchor="middle" font-size="12" fill="var(--ink-2)">syncer</text>
+      <rect x="848" y="60" width="128" height="64" rx="6" fill="var(--good-soft)" stroke="var(--good)"/><text x="912" y="86" text-anchor="middle" font-weight="600" fill="var(--ink)">Plan updated</text><text x="912" y="104" text-anchor="middle" font-size="12" fill="var(--ink-2)">store + this page</text>
+
+      <rect x="148" y="190" width="128" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="212" y="214" text-anchor="middle" font-weight="600" fill="var(--ink)">Approve stories</text><text x="212" y="232" text-anchor="middle" font-size="12" fill="var(--ink-2)">you</text>
+      <rect x="434" y="190" width="118" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="493" y="214" text-anchor="middle" font-weight="600" fill="var(--ink)">Review</text><text x="493" y="232" text-anchor="middle" font-size="12" fill="var(--ink-2)">reviewer</text>
+      <rect x="572" y="190" width="256" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="700" y="214" text-anchor="middle" font-weight="600" fill="var(--ink)">Eyeball in the TUI</text><text x="700" y="232" text-anchor="middle" font-size="12" fill="var(--ink-2)">you · plain-English checks · S45</text>
+      <rect x="848" y="190" width="128" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="912" y="214" text-anchor="middle" font-weight="600" fill="var(--ink)">Showcase</text><text x="912" y="232" text-anchor="middle" font-size="12" fill="var(--ink-2)">you · master · S43</text>
+    </g>
+    <g stroke="var(--ink-2)" fill="none">
+      <line x1="128" y1="92" x2="146" y2="92" marker-end="url(#ar4)"/><line x1="276" y1="92" x2="294" y2="92" marker-end="url(#ar4)"/>
+      <line x1="414" y1="92" x2="432" y2="92" marker-end="url(#ar4)"/><line x1="552" y1="92" x2="570" y2="92" marker-end="url(#ar4)"/>
+      <line x1="690" y1="92" x2="708" y2="92" marker-end="url(#ar4)"/><line x1="828" y1="92" x2="846" y2="92" marker-end="url(#ar4)"/>
+      <line x1="212" y1="124" x2="212" y2="188" marker-end="url(#ar4)"/>
+      <line x1="493" y1="124" x2="493" y2="188" marker-end="url(#ar4)"/>
+      <line x1="631" y1="124" x2="631" y2="188" marker-end="url(#ar4)"/>
+      <line x1="912" y1="124" x2="912" y2="188" marker-end="url(#ar4)"/>
+      <polyline points="700,246 700,286 40,286 40,126" stroke="var(--sev-crit)" stroke-dasharray="4 5" marker-end="url(#ar4)"/>
+    </g>
+    <g font-size="11" fill="var(--ink-2)">
+      <text x="220" y="160">Mode A</text><text x="501" y="160">verdict</text><text x="639" y="160">PR or master</text><text x="920" y="160">build</text>
+      <text x="370" y="306" fill="var(--sev-crit)">a failed check files a source:eyeball bug, and the loop starts again</text>
+    </g>
+  </svg>
+  <figcaption>Every finished step ends in "Plan updated": Claude writes the step's status and note to this page's store in the same session.</figcaption>
+  </figure>
+</section>
+
+<section id="checkpoint">
+  <p class="eyebrow">Checkpoint 1 · 2026-10-28</p>
+  <h2>No step has started, and one answer makes the road longer</h2>
+  <p>This checkpoint read the plan's store on the day the plan went out. The store holds no step status and no step note, so no stored status changed. All six decisions carry an answer. The repository agrees with the store: master has no commit since 10 September, and the same seven PRs are open. Every cited line still reads the same, so every finding stays open and the six axis scores do not move.</p>
+  <p>Five answers confirm the recommended option, and the steps that read them now carry the answer in their prompts. Answer D1 does not. You chose the full ward stack over the pilot slice, which adds ward and sector dashboards, push notifications and reports to v1. None of the three has a story today. Finding 06 grows, and phase 4 gains two milestones.</p>
+  <div class="strip" role="group" aria-label="Checkpoint summary">
+    <div><span class="big">0</span><div class="tile"><div class="l">step records in the store</div></div></div>
+    <div class="tile"><div class="n">6 / 6</div><div class="l">decisions answered</div></div>
+    <div class="tile"><div class="n">11 · 1 · 0</div><div class="l">findings open · changed · closed</div></div>
+    <div class="tile"><div class="n">36 → 38</div><div class="l">steps in the plan</div></div>
+    <div class="tile"><div class="n">52 days</div><div class="l">oldest open PR (#106)</div></div>
+  </div>
+  <h4>What the record changed</h4>
+  <div class="tbl"><table>
+    <thead><tr><th>Record</th><th>Effect on the plan</th><th>Steps</th></tr></thead>
+    <tbody>
+      <tr><td>D1 · Full ward stack</td><td>S34 loses its "if v1 includes them" condition. Two milestone steps are new: S37 for ward and sector dashboards, S38 for reports. S25 now settles what each area holds, not whether it exists. Phase 4 runs to week 16.</td><td class="num">S25 S26 S34 S36 S37 S38</td></tr>
+      <tr><td>D2 · This laptop, with your note</td><td>The tick keeps its runner settings in one file. A later move to a larger server or to GitHub Actions then changes that file only. Your note sets the trigger for the move: revenue. It is listed under "Not in this plan".</td><td class="num">S16</td></tr>
+      <tr><td>D3 · UI and user-facing</td><td>The rule is now written into the prompt. The step no longer waits for your answer.</td><td class="num">S14</td></tr>
+      <tr><td>D4 · Decide in S25</td><td>No change. S25 asks the region question, and S31 builds on its answer.</td><td class="num">S25 S31</td></tr>
+      <tr><td>D5 · After phase 2</td><td>S35 moves from phase 5 to phase 3. Packaging and the first evals run once the timer and the retro exist, not after the product milestones.</td><td class="num">S35</td></tr>
+      <tr><td>D6 · $10 a day</td><td>The tick prompt carries the caps: <span class="mono">$5</span> per story run and <span class="mono">$10</span> per day, both in the settings file.</td><td class="num">S16</td></tr>
+      <tr><td>Steps · no record</td><td>No step is rewritten for progress. Phase 0 is still the next work, and its four steps are unchanged.</td><td class="num">S01–S04</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Axis scores, re-read</h4>
+  <div class="tbl"><table>
+    <thead><tr><th>Axis</th><th>First run</th><th>Now</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Flow</td><td class="num">2</td><td class="num">2</td><td>No PR moved, and local master is still five commits behind origin.</td></tr>
+      <tr><td>Agent economy</td><td class="num">3</td><td class="num">3</td><td>No routing, card or MCP change landed. The fetch server failed again at the start of this session.</td></tr>
+      <tr><td>Learning loop</td><td class="num">2</td><td class="num">2</td><td>No retro, cost meter or handoff linter exists yet.</td></tr>
+      <tr><td>Spec truth</td><td class="num">2</td><td class="num">2</td><td>No spec changed. D1 widens the gap, because three v1 areas have no story.</td></tr>
+      <tr><td>Launch readiness</td><td class="num">1</td><td class="num">1</td><td>No infrastructure work landed, and the SonarQube file is still tracked.</td></tr>
+      <tr><td>UX and performance</td><td class="num">2</td><td class="num">2</td><td>No product change landed.</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:12px">Each finding, with its evidence re-read and its status: <a href="https://claude.ai/artifact/Lpvq8s7kHvNeB4SRALLf5H#checkpoint">Findings report, checkpoint 1</a>.</p>
+</section>
+
+<section id="phases-sec">
+  <p class="eyebrow">Phases</p>
+  <h2>Six phases, each with a condition that ends it</h2>
+  <p>A phase ends when its exit condition holds, not when its last step is ticked. The bars fill from the status you set on each step below.</p>
+  <div class="phases" id="phase-cards"></div>
+</section>
+
+<section id="alive">
+  <p class="eyebrow">How the plan stays alive</p>
+  <h2>This page is the record, and Claude reads it before every replan</h2>
+  <ul class="list">
+    <li><b>Claude keeps it current.</b> When a step's PR merges or a check runs, Claude writes the step's status and note to this page's store in the same session, and republishes the page when steps change. "Where we are" redraws from the store, so it is never older than the last record.</li>
+    <li><b>Mark steps as you go.</b> Each step card has four states and a note. They save to this page's store, so they survive republishes and reach Claude through <code>ArtifactData</code>.</li>
+    <li><b>Change the plan from the page.</b> Mark a step "Plan changed" and say why in its note, or answer a decision differently. The next checkpoint folds it in.</li>
+    <li><b>Run a checkpoint at the end of each phase.</b> The prompt below re-scores the six axes, closes or reopens findings, rewrites the remaining steps, and republishes to this same URL.</li>
+    <li><b>Let the factory measure itself.</b> From phase 2, the weekly retro (S18) turns review findings into rules, the cost meter (S13) shows spend per story, and from phase 5 the monthly evals (S35) give a pass rate.</li>
+  </ul>
+  <h4>Checkpoint prompt · Opus 5.5 · high</h4>
+  <div class="prompt"><pre id="checkpoint-prompt">/system-critique Re-audit "the factory and the road to v1" (previous run: .critique/2026-10-28-factory-road-to-v1/).
+Before anything else, read the plan artifact's store with ArtifactData list on the collections "steps" and "decisions".
+Treat each step's status and note as the record of what happened, and each decision as my answer.
+Re-score the six axes against the same evidence rules, mark each finding closed, open or changed,
+and republish plan.html to the same URL with the remaining steps rewritten where the record says so.
+Keep the house style and the step-card shape. Do not reset any stored status.
+I have a terminal only on the laptop: give me exact commands, never localhost or a GUI.</pre><button class="copy" type="button" data-copy="checkpoint-prompt">Copy</button></div>
+</section>
+
+<section id="decisions">
+  <p class="eyebrow">Decisions for you</p>
+  <h2>Six answers that change the steps</h2>
+  <p>All six are answered, and checkpoint 1 wrote each answer into the steps it feeds. A starred option is the recommendation; a green one is your answer. Tap an option to change an answer, and the next checkpoint folds the change in.</p>
+  <div id="decision-cards"></div>
+</section>
+
+<section id="target">
+  <p class="eyebrow">Target factory</p>
+  <h2>What the factory looks like when phase 2 closes</h2>
+  <p>Triggers start work without you. Cheap models do the clerical work, strong models do the judging, and every loop ends in something that changes a rule or a number.</p>
+  <figure>
+  <svg viewBox="0 0 1100 470" width="100%" style="max-width:1100px;min-width:760px" role="img" aria-label="Target factory: triggers, orchestration, agents, gates and feedback loops">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)"/></marker></defs>
+    <g font-size="12" letter-spacing=".06em" fill="var(--ink-2)">
+      <text x="10" y="20">TRIGGERS</text><text x="210" y="20">ORCHESTRATION</text><text x="440" y="20">AGENTS</text><text x="700" y="20">GATES</text><text x="940" y="20">OUTCOME</text>
+    </g>
+    <g font-size="13">
+      <rect x="10" y="36" width="170" height="50" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="95" y="58" text-anchor="middle" font-weight="600" fill="var(--ink)">Timer tick</text><text x="95" y="76" text-anchor="middle" font-size="12" fill="var(--ink-2)">every 2 h · budget cap</text>
+      <rect x="10" y="100" width="170" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="95" y="122" text-anchor="middle" font-weight="600" fill="var(--ink)">You</text><text x="95" y="140" text-anchor="middle" font-size="12" fill="var(--ink-2)">paragraph · approvals</text>
+      <rect x="10" y="164" width="170" height="50" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="95" y="186" text-anchor="middle" font-weight="600" fill="var(--ink)">Weekly retro</text><text x="95" y="204" text-anchor="middle" font-size="12" fill="var(--ink-2)">Opus · Monday</text>
+      <rect x="10" y="228" width="170" height="50" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="95" y="250" text-anchor="middle" font-weight="600" fill="var(--ink)">Monthly evals</text><text x="95" y="268" text-anchor="middle" font-size="12" fill="var(--ink-2)">10 golden tasks</text>
+
+      <rect x="210" y="56" width="190" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="305" y="80" text-anchor="middle" font-weight="600" fill="var(--ink)">/factory orchestrator</text><text x="305" y="98" text-anchor="middle" font-size="12" fill="var(--ink-2)">Sonnet 5.5 · low</text>
+      <rect x="210" y="132" width="190" height="56" rx="6" fill="var(--good-soft)" stroke="var(--good)"/><text x="305" y="156" text-anchor="middle" font-weight="600" fill="var(--ink)">clerk · syncer</text><text x="305" y="174" text-anchor="middle" font-size="12" fill="var(--ink-2)">Haiku 5.5 · labels, tables</text>
+
+      <rect x="440" y="36" width="220" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="550" y="60" text-anchor="middle" font-weight="600" fill="var(--ink)">planner · investigator · designer</text><text x="550" y="78" text-anchor="middle" font-size="12" fill="var(--ink-2)">Opus 5.5 · high</text>
+      <rect x="440" y="110" width="220" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="550" y="134" text-anchor="middle" font-weight="600" fill="var(--ink)">3 implementers</text><text x="550" y="152" text-anchor="middle" font-size="12" fill="var(--ink-2)">Sonnet 5.5 · medium · LSP plugins</text>
+      <rect x="440" y="184" width="220" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="550" y="208" text-anchor="middle" font-weight="600" fill="var(--ink)">design-reviewer · reviewer</text><text x="550" y="226" text-anchor="middle" font-size="12" fill="var(--ink-2)">Opus 5.5 · read-only</text>
+
+      <rect x="700" y="36" width="200" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="800" y="63" text-anchor="middle" font-weight="600" fill="var(--ink)">Stop gate v2 · cached</text>
+      <rect x="700" y="92" width="200" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="800" y="119" text-anchor="middle" font-weight="600" fill="var(--ink)">CI + budgets + contract</text>
+      <rect x="700" y="148" width="200" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="800" y="175" text-anchor="middle" font-weight="600" fill="var(--ink)">Auto eyeball (Playwright)</text>
+      <rect x="700" y="204" width="200" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/><text x="800" y="228" text-anchor="middle" font-weight="600" fill="var(--ink)">Inbox · you judge, merge</text><text x="800" y="246" text-anchor="middle" font-size="12" fill="var(--ink-2)">UI stories only for eyeball</text>
+
+      <rect x="940" y="100" width="150" height="56" rx="6" fill="var(--good-soft)" stroke="var(--good)"/><text x="1015" y="124" text-anchor="middle" font-weight="600" fill="var(--ink)">Merged story</text><text x="1015" y="142" text-anchor="middle" font-size="12" fill="var(--ink-2)">cost · time · result</text>
+    </g>
+    <g stroke="var(--ink-2)" fill="none">
+      <line x1="180" y1="61" x2="208" y2="78" marker-end="url(#ar2)"/><line x1="180" y1="125" x2="208" y2="96" marker-end="url(#ar2)"/>
+      <line x1="305" y1="112" x2="305" y2="130" marker-end="url(#ar2)"/>
+      <line x1="400" y1="76" x2="438" y2="64" marker-end="url(#ar2)"/><line x1="400" y1="88" x2="438" y2="132" marker-end="url(#ar2)"/>
+      <line x1="550" y1="92" x2="550" y2="108" marker-end="url(#ar2)"/>
+      <line x1="660" y1="138" x2="698" y2="60" marker-end="url(#ar2)"/><line x1="660" y1="140" x2="698" y2="114" marker-end="url(#ar2)"/>
+      <line x1="660" y1="212" x2="698" y2="170" marker-end="url(#ar2)"/>
+      <line x1="900" y1="232" x2="938" y2="140" marker-end="url(#ar2)"/>
+      <line x1="800" y1="136" x2="560" y2="184" marker-end="url(#ar2)"/>
+    </g>
+    <line x1="10" y1="305" x2="1090" y2="305" stroke="var(--line)"/>
+    <text x="10" y="330" font-size="12" letter-spacing=".06em" fill="var(--ink-2)">FEEDBACK LOOPS</text>
+    <g font-size="13">
+      <rect x="10" y="345" width="250" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="135" y="369" text-anchor="middle" font-weight="600" fill="var(--ink)">Cost meter (OpenTelemetry)</text><text x="135" y="387" text-anchor="middle" font-size="12" fill="var(--ink-2)">per story · per agent · per model</text>
+      <rect x="280" y="345" width="250" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="405" y="369" text-anchor="middle" font-weight="600" fill="var(--ink)">Retro → rules</text><text x="405" y="387" text-anchor="middle" font-size="12" fill="var(--ink-2)">hook or lint › skill › card</text>
+      <rect x="550" y="345" width="250" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="675" y="369" text-anchor="middle" font-weight="600" fill="var(--ink)">Evals → pass rate</text><text x="675" y="387" text-anchor="middle" font-size="12" fill="var(--ink-2)">claude plugin eval · monthly</text>
+      <rect x="820" y="345" width="270" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="955" y="369" text-anchor="middle" font-weight="600" fill="var(--ink)">This page ↔ Claude</text><text x="955" y="387" text-anchor="middle" font-size="12" fill="var(--ink-2)">status, notes, decisions → replan</text>
+    </g>
+    <path d="M1015 156 C 1015 260, 940 300, 955 343" fill="none" stroke="var(--good)" stroke-dasharray="4 5" marker-end="url(#ar2)"/>
+    <path d="M405 345 C 405 300, 420 280, 550 242" fill="none" stroke="var(--good)" stroke-dasharray="4 5" marker-end="url(#ar2)"/>
+    <text x="545" y="440" text-anchor="middle" font-size="12" fill="var(--good)">dashed green: loops that close today only in this plan</text>
+  </svg>
+  <figcaption>Dashed orange boxes wait on you. Everything else runs from the timer.</figcaption>
+  </figure>
+</section>
+
+<section id="routing">
+  <p class="eyebrow">Model routing</p>
+  <h2>The cheapest model that does each role well</h2>
+  <p>Prices are list prices per million tokens, input and output, from the Claude pricing page on 2026-10-28. Fable 5.1 stays reserved for redesigning the factory itself, as you ruled in September; nothing in this plan needs it.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Role</th><th>Model · effort</th><th>Why this tier</th><th>$ / Mtok</th></tr></thead>
+    <tbody>
+      <tr><td>Orchestrator <code>/factory</code></td><td><span class="chip model">Sonnet 5.5 · low</span></td><td>Reads <code>gh</code>, selects, dispatches. No deep reasoning; it must not run on the session's Opus.</td><td class="num">2 / 10</td></tr>
+      <tr><td>Clerk (new), syncer, tick selection</td><td><span class="chip model">Haiku 5.5 · low</span></td><td>Labels, milestones, tables, board sync, handoff lint. Works through scripts, so its errors are caught by the script.</td><td class="num">0.10 / 0.50</td></tr>
+      <tr><td>Feature-planner, investigator</td><td><span class="chip model">Opus 5.5 · high</span></td><td>A wrong split or a wrong root cause multiplies down the line. This is where strength pays back.</td><td class="num">4 / 20</td></tr>
+      <tr><td>Designer</td><td><span class="chip model">Opus 5.5 · high</span></td><td>Taste, the registry and the tokens in one pass; one run per feature.</td><td class="num">4 / 20</td></tr>
+      <tr><td>Reviewer</td><td><span class="chip model">Opus 5.5 · high</span></td><td>An independent read-only judge that never saw the author's reasoning.</td><td class="num">4 / 20</td></tr>
+      <tr><td>Design-reviewer</td><td><span class="chip model">Opus 5.5 · medium</span></td><td>Vision comparison against artboards. Trial Sonnet after the retro has a month of data.</td><td class="num">4 / 20</td></tr>
+      <tr><td>Implementers</td><td><span class="chip model">Sonnet 5.5 · medium</span></td><td>Handoff-sized coding with a gate. A retry after red CI drops to low effort.</td><td class="num">2 / 10</td></tr>
+      <tr><td>Weekly retro</td><td><span class="chip model">Opus 5.5 · high</span></td><td>Clustering failures and choosing the cheapest durable rule is judgement work, once a week.</td><td class="num">4 / 20</td></tr>
+      <tr><td>Setup and tooling steps in this plan</td><td><span class="chip model">Sonnet 5.5 · medium</span></td><td>The thinking is done in these prompts; the edits are mechanical.</td><td class="num">2 / 10</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="tools">
+  <p class="eyebrow">MCP servers and plugins</p>
+  <h2>What to keep, drop, add and try</h2>
+  <p>The rule from the cost docs applies: when a CLI exists, it is cheaper in context than an MCP server. Each change lands in step S10 unless the table says otherwise.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Tool</th><th>Verdict</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>fetch MCP</td><td><span class="chip st-blocked">Drop</span></td><td>The npm package it names does not exist, so it fails at every session start. WebFetch is built in.</td></tr>
+      <tr><td>github MCP (reference)</td><td><span class="chip st-blocked">Drop</span></td><td>Archived, needs an unset token, and every agent already uses <code>gh</code>, which is cheaper in context.</td></tr>
+      <tr><td>postgres MCP (reference)</td><td><span class="chip st-changed">Replace</span></td><td>Archived. Use crystaldba <code>postgres-mcp</code> in restricted mode, connection from an env var; smoke-test on PostGIS 18 first.</td></tr>
+      <tr><td>memory MCP</td><td><span class="chip st-changed">Drop unless used</span></td><td>No agent or skill calls it; file memory already holds the decisions.</td></tr>
+      <tr><td>Playwright MCP</td><td><span class="chip st-done">Keep</span></td><td>Design-reviewer and the auto-eyeball in S15. Move it from <code>settings.json</code>, where it is dead, to <code>.mcp.json</code>.</td></tr>
+      <tr><td>Dart and Flutter plugin</td><td><span class="chip st-running">Add</span></td><td>Official <code>dart mcp-server</code>: analyzer, tests, pub search. Give it to the mobile implementer.</td></tr>
+      <tr><td>TypeScript code-intelligence plugin</td><td><span class="chip st-running">Add</span></td><td>Type errors after each edit, before the Stop gate runs the full check.</td></tr>
+      <tr><td>Kotlin LSP plugin</td><td><span class="chip st-changed">Trial</span></td><td>JetBrains' server is alpha. Try it on one backend story; keep it if it cuts gate reruns.</td></tr>
+      <tr><td>context7</td><td><span class="chip st-changed">Re-auth or drop</span></td><td>Failed with an OAuth error this session. Useful for planners on version-exact docs; free tier is 1,000 calls a month.</td></tr>
+      <tr><td>Sentry MCP</td><td><span class="chip st-none">Later · S48</span></td><td>For the investigator once production errors exist.</td></tr>
+      <tr><td>Figma MCP, Serena</td><td><span class="chip st-none">Skip</span></td><td>The design flow is canvas-first, and the LSP plugins cover semantic navigation.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="pipeline">
+  <p class="eyebrow">Pipeline</p>
+  <h2 id="pipe-claim">Forty-eight steps on five tracks</h2>
+  <p>Each circle is a step, placed in its track and in plan order. Lines are hard dependencies only. The colour is the severity of the most serious finding the step closes; a filled green ring means the step is done.</p>
+  <figure><svg id="pipe" width="100%" role="img" aria-label="Pipeline of steps by track and phase"></svg>
+  <figcaption>Scroll sideways on a phone. Phase bands run behind the tracks.</figcaption></figure>
+</section>
+
+<section id="order">
+  <p class="eyebrow">Order of work</p>
+  <h2>Every step at a glance</h2>
+  <div class="tbl"><table id="order-table">
+    <thead><tr><th>Step</th><th>Title</th><th>Track</th><th>Model</th><th>Size</th><th>After</th><th>Closes</th><th>Status</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+
+<section id="steps">
+  <p class="eyebrow">Steps</p>
+  <h2>One step, one prompt, one PR</h2>
+  <p>Paste each prompt into a fresh session on the model the card names (<code>/model</code> sets it), or let the factory carry it where the card says so. Every prompt keeps the house rules: a branch per step, a PR, conventional commit titles, never a push to master, never a merge by an agent. You reach the laptop through a terminal only, so every step does what it can itself and hands you the rest as exact commands in one block, never a <code>localhost</code> URL or a desktop app (root <code>CLAUDE.md</code>, "When a person must act"). From 2026-10-28 the repo opens each pushed branch as a PR and arms squash auto-merge (auto-pr.yml); a PR merges once CI is green, so no step needs a manual merge.</p>
+  <div id="step-cards"></div>
+</section>
+
+<section id="verify">
+  <p class="eyebrow">Verify the whole</p>
+  <h2>How to know the road is shorter</h2>
+  <p>Re-score the six axes at each checkpoint. The targets when phase 4 closes are Flow 4, Agent economy 4, Learning loop 4, Spec truth 4, Launch readiness 4, UX and performance 4. These machine checks back the scores:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Check</th><th>Command or place</th><th>Pass</th></tr></thead>
+    <tbody>
+      <tr><td>No stale PRs</td><td><code>gh pr list --json createdAt</code></td><td>none older than 7 days</td></tr>
+      <tr><td>The factory runs alone</td><td><code>~/.local/state/munserv-factory/ticks.jsonl</code></td><td>≥ 5 ticks a day, ≥ 1 PR a day when stories are ready</td></tr>
+      <tr><td>Cost is visible</td><td>console Cost panel</td><td>cost per merged story, split by agent</td></tr>
+      <tr><td>Rules learn</td><td><code>specs/metrics/retro-*.md</code></td><td>one per week, each with a merged rule change</td></tr>
+      <tr><td>Context stays small</td><td><code>/skill-doctor</code>, card line counts</td><td>no card over 80 lines; backend dispatch ≥ 9 KB lighter than baseline</td></tr>
+      <tr><td>Contract is code</td><td><code>OpenApiContractTest</code>, <code>pnpm gen:api --check</code></td><td>green; drift fails CI</td></tr>
+      <tr><td>One vocabulary</td><td><code>python3 scripts/validate-domain-language.py</code></td><td>0 errors, 0 warnings</td></tr>
+      <tr><td>Master stays checked</td><td>CI <code>smoke</code> job (S41)</td><td>green after every merge; a failure opens a source:smoke issue</td></tr>
+      <tr><td>Photos are safe</td><td>curl matrix in the M1 handoffs</td><td>anonymous 401, stranger 403, no EXIF in downloads</td></tr>
+      <tr><td>Fast enough</td><td>size-limit, Lighthouse CI</td><td>initial route ≤ 200 KB gzip; LCP ≤ 2.5 s mobile profile</td></tr>
+      <tr><td>Recoverable</td><td>restore drill log</td><td>yesterday's database restored, time recorded</td></tr>
+      <tr><td>Accessible, three languages</td><td>axe in Playwright, locale parity check</td><td>0 serious violations; every key in en, af, zu</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="rollback">
+  <p class="eyebrow">Roll back</p>
+  <h2>Every step is one PR, so every step reverts alone</h2>
+  <ul class="list">
+    <li><b>Factory track.</b> Revert the step's PR. Stop the timer with <code>systemctl --user stop munserv-factory.timer</code>, or create the pause file the tick checks first. Turn the meter off by removing the telemetry env block.</li>
+    <li><b>Truth track.</b> Generated files arrive beside the hand-written ones, and the hand-written ones go only in the PR that proves the generated ones pass. Reverting that PR restores them.</li>
+    <li><b>Product track.</b> Each milestone lands as several PRs. Reverting the deny-by-default change in S03 restores the old chain and reopens finding 01; do it only to unblock a broken client for an hour. Local photo storage stays readable until M2 closes.</li>
+    <li><b>The plan itself.</b> Each republish is a version of this artifact. The store keeps your statuses and decisions across versions.</li>
+  </ul>
+</section>
+
+<section id="notin">
+  <p class="eyebrow">Not in this plan</p>
+  <h2>What was left out, and who decides</h2>
+  <ul class="list">
+    <li><b>Multi-pod (#58).</b> After v1. D1 chose the full ward stack, that stack still runs in one pod, and S25 kept it so.</li>
+    <li><b>Moving the tick off this laptop.</b> D2 keeps it here. Your note sets the trigger: once MunServ earns revenue, the tick moves to a larger server or to GitHub Actions. S16 keeps the runner settings in one file for that day.</li>
+    <li><b>Offline use beyond the report outbox and the member's own cached issue list.</b> Maps stay blank with no signal. You decide after real use.</li>
+    <li><b>iOS, report exports, and municipal or large-site use.</b> S25 put these after v1. <code>specs/requirements/v1.md</code> lists them.</li>
+    <li><b>Agent teams.</b> Experimental, about seven times the tokens of a session, and teammates do not start in headless mode. Not needed for a serial pipeline.</li>
+    <li><b>Hosted Code Review.</b> Advisory only and tied to Team or Enterprise plans. The Opus reviewer stays the judge.</li>
+    <li><b>History rewrite for the Sonar token.</b> Revocation makes the old copy useless; your September decision stands.</li>
+    <li>All twelve findings have at least one step. None is accepted as is.</li>
+  </ul>
+</section>
+
+<section id="method" class="method">
+  <p class="eyebrow">Method</p>
+  <p>Derived from the recommended option of every finding in the Findings report, split so that one step is one prompt and one PR, then ordered by dependency and severity. Product steps route through the repo's own agents (investigator, feature-planner, the three implementers) and the <code>/factory</code> skill, as the roster requires. Setup steps run in a plain session because no platform agent may edit <code>.claude/</code>. Status and decisions on this page live in its store; Claude reads them with <code>ArtifactData</code>.</p>
+  <p>Checkpoint 1 (2026-10-28): the store held 0 step records and 6 decisions. The lead reviewer fetched origin, re-opened the cited lines on <code>origin/master</code>, listed open PRs with <code>gh</code>, and kept every stored status as it was. Steps S14, S16, S25, S26, S34, S35 and S36 were rewritten from the answers; S37 and S38 are new; S35 moved to phase 3. No build or test ran. Step S39 (remote eyeball) was added later the same day, after S04, and S15 now depends on it.</p>
+  <p>2026-10-29, later: you asked for a visual map and an operator TUI over SSH. "Where we are", "How the pieces fit" and "How a change travels" are new. Track E (Operator) holds S42–S46, from your answers: the quick-login picker lives in the apps for demo and dev builds only, the showcase is a separate stack on 4000 and 8090, and the phone is Android 11 or newer over wireless debugging.</p>
+  <p>2026-10-29, after S03: finishing #163 by hand showed that most eyeball checks are HTTP calls, that the dev stack cannot create a second member (the approval email fails, issue #165), and that auto-merge lands a PR before its review. S15 now covers HTTP probes as well as pages, S40 (dev fixtures) is new and comes before S15, and S41 (smoke on master) is new.</p>
+  <p>2026-11-05, from S25: <code>specs/requirements/v1.md</code> defines v1 with two gates. Steps S26, S27, S28, S31, S32, S33, S34, S36, S37 and S38 now carry those decisions. S47 (demo gate) and S48 (the funded parts) are new. S31, S32 and S33 close on their demo and code exits, because their funded exits have no payer yet and would hold phase 4 open. S34 no longer waits on S31, because push can run from the laptop. S37 now also waits on S27, for the scope fixes. The dates on phases 4 and 5 are gone, because no launch date exists.</p>
+  <p>2026-11-06, after #300: S49 is new and holds what that PR left open: a reviewer pass, two small fixes and your answer on reviewing infrastructure PRs. S35 now waits on S49, so the factory is packaged with that rule settled.</p>
+  <p>2026-11-06, from S49: you chose a written rule and a held check. A PR that changes <code>scripts/watch-ci.sh</code>, <code>scripts/factory-tick.sh</code>, <code>.claude/hooks</code> or <code>.github/workflows</code> now needs a reviewer APPROVE on its head commit. S23, S24 and S33 change <code>ci.yml</code>, so their prompts now name both holds. S35 moves the hooks, so its PR holds too. S49's done check now includes the new required check.</p>
+  <p>2026-11-06, after S49: S50 is new. The contract from S22 has no named enums, and <code>state</code> is a plain string in five of its six DTO fields, so S23 and S24 had nothing to generate their enums from. Both now wait on S50.</p>
+  <p>2026-11-09, after the first unattended retro (#310): S51 is new and holds the three proposals the retro could not land itself. S35 now waits on S51 too.</p>
+  <p>Skill: system-critique 1.2.0 (2026-09-07) · house style 1.0.0 · <a id="findings-link-2" href="#">Findings report</a></p>
+</section>
+</main>
+</div>
+
+<script>
+const FINDINGS_URL = "https://claude.ai/artifact/Lpvq8s7kHvNeB4SRALLf5H";
+const SEV = {F01:"crit",F02:"high",F03:"high",F04:"high",F05:"high",F06:"high",F07:"high",F08:"high",F09:"med",F10:"med",F11:"med",F12:"med"};
+const TRACKS = [{id:"A",name:"Factory"},{id:"B",name:"Truth"},{id:"C",name:"Product"},{id:"D",name:"Operate"},{id:"E",name:"Operator"}];
+const PHASES = [
+ {id:"P0",short:"Unstick",name:"Secure and unstick",when:"days 1–3",exit:"No exposed token, no anonymous delete, no PR older than 7 days."},
+ {id:"P1",short:"Foundation",name:"Factory v2 foundation",when:"weeks 1–2",exit:"Every role routed and metered, zero failed MCP servers, Stop gate v2 live, and the operator TUI runs services, the showcase and the phone over SSH."},
+ {id:"P2",short:"Autonomy",name:"Autonomy and loops",when:"weeks 2–3",exit:"Two unattended ticks a day, the inbox live, the first retro PR merged."},
+ {id:"P3",short:"Truth",name:"One source of truth",when:"weeks 3–5",exit:"Contract generated, #61 closed, v1 defined and planned as milestones, the factory packaged with a first pass rate."},
+ {id:"P4",short:"Product",name:"Product to v1",when:"after S26, no date",exit:"Every exit in M1 to M10 passes except the funded parts, and the demo gate passes."},
+ {id:"P5",short:"Pilot",name:"Launch and keep learning",when:"after a budget and a community",exit:"The funded parts pass, a pilot pod is live, and the factory reports a monthly pass rate."}
+];
+const DECISIONS = [
+ {id:"D1",q:"What is v1?",why:"Sets how many product milestones exist, and so the length of phase 4.",feeds:"S25, S26, S34, S37, S38",
+  opts:[{k:"pilot",n:"Pilot slice",d:"One pod: pod chief, pod admins, ground admin, members, wards and sectors. No push.",rec:true},{k:"full",n:"Full ward stack",d:"Adds ward and sector admin dashboards, push notifications and reports."},{k:"defer",n:"Let S25 decide",d:"Answer it in the interrogation instead."}]},
+ {id:"D2",q:"Where does the factory tick run?",why:"The gates need Docker and Flutter; only this machine has both today.",feeds:"S16",
+  opts:[{k:"laptop",n:"This laptop",d:"systemd user timer, daytime only.",rec:true},{k:"actions",n:"GitHub Actions",d:"Cron in a public repo; caches rebuilt per run."},{k:"cloud",n:"Cloud task",d:"Research preview; no local toolchain."}]},
+ {id:"D3",q:"Which stories need an eyeball pass?",why:"The eyeball gate is the slowest step per story.",feeds:"S14, S15",
+  opts:[{k:"ui",n:"UI and user-facing",d:"Backend-only stories pass on contract tests and the reviewer.",rec:true},{k:"all",n:"Every story",d:"Today's rule."},{k:"milestone",n:"Once per milestone",d:"One pass on a release branch."}]},
+ {id:"D4",q:"Where will production run?",why:"POPIA s72 limits transfers abroad, and latency to Europe is about 140 ms.",feeds:"S25, S31",
+  opts:[{k:"za",n:"South African region",d:"Data stays in the country; fewer managed options."},{k:"eu",n:"Nearest EU region",d:"More managed services; needs a s72 basis."},{k:"s25",n:"Decide in S25",d:"With the rest of the v1 definition.",rec:true}]},
+ {id:"D5",q:"When does the factory become a plugin?",why:"Packaging enables plugin evals and reuse in other projects, but plugin agents ignore frontmatter hooks.",feeds:"S35",
+  opts:[{k:"after2",n:"After phase 2",d:"Once the shape has settled.",rec:true},{k:"now",n:"Now",d:"Before the setup rewrite."},{k:"never",n:"Not at all",d:"Stay project-local."}]},
+ {id:"D6",q:"What daily budget do unattended ticks get?",why:"The cap bounds the cost of a bad queue; the meter in S13 shows what a story really costs.",feeds:"S16",
+  opts:[{k:"10",n:"Start at $10 a day",d:"Raise it after a week of meter data.",rec:true},{k:"25",n:"$25 a day",d:"Room for two stories per tick from day one."},{k:"sub",n:"Subscription limits only",d:"No per-run dollar cap."}]}
+];
+const STEPS = [
+ {id:"S01",phase:"P0",track:"C",title:"Revoke and untrack the SonarQube token",closes:["F05"],after:[],size:"S",model:"Haiku 5.5 · low",route:"You first, then a plain session",
+  goal:"No live credential sits in the public repository.",
+  prompt:`I have revoked the SonarQube token by hand.
+On a branch chore/remove-sonar from origin/master:
+- git rm web/sonar-project.properties and add it to web/.gitignore
+- remove live SonarQube references outside specs/archive (grep -ri sonar), including the
+  "SonarQube quality gate passed" line in specs/features/pod-chief-mvp/backend-handoff.md
+- commit "chore(web): remove SonarQube leftovers", push, open a PR with gh
+Do not rewrite history. Do not merge.`,
+  expected:"`web/sonar-project.properties` deleted, `web/.gitignore` and one handoff changed. Gate: `CI status` green.",
+  done:"`git ls-files | grep -i sonar` prints nothing on master, and your note on this step says the token is revoked.",
+  risk:"The token stays in git history.",mitigation:"Revocation makes the history copy useless; no rewrite is needed."},
+ {id:"S02",phase:"P0",track:"A",title:"Sync master and clear the PR queue",closes:["F02","F03"],after:[],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session, with you",
+  goal:"No PR is older than a week, and local master matches origin.",
+  prompt:`git pull --ff-only on master.
+Then for PRs #154, #135, #106, #156, #150, #138, #125, in that order:
+1. gh pr view <n> --json state,mergeable,headRefName; skip merged or closed ones.
+2. If CONFLICTING: rebase onto origin/master in a temporary worktree, use "git rebase --skip"
+   for commits already squash-merged, push with --force-with-lease.
+3. Wait for CI.
+End with one table: PR, story, CI, needs eyeball (ui: true in its handoff), my next action.
+Auto-merge is armed by the workflow, so never merge by hand. Never push to master.`,
+  expected:"Rebased branches and a table. Gate: each PR's `CI status` green.",
+  done:"No open PR is conflicting, each one has merged through auto-merge or been closed, and `git status` says master is up to date with origin.",
+  risk:"Rebasing stacked branches duplicates commits.",mitigation:"Rebase onto origin/master and skip commits already merged, as the memory rule says."},
+ {id:"S03",phase:"P0",track:"C",title:"Close the anonymous photo delete",closes:["F01"],after:["S02"],size:"S",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"investigator agent, then /factory story",
+  goal:"Every request that is not on a named public route needs a token, and photos answer only to their owner or an admin.",
+  prompt:`Use the investigator agent on this bug: DELETE /api/v1/photos/{photoId} succeeds with no
+Authorization header. Evidence: SecurityConfig.kt:72-86 ends in anyRequest().permitAll();
+PhotoController.kt:171-176 takes no principal; JwtAuthenticationFilter.kt:34,59 passes
+tokenless requests on. Write the investigation record and one backend fix handoff:
+the chain ends in anyRequest().authenticated() with every public route named; photo upload
+and delete check that the caller reported the issue or is an admin (PhotoResult.Forbidden);
+MockMvc tests: anonymous DELETE -> 401, another member -> 403, the reporter -> 204.
+Open the issue as type:bug, priority:high.
+Then run: /factory story <the new issue>`,
+  expected:"An investigation record and a handoff under `specs/features/`, then a PR touching `SecurityConfig.kt`, `PhotoController.kt`, `IssuePhotoService.kt` and new MockMvc tests. Gate: backend CI.",
+  done:"`curl -X DELETE localhost:8080/api/v1/photos/<id>` with no token answers 401 on master.",
+  risk:"The flip closes a route a client calls without a token.",mitigation:"The handoff lists every current public route by name; web and mobile suites run in the same CI."},
+ {id:"S04",phase:"P0",track:"A",title:"Inspect, then retire stale worktrees and branches",closes:["F02"],after:["S02"],size:"S",model:"Sonnet 5.5 · low",route:"Plain session",
+  goal:"Only live worktrees remain, and nothing unsaved is lost.",
+  prompt:`List every worktree under .claude/worktrees and every local branch named worktree-agent-*
+or already merged into origin/master. One table: path or branch, HEAD, PR and state (gh),
+dirty file count. For agent-ab0e5291a9936a5b9, compare its 20 staged files with PR #150's
+branch and tell me whether anything is missing from the PR.
+Do not delete anything yet. Wait until I name the ids, then remove them one at a time with
+git worktree remove <path> and git branch -d. Never -D, never a loop over agent-*.`,
+  expected:"A table, then removals by named id only.",
+  done:"At most two agent worktrees remain registered, and no merged local branch is left.",
+  risk:"Deleting a live worktree loses uncommitted work.",mitigation:"Removal only by the id you name, one at a time."},
+ {id:"S39",phase:"P0",track:"A",title:"Eyeball from anywhere on the intranet",closes:["F03"],after:["S02"],size:"M",model:"Sonnet 5.5 · medium",route:"PR #160 builds it; you run the setup",
+  goal:"You eyeball a PR from another machine on the intranet, and the services behind it restart on their own.",
+  prompt:`PR #160 builds this (auto-merge is armed). After it merges, do this once:
+1. In the console checkout run scripts/install-console-service.sh, then loginctl enable-linger $USER.
+2. Confirm 79.6.23.0/24 is your own network. Then run the line the console prints in its
+   Remote access panel: sudo ufw allow from 79.6.23.0/24 to any port 3000,3999,8080 proto tcp
+3. Bookmark the console link with the token (journalctl --user -u munserv-console).
+4. From a second machine, open the Web, Swagger and Console links.
+Then, in a plain session: allow Bash(scripts/eyeball-up.sh *) in .claude/skills/factory/SKILL.md
+and .claude/settings.json (the agent that built it could not grant itself the permission).
+Branch chore/eyeball-up-permission, one PR.
+After that, a reviewer APPROVE in /factory run ends with scripts/eyeball-up.sh <pr> and the
+links in the report.`,
+  expected:"A console service that survives logout, one firewall rule, one permission line.",
+  done:"From a second machine, the Web link loads and logs in as pod_chief, the Swagger link answers, and the console link without its token answers 403. After a reviewer APPROVE, the factory report for that PR carries the links.",
+  risk:"Dev seed accounts such as super_user are reachable from the subnet through the web proxy, and 79.6.23.52 is not a private address.",mitigation:"The rule names one /24 you confirm is yours, the console needs its token, and ADR 007 limits the mode to a trusted network. Docker also publishes Postgres on 0.0.0.0:5435; the rule does not open it. Stop everything with systemctl --user stop munserv-console."},
+ {id:"S05",phase:"P1",track:"A",title:"Measure the factory before changing it",closes:["F09","F10"],after:[],size:"S",model:"Sonnet 5.5 · low",route:"Plain session",
+  goal:"A baseline exists, so every later step can show what it changed.",
+  prompt:`Write specs/metrics/baseline-2026-11.md with one table per item, no prose:
+- /skill-doctor output (run: claude -p "/skill-doctor")
+- bytes each agent loads at start: root CLAUDE.md + agent body + preloaded skills + the card
+  it is told to read
+- MCP servers that fail at session start
+- open PR count and age
+- merges per week for the last 8 weeks from git log
+Branch chore/factory-baseline, one PR.`,
+  expected:"`specs/metrics/baseline-2026-11.md`. Gate: `CI status` green.",
+  done:"The file is on master with measured numbers, not estimates.",
+  risk:"None that touches code.",mitigation:"—"},
+ {id:"S06",phase:"P1",track:"A",title:"Fix what the orchestrator reads and may write",closes:["F03"],after:["S05"],size:"S",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"The orchestrator sees which PR waits on you, and can satisfy the design label gate.",
+  prompt:`In .claude/skills/factory/SKILL.md, replace the reviewDecision check at :17 with the
+sentinel rule scripts/console/pipeline.py uses (the latest reviewer comment with APPROVE or
+REQUEST CHANGES). Allow Bash(python3 scripts/sync-board.py*) in the skill and in
+.claude/settings.json. After a design-reviewer APPROVE on a ui: true PR, the orchestrator adds
+the design-approved label; add "labeled" to the pull_request types in .github/workflows/ci.yml,
+running the visual job on labeled only for that label. Fix the eyeball paths to
+scripts/console/accounts.yaml (story-handoff.md:58,61; feature-planner.md:36).
+Branch chore/factory-reads, one PR.`,
+  expected:"`SKILL.md`, `settings.json`, `ci.yml`, the handoff template and the planner change.",
+  done:"`/factory status` lists each reviewer-approved open PR as awaiting eyeball.",
+  risk:"The labeled trigger reruns CI on every label.",mitigation:"A job-level condition limits the rerun to the design-approved label."},
+ {id:"S07",phase:"P1",track:"A",title:"Route every role to the cheapest model that does it well",closes:["F09"],after:["S05"],size:"S",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"No role runs on a model it does not need.",
+  prompt:`Apply this routing in .claude/:
+- factory skill frontmatter: model: sonnet, effort: low
+- new agent .claude/agents/clerk.md: model: haiku, effort: low; tools Read, Grep, Glob,
+  Bash(gh *), Bash(python3 scripts/*); jobs: status tables, label and milestone fixes,
+  board sync, handoff lint; never edits code
+- syncer: model: haiku, tools unchanged
+- planner, investigator, reviewer, designer stay opus/high; implementers stay sonnet/medium;
+  CI-fix retries are dispatched with effort low
+Add the routing table to the Factory section of CLAUDE.md in 12 lines or fewer.
+Branch chore/model-routing, one PR.`,
+  expected:"Factory skill, `clerk.md`, `syncer.md`, `CLAUDE.md`.",
+  done:"`grep -L '^model:' .claude/agents/*.md` prints nothing, and the factory skill declares model and effort.",
+  risk:"Haiku edits a spec table wrongly.",mitigation:"The clerk writes through scripts only; S19's renderer owns the tables."},
+ {id:"S08",phase:"P1",track:"A",title:"Context diet v2: cards, skills and wrong examples",closes:["F10"],after:["S05"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"Each dispatch reads only rules that are true and needed.",
+  prompt:`Cut backend/CLAUDE.md to rules only, 80 lines or fewer: delete the copy of backend-patterns
+at :25-345, keep one Forbidden list, settle the JUnit version from build.gradle.kts.
+Delete shared/CLAUDE.md. In database/CLAUDE.md:22 point to db/migration instead of a number.
+Dedupe the tables in infrastructure/CLAUDE.md. Fix the mobile-patterns examples to "Ref ref"
+and "abstract class ... with _$". Add the design and visual-web jobs to the Quality gate line
+in CLAUDE.md. Rerun the measures in specs/metrics/baseline-2026-11.md and add an "after"
+column. Branch chore/context-diet-v2, one PR.`,
+  expected:"Five cards, one skill, the baseline file. The PR description lists each removed rule and where it now lives.",
+  done:"The after column shows a backend dispatch at least 9 KB lighter, and no card is over 80 lines.",
+  risk:"A rule an agent relied on disappears.",mitigation:"Every removed rule is listed with its new home in the PR."},
+ {id:"S09",phase:"P1",track:"A",title:"Retire the legacy slash commands",closes:["F10"],after:["S08"],size:"S",model:"Haiku 5.5 · low",route:"Plain session",
+  goal:"One way to deliver work exists, and it is the factory.",
+  prompt:`git mv .claude/commands/*.md to specs/archive/commands/.
+git mv backend/.claude/commands, web/.claude/commands and mobile/.claude/commands to
+specs/archive/commands/<platform>/.
+Remove the lines that list them in backend/CLAUDE.md, web/CLAUDE.md and mobile/CLAUDE.md.
+In README.md and CONTRIBUTING.md, replace the slash-command sections with one line that
+points to the Factory section of CLAUDE.md. Change nothing else.
+Branch chore/retire-commands, one PR.`,
+  expected:"Moves only, plus four doc edits.",
+  done:"A new session lists none of the sixteen legacy commands.",
+  risk:"A command you still use disappears.",mitigation:"It sits in the archive; one `git mv` restores it."},
+ {id:"S10",phase:"P1",track:"A",title:"Refit the MCP servers and add the language plugins",closes:["F10"],after:["S05"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"Every session starts with zero failed servers and the tools each platform needs.",
+  prompt:`Rewrite .mcp.json: remove fetch (WebFetch is built in) and github (agents use gh).
+Replace server-postgres with crystaldba postgres-mcp in restricted mode, connection string
+from the env var MUNSERV_DB_URL; smoke-test three read queries on the dev PostGIS 18 at :5435.
+Remove memory unless an agent or skill calls it. Delete the dead mcpServers block in
+.claude/settings.json and keep playwright in .mcp.json. Install the official Dart/Flutter
+plugin (claude plugin install dart-flutter@dart-flutter) and grant its tools to
+mobile-implementer; add the TypeScript code-intelligence plugin for web-implementer.
+Document each server in one table in infrastructure/CLAUDE.md. Branch chore/mcp-refit.`,
+  expected:"`.mcp.json`, `settings.json`, two agent files, `infrastructure/CLAUDE.md`.",
+  done:"A fresh session shows no failed MCP server, and the investigator runs one read query through the new server.",
+  risk:"postgres-mcp is tested on PostgreSQL 15–17 only.",mitigation:"Smoke-test on PostGIS 18 first; if it fails, the investigator keeps psql through Bash."},
+ {id:"S11",phase:"P1",track:"A",title:"Stop gate v2 and worktree setup",closes:["F11"],after:["S05"],size:"S",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"The gate stays strict about code and becomes honest about the machine.",
+  prompt:`Rework .claude/hooks/verify-platform.sh:
+1. Probe the environment first: docker info (backend), mise and node_modules (web; run
+   pnpm install --frozen-lockfile when missing), flutter --version (mobile). On a failed
+   probe, block with "environment: <probe>; end your message with BLOCKED: environment".
+2. Cache a green run by the working-tree hash (git add -A into a scratch index, then
+   git write-tree, so unstaged edits count) in .git/verify-<platform>.ok; skip a rerun
+   on the same hash.
+3. When stop_hook_active is true and the tree hash equals the last red run, let it stop.
+Add .worktreeinclude with mise.local.toml. Add .claude/hooks/tests/verify-platform-cases.sh
+and run it in the CI domain job beside the guard-git cases. Branch chore/stop-gate-v2.`,
+  expected:"The hook, `.worktreeinclude`, a test script, one CI line.",
+  done:"The test script covers green, red, cached and Docker-down cases and passes in CI.",
+  risk:"A stale stamp hides a real failure.",mitigation:"The stamp key is the tree hash, so any edit invalidates it, and CI runs the suite regardless."},
+ {id:"S12",phase:"P1",track:"A",title:"Close the permission gaps",closes:["F10"],after:["S06"],size:"S",model:"Sonnet 5.5 · low",route:"Plain session",
+  goal:"\"Never merge by hand\" and \"never push to master\" hold by rule, not by prompt. Arming auto-merge stays allowed, because auto-pr.yml and the CLAUDE.md fallback use it.",
+  prompt:`In .claude/settings.json deny: Bash(gh api -X DELETE*),
+Bash(gh api --method DELETE*), Bash(docker compose down --volumes*), Read(./web/.env*).
+Do NOT deny Bash(gh pr merge*) there: a deny beats an allow, so it would also block
+"gh pr merge <n> --auto --squash", which auto-pr.yml and the CLAUDE.md fallback need.
+Enforce the merge rule in guard-git.sh instead: refuse any "gh pr merge" command that
+lacks --auto, and allow "gh pr merge ... --auto ...". Add both cases to the case file.
+Allow Edit and Write under ./design/** for the designer.
+Extend guard-git.sh to catch "git -C <dir> push ... master" and "git -C ... reset --hard";
+add those cases to .claude/hooks/tests/guard-git-cases.txt.
+Test whether the project PreToolUse hook fires for a subagent's Bash call; remove the
+per-agent guard-git blocks only if it does. Branch chore/permissions-v2, one PR.`,
+  expected:"`settings.json`, `guard-git.sh`, its case file, maybe nine agent files.",
+  done:"The new guard cases pass in CI, an agent's bare `gh pr merge` attempt is refused, and `gh pr merge <n> --auto --squash` is allowed.",
+  risk:"A deny blocks a command the factory needs.",mitigation:"The deny list names only delete verbs and the hook refuses only a merge without --auto; the PR runs one `/factory status` to prove reads still work and one --auto arm to prove it passes."},
+ {id:"S13",phase:"P1",track:"A",title:"Meter the cost of every story",closes:["F09"],after:["S07"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"Cost per story, per agent and per model is a number on the console.",
+  prompt:`Add an OpenTelemetry collector as a "telemetry" profile in
+infrastructure/docker/docker-compose.yml, bound to localhost, writing OTLP metrics and logs
+to infrastructure/telemetry/data/*.jsonl (gitignored). Add to .claude/settings.json env:
+CLAUDE_CODE_ENABLE_TELEMETRY=1, OTEL_METRICS_EXPORTER=otlp, OTEL_LOGS_EXPORTER=otlp,
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318. Add a Cost section to scripts/console:
+cost and tokens per day, per agent.name, per model, and per story when a run carries
+OTEL_RESOURCE_ATTRIBUTES=story.id=<id>. Retest the console with real data before you hand
+it over. Branch feat/factory-cost-meter.`,
+  expected:"Compose profile, settings env block, console Cost section and its test.",
+  done:"After one dispatched story, the Cost panel shows its cost split by agent.",
+  risk:"Telemetry exports prompt text.",mitigation:"OTEL_LOG_USER_PROMPTS stays unset and the collector listens on localhost only."},
+ {id:"S40",phase:"P1",track:"D",title:"A dev stack that can play every role",closes:["F03"],after:[],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"Every eyeball check can run on the dev stack, by hand or by script, without a real mailbox.",
+  prompt:`Built in PR #167. Add Mailpit to infrastructure/docker/docker-compose.yml (SMTP 1026,
+UI 8026, localhost; 1025/8025 belong to another project) and an application-mailpit.yml
+profile layered on local, so approving a member works offline. Write scripts/dev-seed.py:
+through the real API it registers and approves a second member and a ground admin, sets
+their passwords from scripts/console/accounts.yaml, approves the ground-admin application,
+and requests one unassigned verification. It is idempotent and needs no seed migration,
+so nothing can reach a real pod. Then run by hand: the second member deletes one of
+John's photos (expect 403), and #163's E5. Branch feat/infra-dev-fixtures.`,
+  expected:"Compose service, `application-mailpit.yml`, `scripts/dev-seed.py`, `accounts.yaml` entries, two doc cards.",
+  done:"On a fresh dev database, approving a member answers 200 and the mail shows in Mailpit, and the second member's delete of John's photo answers 403.",
+  risk:"The seed's verification step fails until #166 is fixed (request-verification answers 500).",mitigation:"The accounts are created regardless, and the script names #166 when that step fails. Issue #165 tracks the approval 500 itself."},
+ {id:"S42",phase:"P1",track:"E",title:"Operator TUI: services and logs over SSH",closes:["F03"],after:[],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"From an SSH terminal you see every laptop service, start, stop and restart it, and read its log, with no browser.",
+  prompt:`Build a Textual TUI in scripts/tui/, started by ./tui.sh through uv with a pinned
+textual version and no global install. It is a client of the factory console API on
+localhost:3999 (GET /api/state and /api/log; POST /api/service/start, /api/service/stop,
+/api/refresh) and starts the console when it is down, as scripts/eyeball-up.sh does.
+Screens: a service table (state, health, port, checkout SHA) with keys to start, stop and
+restart; a log pane that follows the selected service; a header with the LAN links and the
+console link with its token. House palette: graphite ground, one warm accent. Test it
+headless with App.run_test against a stub API. Branch feat/operator-tui.`,
+  expected:"`scripts/tui/`, `tui.sh`, a headless test, a README section.",
+  done:"Over SSH, `./tui.sh` lists db, backend and web with live health, restarts the backend, and follows its log.",
+  risk:"Two process managers fight over the same ports.",mitigation:"The TUI owns no process. Every action goes through the console API, which already tracks them."},
+ {id:"S43",phase:"P1",track:"E",title:"Showcase stack from master",closes:["F03"],after:["S42","S40"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"A built copy of master runs beside the eyeball stack, so you can show MunServ while a PR is under test.",
+  prompt:`Decision: a separate stack. Add a showcase target to the console and the TUI: a git
+worktree at ~/Work/munserv-demo that only tracks origin/master; a database munserv_demo in
+the same PostGIS container; the backend built with bootJar and run with java -jar and
+SPRING_PROFILES_ACTIVE=local,mailpit,demo on 8090 (application-demo.yml sets the port and
+the datasource only); the web app built with pnpm build and served by vite preview on 4000,
+pointed at 8090. scripts/dev-seed.py --base-url http://localhost:8090 runs after the first
+start. TUI actions: Update from master, Build, Start, Stop, with the build log in the log
+pane. Print the firewall command for 4000 and 8090. Branch feat/showcase-stack.`,
+  expected:"Console showcase services, `application-demo.yml`, a TUI showcase screen, docs.",
+  done:"With a PR up on 3000 and 8080, the showcase answers on 4000 and 8090 at master's SHA, and you log in from your other machine.",
+  risk:"Two backends and two web servers strain the laptop.",mitigation:"The showcase runs built artifacts, not dev servers, and the TUI stops either stack with one key."},
+ {id:"S44",phase:"P1",track:"E",title:"The phone over Wi-Fi, from the TUI",closes:["F03"],after:["S42"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"You pair the Android phone once, then install and open the latest app from the TUI.",
+  prompt:`Decision: Android 11 or newer, wireless debugging. Add a Phone screen to the TUI: a
+pairing wizard (adb pair <ip>:<port> <code>, then adb connect <ip>:<port>) with each phone-side
+step in plain English; a device list with model and Android version; Build and install from
+the eyeball checkout or the showcase checkout (flutter build apk --debug with API_HOST set to
+this laptop's LAN address and API_PORT 8080 or 8090), adb install -r, then launch the app;
+a logcat pane filtered to the app. Reuse scripts/console/mobile.py for the build and the LAN
+address. Branch feat/tui-phone.`,
+  expected:"A TUI phone screen, console API additions if needed, a README section with the phone-side steps.",
+  done:"From a fresh pairing, the app opens on the phone against the showcase backend, and its log streams in the TUI.",
+  risk:"The wireless debugging port changes after every phone restart.",mitigation:"The wizard asks for the current address each time and remembers the last device."},
+ {id:"S45",phase:"P1",track:"E",title:"Eyeball in the TUI, in plain English",closes:["F03"],after:["S42"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"For a PR under test you read short plain-English steps, run the terminal ones with one key, and record pass or fail.",
+  prompt:`Add an Eyeball screen to the TUI over /api/eyeball/candidates, /save and /submit. Show
+each check from the handoff's Eyeball block as a card: the title, who to log in as, numbered
+steps, and what you should see. A step that is a command gets a Run key that runs it and
+shows the output under the step. Pass, Fail and a note per check; Submit labels the PR as
+the console does. Add a plain-English rule to the handoff template and the feature-planner:
+one action per step, at most 20 words, no jargon. Branch feat/tui-eyeball.`,
+  expected:"A TUI eyeball screen, the template and planner rule, a headless test with the #163 handoff.",
+  done:"You eyeball a real PR end to end from the TUI, and the PR gets its eyeball label.",
+  risk:"Running commands from a handoff runs whatever the handoff says.",mitigation:"Only steps in command blocks run, each needs a keypress, and handoffs come from reviewed PRs."},
+ {id:"S46",phase:"P1",track:"E",title:"Quick-login picker in demo and dev builds",closes:["F03"],after:["S43"],size:"M",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"feature-planner (Mode A), then /factory run",
+  goal:"On the web and on the phone you pick a test user by role from a list instead of typing.",
+  prompt:`Use the feature-planner agent, Mode A, for a feature "quick login". Decision: in the apps,
+demo and dev builds only. Web: when VITE_DEMO_ACCOUNTS is set at build time, the login page
+shows a dropdown of admin accounts grouped by role (pod chief, pod admin, ward and sector
+chiefs and admins) that fills and submits the form; the portal logs in admins only. Mobile:
+a dropdown of member accounts (member, ground admin) from --dart-define-from-file.
+scripts/console/accounts.yaml is the only source; a script turns it
+into the build input for the showcase and eyeball stacks. A CI check fails when a
+production build contains a demo account. Then /factory run.`,
+  expected:"Stories and handoffs for web and mobile, then PRs through the factory.",
+  done:"On the showcase site (:4000), picking \"Sector admin\" logs you in. In the showcase app (API :8090), picking \"Ground admin · Sipho\" logs you in. The production build check passes in CI.",
+  risk:"Demo credentials ship in a real build.",mitigation:"The flag is off by default, the input file is never committed, and CI fails on any demo account in a production bundle."},
+ {id:"S14",phase:"P2",track:"A",title:"Apply your gate tiers",closes:["F03"],after:["S06"],size:"S",model:"Sonnet 5.5 · low",route:"Plain session",
+  goal:"Eyeball time goes only to what a resident or admin sees.",
+  prompt:`Decision D3 is answered: an eyeball pass only for UI and user-facing stories.
+In .claude/skills/factory/SKILL.md and specs/features/_template/story-handoff.md,
+an Eyeball block is required only for stories with ui: true or user_facing: true; other
+stories go from reviewer APPROVE straight to "ready to merge". Add user_facing to the
+template frontmatter and to the planner's instructions. Update CLAUDE.md:49 to match.
+Branch chore/gate-tiers, one PR.`,
+  expected:"Factory skill, template, planner, `CLAUDE.md`.",
+  done:"`/factory status` shows a reviewed backend-only PR as ready to merge.",
+  risk:"A user-facing backend change skips the human look.",mitigation:"The planner marks user_facing; the reviewer checks the mark."},
+ {id:"S15",phase:"P2",track:"A",title:"Pre-run the mechanical eyeball checks",closes:["F03"],after:["S14","S39","S40"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"You arrive at a PR with the reachability and API checks already done and evidenced.",
+  prompt:`Extend scripts/console so the Eyeball section runs every check marked auto: true in a
+handoff's Eyeball block before you open it. Two kinds:
+- probe: an HTTP request (method, path, body) sent as the "as" account, with an expected
+  status and body text. The runner logs in through scripts/console/accounts.yaml and sends
+  the token. This covers API-only checks such as E1-E3 of #163.
+- page: Playwright opens the url as the "as" account, asserts the "expect" text, and saves
+  a screenshot.
+Each auto check is pre-ticked with its evidence (the response or the screenshot). Checks
+without auto stay manual. Add auto and probe to the template's Eyeball block and to the
+planner's instructions; the planner writes a probe for every check that needs no screen.
+Use the S40 fixture accounts for "as". Retest with the #163 handoff and real services
+before handing it over. Open each url on the public host that scripts/eyeball-up.sh prints
+(step S39), not on localhost. Branch feat/console-auto-eyeball.`,
+  expected:"Console runner for probe and page checks, template fields, planner text, a console test.",
+  done:"Opening a PR whose handoff has auto checks (run scripts/eyeball-up.sh <pr>, or press Run auto checks in the console) shows each ticked Pass or Fail with its responses or screenshot, and one page check shows its screenshot. Shipped in PR #231, with #236 fixing the page check (it waited for networkidle, which never fires off localhost). The #163 handoff on master has auto marks on E1, E3 and E4. Passed 2026-11-02 on the open draft PR #235 (a fixture handoff with those three checks, closed unmerged afterwards): E1 and E3 pass, E4 passes with its screenshot. PR #164 is merged and the console lists only open story PRs, so a repeat needs an open PR with auto checks. Not run: the console view in a browser and the TUI card.",
+  risk:"A passing script hides a bad screen.",mitigation:"Auto checks cover reachability and text only; layout judgement stays manual."},
+ {id:"S41",phase:"P2",track:"A",title:"Smoke master after every merge",closes:["F03","F12"],after:["S15"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"A merge that breaks a checked behaviour is caught within the hour, even when review and eyeball land after the merge.",
+  prompt:`Auto-merge lands a PR once CI is green, so a reviewer verdict or an eyeball pass can
+arrive after the merge; PR #164 merged before its REQUEST CHANGES. Add a "smoke" job to
+.github/workflows/ci.yml, on push to master and on workflow_dispatch with a ref input:
+start db and backend with docker compose and the local profile, then run every probe check
+(S15) from completed handoffs and scripts/console/smoke.yaml through a headless entry point
+of the console runner. S15 shipped scripts/console/autocheck.py: run_probe(check) sends the
+requests (login through accounts.yaml), and a check is a probe when it has auto: true and a
+probe key. Today only the #163 handoff has marks (E1 and E3 are probes; E4 is a page and needs
+a browser, so skip it). The runner sends to remote.host(); in CI call remote.set_mode(False)
+so the host is localhost. On a failure, open or update one type:bug issue per check, labelled
+source:smoke, naming the commit. In the factory skill, a reviewer REQUEST CHANGES on a PR
+that is already merged becomes a follow-up issue labelled source:review, not a re-dispatch.
+Branch feat/ci-master-smoke.`,
+  expected:"One CI job, a headless runner entry point, one factory skill rule.",
+  done:"A workflow_dispatch run on a tag that reverts the #164 SecurityConfig change (anyRequest().permitAll()) fails E1 and opens a source:smoke issue, and a dispatch run on master closes it. Use a tag: a pushed branch makes auto-pr.yml open a PR and arm auto-merge on the revert, so push the tag only and run `gh workflow run ci.yml --ref <tag> -f ref=<tag>`. The revert still answers 401, so E1 fails on the body code (UNAUTHORIZED, expected UNAUTHENTICATED), not on the status. Passed 2026-11-02: #233 (1d8cd08), runs 41448087402 and 41448742610, issue #234 opened and closed.",
+  risk:"The job slows every master push.",mitigation:"It runs on master pushes only, not on PRs, and runs probe checks only, with no browser."},
+ {id:"S16",phase:"P2",track:"A",title:"Give the factory a timer",closes:["F02"],after:["S06","S07","S11","S12","S13"],size:"M",model:"Opus 5.5 · medium",route:"Plain session",
+  goal:"Ready stories become PRs without anyone opening a session.",
+  prompt:`Decisions D2 and D6 are answered: the tick runs on this laptop, with $10 a day.
+Write scripts/factory-tick.sh and a systemd user timer (infrastructure/systemd/
+munserv-factory.{service,timer}, every 2 h, 07:00-21:00). Keep the runner settings in
+~/.config/munserv-factory/tick.env (DAILY_BUDGET_USD=10, RUN_BUDGET_USD=5,
+STORIES_PER_TICK=2, the hours), so a later move to a server or to Actions changes one file.
+Each tick: exit if ~/.config/munserv-factory/pause exists; take a flock; fetch and
+fast-forward master or stop; sum today's total_cost_usd from
+~/.local/state/munserv-factory/ticks.jsonl and exit when it reaches the daily budget; ask
+the clerk on Haiku for up to STORIES_PER_TICK dispatchable story ids
+(claude -p --model haiku --json-schema); then per id run
+claude -p "/factory story <id>" --model sonnet --max-turns 150 --output-format json
+--max-budget-usd <the smaller of RUN_BUDGET_USD and what is left today>
+with OTEL_RESOURCE_ATTRIBUTES=story.id=<id>. Never use bypassPermissions. Append each result
+with its total_cost_usd to ticks.jsonl, notify-send one line, comment on a pinned
+"Factory log" issue. Document install, pause and budget. Branch feat/factory-tick.`,
+  expected:"Tick script, two systemd units, a settings file template, a README section.",
+  done:"Two ticks run unattended: one dispatches a ready story, one finds nothing and exits within a minute. Both are read from ticks.jsonl and the journal afterwards, so nobody waits for a timer. The budget gate is run on demand by Claude against the real ledger: scripts/factory-tick.sh --dry-run puts a clerk cost on today, then a run with a copy of tick.env whose DAILY_BUDGET_USD is below today's spend (MUNSERV_FACTORY_CONFIG=<copy>) logs 'daily budget reached' without a Claude call. scripts/test-factory-tick.py covers the cap reached between two stories. Passed 2026-11-03: the tick started 2026-11-02 15:58 dispatched #149 (PR #238 merged, $1.45); the 17:00, 19:00 and 21:00 ticks found nothing in about 25 s; the capped run skipped in 0.7 s on $0.012 spent. PRs #237, #241, and the wake-up fetch retry.",
+  risk:"A story that needs more than $5 stops mid-run.",mitigation:"The run ends with a BLOCKED line the inbox shows; the cost meter (S13) shows real story cost, and you raise the cap after a week of data, as D6 says."},
+ {id:"S17",phase:"P2",track:"A",title:"One inbox for everything that waits on you",closes:["F02","F03"],after:["S16"],size:"S",model:"Sonnet 5.5 · low",route:"Plain session",
+  goal:"You see what waits on you, and for how long, in one place and on your phone.",
+  prompt:`Add an Inbox at the top of the console Overview: every item waiting on a human, oldest
+first, with its age: stories awaiting approval, canvases awaiting approval, PRs awaiting
+eyeball (with the web, Swagger and console links from scripts/eyeball-up.sh), PRs ready to
+merge, blocked stories with their reason. Make the tick update a
+pinned GitHub issue "Waiting on you" with the same list, so it reaches your phone through
+GitHub notifications. Retest with live data. Branch feat/console-inbox.`,
+  expected:"Console section, a tick hook, one pinned issue.",
+  done:"The console inbox and the pinned issue list the same items in the same order.",
+  risk:"Notification noise.",mitigation:"The issue is edited in place, not commented on, so it notifies once per change."},
+ {id:"S18",phase:"P2",track:"A",title:"A weekly retro that turns findings into rules",closes:["F12"],after:["S13"],size:"M",model:"Opus 5.5 · medium",route:"Plain session",
+  goal:"A defect caught once is refused by a rule the next time.",
+  prompt:`Create .claude/skills/factory-retro/SKILL.md (model: opus, effort: high, context: fork,
+disable-model-invocation: true). Since the date in specs/metrics/last-retro it reads:
+reviewer and design-reviewer comments on merged PRs, source:eyeball issues, red CI job
+logs, BLOCKED reasons, and the cost meter. It clusters findings, asks why the earliest
+check missed each one, and proposes one fix per cluster in this order: hook or lint rule,
+skill line, card line, accept. It writes specs/metrics/retro-<date>.md, reports card and
+skill sizes, and opens one PR. Add a Monday run to the tick. Branch feat/factory-retro.`,
+  expected:"A skill, a metrics file per run, one tick rule.",
+  done:"The first retro PR exists with at least one rule change and the cluster it came from.",
+  risk:"Retro edits bloat the skills again.",mitigation:"Each retro reports sizes, and the handoff and card budgets in S19 fail on growth."},
+ {id:"S19",phase:"P2",track:"B",title:"Lint the handoffs and render status from GitHub",closes:["F12","F06"],after:["S07"],size:"S",model:"Sonnet 5.5 · low",route:"Plain session; the clerk runs it after",
+  goal:"The planner's own rules hold, and status has one owner.",
+  prompt:`Extend scripts/lint-handoffs.py (added by the first retro, PR #247; it already checks the
+Eyeball block, full URLs and AC coverage on handoffs a branch adds, with
+scripts/test-lint-handoffs.py). Also fail when a story handoff has invalid frontmatter, a status
+outside {pending, in_progress, completed, blocked}, a missing section from
+_template/story-handoff.md, or more than 120 lines; also fail when any CLAUDE.md card exceeds
+80 lines (root and infrastructure are over today). Add test cases for each.
+Write scripts/render-requirements.py: regenerate the Status column of
+specs/requirements/*.md from GitHub issue state (gh issue list --json); --check mode exits
+non-zero on drift. Run it in the CI domain job beside the linter. Fix what they flag in the
+same PR. Branch chore/handoff-lint. (Since #251, CI checks only rows a PR changes, with
+--changed-since, and the tick syncs the rest; Eyeball rules moved to
+_template/eyeball-reference.md and the template is held to 90 lines.)`,
+  expected:"The linter extended, one new script and CI step, corrected handoffs, cards and requirement rows.",
+  done:"A test PR with a 121-line handoff fails CI, and the requirement tables match GitHub.",
+  risk:"Old handoffs fail the linter in bulk.",mitigation:"The linter checks only handoffs with status pending or in_progress."},
+ {id:"S20",phase:"P3",track:"B",title:"Clean the labels and milestones",closes:["F06"],after:["S07","S19"],size:"S",model:"Haiku 5.5 · low",route:"clerk agent",
+  goal:"GitHub says what is true, so every view built on it does too.",
+  prompt:`Use the clerk agent. For every closed issue: set status:done and remove other status:*
+labels. For open issues without a milestone: show a table with a suggested milestone and
+wait for my answer before writing anything. Close #128 and #129 as superseded by #132, with
+a comment. Then run python3 scripts/sync-board.py. The clerk has no git and edits no specs, so the main
+session then runs python3 scripts/render-requirements.py (it rewrites by default) and opens one
+PR for the requirement files if any changed.`,
+  expected:"Label changes, a table, one PR.",
+  done:"`gh issue list --state closed --label status:ready` returns nothing.",
+  risk:"Haiku mislabels an issue.",mitigation:"Bulk writes only for closed issues; open ones wait for your answer."},
+ {id:"S21",phase:"P3",track:"B",title:"Archive the legacy specs and rewrite the entry docs",closes:["F06"],after:["S09"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session",
+  goal:"A new reader, human or agent, finds only current truth outside the archive.",
+  prompt:`Move the specs/features folders that use the pre-template format (ground-admin-messaging,
+issue-creation, issue-details-screen, issue-map-view, issue-state-history,
+mobile-theme-refinement, component-reusability, coding-standards-check) and backend/docs,
+backend/documents, mobile/docs, mobile/documents to specs/archive/. Delete the
+byte-identical duplicates in pod-chief-bootstrap. Rewrite README.md (what MunServ is, stack
+versions read from the build files, how to run, how the factory works) and CONTRIBUTING.md
+(factory flow, squash-merge, conventional commits). Remove devops and environments claims
+that describe nothing real. Check every relative link. Branch docs/truth-pass.`,
+  expected:"Moves, two rewritten docs, link fixes.",
+  done:"A link check over non-archive markdown finds zero dead links, and README versions match the build files.",
+  risk:"An agent loses context it read from a legacy spec.",mitigation:"The built features get proper stories in S26; the archive stays readable."},
+ {id:"S22",phase:"P3",track:"B",title:"Export the API contract from the code",closes:["F07"],after:["S03"],size:"M",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"feature-planner (Mode B), then /factory story",
+  goal:"The contract is a file the backend writes, and CI refuses drift.",
+  prompt:`Use the feature-planner agent, Mode B, for a backend tooling story: a test
+(OpenApiContractTest) boots the app, fetches /v3/api-docs and writes
+specs/contracts/openapi.json with stable key order; CI fails when the file differs from the
+committed copy. Every controller route gets an operationId and a tag.
+specs/contracts/api.md shrinks to a short guide that links the JSON and the Swagger UI.
+Handoffs and specs/features/_template/story-handoff.md stop quoting api.md as the place new
+endpoints are added; the main session makes the same change in .claude/agents/feature-planner.md.
+Acceptance: the JSON lists all 76 mappings; changing a DTO field without regenerating
+fails CI. Then run: /factory story <the new issue>`,
+  expected:"A handoff, then a PR with the test, `openapi.json`, annotations, a shorter `api.md`.",
+  done:"`openapi.json` is on master, and a test PR that changes a DTO without regenerating fails CI.",
+  risk:"springdoc output is unstable between runs.",mitigation:"Sort keys and strip server URLs before writing."},
+ {id:"S50",phase:"P3",track:"B",title:"Put the enums and the JSON media type in the contract",closes:["F07"],after:["S22"],size:"S",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"feature-planner (Mode B), then /factory story",
+  goal:"The contract names the vocabulary, so S23 and S24 have enums to generate from.",
+  prompt:`Use the feature-planner agent, Mode B, for a backend story. specs/contracts/openapi.json
+has no named enum schema. Five of its six DTO state fields are plain strings, other enums are
+inline, and all 281 response contents use the media type */*. Make every DTO field whose
+values come from a Kotlin enum (IssueState, IssueType, MemberStatus and the others domain/
+lists) reference one named schema in components/schemas with the wire values. A field that
+accepts only some values, such as the state in UpdateIssueStateRequest, keeps its narrower
+list. JSON responses declare application/json; a file download keeps its real type. Nothing on
+the wire changes. Where the contract lists a value no Kotlin enum has (road_damage in
+CreateIssueRequest), report what the backend does with it and do not decide: S24 asks me.
+Regenerate the JSON. Acceptance: components.schemas.IssueState lists all seven values, no
+response field named state is a plain string, */* is gone from the JSON, and the backend tests
+pass with no test changed except OpenApiContractTest's expected file.
+Then run: /factory story <the new issue>`,
+  expected:"A handoff, then a PR with DTO annotations and a regenerated `openapi.json`.",
+  done:"`jq '.components.schemas.IssueState.enum | length' specs/contracts/openapi.json` prints 7, and `grep -c '\"\\*/\\*\"' specs/contracts/openapi.json` prints 0.",
+  risk:"An annotation changes what the API accepts or returns.",mitigation:"The story changes annotations only, and the unchanged backend tests prove the behaviour."},
+ {id:"S23",phase:"P3",track:"B",title:"Generate the web types from the contract",closes:["F07"],after:["S50"],size:"M",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"feature-planner (Mode B), then /factory story",
+  goal:"Web types cannot drift from the backend.",
+  prompt:`Use the feature-planner agent, Mode B, for a web story: generate
+src/shared/api/schema.d.ts from specs/contracts/openapi.json with openapi-typescript at a
+pinned version; add "pnpm gen:api" and a CI check that the file is current; replace the
+hand-written enums and DTO types in src/shared/types and src/features/*/types.ts with
+aliases of the generated ones. Delete specs/contracts/types.md, scripts/generate-types.sh
+and the archived /generate-types command. Replace every pointer to types.md: CLAUDE.md,
+CONTRIBUTING.md, database/CLAUDE.md, the handoff template; the main session changes
+.claude/agents/feature-planner.md and backend-implementer.md. Acceptance: tsc -b passes, IssueState has all
+seven values, the issue filter tests pass. Then run: /factory story <the new issue>
+The PR changes ci.yml. Infra review guard holds it until the reviewer approves its head commit, and
+then CI edit guard holds it until I read the diff and release it (#294).`,
+  expected:"Generated schema, aliases, deleted generator, CI check. After the reviewer's APPROVE, the PR waits for you to run gh pr edit <n> --add-label ci-edit-approved.",
+  done:"The only `IssueState` definition in `web/src` is the generated one.",
+  risk:"Generated names differ from the hand-written ones.",mitigation:"Aliases keep the old names for one release."},
+ {id:"S24",phase:"P3",track:"B",title:"Generate the mobile enums and close #61",closes:["F07"],after:["S50"],size:"M",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"feature-planner (Mode B), then /factory story",
+  goal:"One vocabulary on all three platforms, enforced.",
+  prompt:`Use the feature-planner agent, Mode B, for a mobile story: generate Dart enums with
+snake_case @JsonValue for every OpenAPI enum into lib/shared/models/generated/ through a
+small pinned generator in scripts/, with a CI check that the output is current. Replace the
+values in issue_state.dart, issue_type.dart and member_status.dart with the generated
+ones. Ask me how to resolve road_damage, graffiti and pending per issue #61.
+Acceptance: flutter analyze --fatal-infos and flutter test pass, and
+validate-domain-language.py reports no drift. Then /factory story <id>, and close #61.
+The PR changes ci.yml. Infra review guard holds it until the reviewer approves its head commit, and
+then CI edit guard holds it until I read the diff and release it (#294).`,
+  expected:"Generator, generated enums, model changes, maybe one Flyway migration. After the reviewer's APPROVE, the PR waits for you to run gh pr edit <n> --add-label ci-edit-approved.",
+  done:"`python3 scripts/validate-domain-language.py` prints 0 warnings.",
+  risk:"An enum value is removed that stored rows still use.",mitigation:"The handoff checks the database for each removed value first."},
+ {id:"S25",phase:"P3",track:"B",title:"Define v1 inside the full ward stack",closes:["F06","F05"],after:["S20"],size:"M",model:"Opus 5.5 · high",route:"/interrogation-time",
+  goal:"\"Finished\" is written down, with exit criteria you agreed to.",
+  prompt:`/interrogation-time What exactly goes into MunServ v1? The outer edge is decided
+(decision D1): the full ward stack in one pod - pod chief and pod admins, ward and sector
+chiefs and admins, ground admins, members, wards and sectors, ward and sector dashboards,
+push notifications and reports. The hosting region is still open (decision D4).
+Constraints: solo developer; a pilot with one South African community; the code already has
+members, pod chief, pod admins, ground admin, verification, messaging and maps; nothing is
+deployed. Decide: what each dashboard and each report shows, push or email per message
+type, offline reporting, languages, hosting region and data residency (POPIA s72), and a
+launch date. The brief must end with one milestone per area (M1 to M10 in the plan) and the
+exit criteria of each.
+
+When the brief has the recommendation, this command stops: it writes only the brief. Start a
+fresh plain session and paste this:
+
+Write specs/requirements/v1.md from the interrogation brief at <brief link>, as the
+definition of done: the decisions, the hosting region, one milestone per area (M1 to M10 in
+the plan) and the exit criteria of each. Add nothing the brief did not decide. Branch
+docs/v1-definition.`,
+  expected:"An interrogation brief, then a PR with `specs/requirements/v1.md`.",
+  done:"`v1.md` is merged, names the hosting region, and lists each v1 milestone with its exit criteria.",
+  risk:"Scope grows past the ward stack during the interrogation.",mitigation:"D1 sets the outer edge; every addition beyond it must name what it delays."},
+ {id:"S26",phase:"P3",track:"B",title:"Turn v1 into milestones and stories",closes:["F06"],after:["S25"],size:"L",model:"Opus 5.5 · high",route:"feature-planner (Mode A), once per milestone; you approve",
+  goal:"Every v1 milestone is on GitHub with ready stories and handoffs.",
+  prompt:`Use the feature-planner agent, Mode A, once per milestone in specs/requirements/v1.md,
+in this order: M1 security, M2 photos, M3 performance, M4 wards and sectors, M5 launch
+infrastructure, M6 privacy, M7 accessibility and languages, M8 messages and account email,
+M9 ward and sector dashboards, M10 reports. Each story traces to an exit in v1.md. Plan the
+demo and code exits only: the funded parts wait for S48. An open issue that covers an exit
+becomes that story: keep its number and add it to the milestone, and file no duplicate. For
+each: stories with acceptance criteria for my approval, then issues, a GitHub milestone, a
+spec, and one Sonnet-sized handoff per story per platform (scripts/lint-handoffs.py must
+pass). After M10, show a table of the open issues still without a milestone, with a suggested
+milestone or "after v1", and wait for my answer. Also add the features already built
+(ground admin, verification, messaging, maps) as stories marked done, so the requirements
+describe the whole product.`,
+  expected:"Milestones, issues, specs and handoffs; retrofitted done stories.",
+  done:"Each v1 milestone exists on GitHub with ready stories, and `render-requirements.py --check` passes.",
+  risk:"Story approval becomes the new queue.",mitigation:"Approve one milestone at a time; the timer works on the approved ones."},
+ {id:"S49",phase:"P3",track:"A",title:"Close the CI watcher leftovers and settle infra review",closes:["F12"],after:[],size:"S",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"reviewer agent, then plain session",
+  goal:"The script behind every CI line has had a second read, and infrastructure PRs have a stated review rule.",
+  prompt:`PR #300 merged the watcher fix for #299 with no reviewer. Use the reviewer agent on
+#300 against issue #299 and the PR body. It has no handoff, so judge scripts/watch-ci.sh and
+scripts/test-watch-ci.py directly. The main question: can the script report green on a red
+run, red on a green run, or never end? Post the verdict as a comment on #300.
+Then one PR, branch fix/299-watcher-leftovers: fix what the reviewer blocks on; add
+CI: not finished to the list of CI lines in the "Watch CI" paragraph of CLAUDE.md; rewrap the
+overlong comment in the Exit block of scripts/watch-ci.sh. Open an issue for any finding too
+large for this PR.
+Then ask me: should any PR that changes scripts/watch-ci.sh, scripts/factory-tick.sh,
+.claude/hooks or .github/workflows get a reviewer pass before it merges? Several recent
+infrastructure PRs merged on green CI alone. If I say yes, write the rule where plain sessions
+and /factory both read it, and say how it is enforced. Record my answer in this step's note.`,
+  expected:"A verdict comment on #300, one small PR, and your answer on the review rule.",
+  done:"#300 has a verdict comment, the CI line list in `CLAUDE.md` names `CI: not finished`, `python3 scripts/test-watch-ci.py` passes, the step note records your answer on the rule, and `gh api repos/ossewawiel/munserv/branches/master/protection/required_status_checks --jq .contexts` lists `Infra review guard`.",
+  risk:"A real stuck run behaves differently from the stub. It cannot be triggered on demand, so this step does not test it.",mitigation:"Accepted: the watcher only reports and never merges, so a wrong green ends as CI: green, not merging - still OPEN. When a run prints \"judging it from the jobs\", check that run by hand. The cause of the early gh run watch return is dropped, because nothing calls that command now."},
+ {id:"S51",phase:"P3",track:"A",title:"Act on the 2026-11-09 retro proposals",closes:["F12"],after:["S49"],size:"S",model:"Opus 5.5 · high → Sonnet 5.5 · medium",route:"Plain session, with you",
+  goal:"The retro's proposals for a person are applied or declined, and story PRs get their review before they merge.",
+  prompt:`Read "Proposals for a person" in the body of PR #310 and in
+specs/metrics/retro-2026-11-09.md.
+A: add the Access Test Pattern to .claude/skills/backend-patterns/SKILL.md before
+"### API Contract Test Pattern", as written there.
+B: in .github/workflows/auto-pr.yml, skip a draft PR and retry gh pr create and gh pr merge up
+to 3 times, 10 s apart. Infra review guard and CI edit guard hold this PR.
+C: ask me first. The reviewer verdict on story PRs arrives after the merge, for the second
+retro in a row (PRs 259, 268, 300). Should Infra review guard also hold every PR whose branch
+adds or names a handoff under specs/features/? If I say yes, extend the guard and its tests,
+and say how /factory and the tick wait for the APPROVE. Record my answer in this step's note.
+A and B can share one PR; C gets its own. Branch fix/retro-2026-11-09-proposals.`,
+  expected:"One or two PRs, and your answer on C.",
+  done:"The skill has the Access Test Pattern, auto-pr.yml skips drafts and retries, and the step note records your answer on C.",
+  risk:"A reviewer hold on every story PR slows the tick.",mitigation:"The tick already waits on CI; the hold adds one reviewer run, which /factory starts as soon as CI is green."},
+ {id:"S35",phase:"P3",track:"A",title:"Package the factory and measure it monthly",closes:["F12"],after:["S16","S18","S49","S51"],size:"L",model:"Opus 5.5 · high",route:"Plain session",
+  goal:"The factory has a pass rate, and other projects can install it.",
+  prompt:`Decision D5 is answered: package the factory once phase 2 closes. Package it as a
+project plugin under plugins/munserv-factory: agents, skills, hooks in hooks/hooks.json
+(plugin agents ignore frontmatter hooks), MCP config; keep MunServ specifics in a
+project.yaml like scripts/console has. Add evals/: ten golden tasks from merged stories
+(handoff in, expected files and tests out) with tool_used, file_exists and an llm rubric
+grader. Run claude plugin eval monthly from the tick, with its own budget line in
+~/.config/munserv-factory/tick.env, and record pass rates in specs/metrics/.
+Moving .claude/hooks counts as an infrastructure edit, so Infra review guard holds the PR until
+the reviewer approves its head commit. Branch feat/factory-plugin.`,
+  expected:"A plugin folder, an evals folder, a tick rule, a metrics file.",
+  done:"`claude plugin eval` runs the ten cases, and the first pass-rate table is on master.",
+  risk:"Hooks stop firing after packaging.",mitigation:"The verify-platform case tests from S11 run against the packaged hooks."},
+ {id:"S27",phase:"P4",track:"C",title:"M1 · Security and photo integrity",closes:["F01","F05"],after:["S03","S26"],size:"L",model:"Opus plans · Sonnet builds · Opus reviews",route:"feature-planner (Mode A), then the timer",
+  goal:"Uploads are what they claim to be, and nothing personal leaks through logs or files.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-security": uploads are sniffed by
+magic bytes, decoded and re-encoded to WebP or JPEG under a generated name, dropping EXIF,
+and served with nosniff and Content-Disposition; storage trusts content over filename
+(#104); CORS origins come from configuration (#143); the base profile logs at INFO with no
+bind parameters, and OTPs reach logs only in the local profile; the app refuses to start
+without JWT_SECRET outside local; auth endpoints are rate limited (W22); members get 403 from the issue state and verification
+endpoints (#169, skip if already closed); an admin outside the sector gets 403 (#254, #256);
+a member cannot create an issue in another sector (#257); verification outcomes write audit
+rows (#255). Each story names its MockMvc or unit tests. Exit criteria: M1 in
+specs/requirements/v1.md.`,
+  expected:"Stories and handoffs, then PRs through the timer.",
+  done:"The milestone closes, and the curl matrix in its Eyeball blocks passes on master.",
+  risk:"Re-encoding changes photo quality.",mitigation:"A golden-image test fixes the quality setting."},
+ {id:"S28",phase:"P4",track:"C",title:"M2 · Photos that survive",closes:["F04","F05"],after:["S27"],size:"L",model:"Opus plans · Sonnet builds · Opus reviews",route:"feature-planner (Mode A), then the timer",
+  goal:"A photo taken on a bad signal reaches the server, and stays there.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-photos": photo storage behind an
+S3-compatible interface (MinIO in docker compose for dev, the production bucket from
+configuration); URLs built from a configured public base URL; real thumbnails made on
+upload. On mobile, a local outbox holds each report and its photos until the server
+confirms them, retries with backoff when connectivity returns, and the UI shows
+"Sent · n of m photos waiting". The member's own issue list comes from a local cache and
+shows the time of the last sync. When the server refuses a queued report (#257), the member
+sees the reason and can correct it. Thumbnails use cached_network_image (#105). Maps stay
+blank with no signal. Backend first. Exit criteria: M2 in specs/requirements/v1.md.`,
+  expected:"Backend storage stories, then mobile outbox and cache stories.",
+  done:"In airplane mode a report with three photos queues, and all three land within a minute of reconnecting, checked on a real phone. With no signal, the member opens their own issue list from the cache.",
+  risk:"Duplicate photos on retry.",mitigation:"Each photo carries a client id; the server ignores a repeat."},
+ {id:"S29",phase:"P4",track:"C",title:"M3 · Fast first visit",closes:["F08"],after:["S26"],size:"L",model:"Opus plans · Sonnet builds · Opus reviews",route:"feature-planner (Mode A), then the timer",
+  goal:"The portal and the app feel fast on a mid-range phone, and CI keeps them that way.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-performance": budgets gated in CI
+(size-limit on the initial route at 200 KB gzip or less; Lighthouse CI on login and
+dashboard with LCP 2.5 s or less and CLS 0.1 or less on a mobile profile); vintage-map.jpg
+replaced by responsive WebP or AVIF of 150 KB or less on web and mobile; route-level
+React.lazy with an error boundary per route; issues and members paged in SQL with Pageable
+and thumbnails joined in one query; a bounding-box issues query on the GIST index for the
+maps; bundled fonts on mobile. Each story states its measured before and after.`,
+  expected:"Budget jobs first, then the fixes.",
+  done:"CI prints the budget table on every PR, and dashboard LCP on the mobile profile is 2.5 s or less.",
+  risk:"Budgets flake on CI runners.",mitigation:"Lighthouse runs three times and takes the median."},
+ {id:"S30",phase:"P4",track:"C",title:"M4 · Wards, sectors and boundaries",closes:["F06"],after:["S26"],size:"L",model:"Opus plans and designs · Sonnet builds",route:"feature-planner (Mode A), designer, then the timer",
+  goal:"A new pod sets itself up from an empty database through the portal.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-wards-sectors": pod admins create,
+rename and archive wards and sectors; draw a sector boundary on the map, stored as a
+validated PostGIS polygon; finish the setup steps pod_boundaries and wards_sectors without
+seed data; usePodSetup uses the real endpoints (#59); ward admins act only inside their
+ward (#56). UI stories go to the designer before implementation.`,
+  expected:"Canvases for your approval, then backend and web stories.",
+  done:"A fresh pod reaches setup complete from an empty database through the portal alone.",
+  risk:"Boundary drawing is a large UI story.",mitigation:"The planner splits drawing from storing; drawing ships last."},
+ {id:"S31",phase:"P4",track:"C",title:"M5 · Launch infrastructure",closes:["F05"],after:["S25","S28"],size:"L",model:"Opus plans · Sonnet builds · Opus reviews",route:"feature-planner (Mode A), then the timer",
+  goal:"You can show MunServ from this laptop, over a VPN, with invented data.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-launch-infra", the demo part of M5
+in specs/requirements/v1.md only. The showcase stack answers over Cloudflare Tunnel, through
+a tunnel route for a private address range, and the phone reaches it with the Cloudflare One
+client. The APK is built with API_HOST set to the laptop's private address. A script resets
+the showcase stack to invented data, and the stack never holds a real resident's data. I can
+read account email from my phone during the demo. Installing cloudflared needs my sudo, so
+hand me exact commands. Read Cloudflare's Zero Trust plan terms at setup and report them. The
+funded part of M5 is S48.`,
+  expected:"Stories for the tunnel, the reset script and the mail view; one block of commands for you.",
+  done:"Over the VPN, a phone reports an issue with an APK built for it, the reset script restores invented data, and account email reads on the phone.",
+  risk:"The tunnel exposes the stack and its demo accounts.",mitigation:"The route is private, each device enrols through Zero Trust, and the data is invented."},
+ {id:"S32",phase:"P4",track:"C",title:"M6 · Privacy pack (POPIA)",closes:["F05"],after:["S25","S27"],size:"M",model:"Opus plans · Sonnet builds",route:"feature-planner (Mode A), then the timer",
+  goal:"Members know what is kept, and can take it out or have it erased.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-privacy", the code part of M6 in
+specs/requirements/v1.md: a privacy notice slot in the app and the portal in every shipped
+language, which makes no promise of South African storage; consent captured at registration
+with a version; a retention rule and job for photos and closed issues; member data export
+and erasure from the profile and by an admin; a checklist in specs/privacy/ naming the host,
+the mail provider, Google Play's tester lists, FCM, OSM tiles, Nominatim and Google Fonts,
+each with a status and a s72 ground column marked open until the lawyer reads it; a
+breach-notice procedure for s22 that names the eServices portal and email to each member's
+address. Mark the items that need a lawyer's review. Do not invent legal text. The funded
+part of M6 is S48.`,
+  expected:"Product stories plus a checklist document.",
+  done:"Export and erasure work end to end, consent stores its version, and the checklist names every processor with its status and ground column.",
+  risk:"Agent-written legal text.",mitigation:"The prompt forbids it; the notice text comes from your lawyer."},
+ {id:"S33",phase:"P4",track:"C",title:"M7 · Accessible, in three languages",closes:["F08"],after:["S26"],size:"M",model:"Opus plans · Sonnet builds",route:"feature-planner (Mode A), then the timer",
+  goal:"A screen-reader user and an isiZulu speaker can both report a pothole.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-a11y-i18n": axe checks in the web
+Playwright suite with zero serious violations on every route; WCAG 2.2 AA target size and
+focus rules in the portal; Semantics labels on mobile map pins, issue cards and the report
+stepper; mobile af and zu ARB files; mobile's hard-coded strings replaced with keys; server
+messages and emails in the recipient's language; a CI check that every locale has every key
+on web, mobile and server text (#81); dates formatted in the active locale. The reviewer's
+sign-off is S48. A PR that adds a check job changes ci.yml. Infra review guard holds it until the
+reviewer approves its head commit, and then CI edit guard holds it until I read the diff and
+release it (#294).`,
+  expected:"Check jobs first, then fixes and translations. After the reviewer's APPROVE, each PR that changes CI waits for you to run gh pr edit <n> --add-label ci-edit-approved.",
+  done:"The axe and locale-parity checks run in CI and pass, and mobile holds no hard-coded user text.",
+  risk:"Machine translation reads badly.",mitigation:"A native speaker reviews af and zu before the pilot."},
+ {id:"S34",phase:"P4",track:"C",title:"M8 · Messages by push, and email for account access",closes:["F06"],after:["S26","S32"],size:"L",model:"Opus plans · Sonnet builds",route:"feature-planner (Mode A), then the timer",
+  goal:"A resident hears back when their issue moves, and a person who cannot reach the app gets an email.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-notifications", M8 in
+specs/requirements/v1.md, with its message and email tables. Push through FCM for m01 and m03
+to m08, from the laptop stack: device token registration and refresh, a per-member opt-out in
+the profile, the POST_NOTIFICATIONS request. The push payload carries the issue id and its
+new state only. A notification is a delivery channel for an existing message record
+(domain/message.md), not a new concept. Add the two new message types to the domain folder
+and the database. Fix #265, give member_registration a caller, and add a monthly job that
+sends monthly_report to each chief for their level. Admin rows stay in the portal inbox, and
+no message type sends admin email. Email only for the account events in v1.md: add the new
+admin and rejection emails, and no API response or portal dialog carries a temporary
+password (update specs/contracts/api.md; dev-seed.py already falls back to the mail). Add
+password reset by email for members and admins: a token that works once and expires, the same
+reply for an unknown address. Add suspend and reinstate for a sector admin in their own
+sector, each with an email; JwtAuthenticationFilter and refreshToken refuse a suspended
+member; a suspended ground admin loses the role through the revoke path.`,
+  expected:"Backend, web and mobile stories across push, messages, account email, reset and suspension.",
+  done:"A state change reaches a test phone within a minute from the laptop stack, and a member who opted out receives nothing. A forgotten password resets by email, and a suspended member's next API call and token refresh are refused.",
+  risk:"FCM adds a processor outside South Africa.",mitigation:"The payload holds no personal information, and S32's checklist names Google before launch."},
+ {id:"S37",phase:"P4",track:"C",title:"M9 · Ward and sector dashboards",closes:["F06"],after:["S26","S27","S30"],size:"L",model:"Opus plans and designs · Sonnet builds",route:"feature-planner (Mode A), designer, then the timer",
+  goal:"A ward or sector admin opens the portal to their own area's work, and to nothing else.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-ward-sector-dashboards", M9 in
+specs/requirements/v1.md. Each of the six admin roles lands on a dashboard for its own area
+(#136), holding panels d01 to d12 at the levels v1.md names, with issues fixed this month on
+top. Fix #55. The server scopes every query to the admin's own area, with the scope checks
+from M1 and M4 (#254, #56), including /admin/dashboard. Heat gets a cause: an admin merges a
+duplicate report, reportCount rises, heat adds 5 up to the cap of 100, and the hottest list
+reorders. A table of linked reporters gives the merged reporter push from the main issue, and
+r01 counts no rejection for a merge. Reuse the paged and bounding-box queries from M3. UI
+stories go to the designer before implementation. Each scope rule gets a MockMvc test where
+another ward's data answers 403.`,
+  expected:"Canvases for your approval, then backend scope and merge stories and web dashboard stories.",
+  done:"Each of the six admin roles lands on a non-empty dashboard for its own area, a request for another ward answers 403, and a merged duplicate raises heat and reorders the hottest list.",
+  risk:"Dashboard queries scan the whole issues table.",mitigation:"They reuse the M3 paged queries, and the M3 latency budget gates them."},
+ {id:"S38",phase:"P4",track:"C",title:"M10 · Reports for pod, ward and sector",closes:["F06"],after:["S29","S37"],size:"L",model:"Opus plans · Sonnet builds · Opus reviews",route:"feature-planner (Mode A), designer, then the timer",
+  goal:"Each admin level reads its own reports with real numbers, in the tabs PR #106 laid out.",
+  prompt:`Use the feature-planner agent, Mode A, milestone "v1-reports", M10 in
+specs/requirements/v1.md, rows r01 to r08 only, with r01 (issues fixed a month) built first.
+Start from the ReportsPage of PR #106 (W20, issue #31): its Summary, Issues and Performance
+tabs at pod, ward and sector scope get real data from paged SQL aggregates on the backend.
+Fix #109 (the reports fixture has no sectors). Add a member status history table that starts
+recording at its migration, so r03 leaves earlier months blank. pod_admin reads cross-sector
+reports, ward_admin its own ward, sector_admin its own sector; each scope rule has a MockMvc
+test. No export, PDF, monthly email or ground admin rate. #57 goes on the after-v1 list.`,
+  expected:"Backend aggregate stories, then web stories on the existing report tabs.",
+  done:"All three scopes show non-empty Summary, Issues and Performance tabs from seed data, each number in r01 to r08 matches a hand-counted seed, and a sector_admin's request for another sector's report answers 403.",
+  risk:"Aggregates slow down as the issues table grows.",mitigation:"The M3 latency budget covers the report endpoints."},
+ {id:"S47",phase:"P4",track:"C",title:"Demo gate: a working system at every level",closes:["F06"],after:["S27","S28","S29","S30","S31","S32","S33","S34","S37","S38"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session, with you",
+  goal:"You can show a basic but fully working system at every level, from this laptop.",
+  prompt:`Check the demo gate in specs/requirements/v1.md. List every exit in M1 to M10 except the
+funded parts, with its evidence, and name any that has none. Reset the showcase stack to
+invented data. Then walk the eight roles over the VPN: member, ground admin, sector admin and
+chief, ward admin and chief, pod admin and chief. Each role does its own job end to end. Run
+what you can through the API. Hand me the phone and browser steps one at a time, and stop at
+each until I confirm it. File a source:eyeball bug for each failure.`,
+  expected:"An evidence table, a walk through eight roles, and a bug for each failure.",
+  done:"Every non-funded exit has evidence, and each of the eight roles finished its job on invented data over the VPN.",
+  risk:"The demo waits for all of M1 to M10.",mitigation:"S31 builds fifth, so an earlier look can show what exists by then. A named viewer before S34 is done reorders the work, as v1.md says."},
+ {id:"S48",phase:"P5",track:"D",title:"Pilot gate: the funded parts",closes:["F05"],after:["S47"],size:"L",model:"Opus plans · Sonnet builds · Opus reviews",route:"feature-planner (Mode A), then the timer, with you",
+  goal:"MunServ runs somewhere other than this laptop, can come back after a failure, and has the people the law needs.",
+  prompt:`Start only when a budget exists. Use the feature-planner agent, Mode A, milestone
+"v1-pilot-gate", the funded parts of M5, M6 and M7 in specs/requirements/v1.md. The budget
+closes the host: AWS Cape Town unless it cannot carry the bill, then the SA VPS. Build:
+container images for backend and web in CI; a deploy workflow on tag to the host in South
+Africa; PostgreSQL 18 + PostGIS with point-in-time recovery on RDS, or pgBackRest on the VPS,
+and a scripted monthly restore drill with a measured time; the Spring Boot 4 OpenTelemetry
+starter exporting to one backend with an error-rate alert and an uptime check; account email
+through the production path (SES has no SMTP endpoint in Cape Town, so an API client or a
+relay); secrets from the host's store; infrastructure/RUNBOOK.md; the app's API address over
+HTTPS; an Android build on the Play closed track, with no iOS build. Add the Sentry MCP for
+the investigator if Sentry is chosen. Then list what only people can do, and who: the lawyer's
+review of the notice and the s72 grounds, any s21 signature, the information officer, and the
+Afrikaans and isiZulu reviewers.`,
+  expected:"Infrastructure stories, a Play release and a list of people; the first story needs infrastructure/ write access granted.",
+  done:"A tagged release deploys in South Africa, the restore drill log on master shows a restored database and its duration, the Play opt-in link installs on a real phone, and each person's item in M5, M6 and M7 is signed off.",
+  risk:"Agents need cloud credentials.",mitigation:"Agents write the workflows; only CI holds the secrets; you run the first deploy."},
+ {id:"S36",phase:"P5",track:"D",title:"Pilot a real pod",closes:["F05"],after:["S48"],size:"M",model:"Sonnet 5.5 · medium",route:"Plain session, with you",
+  goal:"Real residents report real issues, and their feedback enters the factory.",
+  prompt:`Start only when the pilot gate in specs/requirements/v1.md passes and a community has
+agreed. Ask the community for its target on issues fixed a month. Prepare the pilot: infrastructure/RELEASE.md as a checklist (backups verified, alerts
+tested, privacy notice live, admin accounts created, support contact); an in-app
+"Send feedback" action that files a source:pilot issue; a tick rule that routes
+source:pilot bugs to the investigator. Then walk me through the checklist one line at a
+time and stop at each line until I confirm it.`,
+  expected:"A checklist, a feedback action, a routing rule.",
+  done:"The pilot pod is live, the first source:pilot issue has been triaged by the factory, and the first month's issues fixed reads against the community's target.",
+  risk:"The first real users find what tests did not.",mitigation:"That is the point; the feedback path and the retro exist for it."}
+];
+
+const state = {steps:{}, decisions:{}};
+let db = null, mode = "connecting";
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const sevOf = st => { const r = {crit:0,high:1,med:2,low:3}; return st.closes.map(f => SEV[f]).sort((a,b)=>r[a]-r[b])[0] || "low"; };
+const fnum = f => f.slice(1);
+const STATUS = [{v:"running",l:"Running"},{v:"done",l:"Done"},{v:"blocked",l:"Blocked"},{v:"changed",l:"Plan changed"}];
+const stLabel = v => ({running:"Running",done:"Done",blocked:"Blocked",changed:"Plan changed"}[v] || "Not started");
+const timeNow = () => new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+
+function findingLink(f){ return FINDINGS_URL ? `<a href="${FINDINGS_URL}#f${fnum(f)}">${fnum(f)}</a>` : fnum(f); }
+
+function renderPhases(){
+  const box = $("#phase-cards"); box.innerHTML = "";
+  PHASES.forEach(p => {
+    const steps = STEPS.filter(s => s.phase === p.id);
+    const done = steps.filter(s => (state.steps[s.id]||{}).status === "done").length;
+    const pct = Math.round(100*done/steps.length);
+    const el = document.createElement("div"); el.className = "phase";
+    el.innerHTML = `<div class="when">${p.id} · ${esc(p.when)}</div><h3>${esc(p.name)}</h3><p>${esc(p.exit)}</p>
+      <div class="pct">${done} of ${steps.length} steps done</div><div class="pbar"><i style="width:${pct}%"></i></div>`;
+    box.appendChild(el);
+  });
+}
+
+function renderSummary(){
+  const v = STEPS.map(s => (state.steps[s.id]||{}).status);
+  $("#t-done").textContent = v.filter(x => x==="done").length;
+  $("#t-total").textContent = STEPS.length;
+  $("#t-run").textContent = `${v.filter(x=>x==="running").length} · ${v.filter(x=>x==="blocked").length}`;
+  const c = k => STEPS.filter(s => s.size === k).length;
+  $("#t-sizes").textContent = `${c("S")} · ${c("M")} · ${c("L")}`;
+}
+
+function segButtons(group, options, current, onPick){
+  const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role","group");
+  options.forEach(o => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.v = o.v; b.textContent = o.l;
+    if (o.cls) b.className = o.cls;
+    b.setAttribute("aria-pressed", String(current === o.v));
+    b.addEventListener("click", () => onPick(current === o.v ? null : o.v));
+    seg.appendChild(b);
+  });
+  seg.setAttribute("aria-label", group);
+  return seg;
+}
+
+const timers = {};
+function debounce(key, fn, ms){ clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms); }
+
+async function save(coll, id, body, savedEl){
+  const doc = Object.assign({}, body, {updatedAt: new Date().toISOString()});
+  if (coll === "steps") state.steps[id] = doc; else state.decisions[id] = doc;
+  try {
+    if (db) { await db.doc(`${coll}/${id}`).set(doc); }
+    else { localStorage.setItem(`munserv-plan:${coll}:${id}`, JSON.stringify(doc)); }
+    if (savedEl) savedEl.textContent = `Saved ${timeNow()}`;
+  } catch (e) {
+    if (savedEl) savedEl.textContent = e && e.code === "invalid_argument" ? "Read-only for you" : "Not saved — try again";
+  }
+  renderSummary(); renderNow(); renderPhases(); renderOrder(); drawPipe();
+}
+
+function renderSteps(){
+  const box = $("#step-cards"); box.innerHTML = "";
+  const rail = $("#rail-phases"); rail.innerHTML = "";
+  PHASES.forEach(p => {
+    const h = document.createElement("div"); h.className = "phase-h"; h.id = `phase-${p.id}`;
+    h.innerHTML = `<p class="eyebrow">${p.id} · ${esc(p.when)}</p><h3>${esc(p.name)}</h3>`;
+    box.appendChild(h);
+    const ra = document.createElement("a"); ra.className = "sub"; ra.href = `#phase-${p.id}`; ra.textContent = `${p.id} ${p.name}`; rail.appendChild(ra);
+    STEPS.filter(s => s.phase === p.id).forEach(s => box.appendChild(stepCard(s)));
+  });
+}
+
+function stepCard(s){
+  const st = state.steps[s.id] || {};
+  const el = document.createElement("article"); el.className = "step" + (st.status==="done" ? " is-done" : ""); el.id = s.id.toLowerCase();
+  el.dataset.sig = JSON.stringify([st.status || null, st.note || ""]);
+  const idx = STEPS.indexOf(s) + 1;
+  const unlocks = STEPS.filter(x => x.after.includes(s.id)).map(x => x.id);
+  const track = TRACKS.find(t => t.id === s.track);
+  el.innerHTML = `<header><span class="sid">STEP ${idx} of ${STEPS.length} · ${s.id}</span><h3>${esc(s.title)}</h3>
+      <span class="chip size">${s.size}</span><span class="chip track">Track ${s.track} · ${track.name}</span><span class="chip sev-${sevOf(s)}">${({crit:"Critical",high:"High",med:"Medium",low:"Low"})[sevOf(s)]}</span></header>
+    <p class="links">Closes finding ${s.closes.map(findingLink).join(", ")} · ${s.after.length ? "after " + s.after.map(a => `<a href="#${a.toLowerCase()}">${a}</a>`).join(", ") : "no dependency"}${unlocks.length ? " · unlocks " + unlocks.map(a => `<a href="#${a.toLowerCase()}">${a}</a>`).join(", ") : ""}</p>
+    <dl class="kv">
+      <dt>Goal</dt><dd>${fmt(s.goal)}</dd>
+      <dt>Model</dt><dd><span class="chip model">${esc(s.model)}</span></dd>
+      <dt>Run with</dt><dd>${fmt(s.route)}</dd>
+      <dt>Prompt</dt><dd><div class="prompt"><pre id="p-${s.id}"></pre><button class="copy" type="button" data-copy="p-${s.id}">Copy</button></div></dd>
+      <dt>Expected</dt><dd>${fmt(s.expected)}</dd>
+      <dt>Done when</dt><dd class="done">${fmt(s.done)}</dd>
+      <dt>Risk</dt><dd>${fmt(s.risk)} <span style="color:var(--ink-2)">Mitigation:</span> ${fmt(s.mitigation)}</dd>
+    </dl>
+    <div class="tracker"></div>`;
+  $(`#p-${s.id}`, el).textContent = s.prompt;
+  const tr = $(".tracker", el);
+  const saved = document.createElement("span"); saved.className = "saved"; saved.textContent = st.updatedAt ? `Saved ${new Date(st.updatedAt).toLocaleDateString()}` : "";
+  const seg = segButtons(`Status of ${s.id}`, STATUS, st.status || null, v => {
+    const cur = state.steps[s.id] || {}; save("steps", s.id, {status: v, note: cur.note || ""}, saved).then(() => {
+      const fresh = stepCard(s); el.replaceWith(fresh); });
+  });
+  const nw = document.createElement("div"); nw.className = "note-wrap";
+  const ta = document.createElement("textarea"); ta.id = `note-${s.id}`; ta.placeholder = "Note for the next replan: what happened, what changed"; ta.value = st.note || "";
+  ta.setAttribute("aria-label", `Note for ${s.id}`);
+  ta.addEventListener("input", () => debounce(s.id, () => { const cur = state.steps[s.id] || {}; save("steps", s.id, {status: cur.status || null, note: ta.value}, saved); }, 800));
+  nw.appendChild(ta);
+  tr.appendChild(seg); tr.appendChild(nw); tr.appendChild(saved);
+  return el;
+}
+
+// A later snapshot (the first can come from cache) redraws each card whose record changed,
+// but never the card someone is typing in.
+function refreshStepCards(){
+  STEPS.forEach(s => {
+    const el = document.getElementById(s.id.toLowerCase());
+    if (!el || el.contains(document.activeElement)) return;
+    const st = state.steps[s.id] || {};
+    if (el.dataset.sig !== JSON.stringify([st.status || null, st.note || ""])) el.replaceWith(stepCard(s));
+  });
+}
+
+function renderDecisions(){
+  const box = $("#decision-cards"); box.innerHTML = "";
+  DECISIONS.forEach(d => {
+    const cur = state.decisions[d.id] || {};
+    const el = document.createElement("article"); el.className = "q"; el.id = d.id.toLowerCase();
+    el.innerHTML = `<header><span class="qid">${d.id}</span><h3>${esc(d.q)}</h3><span class="chip ${cur.choice ? "st-done" : "st-changed"}">${cur.choice ? "Answered" : "Open"}</span></header>
+      <dl class="kv"><dt>Why it matters</dt><dd>${esc(d.why)}</dd><dt>Feeds</dt><dd>${esc(d.feeds)}</dd></dl>
+      <div class="qopts">${d.opts.map(o => `<div class="qopt${o.rec ? " rec" : ""}${cur.choice===o.k ? " chosen" : ""}">${o.rec ? '<span class="star">★ Recommended</span>' : ""}<b>${esc(o.n)}</b>${esc(o.d)}</div>`).join("")}</div>
+      <div class="tracker"></div>`;
+    const tr = $(".tracker", el);
+    const saved = document.createElement("span"); saved.className = "saved"; saved.textContent = cur.updatedAt ? `Saved ${new Date(cur.updatedAt).toLocaleDateString()}` : "";
+    const seg = segButtons(`Answer to ${d.id}`, d.opts.map(o => ({v:o.k, l:o.n, cls:"opt"})), cur.choice || null, v => {
+      const c = state.decisions[d.id] || {}; save("decisions", d.id, {choice: v, note: c.note || ""}, saved).then(renderDecisions);
+    });
+    const nw = document.createElement("div"); nw.className = "note-wrap";
+    const ta = document.createElement("textarea"); ta.id = `dnote-${d.id}`; ta.placeholder = "Other, or a condition on your answer"; ta.value = cur.note || "";
+    ta.setAttribute("aria-label", `Note for ${d.id}`);
+    ta.addEventListener("input", () => debounce(d.id, () => { const c = state.decisions[d.id] || {}; save("decisions", d.id, {choice: c.choice || null, note: ta.value}, saved); }, 800));
+    nw.appendChild(ta);
+    tr.appendChild(seg); tr.appendChild(nw); tr.appendChild(saved);
+    box.appendChild(el);
+  });
+}
+
+function renderOrder(){
+  const tb = $("#order-table tbody"); tb.innerHTML = "";
+  STEPS.forEach(s => {
+    const v = (state.steps[s.id]||{}).status;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="num"><a href="#${s.id.toLowerCase()}">${s.id}</a></td><td>${esc(s.title)}</td><td>${s.track}</td><td style="font-size:13px">${esc(s.model)}</td><td class="num">${s.size}</td><td class="num">${s.after.join(", ") || "—"}</td><td class="num">${s.closes.map(fnum).join(", ")}</td><td><span class="chip st-${v || "none"}">${stLabel(v)}</span></td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function drawPipe(){
+  const svg = $("#pipe"); const NS = "http://www.w3.org/2000/svg";
+  const left = 110, top = 40, colW = 32, rowH = 62;
+  const W = left + STEPS.length*colW + 70, H = top + TRACKS.length*rowH + 20;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.minWidth = "900px"; svg.style.maxWidth = W + "px";
+  svg.innerHTML = "";
+  const mk = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+  const pos = {};
+  STEPS.forEach((s,i) => { pos[s.id] = {x: left + i*colW + colW/2, y: top + TRACKS.findIndex(t => t.id === s.track)*rowH + rowH/2}; });
+  PHASES.forEach((p,pi) => {
+    const idx = STEPS.map((s,i) => s.phase === p.id ? i : -1).filter(i => i >= 0);
+    const x0 = left + idx[0]*colW, x1 = left + (idx[idx.length-1]+1)*colW;
+    mk("rect", {x:x0+1, y:top-26, width:x1-x0-2, height:TRACKS.length*rowH+26, rx:6, fill: pi%2 ? "var(--surface)" : "var(--code-bg)", stroke:"var(--line)"});
+    mk("text", {x:x0+8, y:top-9, "font-size":11, fill:"var(--ink-2)", "letter-spacing":".06em"}, `${p.id} ${p.short.toUpperCase()}`);
+  });
+  TRACKS.forEach((t,ti) => {
+    const y = top + ti*rowH + rowH/2;
+    mk("line", {x1:left, y1:y, x2:W-20, y2:y, stroke:"var(--line)"});
+    mk("text", {x:8, y:y+4, "font-size":13, "font-weight":600, fill:"var(--ink)"}, `${t.id} · ${t.name}`);
+  });
+  STEPS.forEach(s => s.after.forEach(a => {
+    const p = pos[a], q = pos[s.id]; if (!p) return;
+    const mx = (p.x + q.x)/2;
+    mk("path", {d:`M${p.x} ${p.y} C ${mx} ${p.y}, ${mx} ${q.y}, ${q.x} ${q.y}`, fill:"none", stroke:"var(--ink-2)", "stroke-opacity":".45"});
+  }));
+  STEPS.forEach(s => {
+    const {x,y} = pos[s.id]; const sev = sevOf(s); const done = (state.steps[s.id]||{}).status === "done";
+    const a = document.createElementNS(NS, "a"); a.setAttribute("href", `#${s.id.toLowerCase()}`); svg.appendChild(a);
+    const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 12);
+    c.setAttribute("fill", `var(--sev-${sev})`); if (done) { c.setAttribute("stroke", "var(--good)"); c.setAttribute("stroke-width", 4); }
+    a.appendChild(c);
+    const t = document.createElementNS(NS, "text"); t.setAttribute("x", x); t.setAttribute("y", y+4); t.setAttribute("text-anchor","middle"); t.setAttribute("font-size", 10); t.setAttribute("font-weight", 600); t.setAttribute("fill", "var(--on-sev)"); t.textContent = s.id.slice(1);
+    a.appendChild(t);
+    const ti = document.createElementNS(NS, "title"); ti.textContent = `${s.id} ${s.title}`; a.appendChild(ti);
+  });
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".copy"); if (!b) return;
+  const pre = document.getElementById(b.dataset.copy); const text = pre.textContent;
+  const ok = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); };
+  try { navigator.clipboard.writeText(text).then(ok, () => selectText(pre)); } catch (_) { selectText(pre); }
+});
+function selectText(el){ const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+
+function renderNow(){
+  const st = id => (state.steps[id]||{}).status || null;
+  const done = id => st(id) === "done";
+  const ready = s => !st(s.id) && s.after.every(done);
+  const svg = $("#roadmap"); const NS = "http://www.w3.org/2000/svg";
+  const colW = 170, padX = 20, top = 64, dot = 22, perRow = 6;
+  const rows = Math.max(...PHASES.map(p => Math.ceil(STEPS.filter(s => s.phase === p.id).length / perRow)));
+  const W = padX*2 + PHASES.length*colW, H = top + rows*dot + 70;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.minWidth = "760px"; svg.style.maxWidth = W + "px"; svg.innerHTML = "";
+  const mk = (tag, attrs, text, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (parent || svg).appendChild(e); return e; };
+  const current = PHASES.findIndex(p => STEPS.some(s => s.phase === p.id && !done(s.id)));
+  const fill = {done:"var(--good)", running:"var(--sev-low)", blocked:"var(--sev-crit)", changed:"var(--sev-med)"};
+  PHASES.forEach((p, pi) => {
+    const x0 = padX + pi*colW, steps = STEPS.filter(s => s.phase === p.id), nDone = steps.filter(s => done(s.id)).length;
+    mk("rect", {x:x0+4, y:top-34, width:colW-8, height:H-top+24, rx:6, fill: pi === current ? "var(--accent-soft)" : "var(--surface)", stroke: pi === current ? "var(--accent)" : "var(--line)"});
+    mk("text", {x:x0+14, y:top-16, "font-size":12, "letter-spacing":".06em", fill:"var(--ink-2)"}, `${p.id} ${p.short.toUpperCase()}`);
+    steps.forEach((s, i) => {
+      const cx = x0 + 22 + (i % perRow)*dot, cy = top + 8 + Math.floor(i / perRow)*dot, v = st(s.id);
+      const a = mk("a", {href:`#${s.id.toLowerCase()}`});
+      mk("circle", {cx, cy, r:8, fill: fill[v] || "var(--surface)", stroke: ready(s) ? "var(--accent)" : (v ? "none" : "var(--ink-2)"), "stroke-width": ready(s) ? 2.5 : 1}, null, a);
+      mk("title", {}, `${s.id} ${s.title} · ${stLabel(v)}${ready(s) ? " · ready" : ""}`, a);
+    });
+    const yb = top + rows*dot + 14;
+    mk("text", {x:x0+14, y:yb, "font-size":13, "font-weight":600, fill:"var(--ink)"}, `${nDone} of ${steps.length} done`);
+    mk("rect", {x:x0+14, y:yb+10, width:colW-36, height:6, rx:3, fill:"var(--code-bg)"});
+    mk("rect", {x:x0+14, y:yb+10, width:(colW-36)*nDone/steps.length, height:6, rx:3, fill:"var(--good)"});
+    if (pi === current) mk("text", {x:x0+colW/2, y:top-42, "font-size":12, "text-anchor":"middle", "font-weight":600, "letter-spacing":".06em", fill:"var(--accent)"}, "▼ YOU ARE HERE");
+  });
+  const li = (s, extra) => `<li><a href="#${s.id.toLowerCase()}"><span class="sid">${s.id}</span></a>${esc(s.title)}${extra ? ` <span style="color:var(--ink-2)">· ${esc(extra)}</span>` : ""}</li>`;
+  const running = STEPS.filter(s => ["running","blocked"].includes(st(s.id)));
+  const readyNext = STEPS.filter(ready);
+  const latest = STEPS.filter(s => done(s.id)).sort((a,b) => String((state.steps[b.id]||{}).updatedAt||"").localeCompare(String((state.steps[a.id]||{}).updatedAt||""))).slice(0,5);
+  $("#now-running").innerHTML = running.map(s => li(s, st(s.id) === "blocked" ? "blocked" : "")).join("") || "<li>Nothing is running.</li>";
+  $("#now-ready").innerHTML = readyNext.slice(0,8).map(s => li(s, s.phase)).join("") + (readyNext.length > 8 ? `<li>and ${readyNext.length-8} more</li>` : "") || "<li>No step is ready.</li>";
+  $("#now-done").innerHTML = latest.map(s => li(s)).join("") || "<li>No step is done yet.</li>";
+  const nd = STEPS.filter(s => done(s.id)).length;
+  $("#now-claim").textContent = current < 0 ? "Every step is done" : `${nd} of ${STEPS.length} steps done, and ${PHASES[current].name.toLowerCase()} is the current phase`;
+}
+function renderAll(){ renderSummary(); renderNow(); renderPhases(); renderDecisions(); renderSteps(); renderOrder(); drawPipe(); }
+
+function loadLocal(){
+  try {
+    STEPS.forEach(s => { const v = localStorage.getItem(`munserv-plan:steps:${s.id}`); if (v) state.steps[s.id] = JSON.parse(v); });
+    DECISIONS.forEach(d => { const v = localStorage.getItem(`munserv-plan:decisions:${d.id}`); if (v) state.decisions[d.id] = JSON.parse(v); });
+  } catch (_) {}
+}
+
+if (FINDINGS_URL) { $("#findings-link").href = FINDINGS_URL; $("#findings-link-2").href = FINDINGS_URL; }
+renderAll();
+
+(async () => {
+  const msg = $("#store-msg");
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (_) { db = null; }
+  if (!db) {
+    loadLocal(); renderAll();
+    msg.classList.add("warn");
+    msg.textContent = "The plan's store is not available in this view. Your marks stay in this browser only, and Claude cannot read them yet. Open the page on claude.ai, signed in, to save them for the replan.";
+    return;
+  }
+  msg.textContent = "Connected. Status, notes and decisions save to this plan's store, and Claude reads them before each replan.";
+  let firstS = true, firstD = true;
+  db.collection("steps").onSnapshot(snap => {
+    snap.docs.forEach(d => { state.steps[d.id] = d.data(); });
+    if (firstS) { firstS = false; renderAll(); } else { renderSummary(); renderNow(); renderPhases(); renderOrder(); drawPipe(); refreshStepCards(); }
+  }, () => { msg.classList.add("warn"); msg.textContent = "The store stopped answering. Reload the page to reconnect."; });
+  db.collection("decisions").onSnapshot(snap => {
+    snap.docs.forEach(d => { state.decisions[d.id] = d.data(); });
+    if (firstD) { firstD = false; renderDecisions(); }
+    else if (!$("#decision-cards").contains(document.activeElement)) renderDecisions();
+  }, () => {});
+})();
+</script>
+
+</body></html>

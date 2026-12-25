@@ -1,0 +1,646 @@
+<title>MunServ Factory Audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one 1120px column with a 220px sticky contents rail; sections split by space and eyebrows, cards only for findings and options. */
+:root{
+  --bg:#F7F8FA;--surface:#FFFFFF;--ink:#1B2027;--ink-2:#5B6472;--line:#E1E5EB;
+  --accent:#C2410C;--accent-soft:rgba(194,65,12,.10);
+  --sev-crit:#B3261E;--sev-high:#C2410C;--sev-med:#B58105;--sev-low:#3B6E8F;
+  --good:#2E7D4F;--good-soft:rgba(46,125,79,.10);--code-bg:#EEF1F5;--on-sev:#FFFFFF;
+  --f-display:"Fraunces",Georgia,serif;--f-body:"Source Sans 3",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101317;--surface:#171B21;--ink:#E6E9EE;--ink-2:#9AA3B2;--line:#2A313B;
+  --accent:#F0873F;--accent-soft:rgba(240,135,63,.14);
+  --sev-crit:#FF6B62;--sev-high:#F0873F;--sev-med:#E5B73B;--sev-low:#7FB3D5;
+  --good:#5DBE8A;--good-soft:rgba(93,190,138,.14);--code-bg:#1F252D;--on-sev:#101317;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101317;--surface:#171B21;--ink:#E6E9EE;--ink-2:#9AA3B2;--line:#2A313B;
+  --accent:#F0873F;--accent-soft:rgba(240,135,63,.14);
+  --sev-crit:#FF6B62;--sev-high:#F0873F;--sev-med:#E5B73B;--sev-low:#7FB3D5;
+  --good:#5DBE8A;--good-soft:rgba(93,190,138,.14);--code-bg:#1F252D;--on-sev:#101317;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;padding-block:48px 80px}
+nav.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14px}
+nav.rail a{display:block;color:var(--ink-2);text-decoration:none;padding:3px 0}
+nav.rail a:hover,nav.rail a:focus-visible{color:var(--accent)}
+nav.rail .sub{padding-left:12px;font-size:13px}
+nav.rail .grp{margin-top:10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+main{min-width:0}
+.eyebrow{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:0 0 8px}
+h1{font:600 40px/1.15 var(--f-display);font-variation-settings:"opsz" 96;margin:0 0 16px;text-wrap:balance}
+h2{font:600 28px/1.2 var(--f-body);margin:0 0 16px;text-wrap:balance}
+h3{font:600 20px/1.3 var(--f-body);margin:0;text-wrap:balance}
+h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:20px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.verdict{font-size:20px;line-height:1.5;max-width:64ch}
+section{margin-top:72px}
+code,.mono{font-family:var(--f-mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--accent)}
+.strip{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);margin-top:32px}
+.strip>div{padding:18px 20px;border-left:1px solid var(--line)}
+.strip>div:first-child{border-left:0;display:flex;gap:16px;align-items:center}
+.grade{font:600 64px/1 var(--f-display);color:var(--accent)}
+.strip .rule{font-size:13px;color:var(--ink-2);max-width:26ch}
+.tile .n{font:400 28px/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px;color:var(--ink-2)}
+.chip{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 10px;font-weight:600;white-space:nowrap}
+.sev-crit{background:var(--sev-crit);color:var(--on-sev)}.sev-high{background:var(--sev-high);color:var(--on-sev)}
+.sev-med{background:var(--sev-med);color:var(--on-sev)}.sev-low{background:var(--sev-low);color:var(--on-sev)}
+.conf{border:1px solid var(--line);color:var(--accent);background:transparent}
+.size{border:1px solid var(--line);color:var(--ink-2);background:transparent}
+.st-open{border:1px solid var(--line);color:var(--ink-2);background:transparent}
+.st-changed{background:var(--sev-med);color:var(--on-sev)}.st-closed{background:var(--good);color:var(--on-sev)}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+figcaption{font-size:13px;color:var(--ink-2);margin-top:8px}
+.scores{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:32px;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{overflow-x:auto}
+.bar-row td:first-child{font-weight:600;width:26%}
+.bar-row .src{font-size:13px;color:var(--ink-2)}
+.bar-row .src a{margin-right:8px}
+.group-h{margin-top:48px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.finding{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:24px 28px;margin-top:20px}
+.finding header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:baseline}
+.fnum{font:400 15px var(--f-mono);color:var(--ink-2)}
+.finding header h3{flex:1 1 360px}
+.axis{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}
+.opt{border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.opt.rec{border-color:var(--accent);background:var(--accent-soft)}
+.opt-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.opt-h b{font-size:16px}
+.opt .star{color:var(--accent);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.opt p{font-size:15px;margin-bottom:8px}
+.opt .trade{color:var(--ink-2);font-size:14px;margin:0}
+.why{margin-top:14px}
+.anchor{font-size:14px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:10px;margin-top:14px;max-width:none}
+.list{padding-left:20px;max-width:68ch}.list li{margin-bottom:10px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.method{font-size:14px;color:var(--ink-2)}
+.planlink{display:inline-block;margin-top:8px;font-weight:600}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav.rail{display:none}.scores{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.strip>div:first-child{grid-column:1/-1}.strip>div{border-left:0;border-top:1px solid var(--line)}.strip>div:first-child{border-top:0}}
+@media (max-width:480px){h1{font-size:32px}.finding{padding:18px 16px}}
+</style>
+
+<div class="wrap">
+<nav class="rail" aria-label="Contents">
+  <a href="#verdict">Verdict</a>
+  <a href="#checkpoint">Checkpoint 1</a>
+  <a href="#shape">Shape of the system</a>
+  <a href="#scores">Axis scores</a>
+  <a href="#bar">What good looks like</a>
+  <a href="#findings">Findings</a>
+  <div class="grp">Product</div>
+  <a class="sub" href="#f01">01 Anonymous photo delete</a>
+  <a class="sub" href="#f04">04 Silent photo loss</a>
+  <a class="sub" href="#f05">05 Laptop only</a>
+  <a class="sub" href="#f08">08 Heavy first visit</a>
+  <div class="grp">Factory</div>
+  <a class="sub" href="#f02">02 Needs a driver</a>
+  <a class="sub" href="#f03">03 Gate queue</a>
+  <a class="sub" href="#f09">09 Unmetered model</a>
+  <a class="sub" href="#f10">10 Dead weight</a>
+  <a class="sub" href="#f11">11 Stop gate</a>
+  <a class="sub" href="#f12">12 No learning loop</a>
+  <div class="grp">Truth</div>
+  <a class="sub" href="#f06">06 Specs too small</a>
+  <a class="sub" href="#f07">07 Contract by hand</a>
+  <a href="#strengths" style="margin-top:10px">What is already good</a>
+  <a href="#questions">Questions to check</a>
+  <a href="#method">Method</a>
+</nav>
+
+<main>
+<header id="verdict">
+  <p class="eyebrow">MunServ · The factory and the road to v1 · 2026-10-28 · Whole repo · Deep · checkpoint 1 the same day</p>
+  <h1>MunServ factory audit</h1>
+  <p class="verdict">The factory builds well when someone drives it. In September it merged a story every half hour, each one test-first and gate-checked. Nobody drives it when you are away, so seven PRs have waited seven weeks. Under the factory, the product serves photos from a laptop address, lets an anonymous caller delete them, and is described by specs that cover one slice of what the code does.</p>
+
+  <div class="strip" role="group" aria-label="Verdict strip">
+    <div><span class="grade" aria-label="Grade C">C</span><span class="rule">One Critical, contained only because nothing is live yet, plus several High findings.</span></div>
+    <div class="tile"><div class="n">1 · 7 · 4</div><div class="l">Critical · High · Medium</div></div>
+    <div class="tile"><div class="n">52 days</div><div class="l">oldest open PR (#106, 6 Sep)</div></div>
+    <div class="tile"><div class="n">5 passes</div><div class="l">factory, specs, code, Claude docs, research</div></div>
+    <div class="tile"><div class="n">31</div><div class="l">external sources cited</div></div>
+  </div>
+</header>
+
+<section id="checkpoint">
+  <p class="eyebrow">Checkpoint 1 · 2026-10-28 · from the plan's store and origin/master</p>
+  <h2>Eleven findings are still open, and one has grown</h2>
+  <p>This checkpoint ran on the day the report went out. The plan's store holds no step status, so no fix has started. The repository agrees: master has no commit since 10 September, and every line cited below still reads the same. All six decisions are answered. Five confirm a recommended option. Decision D1 chose the full ward stack, and that widens finding 06. The grade stays C, and the six axis scores below do not move.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Finding</th><th>Status</th><th>Since the first run</th></tr></thead>
+    <tbody>
+      <tr><td class="num"><a href="#f01">01</a></td><td>Anonymous photo delete</td><td><span class="chip st-open">Open</span></td><td><code>SecurityConfig.kt</code> still ends in <code>anyRequest().permitAll()</code>, and <code>deletePhoto</code> still takes no principal. S03 has not started.</td></tr>
+      <tr><td class="num"><a href="#f02">02</a></td><td>Needs a driver</td><td><span class="chip st-open">Open</span></td><td>No commit on master since 10 September, and local master is still five commits behind origin. D2 keeps the timer on this laptop.</td></tr>
+      <tr><td class="num"><a href="#f03">03</a></td><td>Gate queue</td><td><span class="chip st-open">Open</span></td><td><code>SKILL.md:17</code> still reads <code>reviewDecision</code>. D3 confirms the tiered gates.</td></tr>
+      <tr><td class="num"><a href="#f04">04</a></td><td>Silent photo loss</td><td><span class="chip st-open">Open</span></td><td>The upload loop still logs each failure and moves on (<code>issue_api.dart:97-99</code>).</td></tr>
+      <tr><td class="num"><a href="#f05">05</a></td><td>Laptop only</td><td><span class="chip st-open">Open</span></td><td><code>StorageConfig.kt:36</code> still builds <code>localhost</code> URLs, and <code>web/sonar-project.properties</code> is still tracked. D1 adds push, which brings a processor outside South Africa into scope.</td></tr>
+      <tr><td class="num"><a href="#f06">06</a></td><td>Specs too small</td><td><span class="chip st-changed">Changed</span></td><td>The evidence is the same, but D1 adds three v1 areas with no story: ward and sector dashboards, push notifications and reports.</td></tr>
+      <tr><td class="num"><a href="#f07">07</a></td><td>Contract by hand</td><td><span class="chip st-open">Open</span></td><td><code>api.md</code> and <code>types.md</code> are unchanged.</td></tr>
+      <tr><td class="num"><a href="#f08">08</a></td><td>Heavy first visit</td><td><span class="chip st-open">Open</span></td><td>No product change landed.</td></tr>
+      <tr><td class="num"><a href="#f09">09</a></td><td>Unmetered model</td><td><span class="chip st-open">Open</span></td><td>The factory skill still pins no model, and <code>.claude/settings.json</code> sets no telemetry. D6 sets the daily cap the meter will watch.</td></tr>
+      <tr><td class="num"><a href="#f10">10</a></td><td>Dead weight</td><td><span class="chip st-open">Open</span></td><td><code>backend/CLAUDE.md</code> is still 351 lines, and <code>.mcp.json:14</code> still starts the fetch server. It failed again at the start of this checkpoint's session.</td></tr>
+      <tr><td class="num"><a href="#f11">11</a></td><td>Stop gate</td><td><span class="chip st-open">Open</span></td><td><code>verify-platform.sh</code> still never reads <code>stop_hook_active</code>, and there is no <code>.worktreeinclude</code>.</td></tr>
+      <tr><td class="num"><a href="#f12">12</a></td><td>No learning loop</td><td><span class="chip st-open">Open</span></td><td>No retro, handoff linter or <code>evals/</code> folder exists. D5 moves packaging and evals into phase 3.</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:12px">One correction to the first run: the oldest open PR, #106, was 52 days old on 28 October, not 49. The strip above now says 52.</p>
+</section>
+
+<section id="shape">
+  <p class="eyebrow">Shape of the system</p>
+  <h2>A factory with a crew and no night shift, building on a laptop-shaped product</h2>
+  <p>The upper band is the delivery path as the agent files and CI define it today. The lower band is the product as the code runs it today. Numbered markers sit where a finding lives.</p>
+  <figure>
+  <svg viewBox="0 0 1100 500" width="100%" style="max-width:1100px;min-width:760px" role="img" aria-label="Diagram of the factory flow and the product runtime with finding markers">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)"/></marker>
+    </defs>
+    <text x="10" y="22" font-size="12" letter-spacing=".06em" fill="var(--ink-2)">THE FACTORY TODAY</text>
+    <!-- row 1 -->
+    <rect x="10" y="40" width="140" height="60" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>
+    <text x="80" y="66" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">You type</text>
+    <text x="80" y="86" text-anchor="middle" font-size="13" font-family="var(--f-mono)" fill="var(--ink)">/factory run</text>
+    <rect x="185" y="40" width="170" height="60" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="270" y="66" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Orchestrator skill</text>
+    <text x="270" y="86" text-anchor="middle" font-size="12" fill="var(--ink-2)">session model · no meter</text>
+    <rect x="390" y="40" width="165" height="60" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="472" y="66" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">planner · designer</text>
+    <text x="472" y="86" text-anchor="middle" font-size="12" fill="var(--ink-2)">Opus 5.5 · high</text>
+    <rect x="590" y="40" width="180" height="60" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="680" y="62" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">3 implementers</text>
+    <text x="680" y="80" text-anchor="middle" font-size="12" fill="var(--ink-2)">Sonnet 5.5 · worktree</text>
+    <text x="680" y="94" text-anchor="middle" font-size="12" fill="var(--ink-2)">Stop gate: full suite</text>
+    <rect x="805" y="40" width="120" height="60" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="865" y="66" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">PR + CI</text>
+    <text x="865" y="86" text-anchor="middle" font-size="12" fill="var(--ink-2)">design-approved?</text>
+    <rect x="955" y="40" width="135" height="60" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="1022" y="62" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">reviewers</text>
+    <text x="1022" y="80" text-anchor="middle" font-size="12" fill="var(--ink-2)">Opus · comment only</text>
+    <text x="1022" y="94" text-anchor="middle" font-size="12" fill="var(--ink-2)">never "approve"</text>
+    <line x1="150" y1="70" x2="183" y2="70" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="355" y1="70" x2="388" y2="70" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="555" y1="70" x2="588" y2="70" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="770" y1="70" x2="803" y2="70" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="925" y1="70" x2="953" y2="70" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <!-- row 2 -->
+    <rect x="390" y="150" width="165" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>
+    <text x="472" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Canvas approval</text>
+    <text x="472" y="192" text-anchor="middle" font-size="12" fill="var(--ink-2)">you</text>
+    <line x1="472" y1="100" x2="472" y2="148" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <rect x="955" y="150" width="135" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>
+    <text x="1022" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Eyeball</text>
+    <text x="1022" y="192" text-anchor="middle" font-size="12" fill="var(--ink-2)">you · console · 3 services</text>
+    <line x1="1022" y1="100" x2="1022" y2="148" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <rect x="805" y="150" width="120" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>
+    <text x="865" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Merge</text>
+    <text x="865" y="192" text-anchor="middle" font-size="12" fill="var(--ink-2)">you · 7 waiting</text>
+    <line x1="955" y1="178" x2="927" y2="178" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <rect x="590" y="150" width="180" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="680" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">syncer</text>
+    <text x="680" y="192" text-anchor="middle" font-size="12" fill="var(--ink-2)">Sonnet · bookkeeping</text>
+    <line x1="805" y1="178" x2="772" y2="178" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <rect x="185" y="150" width="170" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="270" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">specs · labels · board</text>
+    <text x="270" y="192" text-anchor="middle" font-size="12" fill="var(--ink-2)">status in 4 places</text>
+    <path d="M590 178 C 520 230, 420 230, 357 186" fill="none" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <rect x="10" y="150" width="140" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="80" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">skills · cards</text>
+    <text x="80" y="192" text-anchor="middle" font-size="12" fill="var(--ink-2)">12 KB backend card</text>
+    <path d="M1022 206 C 1000 262, 120 262, 80 208" fill="none" stroke="var(--sev-med)" stroke-dasharray="4 5"/>
+    <text x="560" y="254" text-anchor="middle" font-size="12" fill="var(--sev-med)">no path back: review findings never change a rule</text>
+    <!-- markers row -->
+    <g font-size="11" font-weight="600" text-anchor="middle">
+      <circle cx="146" cy="42" r="11" fill="var(--sev-high)"/><text x="146" y="46" fill="var(--on-sev)">02</text>
+      <circle cx="351" cy="42" r="11" fill="var(--sev-med)"/><text x="351" y="46" fill="var(--on-sev)">09</text>
+      <circle cx="146" cy="152" r="11" fill="var(--sev-med)"/><text x="146" y="156" fill="var(--on-sev)">10</text>
+      <circle cx="766" cy="42" r="11" fill="var(--sev-med)"/><text x="766" y="46" fill="var(--on-sev)">11</text>
+      <circle cx="1086" cy="152" r="11" fill="var(--sev-high)"/><text x="1086" y="156" fill="var(--on-sev)">03</text>
+      <circle cx="351" cy="152" r="11" fill="var(--sev-high)"/><text x="351" y="156" fill="var(--on-sev)">06</text>
+      <circle cx="560" cy="234" r="11" fill="var(--sev-med)"/><text x="560" y="238" fill="var(--on-sev)">12</text>
+    </g>
+
+    <line x1="10" y1="285" x2="1090" y2="285" stroke="var(--line)"/>
+    <text x="10" y="310" font-size="12" letter-spacing=".06em" fill="var(--ink-2)">THE PRODUCT TODAY</text>
+    <rect x="10" y="330" width="180" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="100" y="354" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Resident app</text>
+    <text x="100" y="372" text-anchor="middle" font-size="12" fill="var(--ink-2)">Flutter · no outbox</text>
+    <rect x="10" y="420" width="180" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="100" y="444" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Admin portal</text>
+    <text x="100" y="462" text-anchor="middle" font-size="12" fill="var(--ink-2)">React · 1 chunk · 17.8 MB bg</text>
+    <rect x="300" y="365" width="220" height="76" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="410" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">API · Spring Boot 4</text>
+    <text x="410" y="410" text-anchor="middle" font-size="12" fill="var(--ink-2)">anyRequest().permitAll()</text>
+    <text x="410" y="426" text-anchor="middle" font-size="12" fill="var(--ink-2)">lists paged in memory</text>
+    <rect x="630" y="330" width="200" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="730" y="354" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">PostgreSQL 18 + PostGIS</text>
+    <text x="730" y="372" text-anchor="middle" font-size="12" fill="var(--ink-2)">GIST indexes, unused</text>
+    <rect x="630" y="420" width="200" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="730" y="444" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">/uploads on local disk</text>
+    <text x="730" y="462" text-anchor="middle" font-size="12" fill="var(--ink-2)">public · client's file name</text>
+    <rect x="900" y="330" width="190" height="56" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+    <text x="995" y="354" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">api.md · types.md</text>
+    <text x="995" y="372" text-anchor="middle" font-size="12" fill="var(--ink-2)">hand-written · 47 of 76</text>
+    <rect x="900" y="420" width="190" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>
+    <text x="995" y="444" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Runs on: this laptop</text>
+    <text x="995" y="462" text-anchor="middle" font-size="12" fill="var(--ink-2)">photo URLs say localhost</text>
+    <line x1="190" y1="358" x2="298" y2="390" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="190" y1="448" x2="298" y2="418" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="520" y1="390" x2="628" y2="360" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="520" y1="418" x2="628" y2="446" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+    <line x1="900" y1="358" x2="522" y2="380" stroke="var(--ink-2)" stroke-dasharray="4 5"/>
+    <text x="712" y="404" text-anchor="middle" font-size="11" fill="var(--ink-2)">describes</text>
+    <g font-size="11" font-weight="600" text-anchor="middle">
+      <circle cx="186" cy="332" r="11" fill="var(--sev-high)"/><text x="186" y="336" fill="var(--on-sev)">04</text>
+      <circle cx="186" cy="422" r="11" fill="var(--sev-high)"/><text x="186" y="426" fill="var(--on-sev)">08</text>
+      <circle cx="516" cy="367" r="11" fill="var(--sev-crit)"/><text x="516" y="371" fill="var(--on-sev)">01</text>
+      <circle cx="516" cy="439" r="11" fill="var(--sev-high)"/><text x="516" y="443" fill="var(--on-sev)">08</text>
+      <circle cx="826" cy="422" r="11" fill="var(--sev-crit)"/><text x="826" y="426" fill="var(--on-sev)">01</text>
+      <circle cx="1086" cy="332" r="11" fill="var(--sev-high)"/><text x="1086" y="336" fill="var(--on-sev)">07</text>
+      <circle cx="1086" cy="422" r="11" fill="var(--sev-high)"/><text x="1086" y="426" fill="var(--on-sev)">05</text>
+    </g>
+  </svg>
+  <figcaption>Dashed orange boxes are steps that wait on you. The dashed amber curve is the loop that does not exist.</figcaption>
+  </figure>
+</section>
+
+<section id="scores">
+  <p class="eyebrow">Axis scores</p>
+  <h2>Strong at building one story, weak at everything around it</h2>
+  <div class="scores">
+    <figure style="padding:8px">
+    <svg viewBox="-90 0 480 300" width="100%" style="max-width:340px" role="img" aria-label="Radar chart of six axis scores">
+      <g fill="none" stroke="var(--line)">
+        <polygon points="150,128 169.05,139 169.05,161 150,172 130.95,161 130.95,139"/>
+        <polygon points="150,106 188.1,128 188.1,172 150,194 111.9,172 111.9,128"/>
+        <polygon points="150,84 207.2,117 207.2,183 150,216 92.8,183 92.8,117"/>
+        <polygon points="150,62 226.2,106 226.2,194 150,238 73.8,194 73.8,106"/>
+        <polygon points="150,40 245.3,95 245.3,205 150,260 54.7,205 54.7,95"/>
+        <line x1="150" y1="150" x2="150" y2="40"/><line x1="150" y1="150" x2="245.3" y2="95"/><line x1="150" y1="150" x2="245.3" y2="205"/>
+        <line x1="150" y1="150" x2="150" y2="260"/><line x1="150" y1="150" x2="54.7" y2="205"/><line x1="150" y1="150" x2="54.7" y2="95"/>
+      </g>
+      <polygon points="150,106 207.2,117 188.1,172 150,194 130.95,161 111.9,128" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/>
+      <g fill="var(--accent)"><circle cx="150" cy="106" r="3.5"/><circle cx="207.2" cy="117" r="3.5"/><circle cx="188.1" cy="172" r="3.5"/><circle cx="150" cy="194" r="3.5"/><circle cx="130.95" cy="161" r="3.5"/><circle cx="111.9" cy="128" r="3.5"/></g>
+      <g font-size="13" fill="var(--ink)">
+        <text x="150" y="26" text-anchor="middle">Flow · 2</text>
+        <text x="258" y="88" text-anchor="start">Agent economy · 3</text>
+        <text x="258" y="220" text-anchor="start">Learning loop · 2</text>
+        <text x="150" y="284" text-anchor="middle">Spec truth · 2</text>
+        <text x="42" y="220" text-anchor="end">Launch · 1</text>
+        <text x="42" y="88" text-anchor="end">UX &amp; perf · 2</text>
+      </g>
+    </svg>
+    </figure>
+    <div class="tbl">
+    <table>
+      <thead><tr><th>Axis</th><th>Score</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Flow</td><td class="num">2 / 5</td><td>A driven session merges fast; a closed session stops the line, and four gates wait on one person.</td></tr>
+        <tr><td>Agent economy</td><td class="num">3 / 5</td><td>Every agent pins model and effort. The orchestrator does not, Haiku is unused, and the backend card is paid twice.</td></tr>
+        <tr><td>Learning loop</td><td class="num">2 / 5</td><td>Per-story gates catch defects. Nothing turns a caught defect into a rule, and nothing records cost.</td></tr>
+        <tr><td>Spec truth</td><td class="num">2 / 5</td><td>The domain language is validated in CI. The contract is 43 % behind and the requirements cover one slice.</td></tr>
+        <tr><td>Launch readiness</td><td class="num">1 / 5</td><td>No container, host, backup, telemetry or privacy work exists. Photo URLs and storage assume this laptop.</td></tr>
+        <tr><td>UX &amp; performance</td><td class="num">2 / 5</td><td>Tokens and 344 visual baselines guard the look. A 17.8 MB background, one bundle and in-memory lists slow every visit.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="bar">
+  <p class="eyebrow">What good looks like · October 2026</p>
+  <h2>The bar these findings measure against</h2>
+  <p>Each row is one research question, the standard current sources set, and where they came from. Where credible sources disagree, the row says so.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Question</th><th>What good looks like</th></tr></thead>
+    <tbody>
+      <tr class="bar-row"><td>How should a coding-agent pipeline be shaped?</td><td>Use the simplest design that works: one orchestrator, focused workers, and an independent read-only reviewer that never saw the author's reasoning. Rules that must always hold go into hooks and CI, not prose. Long-running work keeps a feature list with a pass flag and verifies end to end. Small changes of about 100 lines review well; about 1,000 lines is too large.
+        <div class="src"><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic, Building effective agents</a><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Anthropic, Effective harnesses (2025-11)</a><a href="https://code.claude.com/docs/en/best-practices">Claude Code best practices</a><a href="https://google.github.io/eng-practices/review/developer/small-cls.html">Google, Small CLs</a></div></td></tr>
+      <tr class="bar-row"><td>How do agents run without a person at the keyboard?</td><td>Headless <code>claude -p</code> with <code>--max-budget-usd</code> and <code>--max-turns</code>, or <code>claude-code-action</code> in automation mode with a pinned version and minimal permissions. Cloud scheduled tasks exist but are in research preview with hourly limits. Your own required CI check stays the real gate; hosted review is advisory.
+        <div class="src"><a href="https://code.claude.com/docs/en/headless">Headless mode</a><a href="https://code.claude.com/docs/en/github-actions">GitHub Actions</a><a href="https://github.com/anthropics/claude-code-action/blob/main/docs/security.md">Action security</a><a href="https://code.claude.com/docs/en/routines">Scheduled tasks</a></div></td></tr>
+      <tr class="bar-row"><td>Which model for which role, and how much context?</td><td>Sonnet for most coding, Opus for planning and review, Haiku for simple subagents. Keep CLAUDE.md under 200 lines and move workflows into skills that load on demand. Prefer a CLI such as <code>gh</code> over an MCP server when one exists. Per million tokens: Opus 5.5 <span class="mono">$4 / $20</span>, Sonnet 5.5 <span class="mono">$2 / $10</span>, Haiku 5.5 <span class="mono">$0.10 / $0.50</span> (input / output).
+        <div class="src"><a href="https://code.claude.com/docs/en/costs">Claude Code costs</a><a href="https://code.claude.com/docs/en/sub-agents">Subagents</a><a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Context engineering</a></div></td></tr>
+      <tr class="bar-row"><td>How is a factory measured?</td><td>Build evals from 20 to 50 real failures, run several trials, and prefer deterministic graders. Passing tests is not merge quality: maintainers would merge agent PRs about 24 points less often than the tests passed them. Track change-failure rate beside throughput, and join cost to merged outcome. Claude Code exports <code>claude_code.cost.usage</code> by agent over OpenTelemetry.
+        <div class="src"><a href="https://anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic, Demystifying evals (2026-01)</a><a href="https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/">METR (2026-03)</a><a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">DORA 2025</a><a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring usage</a></div></td></tr>
+      <tr class="bar-row"><td>How does a factory learn?</td><td>After each merge, ask why the earliest local check missed each defect the reviewer or CI caught, then encode the answer as a lint rule, a boundary rule, or a skill line. This is practitioner guidance; no standard taxonomy of review findings was found.
+        <div class="src"><a href="https://nick-tune-dot-me.pages.dev/blog/2026-02-01-code-quality-feedback-loops">N. Tune (2026-02)</a><a href="https://code.claude.com/docs/en/plugin-evals">claude plugin eval</a></div></td></tr>
+      <tr class="bar-row"><td>How heavy should specs be?</td><td>Sources disagree. Kiro sells requirements, design and tasks for every change. Böckeler found that weight turns a small bug into 16 acceptance criteria and markdown that is harder to review than code. The working position: scale the spec to the change.
+        <div class="src"><a href="https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html">Böckeler, martinfowler.com (2025-10)</a><a href="https://kiro.dev/docs/specs/feature-specs/requirements-first/">Kiro specs</a></div></td></tr>
+      <tr class="bar-row"><td>What is fast enough on a phone?</td><td>LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1 at the 75th percentile. React Compiler 1.0 is stable. Flutter gets 16 ms per frame at 60 Hz. For field apps, the repository is the single source of truth and writes locally first with a sync flag. No first-party bundle budget for a React SPA was found; 170 KB compressed on the critical path is a common rule of thumb.
+        <div class="src"><a href="https://web.dev/articles/vitals">web.dev Vitals</a><a href="https://react.dev/blog/2025/10/07/react-compiler-1">React Compiler 1.0</a><a href="https://docs.flutter.dev/perf/best-practices">Flutter performance</a><a href="https://docs.flutter.dev/app-architecture/design-patterns/offline-first">Flutter offline-first</a></div></td></tr>
+      <tr class="bar-row"><td>What does a small civic launch need?</td><td>Spring Boot 4's OpenTelemetry starter for metrics and traces. Point-in-time recovery needs a base backup and a continuous WAL archive; <code>pg_dump</code> alone cannot give it. Under POPIA, photos and GPS of members are personal information: s19 safeguards, s21 operator contracts with the host, s22 breach notice, s72 transfers abroad. WCAG 2.2 AA is the accessibility baseline. Uploads are validated by content and stored under generated names.
+        <div class="src"><a href="https://spring.io/blog/2025/11/18/opentelemetry-with-spring-boot/">Spring, OTel with Boot (2025-11)</a><a href="https://www.postgresql.org/docs/current/continuous-archiving.html">PostgreSQL PITR</a><a href="https://popia.co.za/section-19-security-measures-on-integrity-and-confidentiality-of-personal-information/">POPIA s19</a><a href="https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/">WCAG 2.2</a><a href="https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html">OWASP uploads</a></div></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="findings">
+  <p class="eyebrow">Findings · ranked by severity, then confidence</p>
+  <h2>Twelve findings in three groups</h2>
+  <p>Numbers follow the ranking. The groups follow where the fix lands: the product, the factory, and the source of truth both read.</p>
+
+  <h3 class="group-h">The product</h3>
+
+  <article class="finding" id="f01">
+    <header><span class="fnum">01</span><h3>An anonymous request can delete any photo, and uploads keep the name the client chose</h3><span class="chip sev-crit">Critical</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Launch readiness · Security</p>
+    <h4>What we saw</h4>
+    <p>This is the evidence leg of a report: the app posts the issue, uploads each photo, and admins open the photos later. The delete endpoint is <code>DELETE /api/v1/photos/{photoId}</code> (<code>PhotoController.kt:171-176</code>). It takes no principal and passes only the id to the service. The security chain names rules for <code>/api/v1/issues/**</code>, <code>/members/**</code> and <code>/admin/**</code>, then ends with <code>anyRequest().permitAll()</code> (<code>SecurityConfig.kt:72-86</code>). The photos path matches none of the named rules. The JWT filter reads a token only when a Bearer header is present, and otherwise passes the request on (<code>JwtAuthenticationFilter.kt:34,59</code>).</p>
+    <p>On the way in, the storage service takes the extension from the client's filename before it looks at the content type (<code>LocalPhotoStorageService.kt:105-113</code>). The validator checks only the declared <code>Content-Type</code> (<code>PhotoValidationService.kt:46-51</code>). Files are then served from <code>/uploads/**</code> with no login (<code>SecurityConfig.kt:62-63</code>).</p>
+    <h4>Why it matters</h4>
+    <p>Picture a dispute in a ward about a sewage leak. A resident who wants the report gone reads a photo id from the issue detail response and sends one <code>DELETE</code> with no token. The photo is gone, and no log line names who removed it. In a second case, someone uploads <code>notes.html</code> declared as <code>image/jpeg</code>. It passes validation, keeps its <code>.html</code> name, and the API origin serves it to the admin who opens the link. Phone photos also keep their EXIF block, which holds the GPS position of the reporter's phone. Under POPIA that is personal information, and it sits on a public path.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Deny by default</b><span class="chip size">M</span></div>
+        <p>End the chain with <code>anyRequest().authenticated()</code> and name each public route. The photo service checks that the caller reported the issue or is an admin, and returns a <code>PhotoResult.Forbidden</code>. Uploads are sniffed by magic bytes, decoded and re-encoded under a generated name, which drops EXIF on the way.</p>
+        <p>Afterwards an anonymous <code>DELETE</code> answers 401, a stranger's answers 403, and a downloaded photo carries no GPS block.</p>
+        <p class="trade">Trade-off: re-encoding costs CPU per upload, and every currently public route must be listed by name.</p></div>
+      <div class="opt"><div class="opt-h"><b>Patch the route</b><span class="chip size">S</span></div>
+        <p>Add <code>/api/v1/photos/**</code> to the authenticated rules and add an ownership check.</p>
+        <p class="trade">Trade-off: closes this route only. The next unlisted route is open the same way, and uploads still keep their names and EXIF.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> the permissive default is the mechanism, so changing the default closes this route and every route added later.</p>
+    <p class="anchor"><b>Anchor.</b> Deny by default and validate uploads by content, not by name — OWASP File Upload Cheat Sheet; Spring Security <code>authorizeHttpRequests</code> — applies because the open route came from the default rule, not from a decision.</p>
+  </article>
+
+  <article class="finding" id="f04">
+    <header><span class="fnum">04</span><h3>A report that loses its photos still tells the resident it succeeded</h3><span class="chip sev-high">High</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: UX &amp; performance · Launch readiness</p>
+    <h4>What we saw</h4>
+    <p>Reporting is two kinds of call in <code>issue_api.dart</code>. One POST creates the issue (<code>:59-67</code>), then a loop uploads each photo (<code>:75-100</code>). Each upload sits in a try block that catches the error, prints it with <code>debugPrint</code>, and moves to the next photo (<code>:97-99</code>). The method returns normally, so the page shows a green "Issue reported successfully!" (<code>report_issue_page.dart:128-134</code>). The app has no local queue, no retry and no connectivity check. A search for queue, outbox, connectivity and sqflite finds nothing.</p>
+    <h4>Why it matters</h4>
+    <p>A resident stands at a burst main with one bar of signal. The text of the report goes through. The three photos time out, one after the other. The app turns green and the resident pockets the phone. At the depot, an admin opens an issue with no evidence and sends a ground admin out to look. Nobody knows the photos ever existed.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Local outbox</b><span class="chip size">M</span></div>
+        <p>The repository writes the report and its photo files to a local store first. A sync worker sends them with backoff when the network returns. The UI says "Sent · 2 of 3 photos waiting" until the last one lands.</p>
+        <p>Afterwards a dropped photo shows as a pending chip on the resident's own issue list, and the server log shows the retry.</p>
+        <p class="trade">Trade-off: a local database and a background worker in the app.</p></div>
+      <div class="opt"><div class="opt-h"><b>Fail loudly</b><span class="chip size">S</span></div>
+        <p>Collect the upload failures and show "Report sent, photos not sent" with a Retry button.</p>
+        <p class="trade">Trade-off: the resident must stay and retry by hand, on the same bad signal.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> field reports happen where the signal is worst, so the app must carry the retry, not the person.</p>
+    <p class="anchor"><b>Anchor.</b> The repository as single source of truth, writing locally with a sync flag — Flutter app-architecture guide, offline-first (updated 2026-05) — applies because the official pattern fits a write-heavy field app.</p>
+  </article>
+
+  <article class="finding" id="f05">
+    <header><span class="fnum">05</span><h3>Nothing exists to run MunServ anywhere except this laptop</h3><span class="chip sev-high">High</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Launch readiness</p>
+    <h4>What we saw</h4>
+    <p>The storage bean builds every photo URL from <code>"http://localhost:$serverPort"</code> (<code>StorageConfig.kt:36</code>), and its "r2" branch falls back to local disk. CORS allows <code>http://79.6.23.*:*</code> and <code>http://10.*.*.*:*</code> with credentials (<code>WebConfig.kt:12-16</code>). The base profile logs Hibernate bind parameters at TRACE and writes OTPs to the console (<code>application.yml:64-71</code>). The JWT secret has a default value (<code>application.yml:56</code>). The repo has no Dockerfile for the services, no deploy workflow, no backup, no telemetry backend and no privacy document; the word POPIA appears nowhere in the current docs. A SonarQube token is still tracked at <code>web/sonar-project.properties:8</code>, and the repository is public.</p>
+    <h4>Why it matters</h4>
+    <p>The first pilot ward asks for a link. You put the backend on a small VPS. Every photo in the portal points at <code>localhost:8080</code>, so each admin sees broken images. The portal's origin is not in the CORS list, so every call fails. The logs fill with residents' phone numbers from bound SQL parameters. Then the VPS disk fails, and it takes the database and every photo with it, because nothing copied them anywhere.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Launch milestones</b><span class="chip size">L</span></div>
+        <p>Treat launch as product work: profile-split config, container images, managed Postgres with point-in-time recovery, S3-compatible photo storage, the Spring Boot 4 OpenTelemetry starter with one uptime alert, and a POPIA pack. Each lands as stories through the factory.</p>
+        <p>Afterwards a restore drill brings yesterday's database back into a fresh instance, and the runbook records how long it took.</p>
+        <p class="trade">Trade-off: weeks of work that no resident sees.</p></div>
+      <div class="opt"><div class="opt-h"><b>One scripted VPS</b><span class="chip size">M</span></div>
+        <p>One compose file on one host and a nightly <code>pg_dump</code> to object storage.</p>
+        <p class="trade">Trade-off: a failure loses the day's reports, and one host is one fault.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> a civic app holds evidence and personal information, so recovery and privacy are part of the product, not hosting chores.</p>
+    <p class="anchor"><b>Anchor.</b> Point-in-time recovery needs a base backup plus a continuous WAL archive — PostgreSQL docs, continuous archiving; POPIA s19 and s21 — applies because members' photos and positions are personal information.</p>
+  </article>
+
+  <article class="finding" id="f08">
+    <header><span class="fnum">08</span><h3>Every first visit downloads everything, and every list loads the whole table</h3><span class="chip sev-high">High</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: UX &amp; performance</p>
+    <h4>What we saw</h4>
+    <p>The login and dashboard backgrounds use one JPEG of 17,837,924 bytes (<code>web/public/assets/vintage-map.jpg</code>, set at <code>AuthLayout.tsx:30-34</code>). The mobile app bundles the same file and decodes it for its map background (<code>map_background.dart:39</code>). <code>App.tsx</code> imports every page eagerly, with no <code>React.lazy</code> and no error boundary; the last build is one 1.15 MB chunk. On the API, the issues list calls <code>issueService.findAll()</code>, then filters, sorts and pages the result in Kotlin (<code>IssueController.kt:103-118</code>). It then asks the photo service for a thumbnail once per row (<code>:121-125</code>). GIST spatial indexes exist (<code>V008</code>), but no Kotlin code calls a PostGIS function.</p>
+    <h4>Why it matters</h4>
+    <p>A ward admin opens the portal on a phone in a taxi rank. The browser fetches 17.8 MB of background and parses code for every role's pages before the login form settles. A year later the table holds 50,000 reports. Each page of the issues list reads all of them into memory and then fires twenty more queries for thumbnails. On the resident's map, only page one of twenty issues loads, so pins outside that page never appear.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Budgets in CI</b><span class="chip size">M</span></div>
+        <p>Set budgets for initial-route JS, image weight and list latency, and gate them in CI. Then fix to fit: a 150 KB responsive WebP, route-level <code>lazy</code> with an error boundary per route, <code>Pageable</code> queries with the thumbnail joined in SQL, and a bounding-box map query on the GIST index.</p>
+        <p>Afterwards each PR prints its bundle size and fails at the budget, and the map shows every pin in view.</p>
+        <p class="trade">Trade-off: budget checks add about a minute to CI.</p></div>
+      <div class="opt"><div class="opt-h"><b>Fix the hot spots</b><span class="chip size">S</span></div>
+        <p>The same four fixes, without budgets.</p>
+        <p class="trade">Trade-off: nothing stops the next 17 MB asset.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> a budget turns a one-off cleanup into a rule an implementer cannot miss.</p>
+    <p class="anchor"><b>Anchor.</b> Core Web Vitals at the 75th percentile (LCP ≤ 2.5 s, INP ≤ 200 ms) — web.dev; the 16 ms frame budget — Flutter performance docs — applies because the audience is on phones.</p>
+  </article>
+
+  <h3 class="group-h">The factory</h3>
+
+  <article class="finding" id="f02">
+    <header><span class="fnum">02</span><h3>The factory moves only while you sit in a session and type /factory</h3><span class="chip sev-high">High</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Flow</p>
+    <h4>What we saw</h4>
+    <p>The orchestrator is a skill with <code>disable-model-invocation: true</code>, described as "Run by the user from a normal session" (<code>.claude/skills/factory/SKILL.md:3-4</code>). None of the five workflows in <code>.github/workflows/</code> calls Claude; the only cron builds the Pages site. Inside a run, the orchestrator waits for CI with <code>gh pr checks --watch</code> in the same session (<code>SKILL.md:30</code>). It also stops when local master is behind (<code>SKILL.md:58</code>), and local master is five commits behind origin today. The merge log shows the pattern: 29 commits on 5 September, 25 on 6 September, five on 10 September, then none.</p>
+    <h4>Why it matters</h4>
+    <p>The factory has a crew and no night shift. Seven PRs opened between 6 and 10 September are still open on 28 October, and four of them now conflict with master. Each idle week makes the rebases larger and the eyeball checks staler. The cost here is not tokens. It is calendar weeks on a product with no launch date.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Local timer</b><span class="chip size">M</span></div>
+        <p>A systemd user timer runs <code>scripts/factory-tick.sh</code> every two hours in the day. Each tick pulls master, runs one <code>claude -p</code> per ready story on Sonnet with a budget and a turn cap, and posts a summary. This machine already has Docker, mise and the toolchain the gates need.</p>
+        <p>Afterwards a story that is ready at 09:00 has a PR by lunch, and the console shows the tick log instead of an empty queue.</p>
+        <p class="trade">Trade-off: runs only while the laptop is on.</p></div>
+      <div class="opt"><div class="opt-h"><b>Actions cron</b><span class="chip size">M</span></div>
+        <p><code>claude-code-action</code> in automation mode on a schedule.</p>
+        <p class="trade">Trade-off: each run rebuilds Testcontainers, Flutter and pnpm caches on a fresh runner, and public-repo crons pause after 60 idle days.</p></div>
+      <div class="opt"><div class="opt-h"><b>Cloud task</b><span class="chip size">S</span></div>
+        <p>A scheduled task on Anthropic's cloud.</p>
+        <p class="trade">Trade-off: research preview, one-hour minimum, and the VM has none of the local toolchain.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> the gates need Docker and Flutter, and they already work on this machine.</p>
+    <p class="anchor"><b>Anchor.</b> Headless runs with budget and turn caps — Claude Code headless and GitHub Actions docs — applies because the work is batch work of a known shape.</p>
+  </article>
+
+  <article class="finding" id="f03">
+    <header><span class="fnum">03</span><h3>Every story ends at gates only you can open, and the orchestrator cannot see which PR is waiting</h3><span class="chip sev-high">High</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Flow</p>
+    <h4>What we saw</h4>
+    <p>The human gates are story approval, canvas approval, eyeball pass and merge (<code>CLAUDE.md:49</code>). The orchestrator detects "awaiting eyeball" from <code>reviewDecision: APPROVED</code> (<code>SKILL.md:17</code>). The reviewer never approves; it posts with <code>gh pr review --comment</code> (<code>reviewer.md:36</code>). The console's own parser warns that <code>reviewDecision</code> "must never be used for this" (<code>scripts/console/pipeline.py:5-7</code>). All seven open PRs have an empty <code>reviewDecision</code>. A fifth gate hides in CI: a PR that changes visual baselines fails without a <code>design-approved</code> label (<code>ci.yml:176-189</code>). The factory may write only <code>status:*</code> labels (<code>SKILL.md:57</code>), and CI does not re-run when a label is added (<code>ci.yml:6-7</code>).</p>
+    <h4>Why it matters</h4>
+    <p>You come back after a week and run <code>/factory status</code>. It lists no PR as awaiting eyeball, because it reads a field the reviewer never sets. So you open the console, pick a PR, and wait while it checks out the branch, installs node_modules and starts three services. A backend-only fix such as PR #154 gets the same walk as a new screen. Every gate costs the same, so the queue drains at the speed of your free evenings.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Tiered gates</b><span class="chip size">M</span></div>
+        <p>Fix the read to use the console's sentinel parser. Ask for eyeball only on <code>ui: true</code> and user-facing stories; backend stories pass on contract tests and the reviewer. The console runs the mechanical eyeball checks with Playwright before you arrive and leaves you the judgement checks. The orchestrator applies <code>design-approved</code> when the design-reviewer passes, and CI listens for <code>labeled</code>.</p>
+        <p>Afterwards the console inbox lists three items with their age, and a backend fix needs only your merge.</p>
+        <p class="trade">Trade-off: one less human look at backend stories; the reviewer and the contract tests carry it.</p></div>
+      <div class="opt"><div class="opt-h"><b>Batch per milestone</b><span class="chip size">S</span></div>
+        <p>Run eyeball once per milestone on a release branch.</p>
+        <p class="trade">Trade-off: a failed check lands late and blocks a pile of merged work.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> it keeps a person on everything a resident or admin sees, and takes the walk out of everything they do not.</p>
+    <p class="anchor"><b>Anchor.</b> Humans at spec approval and merge; must-hold rules in CI and hooks — Anthropic, Building effective agents; Claude Code best practices — applies because two of the four gates check what a machine can check.</p>
+  </article>
+
+  <article class="finding" id="f09">
+    <header><span class="fnum">09</span><h3>The orchestrator runs on the session's model, and nothing counts what a story costs</h3><span class="chip sev-med">Medium</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Agent economy</p>
+    <h4>What we saw</h4>
+    <p>Every agent pins a model and an effort level (for example <code>web-implementer.md:4-5</code>). The factory skill pins neither (<code>SKILL.md:1-7</code>), so it runs on the session's model. Today that session runs Opus 5.5 at xhigh effort. Its own work is <code>gh</code> listing, label writes and waiting on CI (<code>SKILL.md:15-33</code>). No agent uses Haiku. The syncer does pure bookkeeping on Sonnet (<code>syncer.md:4-5</code>). The only cost signal is a request for "the token-heavy step of each story if it stood out" (<code>SKILL.md:34</code>), which the model reports about itself. No telemetry is set in <code>.claude/settings.json</code>.</p>
+    <h4>Why it matters</h4>
+    <p>A <code>/factory run</code> started in this session spends Opus output tokens to print tables and to sit on <code>gh pr checks --watch</code> for twenty minutes. At list price, Opus 5.5 output costs 40 times Haiku 5.5 output. You cannot see that, because no number reaches the console. You set "max efficiency and token economics" as an explicit goal in September, and today nothing measures it.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Route and meter</b><span class="chip size">S</span></div>
+        <p>Pin the orchestrator to Sonnet at low effort. Add a Haiku 5.5 clerk agent for status, labels, board sync and handoff lint, and move the syncer's work to it. Export Claude Code's OpenTelemetry metrics to a local collector, and tag each headless story run with its story id.</p>
+        <p>Afterwards the console shows cost per merged story and per agent, and you can see which role to cut next.</p>
+        <p class="trade">Trade-off: one small collector to run and keep.</p></div>
+      <div class="opt"><div class="opt-h"><b>Pin models only</b><span class="chip size">S</span></div>
+        <p>Set the orchestrator and syncer models and stop there.</p>
+        <p class="trade">Trade-off: cheaper, and still blind.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> a route without a meter cannot be tuned, and the meter is built into Claude Code.</p>
+    <p class="anchor"><b>Anchor.</b> Haiku for simple subagents, Sonnet for most coding, Opus for planning and review — Claude Code costs and subagents docs; <code>claude_code.cost.usage</code> by <code>agent.name</code> — monitoring-usage docs.</p>
+  </article>
+
+  <article class="finding" id="f10">
+    <header><span class="fnum">10</span><h3>The Claude setup carries dead weight that agents read on every dispatch</h3><span class="chip sev-med">Medium</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Agent economy · Spec truth</p>
+    <h4>What we saw</h4>
+    <p><code>backend/CLAUDE.md</code> is 351 lines and 12 KB. Lines 25-345 are a near copy of the <code>backend-patterns</code> skill, and the copy starts inside a code block with no opening fence. The backend implementer preloads that skill and is also told to read the card (<code>backend-implementer.md:8-9,29</code>), so it reads the same ten kilobytes twice. The card says JUnit 6 at <code>:23</code> and JUnit 5 further down. <code>shared/CLAUDE.md</code> describes <code>api-contracts/</code>, <code>types/</code> and <code>validation/</code> folders (<code>:14-31</code>); the folder holds only that file. The <code>mobile-patterns</code> skill says to use <code>Ref ref</code> (<code>SKILL.md:9</code>), then shows <code>IssueRepositoryRef ref</code> (<code>:129</code>).</p>
+    <p>Sixteen legacy commands in <code>.claude/commands/</code> overlap the agents and point at retired paths and labels. <code>.mcp.json</code> starts <code>@modelcontextprotocol/server-fetch</code> (<code>:14</code>), a package npm does not have. The postgres and github reference servers are archived, and the <code>mcpServers</code> block in <code>.claude/settings.json</code> is not a key project settings read.</p>
+    <h4>Why it matters</h4>
+    <p>A mobile implementer copies the skill's example and writes <code>IssueRepositoryRef</code>. The Stop gate's <code>flutter analyze</code> sends it back. That costs Sonnet turns for an error the instructions caused. Every session also opens with failed MCP servers, so the reader learns to ignore warnings, and the next real failure looks like noise.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Context diet v2</b><span class="chip size">M</span></div>
+        <p>Cut each card to rules only, at 80 lines or fewer. Delete <code>shared/CLAUDE.md</code>, fix the wrong examples, archive the legacy commands, and replace the MCP set: drop fetch and github in favour of WebFetch and <code>gh</code>, swap postgres for a maintained read-only server, and add the official Dart and Flutter plugin. Measure with <code>/skill-doctor</code> before and after.</p>
+        <p>Afterwards a backend dispatch starts about 10 KB lighter, and a session opens with zero failed servers.</p>
+        <p class="trade">Trade-off: an afternoon of edits that change no product code.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> it is cheap, it is measurable, and every later agent run inherits it.</p>
+    <p class="anchor"><b>Anchor.</b> Keep CLAUDE.md under 200 lines, move workflows into skills, prefer a CLI over MCP where one exists — Claude Code costs and best-practices docs.</p>
+  </article>
+
+  <article class="finding" id="f11">
+    <header><span class="fnum">11</span><h3>The Stop gate re-runs the full suite and cannot tell a broken laptop from broken code</h3><span class="chip sev-med">Medium</span><span class="chip conf">Confidence ●●○</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Agent economy · Learning loop</p>
+    <h4>What we saw</h4>
+    <p>Each implementer's Stop hook runs the platform gate. For the backend that is <code>./gradlew ktlintCheck test</code> over 1,054 tests (<code>verify-platform.sh:13</code>), after the implementer has already run the same commands at its own step four. The script never reads <code>stop_hook_active</code> (<code>verify-platform.sh:5-8</code>). It treats every non-zero exit the same way, whether a test failed or Docker was down. Worktrees get no setup: there is no <code>.worktreeinclude</code>, so the untracked <code>mise.local.toml</code> is missing in them. The console README documents that exact failure (<code>scripts/console/README.md:67-71</code>).</p>
+    <h4>Why it matters</h4>
+    <p>The Docker daemon restarts during a system update. A backend implementer finishes a story and tries to stop. Testcontainers cannot reach Docker, the gate goes red, and the hook sends the agent back to fix code that is fine. Claude Code allows eight such continuations. Each one costs a five-minute suite run and a round of Sonnet reasoning about an error the agent cannot fix. The story then ends without a <code>BLOCKED:</code> line, so the orchestrator files it as a code failure.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Gate v2</b><span class="chip size">S</span></div>
+        <p>Cache a pass by tree hash so an unchanged tree is not tested twice. Probe Docker and the toolchain first, and ask for <code>BLOCKED: environment</code> when they fail. Honour <code>stop_hook_active</code>, add <code>.worktreeinclude</code>, and give the script a case file like the one <code>guard-git</code> has.</p>
+        <p>Afterwards an environment fault ends a story in one turn with a clear reason, and a clean finish costs one suite run, not two.</p>
+        <p class="trade">Trade-off: a stamp file per worktree.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> the gate stays strict about code and becomes honest about the machine.</p>
+    <p class="anchor"><b>Anchor.</b> Stop input carries <code>stop_hook_active</code> and <code>last_assistant_message</code>; consecutive continuations cap at 8 — Claude Code hooks reference.</p>
+  </article>
+
+  <article class="finding" id="f12">
+    <header><span class="fnum">12</span><h3>Nothing learns from a review, so the same mistake can return on every story</h3><span class="chip sev-med">Medium</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Learning loop</p>
+    <h4>What we saw</h4>
+    <p>The per-story loop is strict: a Stop gate, one retry on red CI, at most two review rounds (<code>SKILL.md:30-31</code>), a design review and an eyeball pass. What a reviewer finds goes back to the implementer of that story and stops there. No skill, job or script reads past review comments, eyeball failures or <code>BLOCKED</code> reasons and turns them into a rule. The planner's own limit of about 120 lines per handoff (<code>feature-planner.md:43</code>) is broken by six of nine recent story handoffs; <code>070-W18-pod-name-and-header-web.md</code> is 232 lines. Nothing checks it, and the repo has no <code>evals/</code> folder.</p>
+    <h4>Why it matters</h4>
+    <p>Suppose the reviewer flags a missing <code>af</code> translation key on Monday's PR. The implementer fixes that PR. On Wednesday the next implementer starts from the same skill text and leaves out the same key. The factory pays for an Opus review to catch, twice, a defect a CI check would have refused for nothing.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Weekly retro</b><span class="chip size">M</span></div>
+        <p>A <code>/factory retro</code> skill on Opus reads a week of review comments, design reviews, eyeball failures, red CI runs and <code>BLOCKED</code> reasons. It clusters them, asks why the earlier check missed each one, and proposes the cheapest durable fix: hook or lint rule first, then a skill line, then a card line. It opens one PR. A handoff linter in CI enforces the planner's own limits.</p>
+        <p>Afterwards the retro PR reads "5 findings → 1 lint rule, 2 skill edits, 2 accepted", and later review comments stop repeating.</p>
+        <p class="trade">Trade-off: one Opus run a week and one PR to read.</p></div>
+      <div class="opt"><div class="opt-h"><b>Golden-task evals</b><span class="chip size">M</span></div>
+        <p>Replay ten merged stories against the agents each month with <code>claude plugin eval</code>.</p>
+        <p class="trade">Trade-off: needs the factory packaged as a plugin first, and every trial is a paid model call.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> the retro learns from failures you already have; evals come after packaging, and the plan schedules them there.</p>
+    <p class="anchor"><b>Anchor.</b> Post-merge reflection that turns each caught defect into a rule — N. Tune (2026-02, practitioner); evals built from real failures — Anthropic, Demystifying evals (2026-01).</p>
+  </article>
+
+  <h3 class="group-h">The source of truth</h3>
+
+  <article class="finding" id="f06">
+    <header><span class="fnum">06</span><h3>The specs describe a smaller, older product than the one in the code</h3><span class="chip sev-high">High</span><span class="chip conf">Confidence ●●●</span><span class="chip st-changed">Changed</span></header>
+    <p class="axis">Axis: Spec truth</p>
+    <h4>What we saw</h4>
+    <p>The three requirement files hold 51 stories: seven mobile, 32 web and 12 backend (<code>specs/requirements/</code>). They cover registration, the pod chief and support access. Ground admin, verification and messaging are built (<code>mobile/lib/features/</code>) but are described only in legacy folders such as <code>specs/features/ground-admin-messaging/</code>, whose <code>spec.md:5</code> still says "Backend: Pending". The backlog says "Phone + OTP sufficient" and "English only for MVP" (<code>backlog.md:14,17</code>), while the web ships three locales and email login. Ward and sector management has only GET endpoints (<code>SectorController.kt:36,52</code>) and no story.</p>
+    <p>Status lives in four places, and they disagree. W21 is "Pending" in <code>web.md</code> although PR #103 merged, its handoff still says <code>status: pending</code>, and 18 of 49 closed issues carry a <code>status:</code> label other than done.</p>
+    <h4>Why it matters</h4>
+    <p>You ask the planner to "finish the project". It reads <code>specs/requirements/</code>, finds six open web stories and one backend story, and returns a two-week plan. The pilot then finds that no admin can create a ward, because ward and sector management was never written down as work. A planner can plan only from what the specs say, and the specs describe the September slice.</p>
+    <h4>Checkpoint 1 · changed</h4>
+    <p>Decision D1 chose the full ward stack, so v1 now includes dashboards for ward and sector admins, push notifications and reports. The domain already defines those roles and their report rights (<code>domain/admin-role.md</code>), and PR #106 lays out the report tabs. <code>specs/requirements/</code> still holds no story for any of the three. Asked to finish v1 today, the planner would plan the September slice and leave out three milestones. The recommended option stands. The plan now defines v1 inside the ward stack (S25) and plans ten milestones instead of seven (S26, S34, S37, S38).</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Define v1</b><span class="chip size">M</span></div>
+        <p>Run one interrogation to fix what v1 means. The planner then writes the v1 milestones and adds the built features as done stories. GitHub issues own status; a script renders the status columns in <code>specs/requirements/</code>, and CI fails when they drift.</p>
+        <p>Afterwards <code>/factory status</code> and the requirements table give the same count, and "what is left" is a number you can read.</p>
+        <p class="trade">Trade-off: an hour of your answers before any code moves.</p></div>
+      <div class="opt"><div class="opt-h"><b>Fix the drift</b><span class="chip size">S</span></div>
+        <p>Correct the labels and the stale markers by hand.</p>
+        <p class="trade">Trade-off: the scope gap stays, and the drift returns at the next merge.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> the scope gap is the larger risk, and a rendered status cannot drift.</p>
+    <p class="anchor"><b>Anchor.</b> One feature list as the single record of state — Anthropic, Effective harnesses; spec weight scaled to the change — Böckeler — applies because four status copies have no owner.</p>
+  </article>
+
+  <article class="finding" id="f07">
+    <header><span class="fnum">07</span><h3>The API contract is written by hand and misses 43 % of the routes</h3><span class="chip sev-high">High</span><span class="chip conf">Confidence ●●●</span><span class="chip st-open">Open</span></header>
+    <p class="axis">Axis: Spec truth</p>
+    <h4>What we saw</h4>
+    <p><code>specs/contracts/api.md</code> documents 47 endpoints. The backend declares 76 mapping annotations under <code>backend/src/main/kotlin</code>. The missing set includes all five Pod Administrators routes that B12 and W21b are changing now. Some documented endpoints do not exist, for example <code>POST /auth/verify</code> (<code>api.md:16</code>) and the notification-settings pair (<code>api.md:195,201</code>). <code>types.md</code> lists five issue states (<code>types.md:148-158</code>) where the domain has seven, and <code>/generate-types</code> regenerates code from that file. The architecture overview says "Contract-first — API specs drive implementation" (<code>overview.md:16</code>). springdoc is already installed (<code>backend/build.gradle.kts:52</code>).</p>
+    <h4>Why it matters</h4>
+    <p>The W21b implementer is told to read the contract. It finds no Pod Administrators section, so it reads controller code or guesses parameter names from the handoff. Worse, someone runs <code>/generate-types</code> to tidy the web types. The generator writes a five-state <code>IssueState</code>, and the <code>reopened</code> filter on the issues table stops matching. All three clients drift the same way, which is why issue #61 has been open since September.</p>
+    <h4>Options</h4>
+    <div class="opts">
+      <div class="opt rec"><div class="opt-h"><span class="star">★ Recommended</span><b>Generate from code</b><span class="chip size">M</span></div>
+        <p>A backend test writes springdoc's OpenAPI document to <code>specs/contracts/openapi.json</code>, and CI fails when the committed copy differs. Web types come from <code>openapi-typescript</code>; mobile enums come from the same file. <code>types.md</code>, the hand-written parts of <code>api.md</code> and <code>/generate-types</code> are retired.</p>
+        <p>Afterwards a new endpoint shows up as a reviewed diff in the contract file, and #61 closes because the enums come from one place.</p>
+        <p class="trade">Trade-off: a one-time migration from hand-written to generated types in both clients.</p></div>
+      <div class="opt"><div class="opt-h"><b>Catch up by hand</b><span class="chip size">S</span></div>
+        <p>Document the 33 missing routes in <code>api.md</code>.</p>
+        <p class="trade">Trade-off: correct for about a week.</p></div>
+    </div>
+    <p class="why"><b>Why this one:</b> the backend already knows its contract, so the cheapest truth is to read it from the code.</p>
+    <p class="anchor"><b>Anchor.</b> Contract-first, as the repo's own architecture overview states (<code>overview.md:16</code>) — applies because springdoc can enforce what the overview claims. This is a compliance finding against a standard the repo already set.</p>
+  </article>
+</section>
+
+<section id="strengths">
+  <p class="eyebrow">What is already good</p>
+  <h2>Five things the rewrite must keep</h2>
+  <ul class="list">
+    <li><b>Implementers are fenced in.</b> Each one pins its model and effort, runs in its own worktree, cannot spawn agents or browse, and cannot finish while its gate is red (<code>web-implementer.md:4-24</code>).</li>
+    <li><b>Judges are read-only.</b> The reviewer and the design-reviewer have no Edit or Write and never approve a PR, so merging stays your decision (<code>reviewer.md:7,36</code>).</li>
+    <li><b>The git guard is tested.</b> <code>guard-git.sh</code> strips heredocs and quoted strings before it matches (<code>:12-18</code>), and 22 regression cases run in CI (<code>ci.yml:53-54</code>).</li>
+    <li><b>The vocabulary is enforced.</b> Sixteen domain concepts live in <code>domain/</code> with a YAML mirror, a validator runs in CI, and known drift is tagged with its issue (<code>domain/language.yaml</code>, <code>drift_issue: 61</code>).</li>
+    <li><b>The look is gated.</b> Design tokens generate the web and mobile themes, and 278 web baselines plus 66 mobile goldens fail CI on change without approval (<code>ci.yml:176-189</code>). Under them sit 1,054 backend tests on Testcontainers PostGIS.</li>
+  </ul>
+</section>
+
+<section id="questions">
+  <p class="eyebrow">Questions to check</p>
+  <h2>Things this audit could not confirm</h2>
+  <ul class="list">
+    <li>Is the SonarQube token at <code>web/sonar-project.properties:8</code> revoked? The September plan said you would rotate it, but the file is still tracked in a public repository.</li>
+    <li>Does the worktree <code>agent-ab0e5291a9936a5b9</code> hold work that is not already in PR #150? It has 20 staged W16 visual baselines. The worktree rule says to inspect it, not delete it.</li>
+    <li>Are the four conflicting PRs (#150, #138, #156, #125) still wanted in their current shape, or has the design moved on?</li>
+    <li>What is v1: which admin roles, how many pods, and which region hosts it? Findings 05 and 06 size very differently depending on the answer. <b>Answered at checkpoint 1:</b> the full ward stack in one pod (D1). The region is still open, and S25 decides it (D4).</li>
+    <li>Should a backend-only story still need an eyeball pass? Finding 03 assumes no. <b>Answered at checkpoint 1:</b> no. Only UI and user-facing stories get an eyeball pass (D3).</li>
+    <li>Is Haiku 5.5 strong enough to edit spec tables without drift? The plan trials it on the clerk role before it moves anything else.</li>
+  </ul>
+</section>
+
+<section id="method" class="method">
+  <p class="eyebrow">Method</p>
+  <p>Five passes ran in parallel: a factory-setup audit (Opus), a specs and scope audit, a product-code audit (Sonnet), a Claude Code capabilities check against the official docs, and a best-practice research pass. The lead reviewer opened every line cited on this page before writing it, and corrected two claims the passes got wrong (merge counts per day, and spatial-query matches). Measurements: <code>gh</code> state of all open PRs and milestones, mapping-annotation counts, file sizes, line counts. No build or test ran. The context7 and fetch MCP servers failed to connect, so framework facts come from web sources instead. Local master was five commits behind origin during the audit.</p>
+  <p>Checkpoint 1 (2026-10-28): the plan's store held 0 step records and 6 answered decisions. The lead reviewer fetched origin, re-opened the cited lines on <code>origin/master</code>, and listed open PRs and recent PR activity with <code>gh</code>. No research was repeated, because no evidence moved. The oldest-PR age was corrected from 49 to 52 days.</p>
+  <p>Skill: system-critique 1.2.0 (2026-09-07) · house style 1.0.0 · depth deep · read-only on source.</p>
+  <p>Remediation plan: <a class="planlink" href="https://claude.ai/artifact/3y9tTBbG7o2a7NLm8MnVut">MunServ Operation V1 →</a></p>
+</section>
+</main>
+</div>
