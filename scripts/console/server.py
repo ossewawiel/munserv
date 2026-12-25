@@ -247,9 +247,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/service/start":
             name = validate_name(body.get("name", ""), "service name")
             if showcase.owns(name):
+                showcase.refuse_while_resetting()
                 return self._json({"ok": True, "message": "; ".join(showcase.start(self.checkout, (name,)))})
             msg = services.start_service(name, self.checkout)
             return self._json({"ok": True, "message": msg})
+        if path in ("/api/showcase/update", "/api/showcase/start", "/api/showcase/stop"):
+            showcase.refuse_while_resetting()
         if path == "/api/showcase/update":
             try:
                 sha = showcase.update()
@@ -268,6 +271,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "job": showcase_reset.start_check(self.checkout)})
         if path == "/api/service/stop":
             name = validate_name(body.get("name", ""), "service name")
+            if showcase.owns(name):
+                showcase.refuse_while_resetting()
             msg = services.stop_service(name, self.checkout)
             return self._json({"ok": True, "message": msg})
         if path == "/api/service/start-required":

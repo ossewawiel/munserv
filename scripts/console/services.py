@@ -244,6 +244,21 @@ def new_job(service: str, kind: str) -> dict:
         return job
 
 
+def claim_job(service: str, kind: str) -> tuple[dict, bool]:
+    """One job at a time for a service: a new running job and True, or the job that already runs
+    and False. The look and the claim happen under one lock, so two requests cannot both win."""
+    global _job_seq
+    with _lock:
+        for job in _jobs.values():
+            if job["service"] == service and job["status"] == "running":
+                return job, False
+        _job_seq += 1
+        job = {"id": f"job-{_job_seq}", "service": service, "kind": kind, "status": "running",
+               "message": "running", "started_at": time.time(), "finished_at": None}
+        _jobs[job["id"]] = job
+        return job, True
+
+
 def running_job(service: str, kind: str) -> dict | None:
     with _lock:
         for job in _jobs.values():

@@ -20,6 +20,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import PropertyMock, patch
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1896,9 +1897,35 @@ class CostAggregateTests(unittest.TestCase):
         self.assertEqual(snapshot["agent"], [])
 
 
+class ShowcaseBusyHttpTests(_ServerTestCase):
+    def test_nothing_pulls_the_showcase_away_under_a_reset(self) -> None:
+        services._jobs.clear()
+        self.addCleanup(services._jobs.clear)
+        services.claim_job("demo", "reset")
+        self.is_loopback.stop()
+        with patch("console.remote.is_loopback", return_value=True), \
+                patch.object(showcase, "update") as update, patch.object(showcase, "start") as start, \
+                patch.object(showcase, "stop") as stop, patch.object(services, "stop_service") as stop_service:
+            for path, body in (("/api/showcase/update", "{}"), ("/api/showcase/start", "{}"),
+                               ("/api/showcase/stop", "{}"), ("/api/showcase/check", "{}"),
+                               ("/api/service/start", '{"name": "demo-backend"}'),
+                               ("/api/service/stop", '{"name": "demo-web"}')):
+                with self.subTest(path=path):
+                    response = self.request(path, {"Content-Type": "application/json"}, "POST", body)
+                    self.assertEqual(response.status, 409)
+            for call in (update, start, stop, stop_service):
+                call.assert_not_called()
+        self.is_loopback.start()
+
+
 class ShowcaseResetTests(unittest.TestCase):
     SETTINGS = {"database": "munserv_demo", "photo_bucket": "munserv-demo", "photo_container": "munserv-photos",
-                "db_host": "localhost", "db_port": 5435, "db_user": "munserv", "db_password": "secret"}
+                "db_host": "localhost", "db_port": 5435, "db_user": "munserv", "db_password": "secret",
+                "checkout_dir": ROOT.parent / "munserv-demo", "backend_port": 8090, "web_port": 4000}
+
+    def setUp(self) -> None:
+        services._jobs.clear()
+        self.addCleanup(services._jobs.clear)
 
     def _run(self, steps_of) -> tuple[dict, str]:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1915,6 +1942,14 @@ class ShowcaseResetTests(unittest.TestCase):
                        {"photo_bucket": "../munserv-demo"}, {"photo_container": "x; rm -rf /"}):
             with self.subTest(change=change), self.assertRaises(gitops.ApiError):
                 showcase_reset.guard({**self.SETTINGS, **change})
+
+    def test_a_folder_that_is_not_a_demo_worktree_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = Path(tmp) / "other-demo"
+            (clone / ".git").mkdir(parents=True)
+            for folder in (ROOT, Path(tmp) / "munserv", clone, Path(tmp) / "munserv-demo" / ".."):
+                with self.subTest(folder=folder), self.assertRaises(gitops.ApiError):
+                    showcase_reset.guard({**self.SETTINGS, "checkout_dir": folder})
 
     def test_a_refused_reset_starts_no_job(self):
         with patch.object(showcase, "cfg", return_value={**self.SETTINGS, "database": "munserv_dev"}), \
@@ -1947,6 +1982,71 @@ class ShowcaseResetTests(unittest.TestCase):
         self.assertLess(names.index("empty the photo bucket"), names.index("start the showcase"))
         self.assertLess(names.index("start the showcase"), names.index("seed it"))
         self.assertEqual(names[-1], "check the people")
+
+    def test_a_second_reset_joins_the_first_and_every_other_job_is_refused(self):
+        with patch.object(showcase_reset.threading, "Thread") as thread:
+            first = showcase_reset._start_job("reset", Path("/w"), "t", list)
+            self.assertEqual(showcase_reset._start_job("reset", Path("/w"), "t", list)["id"], first["id"])
+            self.assertEqual(thread.call_count, 1)
+            with self.assertRaises(gitops.ApiError) as raised:
+                showcase_reset.start_check(Path("/w"))
+            self.assertEqual((raised.exception.status, str(raised.exception)),
+                             (409, "The showcase is busy: a reset is running"))
+            with patch.object(showcase, "is_worktree", return_value=False), self.assertRaises(gitops.ApiError):
+                showcase.start_build(Path("/w"))
+            with self.assertRaises(gitops.ApiError):
+                showcase.refuse_while_resetting()
+            services.finish_job(first["id"], "success", "done")
+            showcase.refuse_while_resetting()
+            showcase_reset.start_check(Path("/w"))
+            with self.assertRaises(gitops.ApiError):
+                showcase_reset._start_job("reset", Path("/w"), "t", list)
+
+    def test_requests_at_the_same_moment_make_one_job(self):
+        gate, won = threading.Barrier(12), []
+
+        def ask():
+            gate.wait()
+            won.append(services.claim_job("demo", "reset")[1])
+
+        threads = [threading.Thread(target=ask) for _ in range(12)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sum(won), 1)
+
+    def test_the_reset_waits_for_both_ports(self):
+        probed = []
+        with patch.object(showcase, "stop"), patch.object(showcase, "cfg", return_value=self.SETTINGS), \
+                patch.object(services, "health_ok", side_effect=lambda health: probed.append(health) or False):
+            showcase_reset._stop(Path("/w"))
+        self.assertEqual(probed, ["tcp:8090", "tcp:4000"])
+
+    def test_a_site_that_does_not_start_fails_the_reset(self):
+        steps = dict(showcase_reset.reset_steps(Path("/w"), self.SETTINGS, None))
+        with patch.object(services, "health_ok", return_value=False), \
+                patch.object(showcase_reset, "PORT_WAIT_SECONDS", -1), \
+                self.assertRaisesRegex(showcase_reset.StepFailed, "site did not start"):
+            steps["wait for the site"]()
+
+    def test_the_check_reads_every_table_and_cannot_write(self):
+        answers = ["SELECT 1", "a@example.com\nb@example.com\n"]
+        with patch.object(showcase_reset.subprocess, "run", side_effect=lambda command, **_: SimpleNamespace(
+                returncode=0, stdout=answers.pop(0), stderr="")) as run:
+            message = showcase_reset.check_people(self.SETTINGS)
+        self.assertEqual(message, "all 2 email addresses are invented")
+        for call in run.call_args_list:
+            command = call.args[0]
+            self.assertLess(command.index("SET default_transaction_read_only = on"), len(command) - 1)
+            self.assertIn("munserv_demo", command)
+
+    def test_a_database_error_reaches_neither_the_message_nor_the_log(self):
+        failed = SimpleNamespace(returncode=1, stdout="", stderr="row: real.person@gmail.com")
+        with patch.object(showcase_reset.subprocess, "run", return_value=failed):
+            job, log = self._run(lambda _logf: [("check the people", lambda: showcase_reset.check_people(self.SETTINGS))])
+        self.assertEqual(job["message"], "check the people: the showcase database could not be read")
+        self.assertNotIn("gmail", log)
 
     def test_a_failing_step_ends_the_reset_under_its_own_name(self):
         ran = []
@@ -2087,7 +2187,7 @@ class ShowcaseTests(unittest.TestCase):
     def _start_build(self, repo: Path, demo: Path, running=None):
         with patch.object(showcase, "ROOT", repo), patch.object(showcase, "checkout", return_value=demo), \
                 patch.object(services, "running_job", return_value=running), \
-                patch.object(services, "new_job", return_value={"id": "j1"}), \
+                patch.object(services, "claim_job", return_value=({"id": "j1"}, True)), \
                 patch.object(showcase.threading, "Thread"):
             return showcase.start_build(repo)
 

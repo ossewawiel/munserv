@@ -30,6 +30,7 @@ BUILD_LOG = "demo-build"
 SERVICES = (BACKEND, WEB)
 PHOTO_STORE = "photo-store"
 JOB_SERVICE = "demo"
+RESET_KIND = "reset"
 BEHIND_MESSAGE = "Update the showcase first: it is behind origin/master"
 
 BRANCH = "master"
@@ -176,6 +177,21 @@ def behind_master() -> bool:
     return head != tip
 
 
+def claim_job(kind: str) -> tuple[dict, bool]:
+    """Build, reset and check exclude each other. A second request for the same one gets the job that
+    runs; a request for another one is refused."""
+    job, claimed = services.claim_job(JOB_SERVICE, kind)
+    if not claimed and job["kind"] != kind:
+        raise ApiError(f"The showcase is busy: a {job['kind']} is running", 409)
+    return job, claimed
+
+
+def refuse_while_resetting() -> None:
+    """For the requests that would pull the showcase away under a reset."""
+    if services.running_job(JOB_SERVICE, RESET_KIND):
+        raise ApiError("The showcase is busy: a reset is running", 409)
+
+
 def start_build(main: Path) -> dict:
     existing = services.running_job(JOB_SERVICE, "build")
     if existing:
@@ -187,8 +203,9 @@ def start_build(main: Path) -> dict:
             raise ApiError(str(e), 409) from e
         if behind:
             raise ApiError(BEHIND_MESSAGE, 409)
-    job = services.new_job(JOB_SERVICE, "build")
-    threading.Thread(target=_run_build, args=(job["id"], main), daemon=True).start()
+    job, claimed = claim_job("build")
+    if claimed:
+        threading.Thread(target=_run_build, args=(job["id"], main), daemon=True).start()
     return job
 
 

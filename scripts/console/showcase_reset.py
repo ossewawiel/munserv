@@ -1,10 +1,11 @@
 """Put the showcase back to invented data: stop it, drop its database, empty its photo bucket, start
 it, seed it through the API, and then look whether every email address in it is an invented one.
 
-The guard comes first and works by an allow list: only a database that ends in `_demo` and a bucket
-that ends in `-demo` can be emptied, so a wrong setting cannot reach the development data. The check
-finds the email columns itself, so a table that a later migration adds is covered too. It reports a
-number and never an address, because its result goes into a log.
+The guard comes first and works by an allow list: only a database that ends in `_demo`, and a bucket
+and a linked worktree that end in `-demo`, can be emptied, so a wrong setting cannot reach the
+development data. The check looks for addresses in the whole row of every table, so JSON, free text
+and a table that a later migration adds are covered too. It reports a number and never an address,
+because its result goes into a log.
 """
 from __future__ import annotations
 
@@ -16,10 +17,10 @@ from pathlib import Path
 from typing import Callable, TextIO
 
 from . import services, showcase
+from .config import ROOT
 from .gitops import ApiError, is_worktree
 
 RESET_LOG = "demo-reset"
-RESET_KIND = "reset"
 CHECK_KIND = "check"
 
 _DATABASE_RE = re.compile(r"[a-z_][a-z0-9_]*_demo")
@@ -30,19 +31,17 @@ _CONTAINER_RE = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 # person can have an address there. V011 gave the oldest members one at pending-migration.local.
 INVENTED_DOMAINS = ("example.com", "munserv.local", "pending-migration.local")
 
-STOP_WAIT_SECONDS = 60
-STOP_POLL_SECONDS = 1
+PORT_WAIT_SECONDS = 60
+PORT_POLL_SECONDS = 1
 BUCKET_TIMEOUT_SECONDS = 60
 
-# Builds one query over every text column that holds email addresses. The hashes are no addresses.
-EMAIL_QUERY_BUILDER = """
-SELECT string_agg(format('SELECT %I::text FROM %I.%I WHERE %I::text LIKE ''%%@%%''',
-                         c.column_name, c.table_schema, c.table_name, c.column_name), ' UNION ')
-FROM information_schema.columns c
-JOIN information_schema.tables t USING (table_schema, table_name)
-WHERE c.table_schema = 'public' AND t.table_type = 'BASE TABLE'
-  AND c.column_name LIKE '%email%' AND c.column_name NOT LIKE '%hash%'
-  AND c.data_type IN ('character varying', 'text')
+# Builds one query that finds every email address in the text of every row of every table.
+ADDRESS_QUERY_BUILDER = r"""
+SELECT string_agg(format('SELECT (regexp_matches(t::text, %L, ''g''))[1] FROM %I.%I t',
+                         '[^][[:space:]@"<>(){},;:]+@[[:alnum:].-]+\.[[:alnum:]-]{2,}', table_schema, table_name),
+                  ' UNION ')
+FROM information_schema.tables
+WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
 """
 
 
@@ -59,6 +58,9 @@ def guard(settings: dict) -> None:
         raise ApiError(f"Refused: the photo bucket {settings['photo_bucket']!r} does not end in -demo", 409)
     if not _CONTAINER_RE.fullmatch(settings["photo_container"]):
         raise ApiError(f"invalid photo container name: {settings['photo_container']!r}", 400)
+    directory = Path(settings["checkout_dir"]).resolve()
+    if not directory.name.endswith("-demo") or directory == ROOT.resolve() or (directory / ".git").is_dir():
+        raise ApiError(f"Refused: {directory.name!r} is not a worktree of its own that ends in -demo", 409)
 
 
 # --- the people check ------------------------------------------------------------
@@ -70,9 +72,9 @@ def is_invented(address: str) -> bool:
 
 def read_addresses(settings: dict) -> list[str]:
     """Every email address in the showcase database, read-only."""
-    query = _psql_value(settings, EMAIL_QUERY_BUILDER)
+    query = _psql_value(settings, ADDRESS_QUERY_BUILDER)
     if not query:
-        raise StepFailed("the database has no column with email addresses, so nothing could be checked")
+        raise StepFailed("the database has no tables, so nothing could be checked")
     return [line for line in _psql_value(settings, query).splitlines() if line.strip()]
 
 
@@ -87,7 +89,7 @@ def check_people(settings: dict) -> str:
 
 
 def _psql_value(settings: dict, sql: str) -> str:
-    # -q and ON_ERROR_STOP come from the base command; the transaction cannot write.
+    """The psql error stays out of the message: it can quote a row."""
     command = [*showcase.psql_base(settings), "-d", settings["database"], "-q", "-tA",
                "-c", "SET default_transaction_read_only = on", "-c", sql]
     result = subprocess.run(command, env=showcase.psql_env(settings), text=True, capture_output=True,
@@ -124,14 +126,20 @@ def _run(command: list[str], logf: TextIO, timeout: int, env: dict | None = None
         raise StepFailed(f"exit {result.returncode}")
 
 
-def _stop(main: Path) -> None:
-    showcase.stop(main)
-    health = f"tcp:{showcase.cfg()['backend_port']}"
-    deadline = time.monotonic() + STOP_WAIT_SECONDS
-    while services.health_ok(health):
+def _wait_for_port(port: int, wanted: bool, message: str) -> None:
+    deadline = time.monotonic() + PORT_WAIT_SECONDS
+    while services.health_ok(f"tcp:{port}") != wanted:
         if time.monotonic() > deadline:
-            raise StepFailed("the showcase backend is still running")
-        time.sleep(STOP_POLL_SECONDS)
+            raise StepFailed(message)
+        time.sleep(PORT_POLL_SECONDS)
+
+
+def _stop(main: Path) -> None:
+    """Both ports must be free: a leftover backend would keep the old data, and a leftover site would
+    make the new one exit."""
+    showcase.stop(main)
+    _wait_for_port(showcase.cfg()["backend_port"], False, "the showcase backend is still running")
+    _wait_for_port(showcase.cfg()["web_port"], False, "the showcase site is still running")
 
 
 def _empty_database(settings: dict, logf: TextIO) -> None:
@@ -140,7 +148,13 @@ def _empty_database(settings: dict, logf: TextIO) -> None:
         raise StepFailed("the new database was not made")
 
 
+def _forget_seed() -> None:
+    showcase.state_file("seeded").unlink(missing_ok=True)
+
+
 def _seed(main: Path) -> None:
+    # Again, because the seed of a start just before the reset may have written its marker late.
+    _forget_seed()
     if not showcase.seed_once(main):
         raise StepFailed("the seed did not finish; see the demo-backend log")
 
@@ -149,11 +163,12 @@ def reset_steps(main: Path, settings: dict, logf: TextIO) -> list[tuple[str, Cal
     directory = showcase.checkout()
     return [
         ("stop the showcase", lambda: _stop(main)),
-        ("forget the last seed", lambda: showcase.state_file("seeded").unlink(missing_ok=True)),
+        ("forget the last seed", _forget_seed),
         ("empty the database", lambda: _empty_database(settings, logf)),
         ("empty the photo bucket", lambda: _run(refill_bucket_command(settings), logf, BUCKET_TIMEOUT_SECONDS)),
         ("empty the photos on disk", lambda: _run(clean_uploads_command(directory), logf, BUCKET_TIMEOUT_SECONDS)),
         ("start the showcase", lambda: showcase.start(main, seed=False)),
+        ("wait for the site", lambda: _wait_for_port(settings["web_port"], True, "the showcase site did not start")),
         ("seed it", lambda: _seed(main)),
         ("check the people", lambda: check_people(settings)),
     ]
@@ -183,24 +198,20 @@ def _run_steps(job_id: str, main: Path, title: str, steps_of: Callable[[TextIO],
 
 
 def _start_job(kind: str, main: Path, title: str, steps_of: Callable[[TextIO], list]) -> dict:
-    job = services.new_job(showcase.JOB_SERVICE, kind)
-    threading.Thread(target=_run_steps, args=(job["id"], main, title, steps_of), daemon=True).start()
+    job, claimed = showcase.claim_job(kind)
+    if claimed:
+        threading.Thread(target=_run_steps, args=(job["id"], main, title, steps_of), daemon=True).start()
     return job
 
 
 def start_reset(main: Path) -> dict:
     settings = showcase.cfg()
     guard(settings)
-    existing = services.running_job(showcase.JOB_SERVICE, RESET_KIND)
-    if existing:
-        return existing
-    if services.running_job(showcase.JOB_SERVICE, "build"):
-        raise ApiError("The showcase is being built; reset it afterwards", 409)
     if not is_worktree(showcase.checkout()):
         raise ApiError("Build the showcase first", 409)
     # Everything the start needs is looked at before the first thing is deleted.
     showcase.require_startable(showcase.SERVICES)
-    return _start_job(RESET_KIND, main, "showcase reset", lambda logf: reset_steps(main, settings, logf))
+    return _start_job(showcase.RESET_KIND, main, "showcase reset", lambda logf: reset_steps(main, settings, logf))
 
 
 def start_check(main: Path) -> dict:
