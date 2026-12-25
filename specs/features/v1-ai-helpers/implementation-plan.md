@@ -64,9 +64,10 @@ PROOF-M4-2 (#443) lists every operation, and PROOF-M9-2 (#545) every `GET` under
 | `MemberExport`, `RetentionJob`, B125 | #454, #456, #535, B113 (#554) | `depends_on` for the first two, `touches` for the rest |
 | `IssueDetailPage.tsx` | #402, #542 | `depends_on` |
 | `report_issue_page.dart` | #400, #418 | `depends_on` |
-| `services.yaml`, `dev-seed.py`, I32 | #440, #543 | `touches` |
+| `services.yaml`, `showcase.py`, `dev-seed.py`, I32 | #440, #543, #571 to #573 | `touches` |
 | `openapi.json` | Every story that writes it | After a merge from master, run `OpenApiContractTest` again; do not merge the JSON by hand |
 
 ## After the merge
+- A reset of the showcase (I40, #571) removes the saved key, and no helper shows until the owner runs `python3 scripts/save-ai-key.py` again. Do it before a demo and before I33 (#596).
 - A change to a file in `backend/src/main/resources/ai/`, to a model or to the manifest makes a test fail until somebody runs the verdict again. That is meant to be so.
 - Before a pod with real residents saves a key: the privacy notice names Anthropic, and the lawyer has read it.

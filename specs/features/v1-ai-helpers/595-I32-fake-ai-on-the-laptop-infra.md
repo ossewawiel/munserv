@@ -47,7 +47,7 @@ It knows the helper by the answer schema in `output_config.format`: `reasons` (B
 2. `~/.config/munserv/ai.env` with `AI_KEY_SECRET`, mode 600, made once by `scripts/save-ai-key.py --init` with `secrets.token_bytes(32)`; an existing file stays.
 3. `scripts/console/services.yaml`: `backend` reads the file when it is there, and gets `AI_BASE_URL=http://localhost:8097` and `AI_INVENTED_DATA_ONLY=true`. The backend of the showcase, which `scripts/console/showcase.py` starts, gets the file and `AI_INVENTED_DATA_ONLY=true` only. `scripts/test-console.py` for both lines.
 4. `scripts/dev-seed.py`: the made-up key, through `PUT /pod/ai/key`, only against a backend on `localhost:8080`. `scripts/save-ai-key.py`: `getpass`, port 8090 by default.
-5. `infrastructure/ai.md`: the port, the file, and the two commands.
+5. `infrastructure/ai.md`: the port, the file, and the two commands. A reset of the showcase (I40, #571) drops its database, and with it the key and today's cost: say here that the owner runs `save-ai-key.py` after a reset. When I40 is on master, its last line says so too.
 
 ## Do not
 - Do not write the secret or a key into the repo, a log or a unit file.
