@@ -18,6 +18,13 @@ factory has no infra implementer: the main session implements these stories dire
 |----|-------|---------------------|--------|-------|
 | I15 | As a developer, I can start a photo store with the other services, so that the backend keeps photos the same way here as on a real host | `docker compose up -d` in `infrastructure/docker` starts `photo-store` on `127.0.0.1:9010`, and Docker reports it healthy ǀ The buckets `munserv-dev` and `munserv-demo` each hold the 12 seed photos that migration V009 names. Photos are still there after `docker compose down` and `up` ǀ The console starts the photo store before the backend, also when the database already runs. The showcase refuses to start its backend while the store is down, and says which service to start ǀ The console starts the backend with `PUBLIC_BASE_URL` set to the address a tester's browser uses, on port 8080, and the showcase does the same on its own port ǀ The infrastructure card lists the service, its port, `PUBLIC_BASE_URL` and the `S3_*` variables, and no longer lists `R2_*` | 🔴 Pending | [#407](https://github.com/ossewawiel/munserv/issues/407) |
 
+## Fast First Visit Stories (v1 milestone M3)
+
+| ID | Story | Acceptance Criteria | Status | Issue |
+|----|-------|---------------------|--------|-------|
+| I17 | As a visitor, I see the same street map behind the portal and the app without waiting for a 17.8 MB picture, so that the first visit is quick | The background looks the same in the portal and in the app: the same map, the same part of it and the same tint ǀ Each map file is 150 KB or less, and a browser or a phone loads one of them ǀ The portal shows the map in a browser that does not know AVIF ǀ The two 17.8 MB files and the unused screenshot in `mobile/assets` are gone ǀ The PR shows pictures from before and after with the difference in numbers. No visual or golden baseline changes, or the project owner approves the ones that do | 🔴 Pending | [#476](https://github.com/ossewawiel/munserv/issues/476) |
+| I16 | As the project, CI fails a change that makes the first visit too slow, so that the budgets hold after this milestone | CI runs `pnpm budgets` on every PR, whatever the PR changes. The table stands in the run summary and in the log ǀ A row over its limit fails the job, and with it `CI status` ǀ `scripts/test-ci-status.py` proves that a failed budget job fails `CI status` ǀ The job has read rights only and stops after 10 minutes ǀ `CONTRIBUTING.md` names the command | 🔴 Pending | [#477](https://github.com/ossewawiel/munserv/issues/477) |
+
 ## Wards, Sectors and Boundaries Stories (v1 milestone M4)
 
 | ID | Story | Acceptance Criteria | Status | Issue |
