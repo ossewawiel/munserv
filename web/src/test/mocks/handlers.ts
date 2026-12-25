@@ -1021,6 +1021,11 @@ export const handlers = [
     });
   }),
 
+  // POST /pod/logo - Store an uploaded logo image, returns its public URL
+  http.post('*/pod/logo', () => {
+    return HttpResponse.json({ logoUrl: 'http://localhost:8080/uploads/mock-logo.png' });
+  }),
+
   // PATCH /pod/settings - Update the pod's name and/or logoUrl
   http.patch('*/pod/settings', async ({ request }) => {
     const body = (await request.json()) as { name?: string; logoUrl?: string };
