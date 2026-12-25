@@ -59,8 +59,17 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
   url: IssueListPage
   steps:
     - Log in as John Doe and open the issue list.
-    - Filter on the type water leak.
-    - Filter on the state in progress.
+    - Filter on the type water leak, then on the state in progress.
   expect: Each time the list shows only the matching issues, or says that there are none. No error shows.
-  covers: [AC1, AC2]
+  covers: [AC1]
+- id: E2
+  title: The list still sorts
+  as: member
+  services: [db, backend, mobile]
+  url: IssueListPage
+  steps:
+    - Take the filters away.
+    - Sort on date, then on priority.
+  expect: The newest issue stands first, and then the hottest.
+  covers: [AC2]
 ```
