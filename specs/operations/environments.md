@@ -2,6 +2,8 @@
 
 One environment exists: a developer machine. There is no staging and no production. See `infrastructure/CLAUDE.md`, "Deployment".
 
+On a bad day: [a data breach](../privacy/breach-procedure.md), and [erasing again after a restore](../privacy/restore-procedure.md).
+
 ## Development
 
 | Service | URL | Port |

@@ -44,7 +44,7 @@ concepts:
       typescript: [Sector, SectorSettings, SectorDashboardStats]
       dart: [Sector]
     relationships: { belongs_to: [pod, ward], has_many: [member, issue, admin] }
-    synonyms_avoid: ["community (use sector)", "area"]
+    synonyms_avoid: ["community (use sector)", "area (that is a pod, ward or sector; see dashboard)"]
 
   boundary:
     definition: "The outline of a pod, a ward or a sector on the map: one closed line through its corners."
@@ -107,7 +107,7 @@ concepts:
       typescript: [Issue, IssueSummary, StateHistoryEntry]
       dart: [Issue]
     relationships: { belongs_to: [sector, member], has_many: [photo, verification], has_one: [issue-state, issue-type, heat] }
-    synonyms_avoid: ["ticket", "report (a report is one member's submission; several reports can raise one issue's heat)", "case"]
+    synonyms_avoid: ["ticket", "link, close as duplicate, master, parent (say merge, main issue, merged report)", "report (a report is one member's submission; several reports can raise one issue's heat)", "case"]
 
   issue-state:
     definition: Where an issue is in its lifecycle. Only the transitions listed are legal; the backend enforces them.
@@ -155,6 +155,16 @@ concepts:
       dart: []
     formula: "heat = min(100, 10 + 5 * (reportCount - 1))"
     synonyms_avoid: ["priority", "severity", "score"]
+
+  dashboard:
+    definition: The first page an administrator sees after login, with figures and short lists about the area they are responsible for.
+    file: dashboard.md
+    code:
+      kotlin: [com.munserv.admin.service.DashboardService, com.munserv.admin.domain.DashboardStats]
+      typescript: [DashboardStats]
+      dart: []
+    relationships: { belongs_to: [pod, ward, sector, admin] }
+    synonyms_avoid: ["overview", "home", "widget (say panel)"]
 
   photo:
     definition: Evidence attached to an issue; a stored image with a thumbnail, captured through the app.
