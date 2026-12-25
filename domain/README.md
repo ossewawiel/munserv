@@ -17,6 +17,7 @@ Read in this order the first time; each file is short.
 | [pod](pod.md) | One independent deployment with its own database, serving one or more communities |
 | [ward](ward.md) | Optional grouping of sectors inside a pod |
 | [sector](sector.md) | The operational unit: a bounded area with members, admins and issues |
+| [boundary](boundary.md) | The outline of a pod, ward or sector on the map |
 | [member](member.md) | A registered, approved resident who reports issues from the mobile app |
 | [admin-role](admin-role.md) | The six administrator roles, their levels, onboarding, and the super user |
 | [issue](issue.md) | A reported problem at a location, with photos, a type, a state and heat |
