@@ -68,6 +68,50 @@ services:
       - ../telemetry/otel-collector.yaml:/etc/otelcol/config.yaml:ro
       - ../telemetry/data:/data
 
+  # The way in for a phone outside the home (infrastructure/docs/demo-vpn.md):
+  # `docker compose --profile tunnel up -d tunnel`. It opens no port on the router; it calls out to
+  # Cloudflare. It has a network of its own on purpose: on the host's network, the showcase's name
+  # would lead to every port of this machine, and the console trusts whoever comes from localhost.
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:2026.12.2
+    container_name: munserv-tunnel
+    user: "${TUNNEL_UID:-1000}:${TUNNEL_GID:-1000}"
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/tunnel-token"]
+    volumes:
+      - type: bind
+        source: ${HOME}/.config/munserv/tunnel-token
+        target: /run/tunnel-token
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [tunnel]
+    depends_on: [tunnel-door]
+
+  # What the showcase's private name leads to: the showcase's two ports, and no other.
+  tunnel-door:
+    profiles: ["tunnel"]
+    image: alpine/socat:1.8.0.3
+    container_name: munserv-tunnel-door
+    init: true
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        socat TCP-LISTEN:4000,fork,reuseaddr TCP:host.docker.internal:4000 &
+        exec socat TCP-LISTEN:8090,fork,reuseaddr TCP:host.docker.internal:8090
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      tunnel:
+        aliases: ["showcase.munserv.internal"]
+
+networks:
+  # A fixed range, so that a firewall rule can name it.
+  tunnel:
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
+
 volumes:
   pgdata:
   photodata:

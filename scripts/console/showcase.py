@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -40,6 +41,8 @@ SEED_POLL_SECONDS = 2
 SEED_ATTEMPTS = 3  # the first mail after a cold start can exceed the SMTP timeout; the seed is idempotent
 DB_STEP_TIMEOUT_SECONDS = 60
 _DB_NAME_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
+_HOST_RE = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
+APK_NAME = "munserv-demo.apk"
 _log_lock = threading.Lock()
 
 
@@ -49,6 +52,21 @@ def cfg() -> dict:
 
 def checkout() -> Path:
     return cfg()["checkout_dir"]
+
+
+def vpn_host() -> str:
+    """The showcase's name on the VPN (infrastructure/docs/demo-vpn.md), or an empty string. It comes
+    from a file of the owner's user, because a machine without a tunnel has no such name."""
+    path = cfg()["public_host_file"]
+    name = path.read_text(encoding="utf-8").strip().lower() if path.is_file() else ""
+    if name and not _HOST_RE.fullmatch(name):
+        raise ApiError(f"{path} does not hold a host name such as showcase.munserv.internal", 409)
+    return name
+
+
+def public_host() -> str:
+    """What a visitor's browser and phone call the showcase."""
+    return vpn_host() or remote.host()
 
 
 def owns(name: str) -> bool:
@@ -133,6 +151,12 @@ def web_build_env() -> dict:
     return {**os.environ, "VITE_API_URL": "/api/v1", "VITE_DEMO_ACCOUNTS": demo_input.web_value()}
 
 
+def apk_command(host: str) -> list[str]:
+    """A debug build, because that is the one CI builds on every change."""
+    return ["flutter", "build", "apk", "--debug", f"--dart-define=API_HOST={host}",
+            f"--dart-define=API_PORT={cfg()['backend_port']}", demo_input.DART_DEFINE]
+
+
 def _run_build(job_id: str, main: Path) -> None:
     directory = checkout()
     try:
@@ -157,6 +181,18 @@ def _run_build(job_id: str, main: Path) -> None:
             env = web_build_env()
             say(f"web: quick login with {demo_input.count(env['VITE_DEMO_ACCOUNTS'])} accounts")
             ok = ok and step("web: build", ["pnpm", "build"], directory / "web", env)
+            host = vpn_host()
+            if ok and not host:
+                say("app: skipped, the showcase has no name on the VPN")
+            elif ok and not shutil.which("flutter"):
+                say("app: skipped, flutter is not on the path")
+            elif ok:
+                demo_input.write_mobile_file(directory / "mobile")
+                ok = step("app: packages", ["flutter", "pub", "get"], directory / "mobile")
+                ok = ok and step(f"app: build for {host}", apk_command(host), directory / "mobile")
+                if ok:
+                    shutil.copyfile(directory / "mobile/build/app/outputs/flutter-apk/app-debug.apk",
+                                    directory / "web/dist" / APK_NAME)
             if not ok:
                 say("FAILED")
                 services.finish_job(job_id, "failed", "see the demo-build log")
@@ -218,18 +254,21 @@ def built_jar() -> Path | None:
 
 
 def backend_command(jar: Path) -> str:
-    origins = shlex.quote("http://localhost:*,http://127.0.0.1:*,"
-                          f"http://{remote.host()}:*,http://{remote.hostname()}:*")
+    # The welcome mail links to the app. Only a showcase with a name on the VPN has one to offer.
+    app_link = f"MUNSERV_APP_DOWNLOAD_URL=http://{vpn_host()}:{cfg()['web_port']}/{APK_NAME} " if vpn_host() else ""
+    hosts = dict.fromkeys(("localhost", "127.0.0.1", remote.host(), remote.hostname(), public_host()))
+    origins = shlex.quote(",".join(f"http://{host}:*" for host in hosts))
     return ('FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
             f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
-            f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{remote.host()}:{cfg()['web_port']} "
-            f"PUBLIC_BASE_URL=http://{remote.host()}:{cfg()['backend_port']} "
+            f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{public_host()}:{cfg()['web_port']} "
+            f"{app_link}"
+            f"PUBLIC_BASE_URL=http://{public_host()}:{cfg()['backend_port']} "
             f"SPRING_PROFILES_ACTIVE=local,mailpit,demo java -jar {shlex.quote(str(jar))}")
 
 
 def web_command() -> str:
     return (f"PREVIEW_API_TARGET=http://localhost:{cfg()['backend_port']} "
-            f"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS={remote.hostname()} "
+            f"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS={vpn_host() or remote.hostname()} "
             f"pnpm exec vite preview --host {remote.listen_address()} --port {cfg()['web_port']} --strictPort")
 
 
@@ -309,9 +348,11 @@ def ports() -> list[int]:
 
 def remote_block() -> dict:
     """Links for the showcase and the one firewall command that opens its two ports."""
-    base = remote.host()
+    base = public_host()
     active = network.detect_active_firewall()
     subnet = network.lan_subnet(network.lan_ip() or "")
-    return {"urls": {"web": f"http://{base}:{cfg()['web_port']}",
+    site = f"http://{base}:{cfg()['web_port']}"
+    app = {"app": f"{site}/{APK_NAME}"} if (checkout() / "web" / "dist" / APK_NAME).is_file() else {}
+    return {"urls": {"web": site, **app,
                      "swagger": f"http://{base}:{cfg()['backend_port']}{CONFIG.remote['swagger_path']}"},
             "firewall": {"command": network.firewall_remedy_for_ports(active, ports(), subnet)}}

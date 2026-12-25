@@ -23,6 +23,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import PropertyMock, patch
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -951,6 +953,102 @@ class MobileWirelessDebuggingTests(unittest.TestCase):
                 mobile.start_run("emulator-5554", checkout)
             write.assert_called_once_with(checkout / "mobile")
             self.assertIn("--dart-define-from-file=demo-accounts.json", start.call_args.args[2])
+
+
+class ShowcaseVpnTests(unittest.TestCase):
+    NAME = "showcase.munserv.internal"
+
+    def _named(self, text: str | None) -> Path:
+        """The showcase settings with a name file that holds `text`, or none at all."""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        if text is not None:
+            (folder / "showcase-host").write_text(text, encoding="utf-8")
+        settings = {**showcase.cfg(), "public_host_file": folder / "showcase-host", "checkout_dir": folder}
+        self.enterContext(patch.object(showcase, "cfg", return_value=settings))
+        self.enterContext(patch("console.remote.host", return_value="192.168.1.42"))
+        self.enterContext(patch("console.remote.hostname", return_value="laptop"))
+        return folder
+
+    def test_every_link_uses_the_name_on_the_vpn(self) -> None:
+        self._named(f"{self.NAME}\n")
+        command = showcase.backend_command(Path("/w/app.jar"))
+        self.assertIn(f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{self.NAME}:4000 ", command)
+        self.assertIn(f"PUBLIC_BASE_URL=http://{self.NAME}:8090 ", command)
+        self.assertIn(f"MUNSERV_APP_DOWNLOAD_URL=http://{self.NAME}:4000/munserv-demo.apk ", command)
+        self.assertIn(f"http://192.168.1.42:*,http://laptop:*,http://{self.NAME}:*", command)
+        self.assertIn(f"ALLOWED_HOSTS={self.NAME} ", showcase.web_command())
+        with patch.object(network, "detect_active_firewall", return_value=None):
+            self.assertEqual(showcase.remote_block()["urls"]["web"], f"http://{self.NAME}:4000")
+
+    def test_without_the_name_all_stays_on_the_home_network(self) -> None:
+        self._named(None)
+        command = showcase.backend_command(Path("/w/app.jar"))
+        self.assertIn("PUBLIC_BASE_URL=http://192.168.1.42:8090 ", command)
+        self.assertNotIn("DOWNLOAD_URL", command)
+        self.assertIn("'http://localhost:*,http://127.0.0.1:*,http://192.168.1.42:*,http://laptop:*'", command)
+        self.assertIn("ALLOWED_HOSTS=laptop ", showcase.web_command())
+
+    def test_a_file_that_holds_no_host_name_is_refused(self) -> None:
+        for text in ("http://showcase.munserv.internal", "a b.internal", "x.internal; rm -rf /", "$(id).internal", "laptop"):
+            with self.subTest(text=text):
+                self._named(text)
+                with self.assertRaises(gitops.ApiError):
+                    showcase.vpn_host()
+
+    def _build(self, flutter: str | None) -> tuple[list[list[str]], str, Path]:
+        folder = self._named(self.NAME)
+        ran: list[list[str]] = []
+
+        def run(command, cwd=None, **_):
+            ran.append(command)
+            if command[:3] == ["flutter", "build", "apk"]:
+                target = folder / "mobile/build/app/outputs/flutter-apk/app-debug.apk"
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b"apk")
+            return SimpleNamespace(returncode=0)
+
+        (folder / "web" / "dist").mkdir(parents=True)
+        with patch.object(showcase.subprocess, "run", side_effect=run), \
+                patch.object(showcase, "is_worktree", return_value=True), \
+                patch.object(showcase, "current_sha", return_value="abc1234"), \
+                patch.object(showcase, "ensure_database", return_value=True), \
+                patch.object(showcase, "web_build_env", return_value={"VITE_DEMO_ACCOUNTS": "[]"}), \
+                patch.object(demo_input, "count", return_value=0), \
+                patch.object(demo_input, "write_mobile_file"), \
+                patch.object(showcase.shutil, "which", return_value=flutter):
+            job = services.new_job("demo", "build")
+            showcase._run_build(job["id"], folder)
+        self.assertEqual(job["status"], "success", job["message"])
+        return ran, services.log_path(folder, showcase.BUILD_LOG).read_text(encoding="utf-8"), folder
+
+    def test_the_build_puts_an_app_for_that_name_on_the_site(self) -> None:
+        ran, _, folder = self._build("/usr/bin/flutter")
+        self.assertIn(f"--dart-define=API_HOST={self.NAME}", ran[-1])
+        self.assertIn("--dart-define=API_PORT=8090", ran[-1])
+        self.assertEqual((folder / "web/dist/munserv-demo.apk").read_bytes(), b"apk")
+        with patch.object(network, "detect_active_firewall", return_value=None):
+            self.assertEqual(showcase.remote_block()["urls"]["app"], f"http://{self.NAME}:4000/munserv-demo.apk")
+
+    def test_a_machine_without_flutter_builds_the_rest(self) -> None:
+        ran, log, folder = self._build(None)
+        self.assertNotIn("flutter", [command[0] for command in ran])
+        self.assertIn("app: skipped, flutter is not on the path", log)
+        self.assertFalse((folder / "web/dist/munserv-demo.apk").exists())
+
+    def test_the_name_on_the_vpn_leads_to_the_two_showcase_ports_only(self) -> None:
+        compose = yaml.safe_load((ROOT / "infrastructure/docker/docker-compose.yml").read_text(encoding="utf-8"))
+        tunnel, door = (compose["services"][name] for name in ("tunnel", "tunnel-door"))
+        self.assertNotIn("network_mode", tunnel)
+        self.assertNotIn("extra_hosts", tunnel)
+        self.assertEqual(tunnel["networks"], ["tunnel"])
+        self.assertIn("--token-file", tunnel["command"])
+        # Without this, Docker makes a folder where the token file is missing.
+        self.assertFalse(tunnel["volumes"][0]["bind"]["create_host_path"])
+        self.assertEqual(door["networks"]["tunnel"]["aliases"], [self.NAME])
+        self.assertNotIn("network_mode", door)
+        opened = re.findall(r"TCP-LISTEN:(\d+)\S* TCP:host\.docker\.internal:(\d+)", door["command"][0])
+        settings = showcase.cfg()
+        self.assertEqual(opened, [(str(settings[key]),) * 2 for key in ("web_port", "backend_port")])
 
 
 class PushSetupTests(unittest.TestCase):
