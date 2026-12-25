@@ -41,7 +41,7 @@ Every route except the refresh: `401`
 ```
 `POST /auth/refresh`: `401`, flat like its other errors
 ```json
-{"code": "account_deleted", "message": "This account has been deleted"}
+{"error": "account_deleted", "message": "This account has been deleted"}
 ```
 
 ## Steps
