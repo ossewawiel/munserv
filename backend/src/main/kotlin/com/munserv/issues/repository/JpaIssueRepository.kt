@@ -21,6 +21,10 @@ interface IssueJpaRepository : JpaRepository<IssueEntity, UUID> {
 
     fun findByReporterId(reporterId: UUID): List<IssueEntity>
 
+    @Query(
+        value = "SELECT i.* FROM issues i WHERE i.state = CAST(:state AS issue_state)",
+        nativeQuery = true,
+    )
     fun findByState(state: String): List<IssueEntity>
 
     @Query(
