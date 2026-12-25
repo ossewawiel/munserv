@@ -4,7 +4,7 @@ story: PROOF-M2-3
 title: "Prove exit M2-3: the member's own list opens without signal"
 platform: mobile
 status: pending
-depends_on: [413, 416, 418]
+depends_on: [413, 416, 418, 425]
 touches: [specs/requirements/exits.yaml, mobile/test/features/issues]
 ui: false
 user_facing: false

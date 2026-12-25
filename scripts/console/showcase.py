@@ -28,6 +28,7 @@ BACKEND = "demo-backend"
 WEB = "demo-web"
 BUILD_LOG = "demo-build"
 SERVICES = (BACKEND, WEB)
+PHOTO_STORE = "photo-store"
 JOB_SERVICE = "demo"
 BEHIND_MESSAGE = "Update the showcase first: it is behind origin/master"
 
@@ -196,6 +197,7 @@ def backend_command(jar: Path) -> str:
                           f"http://{remote.host()}:*,http://{remote.hostname()}:*")
     return (f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
             f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{remote.host()}:{cfg()['web_port']} "
+            f"PUBLIC_BASE_URL=http://{remote.host()}:{cfg()['backend_port']} "
             f"SPRING_PROFILES_ACTIVE=local,mailpit,demo java -jar {shlex.quote(str(jar))}")
 
 
@@ -211,6 +213,8 @@ def start(main: Path, names: tuple[str, ...] = SERVICES) -> list[str]:
         raise ApiError("Build the showcase first", 409)
     if BACKEND in names and not services.health_ok(f"tcp:{cfg()['db_port']}"):
         raise ApiError("The database is down; start the db service first", 409)
+    if BACKEND in names and not services.health_ok(services.services_config()[PHOTO_STORE]["health"]):
+        raise ApiError("The photo store is down; start the photo-store service first", 409)
     messages = []
     if BACKEND in names:
         messages.append(services.start_tracked_process(BACKEND, main, backend_command(jar), checkout() / "backend"))
