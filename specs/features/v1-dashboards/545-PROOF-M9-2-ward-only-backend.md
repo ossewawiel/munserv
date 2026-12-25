@@ -4,7 +4,7 @@ story: PROOF-M9-2
 title: "Prove exit M9-2: a ward admin sees only their ward"
 platform: backend
 status: pending
-depends_on: [530, 531, 536, 433]
+depends_on: [530, 531, 536, 433, 551, 556, 557]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv]
 ui: false
 user_facing: false

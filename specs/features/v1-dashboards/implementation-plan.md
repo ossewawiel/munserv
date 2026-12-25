@@ -32,9 +32,9 @@ The proofs need PR #393 on master.
 | W75 (#542) | I30 (#543), W71 (#538) | The duplicate in the demo data, for the checks by hand; the hooks |
 | I30 (#543) | #440, B92 (#531), B94 (#533) | The demo ward; the figures; a merge that a third run leaves alone |
 | PROOF-M9-1 (#544) | B90 (#529), B91 (#530), B92 (#531), B97 (#536), W72 (#539), W73 (#540), I30 (#543), #136 | Everything the exit names |
-| PROOF-M9-2 (#545) | B91 (#530), B92 (#531), B97 (#536), #433 | Everything the exit names |
+| PROOF-M9-2 (#545) | B91 (#530), B92 (#531), B97 (#536), #433, B110 (#551), B115 (#556), B116 (#557) | Everything the exit names. The last three are M10's report routes: the test lists every route that gives figures of an area, and fails on a new one |
 | PROOF-M9-4 (#546) | B92 (#531), B93 (#532), B94 (#533), W75 (#542) | Everything the exit names |
-| PROOF-M9-5 (#547) | B93 (#532), B95 (#534), #490, #502 | Everything the exit names |
+| PROOF-M9-5 (#547) | B93 (#532), B95 (#534), #490, #502, B110 (#551) | Everything the exit names. B110 is r01 |
 
 ## Before B91 starts
 Row M9-3 of `exits.yaml` must name other backend tests; `spec.md`, Exit M9-3, says which and why. The easiest time is now, inside PR #393. B91 (#530) stops with `BLOCKED` when the row still names a test that it must change.
