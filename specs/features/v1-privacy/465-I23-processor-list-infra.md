@@ -3,7 +3,7 @@ issue: 465
 story: I23
 title: "One list names every processor"
 platform: infra
-status: pending
+status: completed
 depends_on: []
 touches: [specs/privacy, infrastructure/CLAUDE.md]
 ui: false
@@ -15,7 +15,10 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
+files_changed:
+  - specs/privacy/processors.md
+  - infrastructure/CLAUDE.md
+  - domain/processor.md
 tests_added: []
 ---
 
