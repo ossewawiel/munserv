@@ -45,6 +45,12 @@ factory has no infra implementer: the main session implements these stories dire
 |----|-------|---------------------|--------|-------|
 | I26 | As the owner of a pod, I can follow written steps that give the pod its push account, so that no key ever lands in git | `infrastructure/docs/push.md` gives the owner every step in order: what to click in the browser of another machine, and the exact commands for the terminal of the laptop. ǀ The key of the service account lies in `~/.config/munserv/firebase-service-account.json`, readable only for the owner's user. `google-services.json` lies in `mobile/android/app/`. Git ignores both names everywhere in the repository. ǀ The development backend and the showcase backend both get the path of the key. Without the file they start as before. ǀ A build of the app from a worktree of the console or of the showcase finds `google-services.json` when the main checkout has it, and works without it when not. ǀ The page says how to check that push works, how to replace the key and how to turn push off. | 🔴 Pending | [#514](https://github.com/ossewawiel/munserv/issues/514) |
 
+## Ward and Sector Dashboards Stories (v1 milestone M9)
+
+| ID | Story | Acceptance Criteria | Status | Issue |
+|----|-------|---------------------|--------|-------|
+| I30 | As a tester, I can open every dashboard with data in each panel, so that I judge the page and not an empty box | After `scripts/dev-seed.py`, `GET /admin/dashboard` for the pod, for Test Ward North and for Northcliff has a number above 0 at fixed this month and an average days to fix, and no empty list. ǀ Northcliff has at least one member who waits for approval, one issue that waits for a verification, and one active ground admin against a minimum of 2. ǀ Thandi has reported the pothole at 45 Beyers Naude Drive a second time, a few metres away, so that a tester can merge it. ǀ A second run changes nothing. A run in a new month adds one fixed issue for that month. A run after the tester has merged the duplicate makes no new one. | 🔴 Pending | [#543](https://github.com/ossewawiel/munserv/issues/543) |
+
 ## Status Legend
 - 🟢 Done
 - 🟡 In Progress
