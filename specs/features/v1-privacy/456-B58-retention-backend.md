@@ -33,7 +33,7 @@ A job deletes photos and finished issues when their retention period ends, and t
 - [ ] AC2 An issue that has been so for longer than 36 months is deleted, with its state history, its verifications and the messages about it.
 - [ ] AC3 An issue in any other state is never touched. A reopened issue starts again when it is finished again.
 - [ ] AC4 When the photo store cannot be reached, the rows stay and the next run tries again. One issue that fails does not stop the others.
-- [ ] AC5 The job runs every night. Both periods are settings; a period of 0 or less stops the start of the backend with a clear message. The log gives counts only.
+- [ ] AC5 The job is off until the pod turns it on with `RETENTION_CRON`, because what it deletes is gone for good and nobody has confirmed the periods. Both periods are settings; a period of 0 or less stops the start of the backend with a clear message. The log gives counts only.
 
 ## Contract
 No API change. Settings:
@@ -42,7 +42,7 @@ No API change. Settings:
 |---|---|
 | `munserv.retention.photo-months` | `${RETENTION_PHOTO_MONTHS:12}` |
 | `munserv.retention.issue-months` | `${RETENTION_ISSUE_MONTHS:36}`; not shorter than the photo period |
-| `munserv.retention.cron` | `${RETENTION_CRON:0 30 2 * * *}`, in `Africa/Johannesburg`; `-` turns the job off |
+| `munserv.retention.cron` | `${RETENTION_CRON:-}`, in `Africa/Johannesburg`. The default is `-`, which is off; `0 30 2 * * *` runs it every night at 02:30 |
 
 An issue is **finished since** the newest `issue_state_history.changed_at` of the issue. Without a history row it is `issues.updated_at`.
 

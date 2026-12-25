@@ -26,6 +26,33 @@ services:
       - "127.0.0.1:1026:1025"
       - "127.0.0.1:8026:8025"
 
+  # An S3 store for the backend's photos. A folder under /data is a bucket and a file in it is an
+  # object. The first start copies the photos of backend/uploads in: all of them for development, the
+  # seed photos only for the showcase. 9010 because other local projects often hold 9000 and 9001.
+  photo-store:
+    image: versity/versitygw:v1.9.0
+    container_name: munserv-photos
+    environment:
+      ROOT_ACCESS_KEY: munserv
+      ROOT_SECRET_KEY: munserv_dev
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        mkdir -p /data/munserv-dev /data/munserv-demo
+        cp -n /seed/* /data/munserv-dev/
+        cp -n /seed/*-[0-9].jpg /seed/*-[0-9]-thumb.jpg /data/munserv-demo/
+        exec versitygw --port :7070 --health /health posix /data
+    ports:
+      - "127.0.0.1:9010:7070"
+    volumes:
+      - photodata:/data
+      - ../../backend/uploads:/seed:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:7070/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   # Collects Claude Code's OTLP metrics and logs for the console's Cost section:
   # `docker compose --profile telemetry up -d`. Writes metrics.jsonl and logs.jsonl under
   # infrastructure/telemetry/data (gitignored). Localhost only; 4318 is the OTLP/HTTP default.
@@ -43,3 +70,4 @@ services:
 
 volumes:
   pgdata:
+  photodata:

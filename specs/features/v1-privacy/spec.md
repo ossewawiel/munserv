@@ -47,12 +47,14 @@ A member knows what the pod does with their data before they give it, can get a 
 | Backups | Kept until they run out. After a restore, erase again from the log (I24) | A backup cannot be edited |
 | Who | The member with their password; an administrator of the area with the typed name; never a support grant | A mistake cannot be undone |
 | Export | One ZIP with `data.json` and the photos, not kept anywhere. Holds the photo facts too | Readable for a person and for a program |
-| Retention | Photos 12 months, issues 36 months after `fixed`, `closed` or `rejected`; settings of the pod | A proposal; long enough for a report over a year |
+| Retention | Photos 12 months, issues 36 months after `fixed`, `closed` or `rejected`; settings of the pod. The job is off until the pod turns it on | A proposal; long enough for a report over a year |
 | Later tables | A test fails when a new reference to `members` has no rule for erasure and export | Duplicate linking and M8 will add some |
 
 ## Questions for the project owner
-1. **The two periods.** 12 months for photos and 36 for finished issues are a guess with a reason, not a rule from anywhere. The responsible party decides. Reports lose the months that are deleted. Until then the defaults hold, and nothing in a new pod is old enough to go.
+1. **The two periods.** 12 months for photos and 36 for finished issues are a guess with a reason, not a rule from anywhere. The responsible party decides. Reports lose the months that are deleted. Until then the job is off (`RETENTION_CRON`), because what it deletes is gone for good.
 2. **May a member erase themselves at once**, without an administrator who looks at it? This plan says yes.
+
+3. **May `POST /auth/complete-registration` go?** No client calls it, and it would be a way around the consent. B59 asks for a yes on #459 first.
 
 ## For the lawyer (S48)
 The text of the notice; which use of data rests on consent; whether a changed notice needs a new consent; the periods; whether photos and street addresses may stay after an erasure; whether administrators need a consent and an erasure too; the s72 ground and any s21 contract for each processor; the points in the breach procedure.

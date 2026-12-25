@@ -26,7 +26,7 @@ The `showcase` stack (web on :4000, API on :8090) and the eyeball stack are desc
 
 ## Environment variables
 
-The backend reads them from `backend/src/main/resources/application.yml`. Every one has a development default. The full list, with the mail, bootstrap, R2 and link variables, is in `infrastructure/CLAUDE.md`.
+The backend reads them from `backend/src/main/resources/application.yml`. Every one has a development default. The full list, with the mail, bootstrap, photo store and link variables, is in `infrastructure/CLAUDE.md`.
 
 ### Backend
 ```
