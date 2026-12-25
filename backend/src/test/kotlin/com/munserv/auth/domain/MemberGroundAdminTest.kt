@@ -18,7 +18,7 @@ import java.time.Instant
 class MemberGroundAdminTest {
     private val sectorId = SectorId.generate()
     private val memberId = MemberId.generate()
-    private val location = GeoPoint(27.9833, -26.1367)
+    private val location = GeoPoint(latitude = -26.1367, longitude = 27.9833)
     private val now = Instant.parse("2026-01-05T10:00:00Z")
 
     private fun createMember(

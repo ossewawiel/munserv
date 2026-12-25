@@ -11,11 +11,11 @@ import com.munserv.photos.service.IssuePhotoService
 import com.munserv.shared.api.ErrorBody
 import com.munserv.shared.api.ErrorCodes
 import com.munserv.shared.api.ErrorResponse
+import com.munserv.shared.api.forbiddenError
 import com.munserv.shared.api.paginate
 import com.munserv.shared.api.toPaginationInfo
-import com.munserv.shared.security.JwtAuthenticationFilter
 import com.munserv.shared.security.RequireRole
-import com.munserv.shared.types.AdminId
+import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
@@ -350,7 +350,10 @@ class IssueController(
                 content = [Content(schema = Schema(implementation = IssueDetailResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
-            ApiResponse(responseCode = "403", description = "Forbidden - requires admin role"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - requires admin role, or the issue is outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Issue not found"),
             ApiResponse(responseCode = "422", description = "Invalid state transition"),
         ],
@@ -372,9 +375,13 @@ class IssueController(
     ): ResponseEntity<*> {
         val issueId = IssueId(UUID.fromString(id))
         val newState = IssueState.fromString(request.state)
-        val adminId = authentication.toHistoryActor()
+        val actor =
+            authentication.toAdminActor()
+                ?: return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(ErrorResponse(ErrorBody(ErrorCodes.UNAUTHORIZED, "Authentication required")))
 
-        return when (val result = issueService.updateState(issueId, newState, adminId, request.note)) {
+        return when (val result = issueService.updateState(issueId, newState, actor, request.note)) {
             is IssueResult.Success -> {
                 val photoUrls = photoService.getPhotoUrls(issueId)
                 val stateHistory = issueService.getStateHistory(issueId).map { it.toResponse() }
@@ -400,23 +407,16 @@ class IssueController(
                     )
             }
 
-            // Exhaustive handling - these should never occur for updateState()
-            is IssueResult.ValidationError,
-            is IssueResult.Unauthorized,
-            -> {
+            is IssueResult.Unauthorized -> {
+                ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(forbiddenError(result.reason))
+            }
+
+            // Exhaustive handling - this should never occur for updateState()
+            is IssueResult.ValidationError -> {
                 throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
             }
         }
     }
-}
-
-/**
- * Map the request's authentication to the admin recorded in the state history.
- * Null when unauthenticated, for a support grant (its subject is a grant id, not an admin id), or a non-UUID subject.
- */
-private fun Authentication?.toHistoryActor(): AdminId? {
-    val auth = this ?: return null
-    if (auth.authorities.any { it.authority == JwtAuthenticationFilter.SUPPORT_GRANT_AUTHORITY }) return null
-    val subject = auth.principal as? String ?: return null
-    return runCatching { AdminId(UUID.fromString(subject)) }.getOrNull()
 }

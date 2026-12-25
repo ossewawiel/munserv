@@ -26,6 +26,8 @@ Read in this order the first time; each file is short.
 | [heat](heat.md) | The computed urgency score that replaces manual priority |
 | [photo](photo.md) | Evidence attached to an issue |
 | [queued-report](queued-report.md) | A report the app keeps on the phone until the server confirms it |
+| [dashboard](dashboard.md) | The first page of an administrator: figures and lists about their own area |
+| [area-report](area-report.md) | The figures of an area over the last twelve months |
 | [verification](verification.md) | A ground admin confirming an issue or a fix on site |
 | [ground-admin](ground-admin.md) | A trusted member who verifies for their sector |
 | [message](message.md) | A system notification that may require an action, and how it is delivered |

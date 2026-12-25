@@ -7,10 +7,13 @@ import com.munserv.issues.domain.IssueStateHistoryEntry
 import com.munserv.issues.domain.IssueType
 import com.munserv.issues.repository.IssueRepository
 import com.munserv.issues.repository.IssueStateHistoryRepository
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
+import com.munserv.support.domain.SupportGrantId
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
@@ -28,6 +31,7 @@ import java.util.UUID
 class IssueServiceTest {
     private lateinit var repository: IssueRepository
     private lateinit var stateHistoryRepository: IssueStateHistoryRepository
+    private lateinit var sectorScopeService: SectorScopeService
     private lateinit var clock: Clock
     private lateinit var service: IssueService
 
@@ -37,13 +41,16 @@ class IssueServiceTest {
     private val testReporterId = MemberId(UUID.fromString("550e8400-e29b-41d4-a716-446655440010"))
     private val testAdminId = AdminId(UUID.fromString("550e8400-e29b-41d4-a716-446655440020"))
     private val testLocation = GeoPoint(-26.1350, 27.9800)
+    private val actor: AdminActor = AdminActor.Administrator(testAdminId)
 
     @BeforeEach
     fun setUp() {
         repository = mockk()
         stateHistoryRepository = mockk()
         clock = Clock.fixed(fixedInstant, ZoneId.of("UTC"))
-        service = IssueService(repository, stateHistoryRepository, clock)
+        sectorScopeService = mockk()
+        every { sectorScopeService.mayActIn(any(), any()) } returns true
+        service = IssueService(repository, stateHistoryRepository, sectorScopeService, clock)
     }
 
     private fun createTestIssue(
@@ -213,7 +220,7 @@ class IssueServiceTest {
             every { repository.save(capture(updatedIssueSlot)) } answers { updatedIssueSlot.captured }
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
-            val result = service.updateState(testIssueId, IssueState.Confirmed)
+            val result = service.updateState(testIssueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<IssueResult.Success>()
             val updatedIssue = updatedIssueSlot.captured
@@ -231,7 +238,7 @@ class IssueServiceTest {
             every { repository.save(capture(updatedIssueSlot)) } answers { updatedIssueSlot.captured }
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
-            service.updateState(testIssueId, IssueState.Confirmed, testAdminId, "Confirmed by inspection")
+            service.updateState(testIssueId, IssueState.Confirmed, AdminActor.Administrator(testAdminId), "Confirmed by inspection")
 
             verify(exactly = 1) { stateHistoryRepository.save(any()) }
             val historyEntry = historySlot.captured
@@ -243,7 +250,19 @@ class IssueServiceTest {
         }
 
         @Test
-        fun `should record state change with null actor when not provided`() {
+        fun `should return Unauthorized and save nothing when the issue is outside the actor's area`() {
+            every { repository.findByIdForUpdate(testIssueId) } returns createTestIssue(state = IssueState.Reported)
+            every { sectorScopeService.mayActIn(actor, testSectorId) } returns false
+
+            val result = service.updateState(testIssueId, IssueState.Confirmed, actor)
+
+            result.shouldBeInstanceOf<IssueResult.Unauthorized>()
+            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { stateHistoryRepository.save(any()) }
+        }
+
+        @Test
+        fun `should record state change with null actor when a support grant acts`() {
             val issue = createTestIssue(state = IssueState.Reported)
             val updatedIssueSlot = slot<Issue>()
             val historySlot = slot<IssueStateHistoryEntry>()
@@ -252,7 +271,7 @@ class IssueServiceTest {
             every { repository.save(capture(updatedIssueSlot)) } answers { updatedIssueSlot.captured }
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
-            service.updateState(testIssueId, IssueState.Confirmed)
+            service.updateState(testIssueId, IssueState.Confirmed, AdminActor.SupportGrant(SupportGrantId.generate()))
 
             val historyEntry = historySlot.captured
             historyEntry.changedBy shouldBe null
@@ -263,7 +282,7 @@ class IssueServiceTest {
         fun `should return NotFound when issue does not exist`() {
             every { repository.findByIdForUpdate(testIssueId) } returns null
 
-            val result = service.updateState(testIssueId, IssueState.Confirmed)
+            val result = service.updateState(testIssueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<IssueResult.NotFound>()
         }
@@ -273,7 +292,7 @@ class IssueServiceTest {
             val issue = createTestIssue(state = IssueState.Reported)
             every { repository.findByIdForUpdate(testIssueId) } returns issue
 
-            val result = service.updateState(testIssueId, IssueState.Fixed)
+            val result = service.updateState(testIssueId, IssueState.Fixed, actor)
 
             result.shouldBeInstanceOf<IssueResult.InvalidTransition>()
             val invalidTransition = result as IssueResult.InvalidTransition
@@ -291,7 +310,7 @@ class IssueServiceTest {
             every { repository.save(capture(updatedIssueSlot)) } answers { updatedIssueSlot.captured }
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
-            val result = service.updateState(testIssueId, IssueState.InProgress)
+            val result = service.updateState(testIssueId, IssueState.InProgress, actor)
 
             result.shouldBeInstanceOf<IssueResult.Success>()
             updatedIssueSlot.captured.state shouldBe IssueState.InProgress
@@ -307,7 +326,7 @@ class IssueServiceTest {
             every { repository.save(capture(updatedIssueSlot)) } answers { updatedIssueSlot.captured }
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
-            val result = service.updateState(testIssueId, IssueState.Fixed)
+            val result = service.updateState(testIssueId, IssueState.Fixed, actor)
 
             result.shouldBeInstanceOf<IssueResult.Success>()
             updatedIssueSlot.captured.state shouldBe IssueState.Fixed
@@ -323,7 +342,7 @@ class IssueServiceTest {
             every { repository.save(capture(updatedIssueSlot)) } answers { updatedIssueSlot.captured }
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
-            val result = service.updateState(testIssueId, IssueState.Reopened)
+            val result = service.updateState(testIssueId, IssueState.Reopened, actor)
 
             result.shouldBeInstanceOf<IssueResult.Success>()
             updatedIssueSlot.captured.state shouldBe IssueState.Reopened
@@ -334,7 +353,7 @@ class IssueServiceTest {
             val issue = createTestIssue(state = IssueState.Rejected)
             every { repository.findByIdForUpdate(testIssueId) } returns issue
 
-            val result = service.updateState(testIssueId, IssueState.Confirmed)
+            val result = service.updateState(testIssueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<IssueResult.InvalidTransition>()
         }

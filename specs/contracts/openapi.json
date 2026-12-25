@@ -4012,7 +4012,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4095,7 +4095,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4232,7 +4232,7 @@
                 }
               }
             },
-            "description" : "Not the reporter, an admin or the verifying ground admin"
+            "description" : "Not the reporter, an admin or the verifying ground admin, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4315,7 +4315,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5667,7 +5667,7 @@
                 }
               }
             },
-            "description" : "Not the reporter or an admin"
+            "description" : "Not the reporter or an admin, or the photo's issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
