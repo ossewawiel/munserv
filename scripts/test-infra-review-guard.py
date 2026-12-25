@@ -94,7 +94,7 @@ def run_guard(files: list[tuple[str, str]], reviews: tuple[str | dict, ...] = ()
 
 class Paths(unittest.TestCase):
     def test_a_pr_without_guarded_edits_passes(self):
-        code, out, _ = run_guard([("backend/src/test/kotlin/A.kt", ""), ("scripts/console/x.py", ""), ("specs/a.md", "")])
+        code, out, _ = run_guard([("backend/CLAUDE.md", ""), ("scripts/console/x.py", ""), ("specs/a.md", "")])
         self.assertEqual(code, 0, out)
 
     def test_a_pr_with_no_files_passes(self):
@@ -105,7 +105,8 @@ class Paths(unittest.TestCase):
         for path in ("scripts/watch-ci.sh", "scripts/factory-tick.sh", ".claude/hooks/guard-git.sh",
                      ".claude/hooks/tests/guard-git-cases.txt", ".github/workflows/ci.yml",
                      "backend/src/main/kotlin/com/munserv/A.kt", "backend/src/main/resources/db/migration/V9__a.sql",
-                     "web/src/App.tsx", "mobile/lib/main.dart", "specs/requirements/exits.yaml",
+                     "web/src/App.tsx", "mobile/lib/main.dart", "backend/src/test/kotlin/ATest.kt",
+                     "mobile/test/a_test.dart", "mobile/android/build.gradle.kts", "web/package.json", "specs/requirements/exits.yaml",
                      "scripts/check-exits.py"):
             with self.subTest(path):
                 code, out, _ = run_guard([(path, "")])
@@ -117,17 +118,17 @@ class Paths(unittest.TestCase):
         self.assertEqual(code, 1, out)
 
     def test_names_that_only_look_alike_pass(self):
-        code, out, _ = run_guard([("scripts/test-watch-ci.py", ""), ("web/.github/workflows/x.yml", ""),
+        code, out, _ = run_guard([("scripts/test-watch-ci.py", ""), ("docs/.github/workflows/x.yml", ""),
                                   ("scripts/watch-ci.sh.bak", ""), ("docs/scripts/watch-ci.sh", ""),
                                   ("docs/web/src/a.md", ""), ("specs/requirements/exits-yaml", "")])
         self.assertEqual(code, 0, out)
 
     def test_a_truncated_file_list_fails_closed(self):
-        code, out, _ = run_guard([("backend/a.kt", "")], total=3500)
+        code, out, _ = run_guard([("docs/a.md", "")], total=3500)
         self.assertEqual(code, 1, out)
 
     def test_an_api_failure_fails_closed(self):
-        code, out, _ = run_guard([("backend/a.kt", "")], files_fail=True)
+        code, out, _ = run_guard([("docs/a.md", "")], files_fail=True)
         self.assertNotEqual(code, 0, out)
 
 
@@ -202,8 +203,12 @@ class SameChange(unittest.TestCase):
         return code, out
 
     def test_catching_up_with_master_keeps_the_approve(self):
-        code, out = self.guard([changed()], [changed("@@ -41,2 +41,2 @@ fun b\n-old\n+new", sha="c2")])
+        code, out = self.guard([changed()], [changed("@@ -1,2 +1,2 @@ fun renamed\n-old\n+new", sha="c2")])
         self.assertEqual(code, 0, out)
+
+    def test_the_same_lines_in_another_place_need_a_new_verdict(self):
+        code, out = self.guard([changed()], [changed("@@ -41,2 +41,2 @@ fun a\n-old\n+new")])
+        self.assertEqual(code, 1, out)
 
     def test_another_line_needs_a_new_verdict(self):
         code, out = self.guard([changed()], [changed("@@ -1,2 +1,2 @@ fun a\n-old\n+worse")])
@@ -261,7 +266,7 @@ class PushAfterReview(unittest.TestCase):
         self.assertNotIn("DELETE", calls)
 
     def test_a_push_that_drops_the_guarded_edit_passes(self):
-        code, out, _ = run_guard([("backend/a.kt", "")], labels=(LABEL,), action="synchronize")
+        code, out, _ = run_guard([("docs/a.md", "")], labels=(LABEL,), action="synchronize")
         self.assertEqual(code, 0, out)
 
 
