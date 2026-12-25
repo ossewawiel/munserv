@@ -1,5 +1,6 @@
 package com.munserv.shared.api
 
+import com.munserv.shared.email.EmailSendException
 import jakarta.validation.ConstraintViolationException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
@@ -107,6 +108,14 @@ class GlobalExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.FORBIDDEN)
             .body(forbiddenError(ex.message ?: "Forbidden"))
+    }
+
+    @ExceptionHandler(EmailSendException::class)
+    fun handleEmailNotSent(ex: EmailSendException): ResponseEntity<ErrorResponse> {
+        logger.debug("Email not sent", ex)
+        return ResponseEntity
+            .status(HttpStatus.BAD_GATEWAY)
+            .body(emailNotSentError())
     }
 
     @ExceptionHandler(Exception::class)
