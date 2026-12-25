@@ -10,19 +10,19 @@ sealed class MemberStatus {
     fun canTransitionTo(newStatus: MemberStatus): Boolean = allowedTransitions.contains(newStatus)
 
     object PendingApproval : MemberStatus() {
-        override val allowedTransitions: Set<MemberStatus> = setOf(Active, Deleted)
+        override val allowedTransitions: Set<MemberStatus> by lazy { setOf(Active, Deleted) }
 
         override fun toString(): String = "pending_approval"
     }
 
     object Active : MemberStatus() {
-        override val allowedTransitions: Set<MemberStatus> = setOf(Suspended, Deleted)
+        override val allowedTransitions: Set<MemberStatus> by lazy { setOf(Suspended, Deleted) }
 
         override fun toString(): String = "active"
     }
 
     object Suspended : MemberStatus() {
-        override val allowedTransitions: Set<MemberStatus> = setOf(Active, Deleted)
+        override val allowedTransitions: Set<MemberStatus> by lazy { setOf(Active, Deleted) }
 
         override fun toString(): String = "suspended"
     }
