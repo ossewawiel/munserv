@@ -6,12 +6,14 @@ import com.munserv.auth.service.JwtService
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.PodId
+import com.munserv.support.SeedPodGrantLock
 import com.munserv.support.domain.SupportGrant
 import com.munserv.support.domain.SupportGrantId
 import com.munserv.support.repository.SupportGrantRepository
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
@@ -36,6 +38,7 @@ import java.util.UUID
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestContainersConfig::class)
+@ResourceLock(SeedPodGrantLock.KEY)
 class IssueAdminEndpointsAccessTest {
     @Autowired
     private lateinit var mockMvc: MockMvc
@@ -76,11 +79,7 @@ class IssueAdminEndpointsAccessTest {
         }
         createdIssues.clear()
         jdbc.update("UPDATE members SET is_ground_admin = false, ground_admin_status = NULL WHERE id = ?", groundAdminId)
-        createdGrantId?.let { id ->
-            supportGrantRepository.findById(id)?.let { grant ->
-                supportGrantRepository.save(grant.revoked(Instant.now(), null))
-            }
-        }
+        SeedPodGrantLock.revokeIfActive(supportGrantRepository, createdGrantId)
         createdGrantId = null
     }
 
