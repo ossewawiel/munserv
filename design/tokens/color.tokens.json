@@ -363,6 +363,10 @@
       "reopened": {
         "$type": "color",
         "$value": "#F44336"
+      },
+      "closed": {
+        "$type": "color",
+        "$value": "#607D8B"
       }
     },
     "issueType": {

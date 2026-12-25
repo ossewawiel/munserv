@@ -15,7 +15,15 @@ interface IssueFiltersProps {
   onClear: () => void;
 }
 
-const STATES: IssueState[] = ['reported', 'confirmed', 'in_progress', 'fixed', 'rejected'];
+const STATES: IssueState[] = [
+  'reported',
+  'confirmed',
+  'in_progress',
+  'fixed',
+  'rejected',
+  'reopened',
+  'closed',
+];
 const TYPES: IssueType[] = [
   'pothole',
   'water_leak',

@@ -3,10 +3,10 @@ package com.munserv.photos.service
 import com.munserv.photos.domain.PhotoId
 import org.slf4j.LoggerFactory
 import org.springframework.web.multipart.MultipartFile
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.nio.file.StandardCopyOption
 
 /**
  * Local filesystem implementation of PhotoStorageService.
@@ -15,6 +15,7 @@ import java.nio.file.StandardCopyOption
 class LocalPhotoStorageService(
     private val uploadDir: String,
     private val baseUrl: String,
+    private val thumbnailer: PhotoThumbnailer = PhotoThumbnailer(),
 ) : PhotoStorageService {
     private val logger = LoggerFactory.getLogger(LocalPhotoStorageService::class.java)
 
@@ -44,24 +45,39 @@ class LocalPhotoStorageService(
         val extension =
             getExtension(file)
                 ?: return UploadResult.ValidationError(listOf("Unsupported content type: ${file.contentType}"))
+        val filename = "${photoId.value}.$extension"
+        val thumbnailName = "${photoId.value}-thumb.jpg"
+        val targetPath = Paths.get(uploadDir, filename)
+        val thumbnailPath = Paths.get(uploadDir, thumbnailName)
         return try {
-            val filename = "${photoId.value}.$extension"
-            val targetPath = Paths.get(uploadDir, filename)
+            val bytes = file.bytes
+            when (val thumbnail = thumbnailer.thumbnail(bytes)) {
+                is ThumbnailResult.Unreadable -> {
+                    logger.debug("Rejected photo ${photoId.value}: ${thumbnail.reason}")
+                    UploadResult.ValidationError(listOf("File is not a readable image"))
+                }
 
-            // Store the file
-            file.inputStream.use { input ->
-                Files.copy(input, targetPath, StandardCopyOption.REPLACE_EXISTING)
+                is ThumbnailResult.Success -> {
+                    Files.write(targetPath, bytes)
+                    Files.write(thumbnailPath, thumbnail.jpeg)
+                    logger.debug("Stored photo: $filename at $targetPath")
+                    UploadResult.Success(url = generateUrl(filename), thumbnailUrl = generateUrl(thumbnailName))
+                }
             }
-
-            val url = generateUrl(filename)
-            val thumbnailUrl = generateThumbnailUrl(filename)
-
-            logger.debug("Stored photo: $filename at $targetPath")
-
-            UploadResult.Success(url = url, thumbnailUrl = thumbnailUrl)
         } catch (e: Exception) {
             logger.error("Failed to store photo: ${e.message}", e)
+            discard(targetPath, thumbnailPath)
             UploadResult.StorageError("Failed to store photo: ${e.message}")
+        }
+    }
+
+    private fun discard(vararg paths: Path) {
+        paths.forEach { path ->
+            try {
+                Files.deleteIfExists(path)
+            } catch (e: IOException) {
+                logger.warn("Failed to remove partial upload ${path.fileName}: ${e.message}")
+            }
         }
     }
 
@@ -93,17 +109,6 @@ class LocalPhotoStorageService(
     }
 
     override fun generateUrl(filename: String): String = "$baseUrl$UPLOADS_PATH/$filename"
-
-    private fun generateThumbnailUrl(filename: String): String {
-        val dotIndex = filename.lastIndexOf('.')
-        return if (dotIndex > 0) {
-            val name = filename.substring(0, dotIndex)
-            val ext = filename.substring(dotIndex)
-            "$baseUrl$UPLOADS_PATH/$name-thumb$ext"
-        } else {
-            "$baseUrl$UPLOADS_PATH/$filename-thumb"
-        }
-    }
 
     /**
      * Extension for the validated content type; the client filename is never read.

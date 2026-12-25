@@ -9,21 +9,32 @@ import { issueStateColors } from '@/theme';
 import type { IssueState } from '@/features/issues/types';
 
 interface IssuesByStateChartProps {
-  byState: Record<IssueState, number>;
+  byState: Partial<Record<IssueState, number>>;
 }
 
-const STATES_ORDER: IssueState[] = ['reported', 'confirmed', 'in_progress', 'fixed', 'rejected'];
+const STATES_ORDER: IssueState[] = [
+  'reported',
+  'confirmed',
+  'in_progress',
+  'fixed',
+  'rejected',
+  'reopened',
+  'closed',
+];
 
 export const IssuesByStateChart: FC<IssuesByStateChartProps> = ({ byState }) => {
   const { t } = useTranslation();
 
   const { total, items } = useMemo(() => {
-    const totalCount = Object.values(byState).reduce((sum, count) => sum + count, 0);
-    const chartItems = STATES_ORDER.map((state) => ({
-      state,
-      count: byState[state] || 0,
-      percentage: totalCount > 0 ? ((byState[state] || 0) / totalCount) * 100 : 0,
-    }));
+    const totalCount = Object.values(byState).reduce((sum, count) => sum + (count ?? 0), 0);
+    const chartItems = STATES_ORDER.map((state) => {
+      const count = byState[state] ?? 0;
+      return {
+        state,
+        count,
+        percentage: totalCount > 0 ? (count / totalCount) * 100 : 0,
+      };
+    });
     return { total: totalCount, items: chartItems };
   }, [byState]);
 

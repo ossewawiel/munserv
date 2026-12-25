@@ -14,6 +14,8 @@ const stateVariants: Record<IssueState, 'default' | 'success' | 'warning' | 'dan
   in_progress: 'warning',
   fixed: 'success',
   rejected: 'danger',
+  reopened: 'warning',
+  closed: 'default',
 };
 
 export const IssueStateBadge: FC<IssueStateBadgeProps> = ({ state }) => {

@@ -97,6 +97,7 @@ export const semanticIssueState = {
   fixed: '#4CAF50',
   rejected: '#9E9E9E',
   reopened: '#F44336',
+  closed: '#607D8B',
 } as const;
 
 export const semanticIssueType = {

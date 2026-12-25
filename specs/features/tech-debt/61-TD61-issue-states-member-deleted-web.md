@@ -3,7 +3,7 @@ issue: 61
 story: TD61
 title: "Portal shows reopened and closed issues and deleted members"
 platform: web
-status: pending
+status: completed
 depends_on: []
 touches: [design/tokens, web/src/theme, web/src/features/issues, web/src/features/auth, web/src/features/dashboard, web/src/components/molecules, web/src/locales, web/e2e/visual, mobile/lib/shared/theme/generated]
 ui: false
@@ -14,8 +14,31 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-01"
-files_changed: []
-tests_added: []
+files_changed:
+  - design/tokens/color.tokens.json
+  - web/src/theme/generated/tokens.ts
+  - mobile/lib/shared/theme/generated/tokens.dart
+  - web/src/theme/types.ts
+  - web/src/theme/index.ts
+  - web/src/features/issues/types.ts
+  - web/src/features/auth/types.ts
+  - web/src/locales/en/translation.json
+  - web/src/locales/af/translation.json
+  - web/src/locales/zu/translation.json
+  - web/src/components/molecules/IssueStateBadge.tsx
+  - web/src/components/molecules/IssueStateBadge.stories.tsx
+  - web/src/components/molecules/MemberStatusBadge.tsx
+  - web/src/components/molecules/MemberStatusBadge.stories.tsx
+  - web/src/features/dashboard/types.ts
+  - web/src/features/dashboard/components/IssuesByStateChart.tsx
+  - web/src/features/issues/components/IssueFilters.tsx
+  - web/src/features/issues/components/StateChangeModal.tsx
+tests_added:
+  - web/src/components/molecules/IssueStateBadge.test.tsx
+  - web/src/components/molecules/MemberStatusBadge.test.tsx
+  - web/src/features/dashboard/components/IssuesByStateChart.test.tsx
+  - web/src/features/issues/components/IssueFilters.test.tsx
+  - web/src/features/issues/components/StateChangeModal.test.tsx
 ---
 
 # TD61 · Portal shows reopened and closed issues and deleted members (Web)

@@ -118,7 +118,9 @@
       "confirmed": "Bevestig",
       "in_progress": "In Proses",
       "fixed": "Reggestel",
-      "rejected": "Verwerp"
+      "rejected": "Verwerp",
+      "reopened": "Heropen",
+      "closed": "Gesluit"
     },
     "types": {
       "pothole": "Slaggat",
@@ -142,7 +144,8 @@
     "statuses": {
       "active": "Aktief",
       "pending_approval": "Wag vir Goedkeuring",
-      "suspended": "Opgeskort"
+      "suspended": "Opgeskort",
+      "deleted": "Geskrap"
     },
     "filterByStatus": "Filter volgens status",
     "filterAll": "Alle Lede",

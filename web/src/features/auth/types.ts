@@ -3,15 +3,8 @@ import type { AdminRole, UserRole } from '@/shared/types/admin';
 
 /**
  * Member status for registration workflow
- * MVP: always 'active'. Phase 2: 'pending_approval' until admin approves
  */
-export type MemberStatus = 'active' | 'pending_approval' | 'suspended';
-
-export const MEMBER_STATUS_LABELS: Record<MemberStatus, string> = {
-  active: 'Active',
-  pending_approval: 'Pending Approval',
-  suspended: 'Suspended',
-};
+export type MemberStatus = 'active' | 'pending_approval' | 'suspended' | 'deleted';
 
 export interface Member {
   id: string;

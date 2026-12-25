@@ -17,7 +17,8 @@ interface StateChangeModalProps {
   isLoading?: boolean;
 }
 
-const STATES: IssueState[] = ['reported', 'confirmed', 'in_progress', 'fixed', 'rejected'];
+// `closed` is left out: the state PATCH refuses it.
+const STATES: IssueState[] = ['reported', 'confirmed', 'in_progress', 'fixed', 'rejected', 'reopened'];
 
 export const StateChangeModal: FC<StateChangeModalProps> = ({
   isOpen,

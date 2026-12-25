@@ -18,6 +18,7 @@ A report without a photo is an opinion. Photos carry the location and time of th
 - One to five photos per issue.
 - Uploaded through the app's camera flow; gallery uploads are not allowed for now.
 - Maximum 5 MB per file; JPEG, PNG or WebP.
+- Each photo has a JPEG thumbnail, longest edge 320 px, written next to it on upload.
 - Storage is local disk for now (`storage.type: local`); Cloudflare R2 is the planned production store.
 
 ## Relationships

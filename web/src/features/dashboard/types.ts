@@ -5,7 +5,7 @@ export interface DashboardStats {
   sectorName: string;
   stats: {
     totalOpen: number;
-    byState: Record<IssueState, number>;
+    byState: Partial<Record<IssueState, number>>;
     byType: Partial<Record<IssueType, number>>;
     avgResolutionDays: number;
     reportedThisWeek: number;

@@ -130,7 +130,9 @@
       "confirmed": "Confirmed",
       "in_progress": "In Progress",
       "fixed": "Fixed",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "reopened": "Reopened",
+      "closed": "Closed"
     },
     "types": {
       "pothole": "Pothole",
@@ -162,7 +164,8 @@
     "statuses": {
       "active": "Active",
       "pending_approval": "Pending Approval",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "deleted": "Deleted"
     },
     "filterByStatus": "Filter by status",
     "filterAll": "All Members",

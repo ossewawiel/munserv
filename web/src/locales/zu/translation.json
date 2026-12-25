@@ -118,7 +118,9 @@
       "confirmed": "Kuqinisekisiwe",
       "in_progress": "Kuyenziwa",
       "fixed": "Kulungiselwe",
-      "rejected": "Kwenqatshiwe"
+      "rejected": "Kwenqatshiwe",
+      "reopened": "Kuvulwe Kabusha",
+      "closed": "Kuvaliwe"
     },
     "types": {
       "pothole": "Igodi Emgwaqweni",
@@ -142,7 +144,8 @@
     "statuses": {
       "active": "Kuyasebenza",
       "pending_approval": "Kulindele Ukugunyazwa",
-      "suspended": "Kumisiwe"
+      "suspended": "Kumisiwe",
+      "deleted": "Kususiwe"
     },
     "filterByStatus": "Hlunga ngesimo",
     "filterAll": "Amalungu Onke",

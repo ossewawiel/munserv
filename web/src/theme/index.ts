@@ -11,7 +11,7 @@ export {
   heatColors,
   getHeatLevel,
 } from './colors';
-export type { PodThemeConfig, ColorMode, IssueState, HeatLevel } from './types';
+export type { PodThemeConfig, ColorMode, HeatLevel } from './types';
 
 // Berry-inspired constants
 export {

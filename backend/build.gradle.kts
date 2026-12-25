@@ -51,6 +51,9 @@ dependencies {
     // OpenAPI / Swagger
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0")
 
+    // Image decoding (WebP reader for ImageIO)
+    implementation("com.twelvemonkeys.imageio:imageio-webp:3.12.0")
+
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test") {
         exclude(group = "org.mockito")
