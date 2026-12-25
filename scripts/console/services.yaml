@@ -53,7 +53,8 @@ backend:
   # PUBLIC_BASE_URL is what photo links start with, so a tester's browser can open them.
   # CORS_ALLOWED_ORIGIN_PATTERNS lists the web origins the backend accepts: the Vite proxy forwards
   # the browser's Origin, so a remote eyeball arrives from the LAN address.
-  start: CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 PUBLIC_BASE_URL=http://{host}:8080 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
+  # FCM_SERVICE_ACCOUNT_FILE is the pod's push key (infrastructure/docs/push.md); no file, no push.
+  start: FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 PUBLIC_BASE_URL=http://{host}:8080 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
   start_timeout: 300
   # The liveness group answers in milliseconds; the full health endpoint aggregates every indicator.
   health: http://localhost:8080/actuator/health/liveness
