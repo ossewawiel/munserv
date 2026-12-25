@@ -223,10 +223,26 @@ class SeparateTest(Repo):
 
     def test_should_find_the_whole_test_and_no_more(self):
         kotlin = "    @Test\n    fun `a b`(\n        x: Int,\n    ) {\n        if (x) {\n        }\n    }\n\n    fun other() {\n    }\n"
-        self.assertEqual(exits.test_text("a b", kotlin), "\n".join(kotlin.splitlines()[1:7]))
+        self.assertEqual(exits.test_text("a b", kotlin), "\n".join(kotlin.splitlines()[:7]))
         web = "  it('a b', () => {\n    go();\n  });\n  it('c', () => {\n  });\n"
         self.assertEqual(exits.test_text("a b", web), "\n".join(web.splitlines()[:3]))
         self.assertEqual(exits.test_text("gone", web), "")
+
+    def test_should_find_the_body_of_a_test_whose_name_stands_on_its_own_line(self):
+        dart = "  group('g', () {\n    test(\n      'a b',\n      () async {\n        go();\n      },\n    );\n    test('c', () {\n    });\n"
+        self.assertEqual(exits.test_text("a b", dart), "\n".join(dart.splitlines()[1:7]))
+
+    def test_should_see_an_annotation_that_switches_a_test_off(self):
+        kotlin = "    fun setUp() {\n    }\n    @Test\n    fun `a b`() {\n    }\n"
+        self.assertEqual(exits.test_text("a b", kotlin), "\n".join(kotlin.splitlines()[2:]))
+        cases = "    @ParameterizedTest\n    @CsvSource(\n        \"1\",\n    )\n    fun `a b`() {\n    }\n"
+        self.assertEqual(exits.test_text("a b", cases), cases.rstrip("\n"))
+        off = kotlin.replace("@Test", "@Disabled\n    @Test")
+        self.assertNotEqual(exits.test_text("a b", kotlin), exits.test_text("a b", off))
+
+    def test_should_leave_the_tests_of_an_unproven_exit_free(self):
+        rows = exits.yaml.safe_load(self.PROOF.replace("tests:", "missing: the new rule, tests:"))["exits"]
+        self.assertEqual(exits.proof_changes(rows, rows, lambda _: "fun `adds up`()\n", lambda _: "\n"), [])
 
     def test_should_accept_the_proof_on_its_own(self):
         self.assertEqual(self.branch(self.ROWS, rows=self.PROOF, test="fun `adds up`() {}\n"), [])
