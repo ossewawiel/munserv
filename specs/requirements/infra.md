@@ -12,6 +12,12 @@ factory has no infra implementer: the main session implements these stories dire
 | I3 | As the project, CI fails when a production build contains a demo account, so that dev credentials never ship | `scripts/check-no-demo-accounts.py <path>` exits non-zero naming file and account, APKs included ǀ Web job scans `web/dist`, mobile job scans the debug APK ǀ Test: planted bundle fails, clean passes ǀ CI green on the PR | 🟢 Done | [#206](https://github.com/ossewawiel/munserv/issues/206) |
 | I4 | As an operator, the showcase build refuses to run while the showcase worktree is behind origin/master, so that the showcase never builds stale code by mistake | `POST /api/showcase/build` fetches, then answers 409 "Update the showcase first: it is behind origin/master" when HEAD is not origin/master ǀ Current HEAD or no worktree yet: build starts as today ǀ Failed fetch: 409 with the git error ǀ A running build job is returned without a fetch ǀ TUI `b` shows the refusal; a TUI test proves it ǀ Console tests cover behind, current, missing; console and TUI tests pass | 🟢 Done | [#224](https://github.com/ossewawiel/munserv/issues/224) |
 
+## Photos That Survive Stories (v1 milestone M2)
+
+| ID | Story | Acceptance Criteria | Status | Issue |
+|----|-------|---------------------|--------|-------|
+| I15 | As a developer, I can start a photo store with the other services, so that the backend keeps photos the same way here as on a real host | `docker compose up -d` in `infrastructure/docker` starts `photo-store` on `127.0.0.1:9010`, and Docker reports it healthy ǀ The buckets `munserv-dev` and `munserv-demo` each hold the 12 seed photos that migration V009 names. Photos are still there after `docker compose down` and `up` ǀ The console starts the photo store before the backend, also when the database already runs. The showcase refuses to start its backend while the store is down, and says which service to start ǀ The console starts the backend with `PUBLIC_BASE_URL` set to the address a tester's browser uses, on port 8080, and the showcase does the same on its own port ǀ The infrastructure card lists the service, its port, `PUBLIC_BASE_URL` and the `S3_*` variables, and no longer lists `R2_*` | 🔴 Pending | [#407](https://github.com/ossewawiel/munserv/issues/407) |
+
 ## Status Legend
 - 🟢 Done
 - 🟡 In Progress
