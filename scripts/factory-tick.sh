@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One unattended factory tick, run by the munserv-factory systemd user timer (or by hand).
 #
-# On every exit after the lock (skip, stop or run) the pinned "Waiting on you" issue is refreshed from
+# On every exit after the pause check (skip, stop or run) the pinned "Waiting on you" issue is refreshed from
 # `python3 -m scripts.console inbox --publish`; it comments, mentioning the owner, only when items arrived.
 #
 # Order: lock -> the owner's switches from GitHub (scripts/switchboard.py: pause, resume, approve, first)
@@ -21,7 +21,8 @@
 # Env:   MUNSERV_FACTORY_CONFIG (default ~/.config/munserv-factory),
 #        MUNSERV_FACTORY_STATE (default ~/.local/state/munserv-factory)
 # Exit:  0 on a tick that ran or skipped on purpose (pause, lock, hours, budget, nothing ready),
-#        1 when master cannot be fast-forwarded or the clerk fails, 2 on usage.
+#        1 when the switches cannot be read or applied, master cannot be fast-forwarded or the clerk fails,
+#        2 on usage.
 set -euo pipefail
 
 DRY_RUN=0
@@ -124,7 +125,7 @@ stop() {
 }
 
 # The switches come before the pause file, so a resume from the page can reach a paused factory. When
-# GitHub cannot be read, a pause may be waiting there, so the tick stops instead of running past it.
+# GitHub cannot be read or a switch fails, a pause may still wait there, so the tick stops.
 if [[ -f "$REPO_DIR/scripts/switchboard.py" ]]; then
   switch_args=(--config "$CONFIG_DIR")
   ((DRY_RUN)) && switch_args+=(--dry-run)

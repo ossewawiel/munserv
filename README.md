@@ -116,7 +116,7 @@ A systemd user timer runs `scripts/factory-tick.sh` every 2 hours from 07:00 to 
 | `Switch: approve #254` | Moves the story from `status:triage` to `status:ready`; takes several numbers |
 | `Switch: first #254` | Labels it `priority:critical`, which the clerk picks before anything else |
 
-The next tick applies open switches, oldest first, then answers and closes each one (`scripts/switchboard.py`). It reads only issues opened by the repo's owner, because the repo is public. When GitHub cannot be read, the tick stops, because a pause may be waiting there.
+The next tick applies open switches, oldest first, then answers and closes each one (`scripts/switchboard.py`). It reads only issues opened by the repo's owner, because the repo is public. When GitHub cannot be read or a switch fails, the tick stops, because a pause may be waiting there. A resume never undoes a pause made after it.
 
 **Requirement rows.** After the fast-forward, each tick runs `scripts/render-requirements.py --check`. When a row has drifted from GitHub, it pushes a `chore/sync-requirements-<tick>` branch from a throwaway worktree, and `auto-pr.yml` opens and merges it. No Claude run is involved. It waits while such a PR is open, and a failure never stops the tick. CI checks only the rows a PR changes, so an issue closing elsewhere never turns an unrelated PR red.
 
@@ -135,7 +135,7 @@ scripts/factory-tick.sh --dry-run
 systemctl --user start munserv-factory.service
 # Follow a tick's output
 journalctl --user -u munserv-factory -f
-# Pause: every tick exits at once while the file exists
+# Pause: every tick reads your switches and then exits while the file exists
 touch ~/.config/munserv-factory/pause
 # Resume
 rm ~/.config/munserv-factory/pause

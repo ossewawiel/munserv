@@ -13,10 +13,12 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TICK = ROOT / "scripts" / "factory-tick.sh"
+WORKERS = 4
 # The tick reads these from tick.env or the environment. A box that runs the tick exports some of them
 # (BOB_GATE_LOG, for one), so the sandbox drops them all and each case sets only what it means to.
 TICK_KNOBS = {line.lstrip("# ").split("=", 1)[0]
@@ -643,8 +645,10 @@ issues = json.load(open(path))
 if argv[:2] == ["repo", "view"]:
     print(json.dumps({"owner": {"login": "boss"}}))
 elif argv[:2] == ["issue", "list"] and "--author" in argv:
-    print(json.dumps([{"number": int(n), "title": i["title"], "author": {"login": i["author"]}} for n, i in issues.items() if i["state"] == "OPEN"]))
+    print(json.dumps([{"number": int(n), "title": i["title"], "author": {"login": i["author"]}, "createdAt": i["createdAt"]} for n, i in issues.items() if i["state"] == "OPEN"]))
 elif argv[:2] in (["issue", "view"], ["issue", "edit"], ["issue", "close"]):
+    if argv[2] in os.environ.get("STUB_BROKEN", "").split():
+        sys.exit("HTTP 502")
     if argv[2] not in issues:
         sys.exit("GraphQL: Could not resolve to an issue or pull request with the number of " + argv[2])
     issue = issues[argv[2]]
@@ -661,8 +665,8 @@ elif argv[:2] in (["issue", "view"], ["issue", "edit"], ["issue", "close"]):
 """
 
 
-def issue(title: str, *labels: str, author: str = "boss", state: str = "OPEN") -> dict:
-    return {"title": title, "author": author, "state": state, "labels": list(labels)}
+def issue(title: str, *labels: str, author: str = "boss", state: str = "OPEN", minute: int = 0) -> dict:
+    return {"title": title, "author": author, "state": state, "labels": list(labels), "createdAt": f"2026-12-01T10:{minute:02}:00Z"}
 
 
 def install_switchboard(sb: Sandbox, issues: dict[int, dict]) -> None:
@@ -680,7 +684,7 @@ def switched(sb: Sandbox) -> dict[str, dict]:
 
 
 def case_switch_pauses_this_tick(sb: Sandbox) -> list[str]:
-    install_switchboard(sb, {7: issue("Switch: pause")})
+    install_switchboard(sb, {7: issue("Switch: Pause.")})
     r = sb.run(STUB_PICKS="[12]")
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
@@ -691,8 +695,9 @@ def case_switch_pauses_this_tick(sb: Sandbox) -> list[str]:
 
 
 def case_switch_resumes_a_paused_factory(sb: Sandbox) -> list[str]:
-    install_switchboard(sb, {7: issue("Switch: pause"), 9: issue("switch: Resume")})
+    install_switchboard(sb, {7: issue("Switch: pause"), 9: issue("switch: Resume", minute=5)})
     (sb.config / "pause").touch()
+    os.utime(sb.config / "pause", (0, 0))
     r = sb.run(STUB_PICKS="[]")
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
@@ -717,7 +722,7 @@ def case_switch_approves_and_orders(sb: Sandbox) -> list[str]:
     install_switchboard(sb, {
         254: issue("A bug", "type:bug", "status:triage", "priority:low"), 255: issue("In work", "status:in-progress"),
         301: issue("Switch: approve #254, #255 #999"), 302: issue("Switch: first 254"),
-        303: issue("Switch: approve"), 304: issue("Switch: pause; rm -rf /"), 305: issue("Switch the logo")})
+        303: issue("Switch: approve"), 306: issue("Switch: first #99999999999999999999"), 304: issue("Switch: pause; rm -rf /"), 305: issue("Switch the logo")})
     r = sb.run(STUB_PICKS="[]")
     got = switched(sb)
     return [e for e in [
@@ -726,20 +731,46 @@ def case_switch_approves_and_orders(sb: Sandbox) -> list[str]:
         got["255"]["labels"] != ["status:in-progress"] and f"#255 labels {got['255']['labels']}",
         "#255 was not waiting" not in got["301"].get("answer", "") and f"answer {got['301'].get('answer')!r}",
         "#999 does not exist" not in got["301"].get("answer", "") and f"answer {got['301'].get('answer')!r}",
-        any("do not know" not in got[n].get("answer", "") for n in ("303", "304")) and "a malformed switch was not refused",
+        any("do not know" not in got[n].get("answer", "") for n in ("303", "304", "306")) and "a malformed switch was not refused",
         (sb.config / "pause").exists() and "a malformed pause paused the factory",
         got["305"]["state"] != "OPEN" and "an issue that is no switch was closed",
     ] if isinstance(e, str)]
 
 
 def case_switch_failure_keeps_the_order(sb: Sandbox) -> list[str]:
-    install_switchboard(sb, {7: issue("Switch: pause"), 9: issue("Switch: resume")})
-    sb.run(STUB_PICKS="[]", STUB_CLOSE_FAILS="7")
+    install_switchboard(sb, {7: issue("Switch: pause"), 9: issue("Switch: resume", minute=5)})
+    failed = sb.run(STUB_PICKS="[]", STUB_CLOSE_FAILS="7")
     first = switched(sb)["9"]["state"]
     sb.run(STUB_PICKS="[]")
     return [e for e in [
+        failed.returncode != 0 and f"exit {failed.returncode}, want 0: the pause itself was applied",
         first != "OPEN" and "the resume was used up while the pause before it stayed open",
         (sb.config / "pause").exists() and "still paused after both switches applied",
+    ] if isinstance(e, str)]
+
+
+def case_switch_failure_before_a_pause_stops_the_tick(sb: Sandbox) -> list[str]:
+    errors = []
+    for title, env in (("Switch: resume", {"STUB_CLOSE_FAILS": "7"}), ("Switch: first #5", {"STUB_BROKEN": "5"})):
+        install_switchboard(sb, {5: issue("A bug"), 7: issue(title), 9: issue("Switch: pause", minute=5)})
+        r = sb.run(STUB_PICKS="[12]", **env)
+        errors += [f"{title}: {e}" for e in [
+            r.returncode != 1 and f"exit {r.returncode}, want 1",
+            sb.calls("claude") and "a run started past a waiting pause",
+            sb.ledger()[-1]["kind"] != "stop" and "no stop line",
+        ] if isinstance(e, str)]
+    return errors
+
+
+def case_switch_resume_keeps_a_newer_pause(sb: Sandbox) -> list[str]:
+    install_switchboard(sb, {7: issue("Switch: resume")})
+    (sb.config / "pause").touch()
+    r = sb.run(STUB_PICKS="[12]")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        not (sb.config / "pause").exists() and "an old resume removed a newer pause",
+        "paused again" not in switched(sb)["7"].get("answer", "") and "the answer does not say why",
+        sb.calls("claude") and "claude was called while paused",
     ] if isinstance(e, str)]
 
 
@@ -785,6 +816,8 @@ CASES = [
     ("switches from anyone but the owner are left alone", case_switch_ignores_strangers, {}),
     ("approve and first relabel, and a malformed switch is refused", case_switch_approves_and_orders, {}),
     ("a switch that fails holds back the later ones", case_switch_failure_keeps_the_order, {}),
+    ("a switch that fails before a pause stops the tick", case_switch_failure_before_a_pause_stops_the_tick, {}),
+    ("an old resume keeps a newer pause", case_switch_resume_keeps_a_newer_pause, {}),
     ("unreadable switches stop the tick", case_switch_unreadable_stops_the_tick, {}),
     ("a dry run applies no switch", case_switch_dry_run_changes_nothing, {}),
     ("the console token stays out of the Factory log", case_console_token_stays_out_of_the_log, {}),
@@ -822,14 +855,19 @@ CASES = [
 ]
 
 
+def run_case(case: tuple) -> list[str]:
+    _, check, opts = case
+    with tempfile.TemporaryDirectory() as tmp:
+        return check(Sandbox(Path(tmp), opts.get("ledger", []), opts.get("branch", "master")))
+
+
 def main() -> int:
     failures = 0
-    for name, check, opts in CASES:
-        with tempfile.TemporaryDirectory() as tmp:
-            sb = Sandbox(Path(tmp), opts.get("ledger", []), opts.get("branch", "master"))
-            errors = check(sb)
-        failures += bool(errors)
-        print(f"{'FAIL' if errors else 'ok  '}  {name}" + "".join(f"\n      {e}" for e in errors))
+    # Each case has its own sandbox and waits on subprocesses, so a few run side by side.
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for (name, _, _), errors in zip(CASES, pool.map(run_case, CASES)):
+            failures += bool(errors)
+            print(f"{'FAIL' if errors else 'ok  '}  {name}" + "".join(f"\n      {e}" for e in errors))
     print(f"{len(CASES) - failures}/{len(CASES)} passed")
     return 1 if failures else 0
 
