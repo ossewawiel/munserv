@@ -11,8 +11,11 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.mock.web.MockMultipartFile
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import javax.imageio.ImageIO
 
 /**
  * TDD Tests for LocalPhotoStorageService.
@@ -39,10 +42,16 @@ class LocalPhotoStorageServiceTest {
         // Cleanup handled by @TempDir
     }
 
+    private fun imageBytes(format: String): ByteArray {
+        val out = ByteArrayOutputStream()
+        ImageIO.write(BufferedImage(640, 480, BufferedImage.TYPE_INT_RGB), format, out)
+        return out.toByteArray()
+    }
+
     private fun createMockFile(
         name: String = "test.jpg",
         contentType: String = "image/jpeg",
-        content: ByteArray = "test image content".toByteArray(),
+        content: ByteArray = imageBytes("jpg"),
     ): MockMultipartFile = MockMultipartFile("file", name, contentType, content)
 
     @Nested
@@ -62,7 +71,7 @@ class LocalPhotoStorageServiceTest {
 
         @Test
         fun `should create file on disk`() {
-            val file = createMockFile(content = "test content".toByteArray())
+            val file = createMockFile()
             val photoId = PhotoId.generate()
 
             service.store(file, photoId)
@@ -73,12 +82,12 @@ class LocalPhotoStorageServiceTest {
                     .walk(tempDir)
                     .filter { Files.isRegularFile(it) }
                     .toList()
-            storedFiles.size shouldBe 1
+            storedFiles.size shouldBe 2
         }
 
         @Test
         fun `should use png extension when content type is png`() {
-            val file = createMockFile(name = "photo.png", contentType = "image/png")
+            val file = createMockFile(name = "photo.png", contentType = "image/png", content = imageBytes("png"))
             val photoId = PhotoId.generate()
 
             val result = service.store(file, photoId)
@@ -89,7 +98,7 @@ class LocalPhotoStorageServiceTest {
 
         @Test
         fun `should store a png named logo dot php as a png file`() {
-            val file = createMockFile(name = "logo.php", contentType = "image/png")
+            val file = createMockFile(name = "logo.php", contentType = "image/png", content = imageBytes("png"))
             val photoId = PhotoId.generate()
 
             val result = service.store(file, photoId)
@@ -97,9 +106,9 @@ class LocalPhotoStorageServiceTest {
             result.shouldBeInstanceOf<UploadResult.Success>()
             val success = result as UploadResult.Success
             success.url shouldEndWith "/${photoId.value}.png"
-            success.thumbnailUrl shouldEndWith "-thumb.png"
+            success.thumbnailUrl shouldEndWith "-thumb.jpg"
             val names = storedFileNames()
-            names shouldBe listOf("${photoId.value}.png")
+            names.sorted() shouldBe listOf("${photoId.value}-thumb.jpg", "${photoId.value}.png")
             names.none { it.endsWith(".php") } shouldBe true
         }
 
@@ -110,6 +119,28 @@ class LocalPhotoStorageServiceTest {
             val result = service.store(file, PhotoId.generate())
 
             result.shouldBeInstanceOf<UploadResult.ValidationError>()
+            storedFileNames() shouldBe emptyList()
+        }
+
+        @Test
+        fun `should write a thumbnail file next to the photo when the upload succeeds`() {
+            val photoId = PhotoId.generate()
+
+            val result = service.store(createMockFile(), photoId)
+
+            val success = result.shouldBeInstanceOf<UploadResult.Success>()
+            success.thumbnailUrl shouldBe "$baseUrl/uploads/${photoId.value}-thumb.jpg"
+            val thumbnail = tempDir.resolve("${photoId.value}-thumb.jpg").toFile()
+            requireNotNull(ImageIO.read(thumbnail)).width shouldBe 320
+        }
+
+        @Test
+        fun `should return a validation error and write nothing when the bytes are not an image`() {
+            val file = createMockFile(content = "not an image".toByteArray())
+
+            val result = service.store(file, PhotoId.generate())
+
+            result shouldBe UploadResult.ValidationError(listOf("File is not a readable image"))
             storedFileNames() shouldBe emptyList()
         }
 
@@ -163,6 +194,18 @@ class LocalPhotoStorageServiceTest {
                     .filter { it.fileName.toString().contains(photoId.value.toString()) }
                     .toList()
             storedFiles.size shouldBe 0
+        }
+
+        @Test
+        fun `should delete the thumbnail when the photo is deleted`() {
+            val photoId = PhotoId.generate()
+            service.store(createMockFile(), photoId)
+            val thumbnail = tempDir.resolve("${photoId.value}-thumb.jpg")
+            Files.exists(thumbnail) shouldBe true
+
+            service.delete(photoId)
+
+            Files.exists(thumbnail) shouldBe false
         }
 
         @Test

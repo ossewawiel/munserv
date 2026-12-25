@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Collect the evidence for the weekly factory retro (.claude/skills/factory-retro) as one Markdown
 document on stdout: reviewer and design-reviewer verdicts on merged PRs, issues filed by the eyeball,
-review and smoke gates, red CI runs with their failed-log tails, BLOCKED reasons, permission denials
+review and smoke gates, red CI runs with their failed-log tails, open PRs stalled with a failed check
+or a blocked merge state, BLOCKED reasons, permission denials
 in unattended story runs, spend from the tick ledger and the cost meter, and the size of every card,
 agent and skill.
 
@@ -22,7 +23,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +44,10 @@ BLOCKED_RE = re.compile(r"^.*\bBLOCKED:.*$", re.MULTILINE)
 # The error line a guard prints when it holds a PR on purpose (ci-edit-guard.yml, infra-review-guard.yml,
 # baseline-guard.yml). Matches the runtime output only: the script listing shows `::error::`, not `##[error]`.
 HOLD_RE = re.compile(r"##\[error\](Held: |New commits arrived after the release)")
+# A PR open this long with a failed check or a blocked merge state has fallen out of the factory: the
+# tick's selection skips a story with an open PR, and no run comes back to it (#369, retro 2026-12-14).
+STALL_HOURS = 48
+FAILED_CHECK = {"FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 SIZE_GLOBS = ("CLAUDE.md", "*/CLAUDE.md", ".claude/agents/*.md", ".claude/skills/*/SKILL.md")
 
 
@@ -202,6 +207,32 @@ def section_red_ci(since: str) -> list[str]:
     return out + (["Guard holds, as designed (not findings):", *held, ""] if held else [])
 
 
+def stalled(prs: list[dict], now: datetime, hours: int = STALL_HOURS) -> list[dict]:
+    """Open, non-draft PRs untouched for `hours` that cannot merge as they stand: a failed check, or a
+    merge state other than CLEAN. Each carries its failed check names, oldest PR first."""
+    out = []
+    for pr in prs:
+        quiet = (now - datetime.fromisoformat(pr["updatedAt"].replace("Z", "+00:00"))).total_seconds() / 3600
+        failed = sorted({c.get("name") or c.get("context") or "?" for c in pr.get("statusCheckRollup") or []
+                         if (c.get("conclusion") or c.get("state") or "") in FAILED_CHECK})
+        if pr.get("isDraft") or quiet < hours or (not failed and pr.get("mergeStateStatus") == "CLEAN"):
+            continue
+        out.append({**pr, "failed": failed})
+    return sorted(out, key=lambda p: p["updatedAt"])
+
+
+def section_stalled(now: datetime) -> list[str]:
+    prs = gh_json("pr", "list", "--state", "open", "--limit", "100",
+                  "--json", "number,title,updatedAt,isDraft,mergeStateStatus,labels,statusCheckRollup")
+    found = stalled(prs, now)
+    out = [f"## Open PRs stalled for {STALL_HOURS} hours ({len(found)}; nothing resumes them on its own)", ""]
+    for pr in found:
+        labels = ", ".join(lab["name"] for lab in pr.get("labels") or []) or "none"
+        out.append(f"- #{pr['number']} {pr['title']}: quiet since {pr['updatedAt'][:10]}, "
+                   f"{pr.get('mergeStateStatus', '?')}, failed: {', '.join(pr['failed']) or 'none'}; labels: {labels}")
+    return out + ([] if found else ["None."]) + [""]
+
+
 def section_blocked(since: str, state_dir: Path) -> list[str]:
     out = ["## BLOCKED reasons", ""]
     issues = gh_json("issue", "list", "--state", "all", "--search", f"BLOCKED in:comments updated:>={since}",
@@ -274,7 +305,7 @@ def main() -> int:
                      or Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "munserv-factory")
     doc = [f"# Retro evidence since {since}", ""]
     doc += section_reviews(since) + section_gate_issues(since) + section_red_ci(since)
-    doc += section_blocked(since, state_dir) + section_denials(since, state_dir)
+    doc += section_stalled(datetime.now(timezone.utc)) + section_blocked(since, state_dir) + section_denials(since, state_dir)
     doc += section_cost(since, state_dir) + section_sizes()
     print("\n".join(doc))
     return 0
