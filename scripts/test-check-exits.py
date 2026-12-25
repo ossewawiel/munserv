@@ -34,10 +34,12 @@ V1 = """## Milestones and exit criteria
 
 ## Gate checks
 """
-CODE = "def add(a, b):\n    return a + b\n"
-TEST = {"suite": "backend", "file": "sum_test.txt", "name": "adds up"}
-OTHER = {"suite": "backend", "file": "sum_test.txt", "name": "says hello"}
-FAULT = {"file": "sum.txt", "find": "a + b", "replace": "a - b"}
+CODE = "fun add(a, b) = a + b\n"
+PRODUCT = "backend/src/main/Sum.kt"
+TESTS = "backend/src/test/SumTest.kt"
+TEST = {"suite": "backend", "file": TESTS, "name": "adds up"}
+OTHER = {"suite": "backend", "file": TESTS, "name": "says hello"}
+FAULT = {"file": PRODUCT, "find": "a + b", "replace": "a - b"}
 
 
 class Repo(unittest.TestCase):
@@ -45,17 +47,22 @@ class Repo(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        (self.root / "sum.txt").write_bytes(CODE.encode())
-        (self.root / "sum_test.txt").write_text("adds up\nsays hello\n", encoding="utf-8")
+        for file, text in ((PRODUCT, CODE), (TESTS, "fun `adds up`()\nfun `never adds up`()\nfun `says hello`()\n")):
+            (self.root / file).parent.mkdir(parents=True)
+            (self.root / file).write_bytes(text.encode())
+        self.runs = 0
         for command in (["init", "-q"], ["add", "."],
                         ["-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-qm", "x"]):
             subprocess.run(["git", *command], cwd=self.root, check=True)
 
     def runner(self, _suite, files):
         """'adds up' notices a change to the sum. 'says hello' passes whatever the code does."""
-        code = (self.root / "sum.txt").read_text(encoding="utf-8")
-        results = {} if "syntax error" in code else {"adds up()": "a + b" in code, "says hello()": True}
-        return {f: results for f in files}
+        self.runs += 1
+        code = (self.root / PRODUCT).read_text(encoding="utf-8")
+        if "syntax error" in code:
+            return {}
+        adds = exits.PASSED if "a + b" in code else exits.ERROR if "no database" in code else exits.FAILED
+        return {f: {"adds up": [adds], "says hello": [exits.PASSED]} for f in files}
 
     def judge(self, open_issues=frozenset(), **row):
         base = {"id": "M1-1", "tests": [TEST], "faults": [FAULT]}
@@ -75,7 +82,7 @@ class JudgeTest(Repo):
 
     def test_should_put_the_code_back_after_a_fault(self):
         self.judge()
-        self.assertEqual((self.root / "sum.txt").read_bytes(), CODE.encode())
+        self.assertEqual((self.root / PRODUCT).read_bytes(), CODE.encode())
 
     def test_should_not_prove_an_exit_when_nothing_notices_the_fault(self):
         self.assertEqual(self.judge(tests=[OTHER])[0], exits.WEAK)
@@ -88,10 +95,28 @@ class JudgeTest(Repo):
     def test_should_not_count_a_fault_that_stops_the_code_from_compiling(self):
         state, why = self.judge(faults=[{**FAULT, "replace": "syntax error"}])
         self.assertEqual(state, exits.WEAK)
-        self.assertIn("stops the tests from running", why)
+        self.assertIn("fails no assertion", why)
+
+    def test_should_not_count_a_test_that_fails_for_another_reason(self):
+        state, why = self.judge(faults=[{**FAULT, "replace": "no database"}])
+        self.assertEqual(state, exits.WEAK)
+        self.assertIn("stops with an error", why)
+
+    def test_should_not_prove_an_exit_when_its_test_stays_broken_after_the_fault(self):
+        steady = self.runner
+
+        def outage(suite, files):
+            results = steady(suite, files)
+            return {f: {"adds up": [exits.FAILED]} for f in files} if self.runs > 1 else results
+        state, why = exits.judge(self.row(), set(), outage, self.root)
+        self.assertEqual(state, exits.WEAK)
+        self.assertIn("with every fault gone", why)
+
+    def test_should_not_crash_on_a_row_without_a_fault(self):
+        self.assertEqual(self.judge(faults=None, waits_on=[7])[0], exits.WEAK)
 
     def test_should_fail_an_exit_when_its_test_fails_on_the_real_code(self):
-        (self.root / "sum.txt").write_text("return a * b", encoding="utf-8")
+        (self.root / PRODUCT).write_text("a * b", encoding="utf-8")
         self.assertEqual(self.judge()[0], exits.FAILING)
 
     def test_should_fail_an_exit_when_its_test_did_not_run(self):
@@ -110,7 +135,7 @@ class JudgeTest(Repo):
         self.assertEqual(self.judge(by_hand="look at your phone")[0], exits.BY_HAND)
 
     def test_should_refuse_to_plant_a_fault_over_uncommitted_work(self):
-        (self.root / "sum.txt").write_text(CODE + "# mine\n", encoding="utf-8")
+        (self.root / PRODUCT).write_text(CODE + "// mine\n", encoding="utf-8")
         with self.assertRaises(SystemExit):
             self.judge()
 
@@ -130,7 +155,17 @@ class LintTest(Repo):
         self.assertEqual([p.split(":")[0] for p in problems], ["M1-1", "M1-2", "M9-9"])
 
     def test_should_refuse_a_test_that_is_not_there(self):
-        self.assertIn("no test named", self.lint(tests=[{**TEST, "name": "gone"}])[0])
+        self.assertIn("0 tests named", self.lint(tests=[{**TEST, "name": "gone"}])[0])
+
+    def test_should_refuse_a_test_name_used_twice(self):
+        with (self.root / TESTS).open("a", encoding="utf-8") as f:
+            f.write("fun `adds up`()\n")
+        self.assertIn("2 tests named", self.lint()[0])
+
+    def test_should_refuse_a_fault_outside_the_app(self):
+        for file in (TESTS, "web/src/test/setup.ts", "web/src/App.test.tsx", "scripts/x.py"):
+            with self.subTest(file):
+                self.assertIn("not in the app's own code", self.lint(faults=[{**FAULT, "file": file}])[0])
 
     def test_should_refuse_a_fault_the_code_moved_away_from(self):
         self.assertIn("0 times", self.lint(faults=[{**FAULT, "find": "a % b"}])[0])
@@ -143,24 +178,44 @@ class LintTest(Repo):
 
 
 class ReportTest(unittest.TestCase):
-    def test_should_read_junit(self):
-        xml = ('<testsuites><testsuite><testcase name="a()"/><testcase name="b()"><failure/></testcase>'
-               '<testcase name="c()"><skipped/></testcase></testsuite></testsuites>')
-        self.assertEqual(exits.parse_junit(xml), {"a()": True, "b()": False, "c()": False})
+    def test_should_read_gradles_report(self):
+        xml = """<testsuite><testcase name="adds()"/><testcase name="adds two(String)[1]"/>
+            <testcase name="adds two(String)[2]"><failure type="java.lang.AssertionError"/></testcase>
+            <testcase name="loads()"><failure type="java.lang.IllegalStateException"/></testcase>
+            <testcase name="later()"><skipped/></testcase></testsuite>"""
+        self.assertEqual(exits.parse_junit(xml, "backend"), {
+            "adds": [exits.PASSED], "adds two": [exits.PASSED, exits.FAILED], "loads": [exits.ERROR],
+            "later": [exits.SKIPPED]})
 
-    def test_should_read_the_flutter_report(self):
+    def test_should_read_vitests_report(self):
+        xml = """<testsuites><testsuite><testcase name="Sum &gt; adds"/>
+            <testcase name="Sum &gt; shows"><failure type="TestingLibraryElementError"/></testcase>
+            <testcase name="Sum &gt; draws"><failure type="TypeError"/></testcase></testsuite></testsuites>"""
+        self.assertEqual(exits.parse_junit(xml, "web"),
+                         {"adds": [exits.PASSED], "shows": [exits.FAILED], "draws": [exits.ERROR]})
+
+    def test_should_read_flutters_report(self):
         text = "\n".join([
-            '{"type":"testStart","test":{"id":1,"name":"loading /x_test.dart"}}',
-            '{"type":"testDone","testID":1,"result":"success","hidden":true,"skipped":false}',
-            '{"type":"testStart","test":{"id":2,"name":"Queue keeps a photo"}}',
-            '{"type":"testDone","testID":2,"result":"failure","hidden":false,"skipped":false}'])
-        self.assertEqual(exits.parse_flutter(text), {"Queue keeps a photo": False})
+            '{"type":"group","group":{"id":1,"name":""}}', '{"type":"group","group":{"id":2,"name":"Queue"}}',
+            '{"type":"testStart","test":{"id":3,"name":"loading /x_test.dart","groupIDs":[]}}',
+            '{"type":"testDone","testID":3,"result":"success","hidden":true,"skipped":false}',
+            '{"type":"testStart","test":{"id":4,"name":"Queue keeps a photo","groupIDs":[1,2]}}',
+            '{"type":"testDone","testID":4,"result":"failure","hidden":false,"skipped":false}',
+            '{"type":"testStart","test":{"id":5,"name":"Queue opens","groupIDs":[1,2]}}',
+            '{"type":"testDone","testID":5,"result":"error","hidden":false,"skipped":false}'])
+        self.assertEqual(exits.parse_flutter(text), {"keeps a photo": [exits.FAILED], "opens": [exits.ERROR]})
 
-    def test_should_match_a_test_by_its_own_name_only(self):
-        self.assertTrue(exits.outcome("adds", {"adds()": True}))
-        self.assertTrue(exits.outcome("adds", {"Sum > adds": True}))
-        self.assertIsNone(exits.outcome("adds", {"adds two()": True}))
-        self.assertFalse(exits.outcome("adds", {"adds(String)[1]": True, "adds(String)[2]": False}))
+    def test_should_add_up_nested_classes_that_share_a_test_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for file, body in (("TEST-a.SumTest$One.xml", '<failure type="AssertionError"/>'), ("TEST-a.SumTest$Two.xml", ""),
+                               ("TEST-a.SumTestOther.xml", "<skipped/>")):
+                (Path(folder) / file).write_text(f'<testsuite><testcase name="adds()">{body}</testcase></testsuite>')
+            results = exits._backend_results(Path(folder), "a.SumTest")
+        self.assertEqual(results, {"adds": [exits.FAILED, exits.PASSED]})
+        self.assertEqual(exits.outcome("adds", results), exits.FAILED)
+
+    def test_should_not_take_a_longer_name_for_the_test(self):
+        self.assertEqual(exits.outcome("adds up", {"never adds up": [exits.PASSED]}), exits.ABSENT)
 
 
 if __name__ == "__main__":

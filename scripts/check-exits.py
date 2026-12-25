@@ -2,8 +2,9 @@
 """The north star check: which exits of specs/requirements/v1.md are proven.
 
 specs/requirements/exits.yaml ties each exit to its tests and to at least one planted fault. An
-exit is proven when its tests pass, and then fail with the fault in place. The file holds no
-result: the North star workflow works the results out on master, so nobody can write one by hand.
+exit is proven when its tests pass, fail an assertion with the fault in place, and pass again once it
+is gone. The file holds no result: the North star workflow works the results out on master, so nobody
+can write one by hand.
 
 Usage:
   python3 scripts/check-exits.py --lint            check the file against v1.md and the code
@@ -11,7 +12,8 @@ Usage:
       --out FILE   where the results go (default: exits-result.json)
 
 --prove changes source files while it runs and puts them back. It refuses a file with uncommitted
-changes.
+changes. A run that was killed can leave a fault behind; --lint then fails, because the text the fault
+replaces is gone.
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -38,12 +41,18 @@ SUITES = ("backend", "web", "mobile")
 FUNDED = "Funded part:"
 RUN_TIMEOUT_SECONDS = 1200
 BACKEND_TESTS = "backend/src/test/kotlin/"
+PRODUCT_CODE = re.compile(r"(backend/src/main|web/src(?!/test/)|mobile/lib)/(?!.*\.(test|stories)\.tsx?$)")
+# A test that notices a fault fails an assertion. Any other error, such as a database that is down or a
+# Spring context that does not start, says nothing about what the test checks.
+ASSERTION = re.compile(r"Assert|ComparisonFailure|MultipleFailuresError|TestingLibraryElementError")
 
 PROVEN, FAILING, WEAK = "proven", "failing", "weak"
 WAITING, UNTESTED, BY_HAND = "waiting", "untested", "by_hand"
 BROKEN_STATES = {FAILING, WEAK}
 
-Results = dict[str, bool]
+# What one run of a test can end in. A test with parameters has several runs under one name.
+PASSED, FAILED, ERROR, SKIPPED, ABSENT = "passed", "fails", "stops with an error", "is skipped", "did not run"
+Results = dict[str, list[str]]
 
 
 def exits_in(v1: str) -> dict[str, str]:
@@ -75,9 +84,13 @@ def lint_row(row: dict, root: Path) -> list[str]:
         path = root / test["file"]
         if not path.is_file():
             problems.append(f"no test file {test['file']}")
-        elif test["name"] not in path.read_text(encoding="utf-8"):
-            problems.append(f"{test['file']} has no test named '{test['name']}'")
+            continue
+        count = len(re.findall(rf"[`'\"]{re.escape(test['name'])}[`'\"]", path.read_text(encoding="utf-8")))
+        if count != 1:
+            problems.append(f"{test['file']} has {count} tests named '{test['name']}', not one")
     for fault in faults:
+        if not PRODUCT_CODE.match(fault["file"]):
+            problems.append(f"the fault in {fault['file']} is not in the app's own code")
         path = root / fault["file"]
         count = path.read_text(encoding="utf-8").count(fault["find"]) if path.is_file() else 0
         if count != 1:
@@ -106,32 +119,44 @@ def lint(rows: list[dict], v1: str, root: Path = ROOT) -> list[str]:
     return problems
 
 
-def parse_junit(text: str) -> Results:
-    """Test name to passed. A skipped test counts as not passed."""
-    return {case.get("name", ""): not any(case.find(tag) is not None for tag in ("failure", "error", "skipped"))
-            for case in ET.fromstring(text).iter("testcase")}
+def parse_junit(text: str, suite: str) -> Results:
+    """Results by the test's own name. Gradle writes `name(String)[1]`, Vitest `group > name`."""
+    results: Results = {}
+    for case in ET.fromstring(text).iter("testcase"):
+        full = case.get("name", "")
+        name = re.sub(r"\([^()]*\)(\[\d+\])?$", "", full) if suite == "backend" else full.split(" > ")[-1]
+        problem = case.find("failure") if case.find("failure") is not None else case.find("error")
+        if problem is not None:
+            end = FAILED if ASSERTION.search(problem.get("type", "")) else ERROR
+        else:
+            end = PASSED if case.find("skipped") is None else SKIPPED
+        results.setdefault(name, []).append(end)
+    return results
 
 
 def parse_flutter(text: str) -> Results:
+    """Results by the test's own name. Flutter writes the names of its groups in front."""
+    groups: dict[int, str] = {}
     names: dict[int, str] = {}
     results: Results = {}
     for line in text.splitlines():
         event = json.loads(line) if line.startswith("{") else {}
-        if event.get("type") == "testStart":
-            names[event["test"]["id"]] = event["test"]["name"]
+        if event.get("type") == "group":
+            groups[event["group"]["id"]] = event["group"]["name"]
+        elif event.get("type") == "testStart":
+            test = event["test"]
+            prefix = max((groups.get(g, "") for g in test.get("groupIDs", [])), key=len, default="")
+            names[test["id"]] = test["name"].removeprefix(prefix).strip()
         elif event.get("type") == "testDone" and not event.get("hidden"):
-            results[names[event["testID"]]] = event["result"] == "success" and not event.get("skipped")
+            end = SKIPPED if event.get("skipped") else {"success": PASSED, "failure": FAILED}.get(event["result"], ERROR)
+            results.setdefault(names[event["testID"]], []).append(end)
     return results
 
 
-def outcome(name: str, results: Results) -> bool | None:
-    """True when every run of the test passed, None when it did not run.
-
-    Backend names carry a suffix, `name()` or `name(String)[1]`. Web and mobile names carry the
-    names of their groups in front.
-    """
-    runs = [ok for full, ok in results.items() if re.search(rf"(^|[ >]){re.escape(name)}(\(.*)?$", full)]
-    return all(runs) if runs else None
+def outcome(name: str, results: Results) -> str:
+    """The worst end of all runs of the test. An error outranks a failed assertion."""
+    runs = results.get(name, [])
+    return next((end for end in (ERROR, SKIPPED, FAILED, PASSED) if end in runs), ABSENT)
 
 
 def _run(command: list[str], cwd: Path) -> None:
@@ -140,6 +165,16 @@ def _run(command: list[str], cwd: Path) -> None:
         subprocess.run([program, *command[1:]], cwd=cwd, timeout=RUN_TIMEOUT_SECONDS, check=False)
     except subprocess.TimeoutExpired:
         print(f"stopped after {RUN_TIMEOUT_SECONDS} s: {' '.join(command)}", flush=True)
+
+
+def _backend_results(reports: Path, name: str) -> Results:
+    """The results of one test class. Each @Nested class has a report of its own."""
+    results: Results = {}
+    for report in sorted(reports.glob("TEST-*.xml")):
+        if re.fullmatch(rf"TEST-{re.escape(name)}(\$.*)?\.xml", report.name):
+            for test, ends in parse_junit(report.read_text(encoding="utf-8"), "backend").items():
+                results.setdefault(test, []).extend(ends)
+    return results
 
 
 def run_suite(suite: str, files: list[str], root: Path = ROOT) -> dict[str, Results]:
@@ -151,10 +186,7 @@ def run_suite(suite: str, files: list[str], root: Path = ROOT) -> dict[str, Resu
         gradle = "gradlew.bat" if os.name == "nt" else "gradlew"
         filters = [arg for name in classes.values() for arg in ("--tests", f"{name}*")]
         _run([str(root / "backend" / gradle), "test", "--continue", *filters], root / "backend")
-        return {f: {k: v for report in reports.glob(f"TEST-{name}*.xml")
-                    if re.fullmatch(rf"TEST-{re.escape(name)}(\$.*)?\.xml", report.name)
-                    for k, v in parse_junit(report.read_text(encoding="utf-8")).items()}
-                for f, name in classes.items()}
+        return {f: _backend_results(reports, name) for f, name in classes.items()}
     results: dict[str, Results] = {}
     for file in files:
         report = root / suite / "build" / "exits-report"
@@ -165,13 +197,14 @@ def run_suite(suite: str, files: list[str], root: Path = ROOT) -> dict[str, Resu
             _run(["npx", "vitest", "run", path, "--reporter=junit", f"--outputFile={report}"], root / "web")
         else:
             _run(["flutter", "test", path, "--file-reporter", f"json:{report}"], root / "mobile")
-        parse = parse_junit if suite == "web" else parse_flutter
-        results[file] = parse(report.read_text(encoding="utf-8")) if report.is_file() else {}
+        text = report.read_text(encoding="utf-8") if report.is_file() else ""
+        if text:
+            results[file] = parse_junit(text, suite) if suite == "web" else parse_flutter(text)
         report.unlink(missing_ok=True)
     return results
 
 
-def run_tests(tests: list[dict], runner=run_suite) -> list[bool | None]:
+def run_tests(tests: list[dict], runner=run_suite) -> list[str]:
     """The outcome of each test, in order. Runs each suite once."""
     results: dict[str, Results] = {}
     for suite in SUITES:
@@ -190,8 +223,8 @@ def planted(fault: dict, root: Path = ROOT) -> Iterator[None]:
         sys.exit(f"{fault['file']} has uncommitted changes; commit them before you plant a fault in it")
     original = path.read_bytes()
     text = original.decode("utf-8").replace("\r\n", "\n")
-    path.write_text(text.replace(fault["find"], fault["replace"]), encoding="utf-8", newline="\n")
     try:
+        path.write_text(text.replace(fault["find"], fault["replace"]), encoding="utf-8", newline="\n")
         yield
     finally:
         path.write_bytes(original)
@@ -206,23 +239,32 @@ def judge(row: dict, open_issues: set[int], runner=run_suite, root: Path = ROOT)
         return UNTESTED, row["missing"]
     if row.get("by_hand"):
         return BY_HAND, row["by_hand"]
-    tests = row["tests"]
-    for test, ok in zip(tests, run_tests(tests, runner)):
-        if not ok:
-            return FAILING, f"'{test['name']}' {'did not run' if ok is None else 'fails'}"
+    tests, faults = row.get("tests") or [], row.get("faults") or []
+    if not tests or not faults:
+        return WEAK, "has no test" if not tests else "no fault shows that its tests can fail"
+
+    def first_not_passing() -> str | None:
+        return next((f"'{t['name']}' {end}" for t, end in zip(tests, run_tests(tests, runner)) if end != PASSED), None)
+
+    broken = first_not_passing()
+    if broken:
+        return FAILING, broken
     caught: set[int] = set()
-    for fault in row["faults"]:
+    for fault in faults:
         with planted(fault, root):
-            outcomes = run_tests(tests, runner)
-        failed = {i for i, ok in enumerate(outcomes) if ok is False}
+            ends = run_tests(tests, runner)
+        failed = {i for i, end in enumerate(ends) if end == FAILED}
         if not failed:
-            reason = "stops the tests from running" if None in outcomes else "goes unnoticed"
-            return WEAK, f"the fault in {fault['file']} {reason}"
+            other = next((end for end in ends if end != PASSED), None)
+            return WEAK, f"the fault in {fault['file']} " + (f"fails no assertion: a test {other}" if other else "goes unnoticed")
         caught |= failed
     unproven = [t["name"] for i, t in enumerate(tests) if i not in caught]
     if unproven:
         return WEAK, f"no fault makes '{unproven[0]}' fail"
-    return PROVEN, f"tests that pass: {len(tests)}; planted faults they caught: {len(row['faults'])}"
+    broken = first_not_passing()
+    if broken:
+        return WEAK, f"with every fault gone again, {broken}"
+    return PROVEN, f"tests that pass: {len(tests)}; planted faults they caught: {len(faults)}"
 
 
 def open_issues() -> set[int]:
@@ -272,6 +314,8 @@ def main() -> int:
     unknown = set(args.prove) - {row["id"] for row in rows}
     if unknown:
         parser.error(f"no such exit: {', '.join(sorted(unknown))}")
+    # A cancelled CI job sends SIGTERM. An exit runs `finally`, which takes the fault out again.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))
     return prove([r for r in rows if not args.prove or r["id"] in args.prove], args.out)
 
 

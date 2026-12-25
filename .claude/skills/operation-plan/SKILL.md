@@ -27,7 +27,7 @@ A step or exit with no document has not started. Merge into a document, with its
 - **A PR merges or blocks:** in that same turn, `done` when the step's "Done when" check passed, `running` with what is left when it waits on the user, `blocked` with the reason. The user saying the check passed counts as passed.
 - **An exit:** `built` when the code merged. `proven` only from the newest North star run on master; `proof` holds that run's detail and its link. Never decide it yourself, and take `proven` back when a later run does. An exit with an open bug in `waits_on` (`specs/requirements/exits.yaml`) is not `built`. A `by_hand` exit is `proven` when the user says they saw it.
   ```bash
-  run=$(gh run list --workflow north-star.yml --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
+  run=$(gh run list --workflow north-star.yml --branch master --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
   gh run download "$run" --name exits-result --dir <scratch folder>
   ```
 - **Work starts, lands or comes to wait on the user:** `panel/now`. Keep `waiting` to things only the user can do, each with its command or link.
