@@ -35,6 +35,7 @@ CI (`.github/workflows/ci.yml`) is required on `master`. Run the same commands b
 | Area | Commands |
 |---|---|
 | Domain | `python3 scripts/validate-domain-language.py` (the `domain` job also runs the `scripts/test-*.py` suites) |
+| v1 exits | `python3 scripts/check-exits.py --lint`; `--prove <id>` runs one exit's tests and plants its faults |
 | Backend | `cd backend && ./gradlew ktlintCheck test build` (tests use Testcontainers, so Docker must run) |
 | Web | `cd web && pnpm lint && pnpm typecheck && pnpm test:run && pnpm build` |
 | Design tokens | `pnpm --dir design check` |
