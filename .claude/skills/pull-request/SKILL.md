@@ -20,7 +20,7 @@ Start `scripts/watch-ci.sh <n>` in the background in the same turn as the push. 
 | `CI: green, merged` | Go to step 4. |
 | `CI: red - see the failed jobs above` | Report it as `CI: red - <job>: <error>`, from the log tail above that line. Fix it on the same branch when the fix is in scope, push, watch again. Otherwise report the job, step and error. |
 | `CI: not finished - <reason>` | Not red. When it names a run, look with `gh run view`; when the head moved, watch again. Otherwise report the reason. |
-| `... behind master` | `gh pr update-branch <n>`, which needs no force push (the script says rebase; this skill wins). Watch again. |
+| `... behind master` | `gh pr update-branch <n>`. Never rebase a pushed branch: that needs a force push. Watch again. |
 | `... conflicts` | Merge `origin/master` into the branch, resolve, run the gate and push. In `/factory`, the story's implementer does this. Watch again. |
 | `... draft` | `gh pr ready <n>`, when nothing else waits on it. |
 | `... held by infra review guard` | Step 3, infrastructure. |
