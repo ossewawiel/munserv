@@ -6,12 +6,12 @@ import com.munserv.auth.service.JwtService
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.PodId
+import com.munserv.support.SeedPodGrantLock
 import com.munserv.support.domain.SupportGrant
 import com.munserv.support.domain.SupportGrantId
-import com.munserv.support.domain.SupportGrantStatus
 import com.munserv.support.repository.SupportGrantRepository
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -19,17 +19,21 @@ import org.springframework.context.annotation.Import
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
 /**
  * Proves that [SupportGrantActivityFilter] enforces grant status on endpoints gated only by
  * `.authenticated()`, not just on `@RequireRole` controllers. Without this, a revoked or expired
  * grant would keep serving those endpoints for the remaining life of the access token.
+ * The test transaction rolls back the grant.
  */
 @SpringBootTest
 @Import(TestContainersConfig::class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Transactional
+@ResourceLock(SeedPodGrantLock.KEY)
 class SupportGrantAccessRevocationTest {
     @Autowired
     private lateinit var mockMvc: MockMvc
@@ -46,22 +50,6 @@ class SupportGrantAccessRevocationTest {
     // Pod from V030 migration
     private val testPodId = PodId.fromString("550e8400-e29b-41d4-a716-446655440000")
 
-    private var createdGrantId: SupportGrantId? = null
-
-    @AfterEach
-    fun tearDown() {
-        // The pod allows only one active grant at a time; revoke ours so other test classes
-        // sharing this Testcontainers database can create their own.
-        createdGrantId?.let { id ->
-            supportGrantRepository.findById(id)?.let { grant ->
-                if (grant.status.canTransitionTo(SupportGrantStatus.REVOKED)) {
-                    supportGrantRepository.save(grant.revoked(Instant.now(), null))
-                }
-            }
-        }
-        createdGrantId = null
-    }
-
     @Test
     fun `a still-valid token for a revoked grant is refused on an authenticated-only endpoint`() {
         val grant =
@@ -75,7 +63,6 @@ class SupportGrantAccessRevocationTest {
                     grantedAt = Instant.now(),
                 ),
             )
-        createdGrantId = grant.id
         val grantToken =
             jwtService.generateAccessToken(
                 MemberId(grant.id.value),
