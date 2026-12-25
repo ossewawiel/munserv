@@ -57,6 +57,8 @@ class IssueAdminEndpointsAccessTest {
 
     private val memberId = UUID.fromString("550e8400-e29b-41d4-a716-446655440010")
     private val groundAdminId = memberId
+    private val sectorId = UUID.fromString("550e8400-e29b-41d4-a716-446655440001")
+    private val wardId = UUID.fromString("550e8400-e29b-41d4-a716-446655440030")
     private val podChiefId = AdminId.fromString("550e8400-e29b-41d4-a716-446655440031")
     private val testPodId = PodId.fromString("550e8400-e29b-41d4-a716-446655440000")
 
@@ -79,6 +81,7 @@ class IssueAdminEndpointsAccessTest {
         }
         createdIssues.clear()
         jdbc.update("UPDATE members SET is_ground_admin = false, ground_admin_status = NULL WHERE id = ?", groundAdminId)
+        jdbc.update("UPDATE sectors SET ward_id = NULL WHERE id = ?", sectorId)
         SeedPodGrantLock.revokeIfActive(supportGrantRepository, createdGrantId)
         createdGrantId = null
     }
@@ -243,6 +246,9 @@ class IssueAdminEndpointsAccessTest {
     )
     fun `should answer 200 on all three when the token is an admin`(adminId: String) {
         val token = adminToken(adminId)
+        if (adminId.endsWith("34") || adminId.endsWith("33")) {
+            jdbc.update("UPDATE sectors SET ward_id = ? WHERE id = ?", wardId, sectorId)
+        }
 
         val patched = createFreshIssue()
         patchState(patched, token).andExpect { status { isOk() } }

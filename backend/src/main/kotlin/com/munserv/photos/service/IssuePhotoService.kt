@@ -1,11 +1,13 @@
 package com.munserv.photos.service
 
+import com.munserv.issues.domain.Issue
 import com.munserv.issues.domain.IssueId
 import com.munserv.issues.service.IssueResult
 import com.munserv.issues.service.IssueService
 import com.munserv.photos.domain.IssuePhoto
 import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.repository.IssuePhotoRepository
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.verification.service.VerificationService
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -25,6 +27,7 @@ class IssuePhotoService(
     private val validationService: PhotoValidationService,
     private val issueService: IssueService,
     private val verificationService: VerificationService,
+    private val sectorScopeService: SectorScopeService,
     private val clock: Clock,
 ) {
     private val logger = LoggerFactory.getLogger(IssuePhotoService::class.java)
@@ -48,7 +51,7 @@ class IssuePhotoService(
                 ?: return PhotoResult.IssueNotFound(issueId)
 
         val allowed =
-            actor.isReporterOrAdminOf(issue) ||
+            isReporterOrAdminOf(actor, issue) ||
                 (actor is PhotoActor.Member && verificationService.mayVerify(issue.id, actor.id))
         if (!allowed) {
             return PhotoResult.Forbidden("Only the reporter, an admin or the verifying ground admin can add photos to this issue")
@@ -121,7 +124,7 @@ class IssuePhotoService(
             (issueService.findById(photo.issueId) as? IssueResult.Success)?.issue
                 ?: return PhotoResult.NotFound(photoId)
 
-        if (!actor.isReporterOrAdminOf(issue)) {
+        if (!isReporterOrAdminOf(actor, issue)) {
             return PhotoResult.Forbidden("Only the reporter or an admin can delete this photo")
         }
 
@@ -131,6 +134,16 @@ class IssuePhotoService(
         logger.info("Deleted photo $photoId")
         return PhotoResult.Success(photo)
     }
+
+    /** The reporter passes; an admin passes only inside their own sector or ward. */
+    private fun isReporterOrAdminOf(
+        actor: PhotoActor,
+        issue: Issue,
+    ): Boolean =
+        when (actor) {
+            is PhotoActor.Admin -> sectorScopeService.mayActIn(actor.actor, issue.sectorId)
+            is PhotoActor.Member -> actor.id == issue.reporterId
+        }
 
     /**
      * Delete all photos for an issue.

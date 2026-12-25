@@ -7,7 +7,8 @@ import com.munserv.issues.domain.IssueStateHistoryEntry
 import com.munserv.issues.domain.IssueStateHistoryId
 import com.munserv.issues.repository.IssueRepository
 import com.munserv.issues.repository.IssueStateHistoryRepository
-import com.munserv.shared.types.AdminId
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.MemberId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,6 +23,7 @@ import java.time.Instant
 class IssueService(
     private val repository: IssueRepository,
     private val stateHistoryRepository: IssueStateHistoryRepository,
+    private val sectorScopeService: SectorScopeService,
     private val clock: Clock,
 ) {
     companion object {
@@ -107,12 +109,16 @@ class IssueService(
     fun updateState(
         id: IssueId,
         newState: IssueState,
-        actorId: AdminId? = null,
+        actor: AdminActor,
         note: String? = null,
     ): IssueResult {
         val issue =
             repository.findByIdForUpdate(id)
                 ?: return IssueResult.NotFound(id)
+
+        if (!sectorScopeService.mayActIn(actor, issue.sectorId)) {
+            return IssueResult.Unauthorized("Issue is outside your area")
+        }
 
         if (!issue.canTransitionTo(newState)) {
             return IssueResult.InvalidTransition(issue.state, newState)
@@ -133,7 +139,7 @@ class IssueService(
                 issueId = id,
                 state = newState,
                 changedAt = now,
-                changedBy = actorId,
+                changedBy = (actor as? AdminActor.Administrator)?.id,
                 note = note,
             )
         stateHistoryRepository.save(historyEntry)

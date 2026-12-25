@@ -11,6 +11,8 @@ import com.munserv.sectors.service.SectorSettingsResult
 import com.munserv.sectors.service.SectorSettingsService
 import com.munserv.shared.enums.GroundAdminStatus
 import com.munserv.shared.enums.VerificationMode
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
 import com.munserv.verification.api.IssueVerificationResponse
@@ -45,7 +47,12 @@ class VerificationService(
     private val memberRepository: MemberRepository,
     private val sectorSettingsService: SectorSettingsService,
     private val messageService: MessageService,
+    private val sectorScopeService: SectorScopeService,
 ) {
+    private companion object {
+        const val OUTSIDE_AREA = "Issue is outside your area"
+    }
+
     /** Pending verification counts in the sector, unassigned and per assignee, in one query. */
     fun pendingCountsForSector(sectorId: SectorId): SectorPendingCounts = verificationRepository.countPendingInSector(sectorId)
 
@@ -59,7 +66,7 @@ class VerificationService(
     fun requestVerification(
         issueId: IssueId,
         request: RequestVerificationRequest,
-        requestedBy: MemberId,
+        actor: AdminActor,
     ): VerificationResult {
         val errors = request.validate()
         if (errors.isNotEmpty()) {
@@ -69,6 +76,10 @@ class VerificationService(
         val issue =
             issueRepository.findById(issueId)
                 ?: return VerificationResult.NotFound("Issue not found")
+
+        if (!sectorScopeService.mayActIn(actor, issue.sectorId)) {
+            return VerificationResult.Forbidden(OUTSIDE_AREA)
+        }
 
         val validationError = validateStateForVerification(issue, request.toVerificationType())
         if (validationError != null) {
@@ -274,11 +285,15 @@ class VerificationService(
     fun adminOverrideState(
         issueId: IssueId,
         newState: IssueState,
-        adminId: MemberId,
+        actor: AdminActor,
     ): VerificationResult {
         val issue =
             issueRepository.findById(issueId)
                 ?: return VerificationResult.NotFound("Issue not found")
+
+        if (!sectorScopeService.mayActIn(actor, issue.sectorId)) {
+            return VerificationResult.Forbidden(OUTSIDE_AREA)
+        }
 
         val pendingVerifications =
             verificationRepository.findByIssueIdAndStatus(

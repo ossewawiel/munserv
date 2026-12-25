@@ -3,7 +3,7 @@ issue: 254
 story: FIX254
 title: "Admins act only on issues in their own area"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/shared/security, backend/src/main/kotlin/com/munserv/issues, backend/src/main/kotlin/com/munserv/verification, backend/src/main/kotlin/com/munserv/photos, specs/contracts/openapi.json, domain/admin-role.md]
 ui: false
@@ -14,8 +14,21 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/shared/security/AdminActor.kt
+  - backend/src/main/kotlin/com/munserv/shared/security/SectorScopeService.kt
+  - backend/src/main/kotlin/com/munserv/issues/service/IssueService.kt
+  - backend/src/main/kotlin/com/munserv/issues/api/IssueController.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/main/kotlin/com/munserv/verification/api/VerificationController.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoActor.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+  - backend/src/main/kotlin/com/munserv/photos/api/PhotoController.kt
+  - specs/contracts/openapi.json
+  - domain/admin-role.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/issues/api/IssueSectorScopeAccessTest.kt
+  - backend/src/test/kotlin/com/munserv/shared/security/SectorScopeServiceTest.kt
 ---
 
 # #254 · Admins act only on issues in their own area (Backend)
