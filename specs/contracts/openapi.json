@@ -2586,6 +2586,16 @@
               }
             },
             "description" : "Member not found"
+          },
+          "502" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Approval email not sent; the member stays pending"
           }
         },
         "security" : [ {
@@ -3679,6 +3689,16 @@
               }
             },
             "description" : "Conflict - Pod Chief already exists or email in use"
+          },
+          "502" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Welcome email not sent; no Pod Chief is created"
           }
         },
         "security" : [ {

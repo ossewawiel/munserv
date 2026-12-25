@@ -30,6 +30,7 @@ The photo check is a hint and never proof, because a sender can change what a fi
 
 ## Invariants
 - One to five photos per issue.
+- A photo is deleted when its [retention period](personal-data.md) ends (story B58). Erasure of the reporter keeps the photo and clears the photo facts.
 - Uploaded through the app's camera flow; gallery uploads are not allowed for now.
 - Maximum 5 MB per file; JPEG, PNG or WebP.
 - The first bytes of the file say what it is. The name and type that the sender gives play no part.
