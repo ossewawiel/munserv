@@ -951,6 +951,32 @@ class MobileWirelessDebuggingTests(unittest.TestCase):
             self.assertIn("--dart-define-from-file=demo-accounts.json", start.call_args.args[2])
 
 
+class PushSetupTests(unittest.TestCase):
+    KEY = 'FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json"'
+
+    def test_both_backends_get_the_path_of_the_push_key(self) -> None:
+        self.assertIn(self.KEY, services.services_config()["backend"]["start"])
+        self.assertIn(self.KEY, showcase.backend_command(Path("/w/app.jar")))
+
+    def test_the_firebase_file_of_the_app_reaches_a_fresh_checkout(self) -> None:
+        relpath = "mobile/android/app/google-services.json"
+        with tempfile.TemporaryDirectory() as d:
+            root, checkout = Path(d) / "root", Path(d) / "checkout"
+            checkout.mkdir()
+            (root / relpath).parent.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            self.assertEqual(gitops.copy_local_files(checkout, root=root), [])
+            (root / relpath).write_text("{}", encoding="utf-8")
+            self.assertEqual(gitops.copy_local_files(checkout, root=root), [relpath])
+            self.assertTrue((checkout / relpath).is_file())
+
+    def test_git_ignores_both_firebase_files(self) -> None:
+        for path in ("mobile/android/app/google-services.json", "firebase-service-account.json",
+                     "munserv-demo-firebase-adminsdk-ab1.json"):
+            result = subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT)
+            self.assertEqual(result.returncode, 0, path)
+
+
 class LocalFilesTests(unittest.TestCase):
     """gitops.copy_local_files against a real (temporary) git repo, so "never copies a tracked
     file" is exercised against real `git ls-files`, not a mock."""
