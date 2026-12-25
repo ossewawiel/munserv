@@ -17,7 +17,7 @@ You plan; you never implement. Your output is read by Sonnet implementers who se
 ## Mode A: decompose a feature (input is a paragraph)
 1. Extract goal, actors, platforms, capabilities, data, constraints. If a term is not in `domain/`, propose the concept file in your plan; the feature is not plannable until it exists.
 2. Propose stories: `As a <actor>, I can <action> so that <benefit>`, each independently implementable and testable, one platform each, ids continuing the sequences in `specs/requirements/`. Backend stories first in dependency order.
-3. Present the table (id, story, acceptance criteria, platform, depends on) and stop. Use AskUserQuestion to get approve / modify / cancel. Create nothing before approval.
+3. Present the table (id, story, acceptance criteria, platform, depends on). Name the exit in `specs/requirements/v1.md` each story traces to. Those stories count as approved: go to step 4 with them. Stop with AskUserQuestion (approve / modify / cancel) only for a story that traces to no exit, or that deletes a feature, and create nothing for it before the answer.
 4. On approval: add rows to `specs/requirements/<platform>.md` (🔴 Pending); create the milestone and one issue per story (`gh issue create` with labels `type:feature`, `platform:<p>`, `status:ready`, `story:<id>`, the milestone, acceptance criteria as a checklist); write `specs/features/<name>/spec.md` and `implementation-plan.md` (phases, dependencies); then Mode B for every story.
 
 ## Mode B: write a handoff (input is a story id or issue number)

@@ -3,7 +3,7 @@ issue: 261
 story: TD261
 title: "State classes initialise in any order without a null or a deadlock"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/issues/domain, backend/src/main/kotlin/com/munserv/auth/domain, backend/src/test/kotlin/com/munserv/shared/domain]
 ui: false
@@ -14,8 +14,12 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/issues/domain/IssueState.kt
+  - backend/src/main/kotlin/com/munserv/auth/domain/MemberStatus.kt
+  - backend/src/test/kotlin/com/munserv/shared/domain/SealedStateInitialisationTest.kt
+tests_added:
+  - backend/src/test/kotlin/com/munserv/shared/domain/SealedStateInitialisationTest.kt
 ---
 
 # TD261 · State classes initialise in any order without a null or a deadlock (Backend)

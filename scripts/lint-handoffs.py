@@ -59,7 +59,7 @@ DENIED_COMMAND = re.compile(r"python3 -[cI]\b|(?<![\w.-])/tmp/|\bgit (?:rm|mv)\b
 
 
 def load_keys(path: Path) -> set[str]:
-    data = yaml.safe_load(path.read_text()) or {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return set(data) if isinstance(data, dict) else set()
 
 
@@ -117,7 +117,7 @@ def lint_checks(checks: object, ac_count: int, exempt: set[int], platform: str,
 
 def template_sections() -> list[str]:
     """Headings every handoff needs: the template's, minus Eyeball and the ui-only Visual."""
-    names = HEADING.findall(FRONT_MATTER.match(TEMPLATE.read_text()).group(2))
+    names = HEADING.findall(FRONT_MATTER.match(TEMPLATE.read_text(encoding="utf-8")).group(2))
     return [n for n in names if not n.startswith(("Eyeball", "Visual"))]
 
 
@@ -156,7 +156,7 @@ def lint_commands(body: str) -> list[str]:
 
 
 def lint_handoff(path: Path, accounts: set[str], services: set[str]) -> list[str]:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     m = FRONT_MATTER.match(text)
     if not m:
         return []
@@ -197,7 +197,7 @@ def lint_cards() -> list[str]:
     cards = [p for p in ROOT.glob("*/CLAUDE.md")] + [ROOT / "CLAUDE.md"]
     problems = []
     for card in sorted(cards):
-        n = len(card.read_text().splitlines())
+        n = len(card.read_text(encoding="utf-8").splitlines())
         if n > MAX_CARD_LINES:
             problems.append(f"{card.relative_to(ROOT)}: {n} lines; keep a card to {MAX_CARD_LINES}")
     return problems

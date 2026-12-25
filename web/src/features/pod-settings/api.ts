@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client';
-import type { PodSettings, PodWardListResponse, UpdatePodSettingsRequest } from './types';
+import type { PodLogoUploadResponse, PodSettings,PodWardListResponse, UpdatePodSettingsRequest } from './types';
 
 export const podSettingsApi = {
   /**
@@ -12,6 +12,20 @@ export const podSettingsApi = {
    */
   updateSettings: (request: UpdatePodSettingsRequest) =>
     apiClient.patch<PodSettings>('/pod/settings', request).then((r) => r.data),
+
+  /**
+   * Upload a logo image (JPEG, PNG or WebP, max 5MB). Stores the file only;
+   * persist the returned logoUrl with updateSettings.
+   */
+  uploadLogo: (file: File): Promise<PodLogoUploadResponse> => {
+    const form = new FormData();
+    form.append('file', file);
+    return apiClient
+      .post<PodLogoUploadResponse>('/pod/logo', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
 
   /**
    * List the pod's wards, ordered by name.
