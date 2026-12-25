@@ -160,7 +160,7 @@ def _seed(main: Path) -> None:
 
 
 def reset_steps(main: Path, settings: dict, logf: TextIO) -> list[tuple[str, Callable[[], object]]]:
-    directory = showcase.checkout()
+    directory = settings["checkout_dir"]  # the one that guard() looked at
     return [
         ("stop the showcase", lambda: _stop(main)),
         ("forget the last seed", _forget_seed),
