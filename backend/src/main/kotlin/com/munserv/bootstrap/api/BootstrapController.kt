@@ -65,6 +65,7 @@ class BootstrapController(
                 description = "Conflict - Pod Chief already exists or email in use",
                 content = [Content(schema = Schema(implementation = BootstrapErrorResponse::class))],
             ),
+            ApiResponse(responseCode = "502", description = "Welcome email not sent; no Pod Chief is created"),
         ],
     )
     fun createPodChief(
