@@ -1,6 +1,6 @@
 name: Infra review guard
 
-# Holds a PR until the reviewer agent has approved the change, when it touches the app's own code, the
+# Holds a PR until the reviewer agent has approved the change, when it touches a platform folder, the
 # proof of the v1 exits or the factory's machinery (plan steps S49, S51 and S58). Green CI does not
 # prove code right: the post-merge review of #300 found nine blocking defects in a script that had
 # passed every check, and three story PRs merged before their review arrived (retro 2026-11-09).
@@ -37,6 +37,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  contents: read
   pull-requests: write
 
 jobs:
@@ -67,10 +68,11 @@ jobs:
             exit 1
           fi
 
-          app='backend/src/main/.*|web/src/.*|mobile/lib/.*'
+          app='(backend|web|mobile)/.*'
           proof='specs/requirements/exits\.yaml|scripts/check-exits\.py'
           machinery='scripts/watch-ci\.sh|scripts/factory-tick\.sh|\.claude/hooks/.*|\.github/workflows/.*'
-          guarded=$(printf '%s\n' "$files" | tr '\t' '\n' | grep -E "^($app|$proof|$machinery)$" | sort -u || true)
+          guarded=$(printf '%s\n' "$files" | tr '\t' '\n' | grep -E "^($app|$proof|$machinery)$" \
+            | grep -vE '^(backend|web|mobile)/.*\.md$' | sort -u || true)
           if [ -z "$guarded" ]; then
             echo "This PR changes nothing that needs a review."
             exit 0
@@ -95,14 +97,15 @@ jobs:
             exit 1
           fi
 
-          # The PR's own change against master, one line per file: no commit ids and no line numbers. A
-          # file without a readable patch (an image, a very large file) counts by its content id. The
-          # API lists at most 300 files, so a longer list proves nothing.
+          # The PR's own change against master, one line per file. The line numbers count:
+          # the same lines in another function are another change. A file without a readable patch (an
+          # image, a very large file) counts by its content id. The API lists at most 300 files, so a
+          # longer list proves nothing.
           change() {
             gh api "$api/compare/master...$1" --jq '
               if (.files | length) >= 300 then error("too many files to compare") else .files[] end
               | [.filename, (.previous_filename // ""), .status,
-                 (if .patch then (.patch | split("\n") | map(if startswith("@@ ") then "@@" else . end)) else .sha end)]
+                 (if .patch then (.patch | split("\n") | map(if startswith("@@ ") then (split(" @@")[0]) else . end)) else .sha end)]
               | tojson'
           }
 

@@ -203,7 +203,30 @@ class SeparateTest(Repo):
         self.assertIn("M1-1", self.branch(self.ROWS, app="fun add() = 1\n", rows=self.PROOF)[0])
 
     def test_should_refuse_code_with_a_change_to_a_test_that_proves_an_exit(self):
-        self.assertIn(TESTS, self.branch(self.PROOF, app="fun add() = 1\n", test="fun `adds up`() {}\n")[0])
+        self.assertIn("adds up", self.branch(self.PROOF, app="fun add() = 1\n", test="fun `adds up`() = Unit\n")[0])
+
+    def test_should_accept_code_with_other_changes_in_the_same_test_file(self):
+        test = "val added = 1\nfun `adds up`()\nfun `adds more`() = Unit\nfun `says hello`()\n"
+        self.assertEqual(self.branch(self.PROOF, app="fun add() = 1\n", test=test), [])
+
+    def test_should_accept_code_that_makes_an_exit_unproven_again(self):
+        open_again = self.PROOF.replace("tests:", "missing: the new rule, tests:")
+        self.assertEqual(self.branch(self.PROOF, app="fun add() = 1\n", rows=open_again, test="\n"), [])
+
+    def test_should_refuse_code_that_makes_an_exit_easier(self):
+        rows = self.ROWS.replace("missing: a test", "missing: a test, text: long, waits_on: [7]")
+        for easier in (rows.replace("text: long", "text: short"), rows.replace("[7]", "[]"),
+                       rows.replace("missing: a test", "missing: less")):
+            with self.subTest(easier):
+                a, b = (exits.yaml.safe_load(t)["exits"] for t in (rows, easier))
+                self.assertEqual(exits.proof_changes(a, b, str, str), ["M1-1"])
+
+    def test_should_find_the_whole_test_and_no_more(self):
+        kotlin = "    @Test\n    fun `a b`(\n        x: Int,\n    ) {\n        if (x) {\n        }\n    }\n\n    fun other() {\n    }\n"
+        self.assertEqual(exits.test_text("a b", kotlin), "\n".join(kotlin.splitlines()[1:7]))
+        web = "  it('a b', () => {\n    go();\n  });\n  it('c', () => {\n  });\n"
+        self.assertEqual(exits.test_text("a b", web), "\n".join(web.splitlines()[:3]))
+        self.assertEqual(exits.test_text("gone", web), "")
 
     def test_should_accept_the_proof_on_its_own(self):
         self.assertEqual(self.branch(self.ROWS, rows=self.PROOF, test="fun `adds up`() {}\n"), [])
@@ -229,9 +252,12 @@ class ReportTest(unittest.TestCase):
     def test_should_read_vitests_report(self):
         xml = """<testsuites><testsuite><testcase name="Sum &gt; adds"/>
             <testcase name="Sum &gt; shows"><failure type="TestingLibraryElementError"/></testcase>
+            <testcase name="Sum &gt; reads"><failure type="Error" message="[2mexpect([22m[31melement[39m[2m).toHaveTextContent()[22m"/></testcase>
+            <testcase name="Sum &gt; loads"><failure type="Error" message="network"/></testcase>
             <testcase name="Sum &gt; draws"><failure type="TypeError"/></testcase></testsuite></testsuites>"""
         self.assertEqual(exits.parse_junit(xml, "web"),
-                         {"adds": [exits.PASSED], "shows": [exits.FAILED], "draws": [exits.ERROR]})
+                         {"adds": [exits.PASSED], "shows": [exits.FAILED], "reads": [exits.FAILED], "loads": [exits.ERROR],
+                          "draws": [exits.ERROR]})
 
     def test_should_read_flutters_report(self):
         text = "\n".join([
@@ -241,8 +267,11 @@ class ReportTest(unittest.TestCase):
             '{"type":"testStart","test":{"id":4,"name":"Queue keeps a photo","groupIDs":[1,2]}}',
             '{"type":"testDone","testID":4,"result":"failure","hidden":false,"skipped":false}',
             '{"type":"testStart","test":{"id":5,"name":"Queue opens","groupIDs":[1,2]}}',
-            '{"type":"testDone","testID":5,"result":"error","hidden":false,"skipped":false}'])
-        self.assertEqual(exits.parse_flutter(text), {"keeps a photo": [exits.FAILED], "opens": [exits.ERROR]})
+            '{"type":"testDone","testID":5,"result":"error","hidden":false,"skipped":false}',
+            '{"type":"testStart","test":{"id":6,"name":"Queue shows","groupIDs":[1,2]}}',
+            '{"type":"print","testID":6,"message":"The following TestFailure was thrown running a test:\\nExpected: x"}',
+            '{"type":"testDone","testID":6,"result":"error","hidden":false,"skipped":false}'])
+        self.assertEqual(exits.parse_flutter(text), {"keeps a photo": [exits.FAILED], "opens": [exits.ERROR], "shows": [exits.FAILED]})
 
     def test_should_add_up_nested_classes_that_share_a_test_name(self):
         with tempfile.TemporaryDirectory() as folder:

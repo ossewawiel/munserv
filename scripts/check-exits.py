@@ -46,6 +46,10 @@ PRODUCT_CODE = re.compile(r"(backend/src/main|web/src(?!/test/)|mobile/lib)/(?!.
 # A test that notices a fault fails an assertion. Any other error, such as a database that is down or a
 # Spring context that does not start, says nothing about what the test checks.
 ASSERTION = re.compile(r"Assert|ComparisonFailure|MultipleFailuresError|TestingLibraryElementError")
+# jest-dom matchers throw a plain Error: "expect(element).toHaveTextContent()", with colour codes in it.
+JEST_DOM = re.compile(r"(\x1b?\[\d+m)*expect\(")
+# A widget test catches a failed expect itself: Flutter ends it as an error and prints this line.
+WIDGET_ASSERTION = "The following TestFailure was thrown"
 
 PROVEN, FAILING, WEAK = "proven", "failing", "weak"
 WAITING, UNTESTED, BY_HAND = "waiting", "untested", "by_hand"
@@ -120,34 +124,68 @@ def lint(rows: list[dict], v1: str, root: Path = ROOT) -> list[str]:
     return problems
 
 
-def proof_changes(before: list[dict], after: list[dict], files: list[str]) -> list[str]:
-    """What a branch changes in the proof of the exits: its rows, or a test that a row names. The text
-    of a fault is not proof: it follows the code it is planted in."""
-    def claims(rows: list[dict]) -> dict[str, tuple]:
-        return {row["id"]: tuple(json.dumps(row.get(key)) for key in ("tests", "missing", "by_hand")) for row in rows}
-    old, new = claims(before), claims(after)
-    named = {test["file"] for row in before + after for test in row.get("tests") or []}
-    return [i for i in sorted(old.keys() | new.keys()) if old.get(i) != new.get(i)] + [f for f in files if f in named]
+def test_text(name: str, code: str) -> str:
+    """The test with this name, from its declaration to the bracket that closes it; empty when it is gone."""
+    lines = code.splitlines()
+    quoted = re.compile(rf"[`'\"]{re.escape(name)}[`'\"]")
+    start = next((i for i, line in enumerate(lines) if quoted.search(line)), None)
+    if start is None:
+        return ""
+
+    def indent(line: str) -> int:
+        return len(line) - len(line.lstrip())
+    for end in range(start + 1, len(lines)):
+        line = lines[end]
+        if line.strip() and indent(line) <= indent(lines[start]):
+            closes = line.lstrip()[0] in "})"
+            if closes and line.rstrip().endswith("{"):
+                continue  # `) {` ends a list of parameters, not the test
+            return "\n".join(lines[start:end + closes])
+    return "\n".join(lines[start:])
+
+
+def proof_changes(before: list[dict], after: list[dict], old_file, new_file) -> list[str]:
+    """What a branch changes in the proof of the exits: a row, or the text of a test that a row names.
+
+    `old_file` and `new_file` give a file's text on each side. A branch that builds may still do what
+    proves less: put `missing` back on a row, add an open bug to it, or move the text of a fault.
+    """
+    old, new = ({row["id"]: row for row in rows} for rows in (before, after))
+    changes = []
+    for exit_id in sorted(old.keys() | new.keys()):
+        a, b = old.get(exit_id, {}), new.get(exit_id, {})
+        reopened = bool(a and b.get("missing") and not a.get("missing"))
+        keys = ("text",) if reopened else ("text", "tests", "missing", "by_hand")
+        if any(a.get(key) != b.get(key) for key in keys) or set(a.get("waits_on") or []) - set(b.get("waits_on") or []):
+            changes.append(exit_id)
+        elif not reopened:
+            changes += [f"{exit_id}: '{t['name']}'" for t in a.get("tests") or []
+                        if test_text(t["name"], old_file(t["file"])) != test_text(t["name"], new_file(t["file"]))]
+    return changes
 
 
 def separate(ref: str, root: Path = ROOT) -> list[str]:
     """The agent that builds a thing does not write the test that proves it, so one branch never does both."""
     def git(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
+
+    def at(commit: str, file: str) -> str:
+        shown = git("show", f"{commit}:{file}")
+        return shown.stdout if shown.returncode == 0 else ""
     base = git("merge-base", ref, "HEAD")
-    diff = git("diff", "--name-only", "--no-renames", base.stdout.strip(), "HEAD")
+    commit = base.stdout.strip()
+    diff = git("diff", "--name-only", "--no-renames", commit, "HEAD")
     if base.returncode or diff.returncode:
         sys.exit(f"cannot compare with {ref}: {base.stderr}{diff.stderr}")
-    files = diff.stdout.splitlines()
     path = EXITS.relative_to(ROOT).as_posix()
-    old = git("show", f"{base.stdout.strip()}:{path}")
-    before = yaml.safe_load(old.stdout)["exits"] if old.returncode == 0 else []
-    proof = proof_changes(before, load_rows(root / path), files)
-    built = [f for f in files if PRODUCT_CODE.match(f)]
+    before, after = ((yaml.safe_load(at(c, path)) or {}).get("exits", []) for c in (commit, "HEAD"))
+    proof = proof_changes(before, after, lambda file: at(commit, file), lambda file: at("HEAD", file))
+    built = [f for f in diff.stdout.splitlines() if PRODUCT_CODE.match(f)]
     if not proof or not built:
         return []
     return [f"This branch changes the app ({built[0]}) and the proof of an exit ({', '.join(proof)}).",
-            "Move the proof to a branch of its own, written by the prover agent after the code has merged."]
+            "Move the proof to a branch of its own, written by the prover agent after the code has merged.",
+            "When the new code makes a named test wrong, put `missing` back on its row and say what to show."]
 
 
 def parse_junit(text: str, suite: str) -> Results:
@@ -158,7 +196,8 @@ def parse_junit(text: str, suite: str) -> Results:
         name = re.sub(r"\([^()]*\)(\[\d+\])?$", "", full) if suite == "backend" else full.split(" > ")[-1]
         problem = case.find("failure") if case.find("failure") is not None else case.find("error")
         if problem is not None:
-            end = FAILED if ASSERTION.search(problem.get("type", "")) else ERROR
+            asserted = ASSERTION.search(problem.get("type", "")) or JEST_DOM.match(problem.get("message", ""))
+            end = FAILED if asserted else ERROR
         else:
             end = PASSED if case.find("skipped") is None else SKIPPED
         results.setdefault(name, []).append(end)
@@ -169,6 +208,7 @@ def parse_flutter(text: str) -> Results:
     """Results by the test's own name. Flutter writes the names of its groups in front."""
     groups: dict[int, str] = {}
     names: dict[int, str] = {}
+    asserted: set[int] = set()
     results: Results = {}
     for line in text.splitlines():
         event = json.loads(line) if line.startswith("{") else {}
@@ -178,8 +218,11 @@ def parse_flutter(text: str) -> Results:
             test = event["test"]
             prefix = max((groups.get(g, "") for g in test.get("groupIDs", [])), key=len, default="")
             names[test["id"]] = test["name"].removeprefix(prefix).strip()
+        elif event.get("type") == "print" and WIDGET_ASSERTION in event["message"]:
+            asserted.add(event["testID"])
         elif event.get("type") == "testDone" and not event.get("hidden"):
-            end = SKIPPED if event.get("skipped") else {"success": PASSED, "failure": FAILED}.get(event["result"], ERROR)
+            failed = FAILED if event["testID"] in asserted else ERROR
+            end = SKIPPED if event.get("skipped") else {"success": PASSED, "failure": FAILED}.get(event["result"], failed)
             results.setdefault(names[event["testID"]], []).append(end)
     return results
 
