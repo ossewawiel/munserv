@@ -177,6 +177,45 @@ class LintTest(Repo):
         self.assertIn("under 'missing'", self.lint(tests=[], faults=[])[0])
 
 
+class SeparateTest(Repo):
+    """The agent that builds a thing does not write the test that proves it."""
+
+    ROWS = "exits:\n  - {id: M1-1, missing: a test}\n"
+    PROOF = f"exits:\n  - {{id: M1-1, tests: [{{suite: backend, file: {TESTS}, name: adds up}}]}}\n"
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args], cwd=self.root, check=True)
+
+    def branch(self, start: str, **files: str) -> list[str]:
+        """The verdict on a branch that starts with these rows and then writes these files."""
+        paths = {"rows": "specs/requirements/exits.yaml", "app": PRODUCT, "test": TESTS}
+        (self.root / paths["rows"]).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / paths["rows"]).write_text(start, encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-qm", "rows")
+        self.git("tag", "base")
+        for name, text in files.items():
+            (self.root / paths[name]).write_text(text, encoding="utf-8")
+        self.git("commit", "-qam", "work")
+        return exits.separate("base", self.root)
+
+    def test_should_refuse_code_and_its_proof_on_one_branch(self):
+        self.assertIn("M1-1", self.branch(self.ROWS, app="fun add() = 1\n", rows=self.PROOF)[0])
+
+    def test_should_refuse_code_with_a_change_to_a_test_that_proves_an_exit(self):
+        self.assertIn(TESTS, self.branch(self.PROOF, app="fun add() = 1\n", test="fun `adds up`() {}\n")[0])
+
+    def test_should_accept_the_proof_on_its_own(self):
+        self.assertEqual(self.branch(self.ROWS, rows=self.PROOF, test="fun `adds up`() {}\n"), [])
+
+    def test_should_accept_code_with_its_own_unit_tests(self):
+        self.assertEqual(self.branch(self.ROWS, app="fun add() = 1\n", test="fun `adds up`() {}\n"), [])
+
+    def test_should_accept_code_that_moves_the_text_of_a_fault(self):
+        moved = self.PROOF.replace("}]}", "}], faults: [{file: a, find: b, replace: c}]}")
+        self.assertEqual(self.branch(self.PROOF, app="fun add() = 1\n", rows=moved), [])
+
+
 class ReportTest(unittest.TestCase):
     def test_should_read_gradles_report(self):
         xml = """<testsuite><testcase name="adds()"/><testcase name="adds two(String)[1]"/>

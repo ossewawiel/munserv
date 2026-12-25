@@ -34,8 +34,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.AUTO_PR_TOKEN || github.token }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
+          RETRY_WAIT_SECONDS: 10
         run: |
           set -euo pipefail
+          # GitHub sometimes answers a call right after a push with an error, and a run that stops here
+          # leaves the PR unarmed (retro 2026-11-09).
+          retry() {
+            local attempt
+            for attempt in 1 2 3; do
+              "$@" && return 0
+              [ "$attempt" -eq 3 ] || sleep "$RETRY_WAIT_SECONDS"
+            done
+            return 1
+          }
+
           # --head matches the branch name alone, so a fork PR from a branch of the same name is listed
           # too; arming it would merge a stranger's code. Only this repo's own PR counts.
           existing=$(gh pr list --head "$BRANCH" --state open --json number,isCrossRepository \
@@ -48,7 +60,7 @@ jobs:
             footer=$'\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)'
             printf '%s\n' "Commits on this branch:" "" "$body" > pr-body.md
             printf '%s' "$footer" >> pr-body.md
-            existing=$(gh pr create --base master --head "$BRANCH" --title "$title" --body-file pr-body.md | grep -o '[0-9]*$')
+            existing=$(retry gh pr create --base master --head "$BRANCH" --title "$title" --body-file pr-body.md | grep -o '[0-9]*$')
           fi
 
           # An assignment, so set -e stops the run when gh fails; inside [ ] a failure reads as "not a draft".
@@ -59,4 +71,4 @@ jobs:
           fi
 
           # Squash-merge once required checks pass; GitHub waits on the required checks.
-          gh pr merge "$existing" --auto --squash --delete-branch
+          retry gh pr merge "$existing" --auto --squash --delete-branch

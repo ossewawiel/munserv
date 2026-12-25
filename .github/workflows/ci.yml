@@ -78,6 +78,8 @@ jobs:
         run: python3 scripts/test-check-exits.py
       - name: Every v1 exit names its tests and a planted fault
         run: python3 scripts/check-exits.py --lint
+      - name: No branch builds a thing and proves it
+        run: python3 scripts/check-exits.py --separate origin/master
       - name: Test the requirements status check
         run: python3 scripts/test-render-requirements.py
       - name: Requirement rows this branch changed match GitHub issues

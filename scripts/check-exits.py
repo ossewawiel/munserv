@@ -8,6 +8,7 @@ can write one by hand.
 
 Usage:
   python3 scripts/check-exits.py --lint            check the file against v1.md and the code
+  python3 scripts/check-exits.py --separate REF    refuse a branch that builds the app and changes its proof
   python3 scripts/check-exits.py --prove [ID ...]  run the tests, plant the faults, write the results
       --out FILE   where the results go (default: exits-result.json)
 
@@ -117,6 +118,36 @@ def lint(rows: list[dict], v1: str, root: Path = ROOT) -> list[str]:
             problems.append(f"{row['id']}: the text differs from v1.md: {expected[row['id']]}")
         problems += [f"{row['id']}: {p}" for p in lint_row(row, root)]
     return problems
+
+
+def proof_changes(before: list[dict], after: list[dict], files: list[str]) -> list[str]:
+    """What a branch changes in the proof of the exits: its rows, or a test that a row names. The text
+    of a fault is not proof: it follows the code it is planted in."""
+    def claims(rows: list[dict]) -> dict[str, tuple]:
+        return {row["id"]: tuple(json.dumps(row.get(key)) for key in ("tests", "missing", "by_hand")) for row in rows}
+    old, new = claims(before), claims(after)
+    named = {test["file"] for row in before + after for test in row.get("tests") or []}
+    return [i for i in sorted(old.keys() | new.keys()) if old.get(i) != new.get(i)] + [f for f in files if f in named]
+
+
+def separate(ref: str, root: Path = ROOT) -> list[str]:
+    """The agent that builds a thing does not write the test that proves it, so one branch never does both."""
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    base = git("merge-base", ref, "HEAD")
+    diff = git("diff", "--name-only", "--no-renames", base.stdout.strip(), "HEAD")
+    if base.returncode or diff.returncode:
+        sys.exit(f"cannot compare with {ref}: {base.stderr}{diff.stderr}")
+    files = diff.stdout.splitlines()
+    path = EXITS.relative_to(ROOT).as_posix()
+    old = git("show", f"{base.stdout.strip()}:{path}")
+    before = yaml.safe_load(old.stdout)["exits"] if old.returncode == 0 else []
+    proof = proof_changes(before, load_rows(root / path), files)
+    built = [f for f in files if PRODUCT_CODE.match(f)]
+    if not proof or not built:
+        return []
+    return [f"This branch changes the app ({built[0]}) and the proof of an exit ({', '.join(proof)}).",
+            "Move the proof to a branch of its own, written by the prover agent after the code has merged."]
 
 
 def parse_junit(text: str, suite: str) -> Results:
@@ -299,10 +330,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--lint", action="store_true")
+    mode.add_argument("--separate", metavar="REF")
     mode.add_argument("--prove", nargs="*", metavar="ID")
     parser.add_argument("--out", type=Path, default=Path("exits-result.json"))
     args = parser.parse_args()
 
+    if args.separate:
+        problems = separate(args.separate)
+        print("\n".join(problems) or "This branch does not build and prove at once")
+        return 1 if problems else 0
     rows = load_rows()
     problems = lint(rows, V1.read_text(encoding="utf-8"))
     if problems:
