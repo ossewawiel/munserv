@@ -3,7 +3,7 @@ issue: 466
 story: I24
 title: "A written procedure for a data breach and for a restore"
 platform: infra
-status: pending
+status: completed
 depends_on: [465]
 touches: [specs/privacy, specs/operations, infrastructure/CLAUDE.md]
 ui: false
@@ -15,7 +15,11 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
+files_changed:
+  - specs/privacy/breach-procedure.md
+  - specs/privacy/restore-procedure.md
+  - specs/operations/environments.md
+  - infrastructure/CLAUDE.md
 tests_added: []
 ---
 

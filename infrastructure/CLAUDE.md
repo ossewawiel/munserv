@@ -74,7 +74,7 @@ Servers live in `.mcp.json`; plugins in `enabledPlugins` of `.claude/settings.js
 `infrastructure/mock-api` (Express) on port 3001 for mobile UI work without the backend: `npm start`, then `flutter run --dart-define=API_PORT=3001`.
 
 ## Deployment
-Not set up yet. `specs/requirements/v1.md` (Decisions, M5) names the hosts for the demo and the pilot.
+Not set up yet. `specs/requirements/v1.md` (Decisions, M5) names the hosts for the demo and the pilot. Every outside service that gets personal data has a row in `specs/privacy/processors.md`; a new one adds its row in the same PR. A data breach: `specs/privacy/breach-procedure.md`. After any restore: `specs/privacy/restore-procedure.md`.
 
 ## Cost meter (telemetry profile)
 Start it with `docker compose --profile telemetry up -d otel-collector` in `infrastructure/docker`. The console's Cost section reads its output. Setup, env variables and verified facts: `infrastructure/docs/cost-meter.md`.
