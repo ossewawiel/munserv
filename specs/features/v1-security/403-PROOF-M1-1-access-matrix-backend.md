@@ -44,7 +44,7 @@ What the tests must show; how is yours to decide.
 2. **Member as stranger.** Every other operation, called with the token of a plain member, answers `403`, unless it is on a second written list: routes that are open to every member. Give the reason per line. An operation on neither list fails the test.
 3. **Administrator as stranger.** A sector administrator of sector `…0001` gets `403` on every operation that reads or changes one other sector's members, ground admins, settings, issues, verifications or photos. Use real rows in sector `…0002`: a `404` proves nothing. Leave out `GET /admin/dashboard` and `GET /admin/reports/heat`, which belong to milestones M9 and M10, and `GET /issues/**`, which every signed-in caller may read.
 4. **EXIF.** A JPEG with a time, a GPS place and a phone model goes in through `POST /issues/{issueId}/photos`. The bytes from its `url` and its `thumbnailUrl` hold no EXIF. First show that the sent file does hold it. `backend/src/test/kotlin/com/munserv/photos/ExifJpeg.kt` can make the file.
-5. **Faults**, at least one per test, each a mistake a person could make. For example: a route opened by mistake in `SecurityConfig`, a missing `@RequireRole`, `mayActIn` that always says yes, a storage service that writes the sent bytes.
+5. **Faults**, at least one per test, each a mistake a person could make. For example: a route opened by mistake in `SecurityConfig`, a missing `@RequireRole`, `mayActIn` that always says yes, a `PhotoRewriter` that gives the sent bytes back. Plant the photo fault in `PhotoRewriter.kt`, because B27 (#409) deletes `LocalPhotoStorageService.kt`.
 6. In the row `M1-1`, name the tests and faults and remove `missing`.
 
 ## Do not
