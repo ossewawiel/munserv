@@ -38,7 +38,7 @@ The photo check is a hint and never proof, because a sender can change what a fi
 - The first bytes of the file say what it is. The name and type that the sender gives play no part.
 - The server decodes each photo and writes it again as a JPEG, upright, longest edge at most 2048 px, under a name it makes itself. The sender's file is never stored, and no stored file holds EXIF.
 - Each photo has a JPEG thumbnail, longest edge 320 px, written next to it on upload.
-- The time and place results are for administrators. No member sees them, not the reporter and not a ground admin. The API gives distances and times, never the place a photo was taken.
+- The time and place results, with the distance and the minutes, are for administrators. A ground admin who verifies the issue sees only the result and the reasons of the [photo check](photo-check.md). No other member sees anything of it, not even the reporter. The API never gives the place a photo was taken.
 - Storage is local disk for now (`storage.type: local`); Cloudflare R2 is the planned production store.
 
 ## Relationships
