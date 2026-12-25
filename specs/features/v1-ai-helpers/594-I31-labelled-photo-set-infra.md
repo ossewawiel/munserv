@@ -41,7 +41,7 @@ A list in git says which photos, and one command brings them to a machine.
 - [ ] AC6 `python3 scripts/photo-set.py fetch` brings all of it to an empty folder, checks each SHA-256, and says by name what is missing. `check` tests the rules above without a network.
 
 ## Contract
-`backend/src/test/resources/ai/photo-set/manifest.csv`: `id, part, label, asked_type, source_page, file_url, author, licence, sha256, made_from, recipe`. `label`: `honest`, `unrelated`, `other_problem`, `unclear`, `photo_of_screen`, `writing`. `asked_type` is the issue type of the question. `made_from` and `recipe` are for pictures that the script makes.
+`backend/src/test/resources/ai/photo-set/manifest.csv`: `id, part, label, asked_type, source_page, file_url, author, licence, sha256, made_from, recipe, place, scene`. `label`: `honest`, `unrelated`, `other_problem`, `unclear`, `photo_of_screen`, `writing`. `asked_type` is the issue type of the question. `made_from` and `recipe` are for pictures that the script makes. `place` and `scene` let `check` test AC1 and AC2: a place may stand in one part only, and `scene` holds one word each for region, light, ground, distance and focus. The hash of a made picture is that of its pixels, because the bytes of a PNG differ between two builds of Pillow.
 `backend/src/test/resources/ai/photo-set/pairs.csv`: `id, part, first, second, asked_type, same_fault`.
 The pictures lie in `~/.cache/munserv/photo-set`, or where `MUNSERV_PHOTO_SET` points.
 
