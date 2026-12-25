@@ -87,13 +87,13 @@ exits:
     waits_on: [265]
   - id: M8-3
     text: 'A state change reaches a test phone by push within 60 seconds, from the laptop stack, and a member who opted out receives nothing. The app asks for `POST_NOTIFICATIONS`.'
-    by_hand: 'On a test phone, time the push after a state change. Opt out, change the state again, and see that nothing arrives.'
+    by_hand: 'On a test phone, see the app ask to send notifications. Time the push after a state change. Opt out, change the state again, and see that nothing arrives.'
   - id: M8-4
     text: '`verify_new_issue` and `verify_fix` reach a ground admin''s phone by push, and m05 to m08 follow the same channel.'
     missing: 'both types and m05 to m08 leave through the push channel'
   - id: M8-5
     text: 'Admin rows land in the portal inbox, and no message type sends admin email.'
-    missing: 'm09 to m15 land in the portal inbox and send no email'
+    missing: 'm02 and m09 to m15 land in the portal inbox, and no message type sends an admin email'
   - id: M8-6
     text: 'A monthly job sends `monthly_report` in-app to each chief for their level, carrying issues fixed that month.'
     missing: 'the monthly job gives each chief the number of issues fixed in their area'
@@ -102,7 +102,7 @@ exits:
     missing: 'both welcomes still send their email'
   - id: M8-8
     text: 'A new admin gets the temporary password by email, and no API response or portal dialog carries a temporary password.'
-    missing: 'the new admin''s email carries the password, and no API response does'
+    missing: 'the new admin''s email carries the password, and no API response and no portal dialog does'
   - id: M8-9
     text: 'A rejected applicant gets an email that says so.'
     missing: 'a rejection sends the applicant an email that says so'
@@ -111,7 +111,7 @@ exits:
     missing: 'only the account events in the email table call the email service'
   - id: M8-11
     text: 'A logged-out member or admin resets a forgotten password by email, from the app or the portal. The token works once and expires, and an unknown address gets the same reply as a known one.'
-    missing: 'the token works once and expires, and an unknown address gets the same reply as a known one'
+    missing: 'a member in the app and an admin in the portal each reset a password, the token works once and expires, and an unknown address gets the same reply as a known one'
   - id: M8-12
     text: 'A sector admin suspends and reinstates a member in their own sector, and each event sends an email. An admin outside the sector gets 403.'
     missing: 'suspend and reinstate each send an email, and an admin outside the sector gets 403'
