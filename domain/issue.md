@@ -29,10 +29,12 @@ It is the thing the whole system tracks: from a member's photo to a municipal fi
 - A state change writes an `issue_state_history` row with the actor and an optional note.
 - Duplicate reports are linked to the existing issue rather than creating a new one; they raise `reportCount` (manual linking for now).
 - Reporter identity is visible to admins only.
+- The app keeps a copy of the member's own issue list on the phone. The **last sync** is the time the server last sent that list; the app shows it with the copy.
 
 ## Relationships
 - Belongs to a [sector](sector.md) and a reporting [member](member.md).
 - Has many [photos](photo.md) and [verifications](verification.md).
+- Starts as a [queued report](queued-report.md) on the member's phone.
 
 ## Say / do not say
 - Say **issue** for the tracked problem and **report** for one member's submission. Several reports can belong to one issue.

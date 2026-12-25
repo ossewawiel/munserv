@@ -157,6 +157,22 @@ concepts:
     relationships: { belongs_to: [issue] }
     synonyms_avoid: ["image", "attachment", "upload"]
 
+  queued-report:
+    definition: A report, with its photos, that the app keeps on the member's phone until the server confirms all of it.
+    file: queued-report.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    values:
+      queued_report_status: [waiting, refused]
+    transitions:
+      queued_report_status:
+        waiting: [refused]
+        refused: [waiting]
+    relationships: { belongs_to: [member], has_many: [photo] }
+    synonyms_avoid: ["draft", "outbox", "pending report"]
+
   verification:
     definition: A request for a ground admin to confirm on site that a reported issue exists or that a fix is real, with an outcome and an optional reason.
     file: verification.md

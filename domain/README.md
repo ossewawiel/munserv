@@ -24,6 +24,7 @@ Read in this order the first time; each file is short.
 | [issue-type](issue-type.md) | The categories of problem |
 | [heat](heat.md) | The computed urgency score that replaces manual priority |
 | [photo](photo.md) | Evidence attached to an issue |
+| [queued-report](queued-report.md) | A report the app keeps on the phone until the server confirms it |
 | [verification](verification.md) | A ground admin confirming an issue or a fix on site |
 | [ground-admin](ground-admin.md) | A trusted member who verifies for their sector |
 | [message](message.md) | A system notification that may require an action |
