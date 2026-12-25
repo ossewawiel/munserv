@@ -3,7 +3,7 @@ issue: 170
 story: TD170
 title: "findByState and findByPodIdAndAction run against their Postgres enum columns"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/issues/repository, backend/src/main/kotlin/com/munserv/audit/repository, backend/src/test/kotlin/com/munserv/issues/repository, backend/src/test/kotlin/com/munserv/audit/repository]
 ui: false
@@ -14,8 +14,14 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/issues/repository/JpaIssueRepository.kt
+  - backend/src/main/kotlin/com/munserv/audit/repository/JpaAuditLogRepository.kt
+  - backend/src/test/kotlin/com/munserv/issues/repository/JpaIssueRepositoryTest.kt
+  - backend/src/test/kotlin/com/munserv/audit/repository/JpaAuditLogRepositoryTest.kt
+tests_added:
+  - JpaIssueRepositoryTest.should return only issues in the given state when finding by state
+  - JpaAuditLogRepositoryTest.should return only the given action newest first when finding by pod and action
 ---
 
 # TD170 · findByState and findByPodIdAndAction run against their Postgres enum columns (Backend)
