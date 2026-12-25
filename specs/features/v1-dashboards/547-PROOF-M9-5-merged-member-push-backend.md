@@ -4,7 +4,7 @@ story: PROOF-M9-5
 title: "Prove exit M9-5: the merged report's member gets push, and no rejection is counted"
 platform: backend
 status: pending
-depends_on: [532, 534, 490, 502]
+depends_on: [532, 534, 490, 502, 551]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv]
 ui: false
 user_facing: false
