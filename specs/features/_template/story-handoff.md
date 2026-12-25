@@ -13,7 +13,6 @@ eyeball_exempt: []      # acceptance criteria no person can see (a gate passing)
 design_canvas: ""       # set by the designer: canvas URL
 design_artboards: []    # set by the designer: artboard files under design/canvases/<feature>/
 design_approved: false  # set by the orchestrator after the design-reviewer's APPROVE (the user's, until design/direction.md exists)
-created_by: feature-planner
 created_at: ""
 files_changed: []
 tests_added: []
