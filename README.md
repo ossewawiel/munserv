@@ -135,7 +135,7 @@ The next tick applies open switches, oldest first, then answers and closes each 
 
 All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. A later move to a server or to GitHub Actions needs its own copy of that file and something that starts the tick.
 
-**On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm and Flutter and names the Android SDK and the JDK.
+**On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm, Flutter and the GitHub CLI (the one of Ubuntu 24.04 is too old for `gh pr edit`), and names the Android SDK and the JDK.
 
 ```bash
 # Install, or change the hours: writes tick.env once and registers the Windows task
