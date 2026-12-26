@@ -4,14 +4,14 @@ story: M65
 title: "A message on the phone says what it wants"
 platform: mobile
 status: pending
-depends_on: [642]
+depends_on: [642, FIX664M]
 touches: [mobile/lib/features/messages/presentation]
 ui: true
 user_facing: true
 proves: ""
 eyeball_exempt: [AC6]
 design_canvas: ""
-design_artboards: [PhoneMessageListLight, PhoneMessageListDark, PhoneMessageFilterSheetLight, PhoneMessageFilterSheetDark, PhoneMessageListUnreadLight, PhoneMessageListUnreadDark, PhoneMessageListEmptyLight, PhoneMessageListEmptyDark, PhoneMessageWaitingLight, PhoneMessageWaitingDark, PhoneMessageCheckLight, PhoneMessageCheckDark, PhoneMessageAnsweredLight, PhoneMessageAnsweredDark, PhoneMessageLargeText]
+design_artboards: [PhoneMessageListLight, PhoneMessageListDark, PhoneMessageFilterSheetLight, PhoneMessageFilterSheetDark, PhoneMessageListUnreadLight, PhoneMessageListUnreadDark, PhoneMessageListEmptyLight, PhoneMessageListEmptyDark, PhoneMessageWaitingLight, PhoneMessageWaitingDark, PhoneMessageCheckLight, PhoneMessageCheckDark, PhoneMessageClosedLight, PhoneMessageClosedDark, PhoneMessageAnsweredLight, PhoneMessageAnsweredDark, PhoneMessageLargeText]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -31,7 +31,7 @@ The messages in the app follow the look.
 ## Acceptance criteria
 - [ ] AC1 Each row has an icon on a square, the subject in bold, one second line and the date. An unread one is told apart by more than colour.
 - [ ] AC2 The open message has its subject as title, then the text, and its actions at the bottom with one main button.
-- [ ] AC3 A message that was answered says in words which answer was given.
+- [ ] AC3 A message that was answered says in words which answer was given. A check that was closed without this reader says that no answer is needed.
 - [ ] AC4 The filter says in words what is set.
 - [ ] AC5 Everything a member can do and read here today is still there.
 - [ ] AC6 The folder holds no colour, border or size of letters of its own, its texts come from `app_en.arb`, only pictures of these pages change, and format, analysis, tests, goldens and the debug build pass.
@@ -45,6 +45,7 @@ Match the artboards below in `design/canvases/v1-look/`, light and dark. Their o
 | `PhoneMessageFilterSheet`, `PhoneMessageListUnread` | The filter open, and a filter that is set |
 | `PhoneMessageListEmpty` | No messages |
 | `PhoneMessageWaiting`, `PhoneMessageCheck` | An invitation that waits for an answer, and a request for a check |
+| `PhoneMessageClosed` | A request for a check that somebody else answered, or that expired |
 | `PhoneMessageAnswered` | The invitation after the answer |
 | `PhoneMessageLargeText` (light only) | Letters at 200% |
 
@@ -56,7 +57,8 @@ What the direction leaves open, and what the artboards settle:
 - **Open message:** the subject from the server is the title. Then one card with the icon, the kind ("Invitation"), date and time, and the text. When the message is about an issue, a second card leads to it.
 - **Actions:** a `StepActionBar`: the main button lowest, the second above it. The head and the bar stay, the cards scroll. When there is no button to show, there is no bar: a monthly report comes with the action `view`, for which the app has none.
 - **Sending and failure:** as in M67 (#650). The main button keeps its colours and says "Sending your answer" beside the ring, and the second one is off. A failure stands in `FormErrorBanner` above the cards: "Your answer was not sent", and why.
-- **Answered:** the bar is gone, and a card below the text says "Your answer" and "Accepted".
+- **Answered:** the bar is gone, and a card below the text says "Your answer" and "Accepted". For a check it says the outcome: "Confirmed", "Not found", "Not fixed" or "Cannot verify".
+- **Closed:** a message that is `dismissed` has no bar. A card below the text says "This check is closed, so you do not need to answer." The server does not say why it closed, and it also closes a check that expired, so the page does not say that somebody else answered. The issue stays in reach.
 - **Words of the server:** subjects and texts show as the server sends them, with its capitals. A word that is wider than its row breaks.
 
 The design reviewer looks first at `pages/messages`, `pages/message_detail`, and compares them with the artboards.
@@ -67,7 +69,7 @@ None. This story changes how things look. It asks the server for nothing new.
 ## Steps
 1. `mobile/lib/features/messages/presentation/widgets/message_visuals.dart` (new): one `switch` with the icon and the name for each `MessageType`, without colours, as listed above, in place of the two in `message_list_tile.dart` and `message_detail_page.dart`. Names from `app_en.arb`. Test: every type has both.
 2. `message_list_tile.dart`: the row of AC1, with the word for unread in its `Semantics`. `messages_page.dart`: one card with rows; the filter as the artboard.
-3. `message_detail_page.dart`, 277 lines: the text on a card; the actions in a `StepActionBar`. The server sends the answer as `accept`, `decline`, `approve`, `reject`, `confirm`, `cannot_verify`, `dismiss` or `acknowledge`, and the page knows only `accepted` and the like: give each a word, and test it. `message_action_buttons.dart`: exactly one main button. Test: `message_action_buttons_test.dart` (new): each button sends what it sent before, there is no bar for `view`, and a failure shows the banner and keeps the answers.
+3. `message_detail_page.dart`, 277 lines: the text on a card; the actions in a `StepActionBar`. The server sends the answer as `accept`, `decline`, `approve`, `reject`, `dismiss` or `acknowledge`, and for a check as `confirmed`, `not_found`, `not_fixed` or `cannot_verify` (#664). The page knows `accepted` and the like, and the four outcomes, whose words are the `displayName` of `VerificationResult`: give each of the others a word, and test all of them. Test `dismissed` in `message_detail_page_test.dart` (from #664): the sentence, and no bar. `message_action_buttons.dart`: exactly one main button. Test: `message_action_buttons_test.dart` (new): each button sends what it sent before, there is no bar for `view`, and a failure shows the banner and keeps the buttons. A check has one button, "Verify now", which opens its page and sends nothing.
 4. `mobile/lib/l10n/app_en.arb`: every English text of these files.
 5. Make the pictures of these pages anew with `flutter test test/goldens/pages --update-goldens`, and look at each one. Only `messages_*` and `message_detail_*` may differ. When another picture differs, a shared widget changed: take that out.
 

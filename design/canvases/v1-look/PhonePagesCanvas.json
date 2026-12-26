@@ -529,8 +529,24 @@
       "title": "A message that asks for a check, dark"
     },
     {
-      "file": "PhoneMessageAnsweredLight.dc.html",
+      "file": "PhoneMessageClosedLight.dc.html",
       "x": 2820,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "The check was closed without this reader"
+    },
+    {
+      "file": "PhoneMessageClosedDark.dc.html",
+      "x": 2820,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "The check was closed without this reader, dark"
+    },
+    {
+      "file": "PhoneMessageAnsweredLight.dc.html",
+      "x": 3290,
       "y": 7200,
       "w": 390,
       "h": 844,
@@ -538,7 +554,7 @@
     },
     {
       "file": "PhoneMessageAnsweredDark.dc.html",
-      "x": 2820,
+      "x": 3290,
       "y": 8200,
       "w": 390,
       "h": 844,
@@ -546,7 +562,7 @@
     },
     {
       "file": "PhoneMessageLargeText.dc.html",
-      "x": 3290,
+      "x": 3760,
       "y": 7200,
       "w": 390,
       "h": 844,
@@ -633,8 +649,24 @@
       "title": "The reason after a no, dark"
     },
     {
-      "file": "PhoneCheckSendingLight.dc.html",
+      "file": "PhoneCheckReasonFixLight.dc.html",
       "x": 2350,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "What a no can say about a fix"
+    },
+    {
+      "file": "PhoneCheckReasonFixDark.dc.html",
+      "x": 2350,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "What a no can say about a fix, dark"
+    },
+    {
+      "file": "PhoneCheckSendingLight.dc.html",
+      "x": 2820,
       "y": 9600,
       "w": 390,
       "h": 844,
@@ -642,7 +674,7 @@
     },
     {
       "file": "PhoneCheckSendingDark.dc.html",
-      "x": 2350,
+      "x": 2820,
       "y": 10600,
       "w": 390,
       "h": 844,
@@ -650,7 +682,7 @@
     },
     {
       "file": "PhoneCheckFailedLight.dc.html",
-      "x": 2820,
+      "x": 3290,
       "y": 9600,
       "w": 390,
       "h": 844,
@@ -658,7 +690,7 @@
     },
     {
       "file": "PhoneCheckFailedDark.dc.html",
-      "x": 2820,
+      "x": 3290,
       "y": 10600,
       "w": 390,
       "h": 844,
@@ -666,7 +698,7 @@
     },
     {
       "file": "PhoneCheckLargeText.dc.html",
-      "x": 3290,
+      "x": 3760,
       "y": 9600,
       "w": 390,
       "h": 844,
@@ -707,7 +739,7 @@
       "x": 0,
       "y": 9300,
       "w": 1330,
-      "text": "M67 (#650): a check on site. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nOne question, two answers. Head and bar stay, the cards scroll. The photos of the report that M53 (#593) adds get a card of their own between the two cards."
+      "text": "M67 (#650): a check on site. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nOne question, two answers. Head and bar stay, the cards scroll. The bar goes while the keyboard is open. The photos of the report that M53 (#593) adds get a card of their own between the two cards."
     }
   ]
 }
