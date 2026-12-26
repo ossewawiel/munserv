@@ -4,7 +4,7 @@ story: M39
 title: "The app shows the privacy notice, and asks when it is new"
 platform: mobile
 status: pending
-depends_on: [450, 462]
+depends_on: [450, 462, 649]
 touches: [mobile/lib/features/privacy, mobile/lib/features/profile, mobile/lib/routing, mobile/lib/app.dart, mobile/lib/l10n, mobile/widgetbook, design/registry/mobile.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true
@@ -36,7 +36,7 @@ A member can always find the notice, and a member who has not accepted the curre
 - [ ] AC5 The texts around the notice stand in the `.arb` files. Widgetbook shows the states, and analyze, tests and goldens pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the notice from Profile in each language, loading, and without signal; the same notice when it asks to be accepted, while it sends, when it changed meanwhile, and when sending fails; the entry on Profile.
+Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the notice from Profile in each language, loading, and without signal; the same notice when it asks to be accepted, while it sends, when it changed meanwhile, and when sending fails; the entry on Profile.
 
 ## Contract
 Through M38 (#462): `privacyNotice(NoticeLanguage)`, `noticeToAccept` and `PrivacyActions.accept`. An empty line in a section's `text` separates paragraphs. No other API.

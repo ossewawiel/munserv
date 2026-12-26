@@ -51,7 +51,7 @@ The proofs need PR #393 on master. PROOF-M6-2 (#468) and PROOF-M6-3 (#469) wait 
 | Messages about members, B54 | #265, M8 | The new rule in `domain/message.md`; a test looks for every kind |
 | `openapi.json` | Every story that writes it | `touches`. After a merge from master, run `OpenApiContractTest` again; do not merge the JSON by hand |
 | `auth_providers.dart`, `report_queue/`, M37 | M20 to M23 (#413 to #416) | `depends_on` |
-| `profile_page.dart`, M39 and M40 | M7, and the new look | `touches`; all wait for the same pick |
+| `profile_page.dart`, M39 and M40 | M7, and the new look | `touches`; the page of the look comes first (`depends_on`) |
 | `domain/queued-report.md`, `domain/photo.md` | M2's stories | `touches` |
 
 ## After the merge

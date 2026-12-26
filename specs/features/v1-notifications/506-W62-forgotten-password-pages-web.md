@@ -4,7 +4,7 @@ story: W62
 title: "A forgotten password can be reset in the portal"
 platform: web
 status: pending
-depends_on: [497, 504]
+depends_on: [497, 504, 625]
 touches: [web/src/features/auth, web/src/App.tsx, web/src/components/molecules, web/src/locales, design/registry/web.md]
 ui: true
 user_facing: true
@@ -37,7 +37,7 @@ Nobody has to ask another administrator for a new password.
 - [ ] AC6 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the link on the login page; the page that asks for the address, empty, while it works, sent, and after too many tries; the page for the new password, empty, with two different texts, with broken rules, while it works, done, and with a link that no longer works. Members open the second page on a phone, so it needs a narrow artboard.
+Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the link on the login page; the page that asks for the address, empty, while it works, sent, and after too many tries; the page for the new password, empty, with two different texts, with broken rules, while it works, done, and with a link that no longer works. Members open the second page on a phone, so it needs a narrow artboard.
 
 ## Contract
 Through W60 (#504). The link is `<portal>/reset-password#token=<token>`. Routes in the portal: `/forgot-password` and `/reset-password`.

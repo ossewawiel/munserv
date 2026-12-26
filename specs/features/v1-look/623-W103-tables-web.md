@@ -1,0 +1,93 @@
+---
+issue: 623
+story: W103
+title: "Tables are calm on a wide screen and lists on a narrow one"
+platform: web
+status: pending
+depends_on: [622]
+touches: [web/src/components, web/src/theme, web/e2e/visual, design/registry/web.md, web/src/locales]
+ui: true
+user_facing: true
+proves: ""
+eyeball_exempt: [AC5]
+design_canvas: ""
+design_artboards: []
+design_approved: false
+created_by: feature-planner
+created_at: "2026-12-26"
+files_changed: []
+tests_added: []
+---
+
+# W103 · Tables are calm on a wide screen and lists on a narrow one (Web)
+
+Read `web/CLAUDE.md`, `design/direction.md` and `design/registry/web.md`, and the skill `web-data-table` first. This handoff is complete on its own.
+
+The sixth part of the kit. Seven pages and sections use `DataTableCard`, so one change reaches them all.
+
+## Outcome
+All lists of the portal look and work the same, on every screen.
+
+## Acceptance criteria
+- [ ] AC1 A table is one card, with the names of the columns at 14 in the second text colour, and rows of at least 56, each with one bold name and one thin line between them.
+- [ ] AC2 On a narrow screen each row is a row of a list, with the bold name, a second line and what waits. Nothing scrolls sideways.
+- [ ] AC3 Search, filters, tabs, sorting, choosing a page and the actions of a row work as today, and each is at least 48 high.
+- [ ] AC4 A table that loads shows grey rows, an empty one says why with one sentence, and one that fails says what went wrong with a button to try again. All three stay inside the card.
+- [ ] AC5 `design/registry/web.md` is up to date, the gate checks these parts, and lint, typecheck, tests, build and the visual gate pass.
+
+## Visual (ui stories only)
+Match artboard: to be produced by designer, in `design/canvases/v1-look/`. "Table" in `design/direction.md` gives the rules, and "Waiting longest" on `signpost-web-today` shows a row of a list. No reference screen shows a table. Needed, in light and dark: a table with tabs, search, filters and pages; the panel of filters, open and with filters set; a row with its actions; the same table on a phone; and loading, empty, no match and error.
+
+The design reviewer looks first at `organisms-datatablecard`, then the pages with a table, and compares them with the artboards.
+
+## Contract
+None. This story changes how things look. It asks the server for nothing new.
+
+## Steps
+1. `web/src/components/organisms/DataTable.tsx`: the look of the rows and the names of the columns. A new optional field `Column.mobile`: `title`, `second`, `mark` or `hidden`. Below `md` each row becomes a list row from it: a list for a screen reader too, with the actions at its end. Without the field the first column is the title and the others are second lines, so no page has to change now. Test: `DataTable.test.tsx`, both forms.
+2. `web/src/components/organisms/DataTableCard.tsx`: the bar with tabs, search and filters; the panel of filters; the choice of page. The state in the address stays as it is. Test: all of `DataTableCard.test.tsx` stays green.
+3. Same file: loading, empty and error inside the card, with `TableSkeleton`, `EmptyState` and `ErrorState`.
+4. `web/src/components/molecules/Pagination.tsx` is used by no page: delete it with its story, unless the card of step 2 uses it.
+5. Give the seven tables their `mobile` fields only when the plain rule reads badly. That is one line per column in `web/src/features/*`. The page stories do the rest.
+6. `web/e2e/visual/kit.spec.ts`: add `organisms-datatablecard`. Add a story at the width of a phone. Update `design/registry/web.md`.
+7. Baselines: make `typefaces.spec.ts` and `kit.spec.ts` pass first, because the script refuses a report with any other failure. Then take the pictures from CI, as `web/CLAUDE.md` says, all in one commit.
+
+## Do not
+- Do not sort, search or filter in the browser what the server does.
+- Do not change the name of a parameter in the address.
+- Do not hide an action or a column on a phone without a place where it still is.
+- Do not draw stripes, or boxes around rows.
+- Do not touch `specs/requirements/exits.yaml` or a test it names.
+
+## Done when
+```bash
+# every command must exit 0 before you finish; run this block once at the end, not after every step
+cd web && pnpm lint && pnpm typecheck && pnpm test:run && pnpm build
+pnpm test:visual
+cd .. && python3 scripts/validate-domain-language.py
+```
+Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`) and end with a summary of changes. If you cannot finish, set `status: blocked` and end your message with `BLOCKED: <reason>`.
+
+## Eyeball
+```yaml
+- id: E1
+  title: The members in a table and as a list
+  as: sector_admin
+  services: [db, backend, web]
+  url: http://localhost:3000/members
+  steps:
+    - Open Members.
+    - Sort by a column, search for a name, and set a filter.
+    - Make the window as narrow as a phone.
+  expect: Everything works as before, and on the narrow window each member is a row of a list without scrolling sideways.
+  covers: [AC1, AC2, AC3]
+- id: E2
+  title: A search without a match says so
+  as: sector_admin
+  services: [db, backend, web]
+  url: http://localhost:3000/members
+  steps:
+    - Search for letters that no name has.
+  expect: The card stays, and one sentence says that nobody matches.
+  covers: [AC4]
+```

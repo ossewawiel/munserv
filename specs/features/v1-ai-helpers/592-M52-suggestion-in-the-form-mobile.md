@@ -37,7 +37,7 @@ A member who agrees taps twice less, and one who does not agree notices no diffe
 - [ ] AC6 The report holds what the member chose, and no mark that there was a suggestion.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`, at 390x844. It waits for the owner's pick of a look (`design/direction.md`). States needed: the type step with a suggested type, before and after a choice, and with another type chosen; the description with an offered text, after taking it over, and with own text already there; both steps without a suggestion.
+Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`, at 390x844. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the type step with a suggested type, before and after a choice, and with another type chosen; the description with an offered text, after taking it over, and with own text already there; both steps without a suggestion.
 
 ## Contract
 None changes. The report goes out as before.

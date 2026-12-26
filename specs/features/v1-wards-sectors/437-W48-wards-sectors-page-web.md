@@ -37,7 +37,7 @@ A pod admin can build the pod's wards and sectors in the portal, without a devel
 - [ ] AC6 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: an empty pod, a pod without wards, a pod with wards, a sector without a boundary, creating a sector, creating a ward, changing one, each refusal of the server, loading, and the error state. The artboard decides how the list and the map share the page.
+Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: an empty pod, a pod without wards, a pod with wards, a sector without a boundary, creating a sector, creating a ward, changing one, each refusal of the server, loading, and the error state. The artboard decides how the list and the map share the page.
 
 ## Contract
 Through W45: `useBoundaries`, `useCreateWard`, `useUpdateWard`, `useCreateSector`, `useUpdateSector` and `toSaveProblem`. A name has 2 to 100 characters. A sector needs a boundary, a ward does not. A `PUT` replaces everything, so a change of name must send the `boundary`, `wardId` and `archived` that were read.

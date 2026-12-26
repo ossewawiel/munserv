@@ -36,7 +36,7 @@ A pod admin can close a ward or a sector that is no longer used, and open it aga
 - [ ] AC5 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the dialog for a sector, the dialog for a ward, a ward that still has sectors, the list of archived ones, that list when it is empty, and a return that the server refuses.
+Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the dialog for a sector, the dialog for a ward, a ward that still has sectors, the list of archived ones, that list when it is empty, and a return that the server refuses.
 
 ## Contract
 Through W45. A `PUT` replaces everything, so send the `name`, `boundary` and `wardId` that were read. Refusals as a `SaveProblem`: `ward_has_sectors` with the names of the sectors; on a return `overlaps`, `outside`, or `invalid_input` when the sector's ward is archived.

@@ -4,7 +4,7 @@ story: W47
 title: "A map on which a boundary can be drawn"
 platform: web
 status: pending
-depends_on: [435]
+depends_on: [435, 624]
 touches: [web/src/components/molecules, web/src/locales, design/registry]
 ui: true
 user_facing: true
@@ -37,7 +37,7 @@ A pod admin can draw an outline on the map, correct it, and sees what is still w
 - [ ] AC6 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: empty map, one or two corners, a closed outline, a chosen corner, a corner that snaps, an outline that crosses itself, neighbours in view, read only, and the list of coordinates. Show it at desktop and tablet width. The three kinds of outline (pod, ward, sector) must differ by more than colour.
+Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: empty map, one or two corners, a closed outline, a chosen corner, a corner that snaps, an outline that crosses itself, neighbours in view, read only, and the list of coordinates. Show it at desktop and tablet width. The three kinds of outline (pod, ward, sector) must differ by more than colour.
 
 ## Contract
 No route. The component:

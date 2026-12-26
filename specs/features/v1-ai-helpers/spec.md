@@ -75,12 +75,12 @@ A photo check on Haiku is about 2,000 tokens in and 200 out: $0.0003. $1 a day i
 | B125 The export holds what the photo check found about a member's photos | #585 | backend | M11-3 |
 | B126 One command measures the AI helpers on the labelled photos | #586 | backend | M11-3, M11-5, M11-7 |
 | W91 The portal can read the AI account and the duplicate hint | #587 | web | M11-1, M11-7 |
-| W92 The pod chief looks after the AI key in Pod Settings | #588 | web, waits for the look | M11-1 |
-| W93 The issue page says whether a photo looks right or needs a look | #589 | web, waits for the look | M11-3, M11-4 |
-| W94 The issue page points to a likely duplicate beside the merge button | #590 | web, waits for the look | M11-7 |
+| W92 The pod chief looks after the AI key in Pod Settings | #588 | web, waits for a canvas | M11-1 |
+| W93 The issue page says whether a photo looks right or needs a look | #589 | web, waits for a canvas | M11-3, M11-4 |
+| W94 The issue page points to a likely duplicate beside the merge button | #590 | web, waits for a canvas | M11-7 |
 | M51 The app can ask for a suggestion without ever waiting for it | #591 | mobile | M11-2, M11-6 |
-| M52 The report form offers a type and a description from the photo | #592 | mobile, waits for the look | M11-2, M11-6 |
-| M53 A ground admin sees the report's photos and what needs a look | #593 | mobile, waits for the look | M11-3 |
+| M52 The report form offers a type and a description from the photo | #592 | mobile, waits for a canvas | M11-2, M11-6 |
+| M53 A ground admin sees the report's photos and what needs a look | #593 | mobile, waits for a canvas | M11-3 |
 | I31 A labelled set of photos to judge the AI helpers by | #594 | infra | M11-3, M11-5, M11-7 |
 | I32 The laptop plays the AI service, and the showcase is ready for a real key | #595 | infra | M11-1, M11-2 |
 | I33 The AI helpers pass the labelled photos with the owner's key | #596 | infra | M11-3, M11-5, M11-7 |
@@ -92,7 +92,7 @@ A photo check on Haiku is about 2,000 tokens in and 200 out: $0.0003. $1 a day i
 | PROOF-M11-6 Prove exit M11-6: the member decides about the suggestion | #602 | mobile, backend tests | M11-6 |
 | PROOF-M11-7 Prove exit M11-7: the same fault gives a hint, another one does not | #603 | backend, web tests | M11-7 |
 
-"waits for the look" marks the five stories that change a screen.
+"waits for a canvas" marks the five stories that change a screen.
 
 ## Contract
 New: `GET /pod/ai`, `PUT` and `DELETE /pod/ai/key`, `POST /pod/ai/key/test`, `PUT /pod/ai/limit`, `POST /issues/suggestion`, `GET /ai-helpers`. Changed: `check` on the photos of an issue (more keys, and a short form for a ground admin who verifies), `duplicateHint` on an issue for administrators, two keys in the member's export.
@@ -101,7 +101,7 @@ New: `GET /pod/ai`, `PUT` and `DELETE /pod/ai/key`, `POST /pod/ai/key/test`, `PU
 Changed: `ai-helper.md`, `photo-check.md`, `photo.md` (it said that a ground admin sees no result), `personal-data.md`, `audit.md`, `language.yaml` (two concepts were missing).
 
 ## Design
-Five stories change a screen: W92 (#588), W93 (#589), W94 (#590), M52 (#592) and M53 (#593). They wait for the owner's pick of a look, `design/direction.md`, and an approved canvas in `design/canvases/v1-ai-helpers/`.
+Five stories change a screen: W92 (#588), W93 (#589), W94 (#590), M52 (#592) and M53 (#593). They follow `design/direction.md` and wait for an approved canvas in `design/canvases/v1-ai-helpers/`.
 
 ## Known limits
 - 100 honest photos with 2 marked is a pass, and still allows a true rate of up to about 7 in 100. A larger set costs little money and much labelling.

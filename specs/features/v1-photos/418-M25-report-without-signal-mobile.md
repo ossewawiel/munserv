@@ -4,7 +4,7 @@ story: M25
 title: "A report without signal waits on the phone and shows in My Reports"
 platform: mobile
 status: pending
-depends_on: [400, 415, 416]
+depends_on: [400, 415, 416, 644, 646]
 touches: [mobile/lib/features/issues, mobile/lib/features/report_queue, mobile/lib/shared/widgets, mobile/lib/l10n, mobile/test, mobile/widgetbook, design/registry/mobile.md]
 ui: true
 user_facing: true
@@ -23,7 +23,7 @@ tests_added: []
 
 Read `domain/README.md`, `domain/queued-report.md`, `domain/issue.md` and `mobile/CLAUDE.md` first. This handoff is complete on its own.
 
-Waits for the owner's design pick and an approved canvas. The queue (M22 (#415)) and the copy of the list (M23 (#416)) already work without a page. #400 changes the photo step of the same page.
+Waits for an approved canvas, drawn by `design/direction.md`. The queue (M22 (#415)) and the copy of the list (M23 (#416)) already work without a page. #400 changes the photo step of the same page.
 
 ## Outcome
 A member reports in a place without signal, walks on, and sees in My Reports what is still waiting and how old the list is.

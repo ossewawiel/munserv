@@ -4,7 +4,7 @@ story: W54
 title: "Administrators export or erase a member on the members page"
 platform: web
 status: pending
-depends_on: [453, 455, 457]
+depends_on: [453, 455, 457, 630]
 touches: [web/src/features/members, web/src/features/privacy, web/src/locales, design/registry/web.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true
@@ -37,7 +37,7 @@ An administrator can answer a member who asks for their data, or asks to be eras
 - [ ] AC6 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the two actions for an active and for a suspended member; the erase dialog with an empty, a wrong and the right name, while it works, and with each refusal of the server; an export while it works and when it fails. A ground admin already has actions of their own in that column: the artboard decides where the new ones go.
+Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the two actions for an active and for a suspended member; the erase dialog with an empty, a wrong and the right name, while it works, and with each refusal of the server; an export while it works and when it fails. A ground admin already has actions of their own in that column: the artboard decides where the new ones go.
 
 ## Contract
 Through W52 (#457). The server compares the name without regard to capitals and extra spaces; the dialog does the same. A `403` can mean another area; the page then says that this member is not in the administrator's area.

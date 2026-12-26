@@ -54,7 +54,7 @@ None.
 
 ## Do not
 - Do not make a component inside a page lazy. W38 (#475) and W39 (#478) look at those.
-- Do not add texts, a new error page or a story. The look waits for the owner's pick.
+- Do not add texts, a new error page or a story. The look comes with `v1-look`.
 - Do not catch errors of requests. React Query and the pages show those already.
 - Do not send the crash anywhere. Error reports are milestone M5.
 - Do not touch `specs/requirements/exits.yaml` or a test it names. A separate proof handoff does that.

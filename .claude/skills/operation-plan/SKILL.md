@@ -22,7 +22,7 @@ Before you start a step, list `steps` and `decisions` in the store (`db_list`) a
 | `panel/road` | `phases`: the big phases, each with `name`, `when`, `state` (`done`, `now`, `next`, `later`) and `line`. |
 | `panel/pace` | What the forecast is worked out from: `budget`, `costLow`, `costHigh`, `capPerDay`, the build `order`, and `basis`, the sentence that explains it. |
 | `panel/proof` | `text`: the result of the newest North star run. |
-| `milestones/<id>` | The counts and pieces of one roadmap part. `scripts/site-facts.py` writes it. `M7` and `LOOK` hold a `guess` until they are planned; then add their milestone to that script. |
+| `milestones/<id>` | The counts and pieces of one roadmap part. `scripts/site-facts.py` writes it. `M7` holds a `guess` until it is planned; then add its milestone to that script. |
 | `features/<id>` | One thing a person can use now: `where`, `title`, `line`, `icon`, `since`, `order`. |
 | `diary/<day>` | What happened on a day, such as `2026-12-26`: `title`, and `items` with `text` and optionally `url`. |
 | `library/<id>` | One page, design, report or tool: `kind` (`Start here`, `Designs`, `Reports and decisions`, `Guides`, `Live tools`), `title`, `line`, `url`, `icon`, `date`. |

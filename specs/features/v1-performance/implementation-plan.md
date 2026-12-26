@@ -11,7 +11,6 @@ Plan step: S29. Read `spec.md` in this folder for the decisions.
 | 4 | B31 (#470) after #408, then B32 (#471) after #379, and B33 (#472) | `backend-implementer` | merged |
 | 5 | W39 (#478), M27 (#479) | `web-implementer`, `mobile-implementer` | merged |
 | 6 | PROOF-M3-1 (#481), PROOF-M3-2 (#482) | `prover` | the North star run on master says `proven` |
-| any | M28 (#480) | `mobile-implementer` | `design/direction.md` |
 
 Phases 1 to 3 and phases 4 and 5 do not touch each other, so they can run side by side. Both proofs need PR #393 on master.
 
@@ -28,7 +27,6 @@ Phases 1 to 3 and phases 4 and 5 do not touch each other, so they can run side b
 | B33 (#472) | B31 (#470) | The list query |
 | W39 (#478) | B33 (#472) | The route |
 | M27 (#479) | B33 (#472) | The route |
-| M28 (#480) | the owner's design pick | The typeface |
 | PROOF-M3-1 (#481) | W36 (#473), W37 (#474), W38 (#475), I17 (#476), I16 (#477) | Everything the exit's text names |
 | PROOF-M3-2 (#482) | B31 (#470), B32 (#471) | The same |
 
@@ -45,7 +43,7 @@ Phases 1 to 3 and phases 4 and 5 do not touch each other, so they can run side b
 | W38 (#475), the login page | W34 (#401) | `touches`; W34 waits for the design pick |
 | W37 (#474), `App.tsx` | TD338W (#338), W48 (#437) and every story with a new page | `touches`. A new page is lazy from then on |
 | M27 (#479), `issue_providers.dart` and the map page | #380, M20 (#413), M23 (#416), M24 (#417), M25 (#418) | `touches` |
-| I17 (#476), M28 (#480), `mobile/pubspec.yaml` and `mobile/assets` | M21 (#414), M22 (#415), M24 (#417) | `touches` |
+| I17 (#476), `mobile/pubspec.yaml` and `mobile/assets` | M21 (#414), M22 (#415), M24 (#417), M28 (#480, in `v1-look`) | `touches` |
 | All workflow edits | every other milestone | Only I16 (#477) holds them |
 
 ## After the merge
