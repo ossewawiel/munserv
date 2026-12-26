@@ -4,7 +4,7 @@ story: W114
 title: "Messages say what they want from you"
 platform: web
 status: pending
-depends_on: [624]
+depends_on: [624, 265, 267, 381]
 touches: [web/src/features/messages]
 ui: true
 user_facing: true
@@ -58,7 +58,7 @@ What the direction leaves open, and what the artboards settle:
 - **Answered:** the mark and the word of the answer, then "You answered on" with the date and time of `actionedAt`. The server stores the action, such as `approve`: map each one to its word in `messages.actionResults`, and add "Cannot Verify".
 - **Phone:** "Back" is the first button on the card of the message.
 - **Empty and failed:** one card over the whole width. An empty list keeps its filter. A failure shows `ErrorState` with "Try again", not "No messages".
-- **Open:** "Reject" and "Cannot Verify" send `decline` today, and the server accepts only `reject` and `cannot_verify` there. Step 2 keeps what is sent until that is decided.
+- **What is sent:** #267 makes "Reject" send `reject` and "Cannot Verify" send `cannot_verify`. It merges first. Step 2 keeps what the page then sends.
 
 The design reviewer looks first at `pages-routes--messages`, `pages-routes--message-detail`, `features-messages-*`, and compares them with the artboards.
 
