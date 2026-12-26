@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-26T08:59:53Z"
+  "at": "2026-12-26T09:22:36Z"
  },
  "title": "MunServ look: the web kit",
  "launch": {
@@ -64,6 +64,14 @@
    "title": "Rail · list of reports opened from another page, at 800 high",
    "page": "w102"
   },
+  "WebRailReportsOver.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1024,
+   "h": 768,
+   "title": "Rail · below 1200 the list lies over the page",
+   "page": "w102"
+  },
   "WebRailDark.dc.html": {
    "x": 0,
    "y": 1020,
@@ -102,6 +110,14 @@
    "w": 1440,
    "h": 800,
    "title": "Rail · list of reports opened from another page, at 800 high · dark",
+   "page": "w102"
+  },
+  "WebRailReportsOverDark.dc.html": {
+   "x": 7600,
+   "y": 1020,
+   "w": 1024,
+   "h": 768,
+   "title": "Rail · below 1200 the list lies over the page · dark",
    "page": "w102"
   },
   "WebBarPerson.dc.html": {
@@ -296,8 +312,16 @@
    "title": "Phone · list of messages",
    "page": "w102"
   },
-  "WebNarrowSupport.dc.html": {
+  "WebNarrowPodName.dc.html": {
    "x": 940,
+   "y": 7760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · a long pod name and the logo of the pod",
+   "page": "w102"
+  },
+  "WebNarrowSupport.dc.html": {
+   "x": 1410,
    "y": 7760,
    "w": 390,
    "h": 844,
@@ -320,8 +344,16 @@
    "title": "Phone · list of messages · dark",
    "page": "w102"
   },
-  "WebNarrowSupportDark.dc.html": {
+  "WebNarrowPodNameDark.dc.html": {
    "x": 940,
+   "y": 8724,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · a long pod name and the logo of the pod · dark",
+   "page": "w102"
+  },
+  "WebNarrowSupportDark.dc.html": {
+   "x": 1410,
    "y": 8724,
    "w": 390,
    "h": 844,
@@ -392,8 +424,16 @@
    "title": "Table · loading",
    "page": "w103"
   },
-  "WebTableError.dc.html": {
+  "WebTableMedium.dc.html": {
    "x": 12160,
+   "y": 0,
+   "w": 1024,
+   "h": 1200,
+   "title": "Table · in a card below 960 it is a list, at 1024",
+   "page": "w103"
+  },
+  "WebTableError.dc.html": {
+   "x": 13264,
    "y": 0,
    "w": 1440,
    "h": 900,
@@ -402,7 +442,7 @@
   },
   "WebTableAllDark.dc.html": {
    "x": 0,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 800,
    "title": "Table · every part of the card at once (story, not a page) · dark",
@@ -410,7 +450,7 @@
   },
   "WebTableMembersDark.dc.html": {
    "x": 1520,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · tabs, rows with their actions, pages · dark",
@@ -418,7 +458,7 @@
   },
   "WebTableSearchDark.dc.html": {
    "x": 3040,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · search, filters, sorting; the keyboard on an action · dark",
@@ -426,7 +466,7 @@
   },
   "WebTableFiltersDark.dc.html": {
    "x": 4560,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · panel of filters, nothing set · dark",
@@ -434,7 +474,7 @@
   },
   "WebTableFiltersSetDark.dc.html": {
    "x": 6080,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · panel of filters, two set · dark",
@@ -442,7 +482,7 @@
   },
   "WebTableNoMatchDark.dc.html": {
    "x": 7600,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · no match · dark",
@@ -450,7 +490,7 @@
   },
   "WebTableEmptyDark.dc.html": {
    "x": 9120,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · empty · dark",
@@ -458,15 +498,23 @@
   },
   "WebTableLoadingDark.dc.html": {
    "x": 10640,
-   "y": 1020,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · loading · dark",
    "page": "w103"
   },
-  "WebTableErrorDark.dc.html": {
+  "WebTableMediumDark.dc.html": {
    "x": 12160,
-   "y": 1020,
+   "y": 1320,
+   "w": 1024,
+   "h": 1200,
+   "title": "Table · in a card below 960 it is a list, at 1024 · dark",
+   "page": "w103"
+  },
+  "WebTableErrorDark.dc.html": {
+   "x": 13264,
+   "y": 1320,
    "w": 1440,
    "h": 900,
    "title": "Table · failed · dark",
@@ -474,7 +522,7 @@
   },
   "WebNarrowTable.dc.html": {
    "x": 0,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
    "h": 1480,
    "title": "Phone · members as a list, whole page",
@@ -482,15 +530,15 @@
   },
   "WebNarrowTableTools.dc.html": {
    "x": 470,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
-   "h": 1180,
-   "title": "Phone · search, filters, sorting, actions of a row",
+   "h": 844,
+   "title": "Phone · search, one filter set, sorting, actions of a row",
    "page": "w103"
   },
   "WebNarrowTableTabs.dc.html": {
    "x": 940,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
    "h": 844,
    "title": "Phone · the tabs as one choice, open",
@@ -498,7 +546,7 @@
   },
   "WebNarrowTableFilters.dc.html": {
    "x": 1410,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
    "h": 844,
    "title": "Phone · panel of filters, two set",
@@ -506,7 +554,7 @@
   },
   "WebNarrowTableNoMatch.dc.html": {
    "x": 1880,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
    "h": 844,
    "title": "Phone · no match",
@@ -514,7 +562,7 @@
   },
   "WebNarrowTableEmpty.dc.html": {
    "x": 2350,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
    "h": 844,
    "title": "Phone · empty",
@@ -522,7 +570,7 @@
   },
   "WebNarrowTableLoading.dc.html": {
    "x": 2820,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
    "h": 844,
    "title": "Phone · loading",
@@ -530,7 +578,7 @@
   },
   "WebNarrowTableError.dc.html": {
    "x": 3290,
-   "y": 2400,
+   "y": 3000,
    "w": 390,
    "h": 844,
    "title": "Phone · failed",
@@ -538,7 +586,7 @@
   },
   "WebNarrowTableDark.dc.html": {
    "x": 0,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
    "h": 1480,
    "title": "Phone · members as a list, whole page · dark",
@@ -546,15 +594,15 @@
   },
   "WebNarrowTableToolsDark.dc.html": {
    "x": 470,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
-   "h": 1180,
-   "title": "Phone · search, filters, sorting, actions of a row · dark",
+   "h": 844,
+   "title": "Phone · search, one filter set, sorting, actions of a row · dark",
    "page": "w103"
   },
   "WebNarrowTableTabsDark.dc.html": {
    "x": 940,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
    "h": 844,
    "title": "Phone · the tabs as one choice, open · dark",
@@ -562,7 +610,7 @@
   },
   "WebNarrowTableFiltersDark.dc.html": {
    "x": 1410,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
    "h": 844,
    "title": "Phone · panel of filters, two set · dark",
@@ -570,7 +618,7 @@
   },
   "WebNarrowTableNoMatchDark.dc.html": {
    "x": 1880,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
    "h": 844,
    "title": "Phone · no match · dark",
@@ -578,7 +626,7 @@
   },
   "WebNarrowTableEmptyDark.dc.html": {
    "x": 2350,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
    "h": 844,
    "title": "Phone · empty · dark",
@@ -586,7 +634,7 @@
   },
   "WebNarrowTableLoadingDark.dc.html": {
    "x": 2820,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
    "h": 844,
    "title": "Phone · loading · dark",
@@ -594,7 +642,7 @@
   },
   "WebNarrowTableErrorDark.dc.html": {
    "x": 3290,
-   "y": 4000,
+   "y": 4600,
    "w": 390,
    "h": 844,
    "title": "Phone · failed · dark",
@@ -911,11 +959,13 @@
   "WebRailWards.dc.html",
   "WebRailSectors.dc.html",
   "WebRailReports.dc.html",
+  "WebRailReportsOver.dc.html",
   "WebRailDark.dc.html",
   "WebRailPodChiefDark.dc.html",
   "WebRailWardsDark.dc.html",
   "WebRailSectorsDark.dc.html",
   "WebRailReportsDark.dc.html",
+  "WebRailReportsOverDark.dc.html",
   "WebBarPerson.dc.html",
   "WebBarLanguage.dc.html",
   "WebBarMessages.dc.html",
@@ -940,9 +990,11 @@
   "WebNarrowMenuListDark.dc.html",
   "WebNarrowPerson.dc.html",
   "WebNarrowMessages.dc.html",
+  "WebNarrowPodName.dc.html",
   "WebNarrowSupport.dc.html",
   "WebNarrowPersonDark.dc.html",
   "WebNarrowMessagesDark.dc.html",
+  "WebNarrowPodNameDark.dc.html",
   "WebNarrowSupportDark.dc.html",
   "WebTableAll.dc.html",
   "WebTableMembers.dc.html",
@@ -952,6 +1004,7 @@
   "WebTableNoMatch.dc.html",
   "WebTableEmpty.dc.html",
   "WebTableLoading.dc.html",
+  "WebTableMedium.dc.html",
   "WebTableError.dc.html",
   "WebTableAllDark.dc.html",
   "WebTableMembersDark.dc.html",
@@ -961,6 +1014,7 @@
   "WebTableNoMatchDark.dc.html",
   "WebTableEmptyDark.dc.html",
   "WebTableLoadingDark.dc.html",
+  "WebTableMediumDark.dc.html",
   "WebTableErrorDark.dc.html",
   "WebNarrowTable.dc.html",
   "WebNarrowTableTools.dc.html",
@@ -1023,14 +1077,14 @@
    "y": -240,
    "text": "The rail",
    "kind": "title1",
-   "maxW": 7520,
+   "maxW": 8624,
    "page": "w102"
   },
   "n_rail": {
    "x": -640,
    "y": 0,
    "w": 520,
-   "text": "The rail is 104 wide and keeps every entry, with its word. An entry with a list has a small arrow.\n\nA list opens beside the rail, 240 wide, and pushes the page aside. One list is open at a time. The list of the open page stays open.\n\nA white tile is the open page. A darker green tile is a list you opened from another page.",
+   "text": "The rail is 104 wide and keeps every entry, with its word. An entry with a list has a small arrow.\n\nFrom 1200 a list opens beside the rail, 240 wide, and pushes the page aside. Below 1200 it lies over the page and has a close button. One list is open at a time: closing a new one brings back the list of the open page.\n\nA white tile is the open page. A darker green tile is a list you opened from another page.",
    "size": "m",
    "fill": "gray",
    "page": "w102"
@@ -1064,7 +1118,7 @@
    "x": -640,
    "y": 4800,
    "w": 520,
-   "text": "Below 900 the rail makes room. One button opens the same rail and the same list over the page. It closes by the page beside it, by Escape, and by a choice.\n\nOn a phone the head leaves out the last step of the way, because the title says it. A screen reader still gets it.",
+   "text": "Below 900 the rail makes room. One button opens the same rail and the same list over the page. The list has a close button of 48. Both close by the page beside them, by Escape, and by a choice.\n\nOn a phone the head leaves out the last step of the way, because the title says it. A screen reader still gets it.",
    "size": "m",
    "fill": "gray",
    "page": "w102"
@@ -1074,14 +1128,14 @@
    "y": 7520,
    "text": "The bar on a phone",
    "kind": "title1",
-   "maxW": 1440,
+   "maxW": 1800,
    "page": "w102"
   },
   "n_barn": {
    "x": -640,
    "y": 7760,
    "w": 520,
-   "text": "Support access has a line of its own below the bar. The words do not fit in the bar.",
+   "text": "Support access has a line of its own below the bar. The words do not fit in the bar.\n\nA name of a pod takes two lines at most. The full name is a hint.",
    "size": "m",
    "fill": "gray",
    "page": "w102"
@@ -1091,21 +1145,21 @@
    "y": -240,
    "text": "The table",
    "kind": "title1",
-   "maxW": 13600,
+   "maxW": 14704,
    "page": "w103"
   },
   "n_table": {
    "x": -640,
    "y": 0,
    "w": 520,
-   "text": "Rows are 65 high. The name is bold, the rest is 14. Every action is 48 by 48, with its name in a hint.\n\nThe first frame shows every part of the card at once. It is a story in Storybook, not a page.\n\nOpen: story W113 wants the set filters in words. The place for them is one line of 14 below the search field.",
+   "text": "The width of the card chooses the form. From 960 it holds a table, below it the same list as on a phone.\n\nRows are 65 high. The name is bold, the rest is 14. Every action is 48 by 48, with its name in a hint.\n\nThe first frame shows every part of the card at once. It is a story in Storybook, not a page.\n\nOpen: story W113 wants the set filters in words. The place for them is one line of 14 below the search field.",
    "size": "m",
    "fill": "gray",
    "page": "w103"
   },
   "t_tablen": {
    "x": 0,
-   "y": 2160,
+   "y": 2760,
    "text": "The table on a phone, as a list",
    "kind": "title1",
    "maxW": 3680,
@@ -1113,9 +1167,9 @@
   },
   "n_tablen": {
    "x": -640,
-   "y": 2400,
+   "y": 3000,
    "w": 520,
-   "text": "Tabs become one choice. Each row is a block: name, second lines, then its mark on the left and its actions on the right. A bare number or date gets the name of its column.\n\nSorting gets a choice and a button for the direction, because the head of the table is gone.",
+   "text": "Tabs become one choice. Each row is a block: name, second lines, then its mark on the left and its actions on the right. A bare number or date gets the name of its column.\n\nSorting has a line of its own: a choice and a button for the direction, because the head of the table is gone.",
    "size": "m",
    "fill": "gray",
    "page": "w103"
