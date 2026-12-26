@@ -7,6 +7,7 @@ import com.munserv.shared.api.ErrorBody
 import com.munserv.shared.api.ErrorCodes
 import com.munserv.shared.api.ErrorResponse
 import com.munserv.shared.security.RequireRole
+import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.MemberId
 import com.munserv.verification.service.VerificationResult
 import com.munserv.verification.service.VerificationService
@@ -20,6 +21,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -65,7 +67,7 @@ class VerificationController(
                 content = [Content(schema = Schema(implementation = IssueVerificationResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or the issue is outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Issue not found"),
             ApiResponse(responseCode = "409", description = "Pending verification already exists"),
         ],
@@ -76,12 +78,12 @@ class VerificationController(
         @Parameter(description = "Issue UUID")
         @PathVariable issueId: UUID,
         @RequestBody request: RequestVerificationRequest,
-        @AuthenticationPrincipal memberId: String?,
+        @Parameter(hidden = true) authentication: Authentication?,
     ): ResponseEntity<*> {
-        val memberIdValue = parseMemberId(memberId) ?: return unauthorizedResponse()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val issueIdValue = IssueId(issueId)
 
-        return when (val result = verificationService.requestVerification(issueIdValue, request, memberIdValue)) {
+        return when (val result = verificationService.requestVerification(issueIdValue, request, actor)) {
             is VerificationResult.Success -> ResponseEntity.ok(result.data)
             is VerificationResult.NotFound -> notFoundResponse(result.message)
             is VerificationResult.Conflict -> conflictResponse(result.message)
@@ -105,7 +107,7 @@ class VerificationController(
                 content = [Content(schema = Schema(implementation = OverrideStateResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or the issue is outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Issue not found"),
         ],
     )
@@ -115,13 +117,13 @@ class VerificationController(
         @Parameter(description = "Issue UUID")
         @PathVariable issueId: UUID,
         @RequestBody request: OverrideStateRequest,
-        @AuthenticationPrincipal memberId: String?,
+        @Parameter(hidden = true) authentication: Authentication?,
     ): ResponseEntity<*> {
-        val memberIdValue = parseMemberId(memberId) ?: return unauthorizedResponse()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val issueIdValue = IssueId(issueId)
         val newState = IssueState.fromString(request.state)
 
-        return when (val result = verificationService.adminOverrideState(issueIdValue, newState, memberIdValue)) {
+        return when (val result = verificationService.adminOverrideState(issueIdValue, newState, actor)) {
             is VerificationResult.Success -> ResponseEntity.ok(mapOf("status" to "updated"))
             is VerificationResult.NotFound -> notFoundResponse(result.message)
             is VerificationResult.Conflict -> conflictResponse(result.message)

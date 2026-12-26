@@ -19,7 +19,9 @@ Usage: python3 scripts/dev-seed.py [--base-url http://localhost:8080] [--mailpit
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -44,6 +46,15 @@ class Api:
     def __init__(self, base_url: str, mailpit_url: str) -> None:
         self.base = base_url.rstrip("/") + "/api/v1"
         self.mailpit = mailpit_url.rstrip("/") + "/api/v1"
+        self.mailpit_auth = os.environ.get("MAILPIT_AUTH", "")
+
+    def mail(self, path: str) -> dict:
+        """One GET on Mailpit's API. MAILPIT_AUTH, `name:password`, is for a Mailpit that asks for one."""
+        req = urllib.request.Request(self.mailpit + path)
+        if self.mailpit_auth:
+            req.add_header("Authorization", f"Basic {base64.b64encode(self.mailpit_auth.encode()).decode()}")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.load(resp)
 
     def call(self, method: str, path: str, body: dict | None = None, token: str | None = None) -> tuple[int, dict]:
         data = json.dumps(body).encode() if body is not None else None
@@ -72,11 +83,8 @@ class Api:
 def mailed_temp_password(api: Api, email: str) -> str | None:
     """The temporary password from the newest approval mail Mailpit holds for this address."""
     query = urllib.parse.quote(f"to:{email}")
-    with urllib.request.urlopen(f"{api.mailpit}/search?query={query}", timeout=10) as resp:
-        messages = json.load(resp)["messages"]
-    for message in messages:
-        with urllib.request.urlopen(f"{api.mailpit}/message/{message['ID']}", timeout=10) as resp:
-            match = TEMP_PASSWORD.search(json.load(resp)["Text"])
+    for message in api.mail(f"/search?query={query}")["messages"]:
+        match = TEMP_PASSWORD.search(api.mail(f"/message/{message['ID']}")["Text"])
         if match:
             return match.group(1)
     return None

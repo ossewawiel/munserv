@@ -9,6 +9,9 @@ import com.munserv.issues.service.IssueService
 import com.munserv.photos.domain.IssuePhoto
 import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.repository.IssuePhotoRepository
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
@@ -32,6 +35,9 @@ class IssuePhotoServiceTest {
     private val validationService: PhotoValidationService = mockk(relaxed = true)
     private val issueService: IssueService = mockk()
     private val verificationService: VerificationService = mockk()
+    private val sectorScopeService: SectorScopeService = mockk()
+    private val adminActor: AdminActor = AdminActor.Administrator(AdminId.generate())
+    private val admin = PhotoActor.Admin(adminActor)
     private val file: MultipartFile = mockk(relaxed = true)
     private val clock: Clock = Clock.fixed(Instant.parse("2026-01-15T10:30:00Z"), ZoneOffset.UTC)
 
@@ -70,7 +76,9 @@ class IssuePhotoServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = IssuePhotoService(repository, storageService, validationService, issueService, verificationService, clock)
+        service =
+            IssuePhotoService(repository, storageService, validationService, issueService, verificationService, sectorScopeService, clock)
+        every { sectorScopeService.mayActIn(any(), any()) } returns true
         every { issueService.findById(issueId) } returns IssueResult.Success(issue)
         every { validationService.validate(any()) } returns ValidationResult.Valid
         every { storageService.store(any(), any()) } returns UploadResult.Success("u", "t")
@@ -91,7 +99,17 @@ class IssuePhotoServiceTest {
 
         @Test
         fun `should return Success when an admin uploads`() {
-            service.uploadPhoto(issueId, file, PhotoActor.Admin).shouldBeInstanceOf<PhotoResult.Success>()
+            service.uploadPhoto(issueId, file, admin).shouldBeInstanceOf<PhotoResult.Success>()
+        }
+
+        @Test
+        fun `should return Forbidden and store nothing when the issue is outside the admin's area`() {
+            every { sectorScopeService.mayActIn(adminActor, issue.sectorId) } returns false
+
+            service.uploadPhoto(issueId, file, admin).shouldBeInstanceOf<PhotoResult.Forbidden>()
+            verify(exactly = 0) { validationService.validate(any()) }
+            verify(exactly = 0) { storageService.store(any(), any()) }
+            verify(exactly = 0) { repository.save(any()) }
         }
 
         @Test
@@ -124,7 +142,7 @@ class IssuePhotoServiceTest {
         fun `should return IssueNotFound when the issue does not exist`() {
             every { issueService.findById(issueId) } returns IssueResult.NotFound(issueId)
 
-            service.uploadPhoto(issueId, file, PhotoActor.Admin) shouldBe PhotoResult.IssueNotFound(issueId)
+            service.uploadPhoto(issueId, file, admin) shouldBe PhotoResult.IssueNotFound(issueId)
         }
     }
 
@@ -139,7 +157,16 @@ class IssuePhotoServiceTest {
 
         @Test
         fun `should return Success when an admin deletes`() {
-            service.deletePhoto(photoId, PhotoActor.Admin).shouldBeInstanceOf<PhotoResult.Success>()
+            service.deletePhoto(photoId, admin).shouldBeInstanceOf<PhotoResult.Success>()
+        }
+
+        @Test
+        fun `should return Forbidden and delete nothing when the issue is outside the admin's area`() {
+            every { sectorScopeService.mayActIn(adminActor, issue.sectorId) } returns false
+
+            service.deletePhoto(photoId, admin).shouldBeInstanceOf<PhotoResult.Forbidden>()
+            verify(exactly = 0) { storageService.delete(any()) }
+            verify(exactly = 0) { repository.deleteById(any()) }
         }
 
         @Test
@@ -159,7 +186,7 @@ class IssuePhotoServiceTest {
         fun `should return NotFound when the photo does not exist`() {
             every { repository.findById(photoId) } returns null
 
-            service.deletePhoto(photoId, PhotoActor.Admin) shouldBe PhotoResult.NotFound(photoId)
+            service.deletePhoto(photoId, admin) shouldBe PhotoResult.NotFound(photoId)
         }
     }
 }

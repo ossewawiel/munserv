@@ -3,7 +3,7 @@ issue: 573
 story: I42
 title: "The owner reads the showcase's account email on a phone"
 platform: infra
-status: pending
+status: completed
 depends_on: [I41]
 touches: [infrastructure/docker, scripts/console, infrastructure/docs, backend/src/main/resources/application-demo.yml]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [infrastructure/docker/docker-compose.yml, infrastructure/docs/demo-vpn.md, infrastructure/CLAUDE.md, backend/src/main/resources/application-demo.yml, scripts/dev-seed.py, scripts/console/showcase_mail.py, scripts/console/showcase.py, scripts/console/showcase_reset.py, scripts/console/config.py, scripts/console/server.py, scripts/console/README.md, scripts/tui/api.py, scripts/tui/app.py]
+tests_added: [scripts/test-console.py, scripts/test-tui.py]
 ---
 
 # I42 · The owner reads the showcase's account email on a phone (Infra)
@@ -29,14 +29,16 @@ The main session builds it; there is no infra implementer. The showcase sends it
 During the demo, the owner opens a page on the phone and reads the mail that a new member got.
 
 ## Acceptance criteria
-- [ ] AC1 The showcase has a mail catcher of its own. No mail of development shows in it, and none of the showcase in the other.
-- [ ] AC2 Its page asks for a name and a password. Without a password file it listens on this machine only.
-- [ ] AC3 The page opens on a phone at the showcase's host (I41), on the port that `demo-vpn.md` names.
-- [ ] AC4 A reset of the showcase (I40, #571) empties it.
-- [ ] AC5 `scripts/dev-seed.py` still reads the temporary password when it seeds the showcase.
+- [x] AC1 The showcase has a mail catcher of its own. No mail of development shows in it, and none of the showcase in the other.
+- [x] AC2 Its page asks for a name and a password. Without a password file it does not start.
+- [x] AC3 The page opens on a phone at the showcase's host (I41), on the port that `demo-vpn.md` names.
+- [x] AC4 A reset of the showcase (I40, #571) empties it.
+- [x] AC5 `scripts/dev-seed.py` still reads the temporary password when it seeds the showcase.
 
 ## Contract
 None of the product API. Mailpit reads its users from `MP_UI_AUTH_FILE`. Its API then asks for the same password.
+
+Decided while building, 2026-12-25: the page is on localhost only, also when it has a password, and a phone reaches it through the tunnel's door. The home network never sees it. Without the password file the container cannot start, which is stricter than the plan's "listens on this machine only".
 
 ## Steps
 1. `infrastructure/docker/docker-compose.yml`: a service `mailpit-demo`, the image of `mailpit`, ports 1027 (SMTP, this machine only) and 8027.
