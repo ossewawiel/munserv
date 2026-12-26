@@ -352,7 +352,6 @@ Each issue type has a distinctive visual representation using the `IssueTypeVisu
 | Traffic Light | `traffic` | Red #C62828 | #FFEBEE |
 | Street Light | `lightbulb` | Amber #F9A825 | #FFFDE7 |
 | Illegal Dumping | `delete` | Green #2E7D32 | #E8F5E9 |
-| Road Damage | `trending_down` | Blue Grey #37474F | #ECEFF1 |
 | Other | `help` | Grey #616161 | #F5F5F5 |
 
 ### 10.2 IssueTypeVisuals Class
