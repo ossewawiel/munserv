@@ -86,9 +86,9 @@ The stories below have `design_approved: true` from the start, because the direc
 
 | Waits for a canvas | What the direction leaves open |
 |---|---|
-| W102 | Lists below an entry of the rail, small screens, menus of the bar |
-| W103 | Filters, tabs, pages and a table on a phone |
-| W104 | Long forms in a dialog, messages after an action, loading |
+| W102 | Lists below an entry of the rail, small screens, menus of the bar. Drawn and approved |
+| W103 | Filters, tabs, pages and a table on a phone. Drawn and approved |
+| W104 | Long forms in a dialog, messages after an action, loading. Drawn and approved |
 | W107, M61 | Filters, a map with pins |
 | W110 | A long row of actions, today's and four that come |
 | W114, M65 | A list beside an open message, twelve types |
@@ -126,9 +126,9 @@ None traces to an exit of `specs/requirements/v1.md`: they carry out the owner's
 | W99 Buttons and fields are large, clear and easy to hit | #619 | web | S64 | none |
 | W100 States, types and heat are marks you can read without colour | #620 | web | S64 | none |
 | W101 The way of an issue is a road, and figures are large | #621 | web | S64 | none |
-| W102 A green rail and a quiet bar lead through the portal | #622 | web | S64 | needed |
-| W103 Tables are calm on a wide screen and lists on a narrow one | #623 | web | S64 | needed |
-| W104 Dialogs ask one question, and a page always says how it stands | #624 | web | S64 | needed |
+| W102 A green rail and a quiet bar lead through the portal | #622 | web | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w102) |
+| W103 Tables are calm on a wide screen and lists on a narrow one | #623 | web | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w103) |
+| W104 Dialogs ask one question, and a page always says how it stands | #624 | web | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w104) |
 | W105 Login and register are one clear card each | #625 | web | S65 | none |
 | W106 The first steps of a new administrator are one question at a time | #626 | web | S65 | none |
 | W107 The list and the map of issues read at a glance | #627 | web | S65 | needed |
