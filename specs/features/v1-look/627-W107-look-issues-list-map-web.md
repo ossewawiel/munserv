@@ -11,7 +11,7 @@ user_facing: true
 proves: ""
 eyeball_exempt: [AC6]
 design_canvas: ""
-design_artboards: []
+design_artboards: [WebIssues, WebIssuesDark, WebIssuesFilters, WebIssuesFiltersDark, WebIssuesNoMatch, WebIssuesNoMatchDark, WebIssuesPhone, WebIssuesPhoneDark, WebIssuesPhoneFilters, WebIssuesPhoneFiltersDark, WebIssuesTablet, WebIssuesTabletDark, WebIssueMap, WebIssueMapDark, WebIssueMapPin, WebIssueMapPinDark, WebIssueMapPhone, WebIssueMapPhoneDark, WebIssueMapPhonePin, WebIssueMapPhonePinDark]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -29,7 +29,7 @@ The marks come from W100 (#620), the table from W103 (#623). The list and the ma
 Both pages about issues follow the look.
 
 ## Acceptance criteria
-- [ ] AC1 In the list each issue has its type as bold name with its icon, then the place, the state, the heat and the age, and on a narrow screen it is a row of a list with the same facts.
+- [ ] AC1 In the list each issue has its type as bold name with its icon, then the place (not before the server sends one, see Visual), the state, the heat and the age, and on a narrow screen it is a row of a list with the same facts.
 - [ ] AC2 The filters say in words which ones are set, and one button takes them all away.
 - [ ] AC3 On the map each pin has the icon of its type, and does not depend on its colour. The small card of a pin shows type, state and heat as the marks, with the way to the issue.
 - [ ] AC4 The map fills the height that is left, and the buttons for the types stay in reach on a narrow screen.
@@ -37,7 +37,25 @@ Both pages about issues follow the look.
 - [ ] AC6 The folder holds no colour, border, shadow or size of letters of its own, only pictures of this page change, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. The rows follow "Waiting longest" on `signpost-web-today`. No reference screen shows a list with filters, or a map with pins. Needed, in light and dark: the list, wide and narrow; filters set; the map with pins, one chosen with its card; the map on a phone.
+Match the artboards below in `design/canvases/v1-look/`. Each has a light one and a dark one, with `Dark` at the end of its name. Their order is in `WebPagesCanvas.json`, on the page W107.
+
+| Artboard | Shows |
+|---|---|
+| `WebIssues`, `WebIssuesTablet`, `WebIssuesPhone` | The list at 1440, 820 and 390. The first has the mouse on a row and the keyboard on a name |
+| `WebIssuesFilters`, `WebIssuesPhoneFilters` | Two filters set |
+| `WebIssuesNoMatch` | Filters set, and no issue matches |
+| `WebIssueMap`, `WebIssueMapPin` | The map with the keyboard on a pin, and with one pin chosen and two types off |
+| `WebIssueMapPhone`, `WebIssueMapPhonePin` | The same at 390 |
+
+What the direction leaves open, and what the artboards settle:
+- **Columns:** photo of 48, type, state, heat, created. The second line of "Created" is the date, below the age. An issue without a photo leaves its cell empty. The name of the type is a link to the issue, so the keyboard reaches it. Its accessible name starts with the type and adds state and date. A click on the row stays.
+- **List form:** type is `title`, heat and created are `second`, state is `mark`. The photo is `hidden`: its place is the page of the issue.
+- **Filters:** "State" and "Type" are two choices with their names above them, each at most 304 wide. "Map" stands right, in the second style. Below them one line of 14 says "Showing only: Reported, Pothole", with the button "Clear" of today. It stays when nothing matches, so the empty state has no button. When no filter is set and the list is empty, only "No results found" stands there.
+- **Pin:** 48 square with the icon of the type, on `primaryContainer`, with the icon and a border in `common.white`. The streets stay light in both themes. The chosen pin is 60, on `secondaryContainer`, with its icon in `onSecondaryContainer`.
+- **Card of a pin:** a press or Enter opens it, in place of the hint under the mouse. Its button is "Open issue". It closes by its button of 48, by Escape and by a press on the map, and the focus goes back to the pin. From `sm` it is 264 wide above the pin, and the map moves until all of it shows. Below `sm` it lies at the bottom, 8 from each side, above the name of the map's source. The buttons for the types go away while it is open.
+- **Types:** the bar stands 24 right of the map. Below `sm` it lies on the map, 8 from the top right corner. The map is at least 468 high, so all seven buttons show, and a lower window scrolls. The first view leaves room for the bar.
+- **Map buttons:** zoom is 48 square, and the name of the source is 14. While the map loads, one grey block fills its place. A failure shows `ErrorState` there.
+- **Open:** the list gets no address from the server, so the artboards draw no place. When the summary carries one, it is the second line under the type.
 
 The design reviewer looks first at `pages-routes--issues`, `pages-routes--issues-map`, and compares them with the artboards.
 
@@ -47,8 +65,8 @@ None. This story changes how things look. It asks the server for nothing new.
 ## Steps
 1. `web/src/features/issues/components/IssuesTable.tsx` and `IssuesPage.tsx`: the columns with their `mobile` fields. Test: `IssuesTable.test.tsx`.
 2. `web/src/features/issues/components/IssueFilters.tsx`: as the artboard. Test: `IssueFilters.test.tsx`.
-3. `web/src/features/issues/components/issuePin.ts` (new): makes the `L.divIcon` for a type, with the icon of `marks.ts` in a pin of 44, and `aria-label` with type and state. Test: `issuePin.test.ts`: every type gives another pin.
-4. `web/src/features/issues/components/IssueMapCard.tsx`: the pins, a `MainCard` in place of the `Paper` with a border, and the card of a pin with `IssueTypeBadge`, `IssueStateBadge` and `HeatBadge`. Keep how W39 (#478) loads the part that is on the screen.
+3. `web/src/features/issues/components/issuePin.ts` (new): makes the `L.divIcon` for a type, with the icon of `marks.ts` in a pin of 48, and `aria-label` with type and state. Test: `issuePin.test.ts`: every type gives another pin.
+4. `web/src/features/issues/components/IssueMapCard.tsx`: the pins, a `MainCard` in place of the `Paper` with a border, and the card of a pin with `IssueTypeBadge`, `IssueStateBadge`, `HeatBadge`, the date of today and the button to the issue. Test: `IssueMapCard.test.tsx` (new): Enter opens the card, Escape closes it. Keep how W39 (#478) loads the part that is on the screen.
 5. `web/src/features/issues/IssueMapPage.tsx`: the height without `calc(100vh - 220px)`: a column that fills the page.
 6. `web/src/locales/{en,af,zu}/translation.json`, `issues.*`: only what the artboards add.
 7. Take the new baselines from CI, as `web/CLAUDE.md` says. Only `pages-routes--issues`, `pages-routes--issues-map` and the stories of this folder may differ. When another picture differs, a shared part changed: take that out.
@@ -80,7 +98,7 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
     - Log in as the sector admin and open Issues.
     - Set a filter for the state, and take it away again.
     - Make the window as narrow as a phone.
-  expect: Each issue shows icon, name, place, state, heat and age on both widths, and the page says which filter is set.
+  expect: Each issue shows icon, name, state, heat and age on both widths, and the page says which filter is set.
   covers: [AC1, AC2, AC5]
 - id: E2
   title: The map shows types without colour
