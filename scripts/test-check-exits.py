@@ -240,6 +240,36 @@ class SeparateTest(Repo):
         off = kotlin.replace("@Test", "@Disabled\n    @Test")
         self.assertNotEqual(exits.test_text("a b", kotlin), exits.test_text("a b", off))
 
+    def test_should_see_the_cases_and_the_body_around_a_name(self):
+        table = "describe('x', () => {\n  it.each([\n    [1, 2],\n  ])('a b', (n) => {\n    expect(n)\n  })\n})\n"
+        self.assertEqual(exits.test_text("a b", table), "\n".join(table.splitlines()[1:6]))
+        shown = "class A {\n    @Test\n    @DisplayName(\"a b\")\n    fun ab() {\n        check(1)\n    }\n}\n"
+        self.assertEqual(exits.test_text("a b", shown), "\n".join(shown.splitlines()[1:6]))
+        for head in ("    @Test fun `a b`() {", '    @Test @DisplayName("a b") fun ab() {',
+                     '    @DisplayName("a b")\n    @CsvSource(\n        "1, 2",\n    )\n    fun ab() {',
+                     '    @DisplayName("a b")\n    // why\n    fun ab() {'):
+            with self.subTest(head=head):
+                self.assertIn("check(2)", exits.test_text(
+                    "a b", "class A {\n" + head + "\n        check(1)\n        check(2)\n    }\n}\n"))
+
+    def test_should_see_a_switch_around_a_test(self):
+        row = {"id": "M1-1", "tests": [TEST]}
+        for name, on, off in (
+                ("class", "class A {\n    fun `adds up`() {\n    }\n}\n", "@Disabled\nclass A {\n    fun `adds up`() {\n    }\n}\n"),
+                ("group", "describe('x', () => {\n  it('adds up', () => {\n  })\n})\n",
+                 "describe.skip('x', () => {\n  it('adds up', () => {\n  })\n})\n"),
+                ("dart group", "group('x', () {\n  test('adds up', () {\n  });\n});\n",
+                 "group('x', () {\n  test('adds up', () {\n  });\n}, skip: true);\n")):
+            with self.subTest(name=name):
+                self.assertEqual(exits.proof_changes([row], [row], lambda _: on, lambda _: on), [])
+                self.assertEqual(exits.proof_changes([row], [row], lambda _: on, lambda _: off), ["M1-1: 'adds up'"])
+
+    def test_should_not_take_a_test_or_a_way_round_for_the_app(self):
+        for file in ("web/src/a/b.ts", "mobile/lib/a.dart", "backend/src/main/kotlin/A.kt"):
+            self.assertTrue(exits.PRODUCT_CODE.match(file), file)
+        for file in ("web/src/a/b.spec.ts", "web/src/a/__tests__/b.ts", "mobile/lib/../test/x.dart"):
+            self.assertFalse(exits.PRODUCT_CODE.match(file), file)
+
     def test_should_leave_the_tests_of_an_unproven_exit_free(self):
         rows = exits.yaml.safe_load(self.PROOF.replace("tests:", "missing: the new rule, tests:"))["exits"]
         self.assertEqual(exits.proof_changes(rows, rows, lambda _: "fun `adds up`()\n", lambda _: "\n"), [])
@@ -253,6 +283,148 @@ class SeparateTest(Repo):
     def test_should_accept_code_that_moves_the_text_of_a_fault(self):
         moved = self.PROOF.replace("}]}", "}], faults: [{file: a, find: b, replace: c}]}")
         self.assertEqual(self.branch(self.PROOF, app="fun add() = 1\n", rows=moved), [])
+
+
+SCRIPT = "scripts/console/showcase_reset.py"
+SCRIPT_TESTS = "scripts/test-showcase-data.py"
+SCRIPT_CODE = "def add(a, b):\n    return a + b\n"
+SCRIPT_TEST_CODE = """import unittest
+from console.showcase_reset import add
+
+
+class SumTest(unittest.TestCase):
+    def setUp(self):
+        self.two = 2
+
+    def test_adds_up(self):
+        self.assertEqual(add(self.two, 2), 4)
+
+    def test_adds_up_in_parts(self):
+        for a, b, c in ((1, 2, 3), (2, 1, 3)):
+            with self.subTest(a=a):
+                self.assertEqual(add(a, b), c)
+
+    def test_breaks(self):
+        add(None, 1)
+
+    @unittest.skip("later")
+    def test_later(self):
+        pass
+
+    @unittest.expectedFailure
+    def test_may_fail(self):
+        self.assertEqual(add(1, 1), 3)
+"""
+
+
+class ScriptSuiteTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for file, text in ((SCRIPT, SCRIPT_CODE), (SCRIPT_TESTS, SCRIPT_TEST_CODE), ("scripts/console/__init__.py", "")):
+            (self.root / file).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / file).write_bytes(text.encode())
+        for command in (["init", "-q"], ["add", "."],
+                        ["-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-qm", "x"]):
+            subprocess.run(["git", *command], cwd=self.root, check=True)
+
+    def judge(self, name, replace="a - b"):
+        row = {"id": "M1-1", "tests": [{"suite": "scripts", "file": SCRIPT_TESTS, "name": name}],
+               "faults": [{"file": SCRIPT, "find": "a + b", "replace": replace}]}
+        return exits.judge(row, set(), lambda suite, files: exits.run_suite(suite, files, self.root), self.root)
+
+    def test_should_prove_an_exit_with_a_python_test(self):
+        for name in ("test_adds_up", "test_adds_up_in_parts"):
+            with self.subTest(name=name):
+                self.assertEqual(self.judge(name)[0], exits.PROVEN)
+
+    def test_should_tell_how_each_python_test_ended(self):
+        ends = exits.run_suite("scripts", [SCRIPT_TESTS], self.root)[SCRIPT_TESTS]
+        self.assertEqual(ends, {"test_adds_up": [exits.PASSED], "test_adds_up_in_parts": [exits.PASSED],
+                                "test_breaks": [exits.ERROR], "test_later": [exits.SKIPPED], "test_may_fail": [exits.SKIPPED]})
+
+    def test_should_not_prove_an_exit_with_a_python_test_that_cannot_run(self):
+        for name in ("test_breaks", "test_later", "test_may_fail", "test_gone"):
+            with self.subTest(name=name):
+                self.assertEqual(self.judge(name)[0], exits.FAILING)
+
+    def test_should_not_count_a_fault_that_stops_the_script(self):
+        for replace in ("a +", "a + b + c"):
+            with self.subTest(replace=replace):
+                self.assertEqual(self.judge("test_adds_up", replace)[0], exits.WEAK)
+
+    def test_should_accept_only_the_showcase_scripts_as_the_product(self):
+        for file in (SCRIPT, "scripts/showcase-reset.py", "scripts/console/showcase.py"):
+            self.assertTrue(exits.PRODUCT_CODE.match(file), file)
+        for file in ("scripts/check-exits.py", "scripts/test-showcase-data.py", "scripts/console/services.py",
+                     "scripts/console/showcase_reset.py.md", "scripts/tui/showcase.py"):
+            self.assertFalse(exits.PRODUCT_CODE.match(file), file)
+
+    def test_should_lint_the_name_and_the_place_of_a_python_test(self):
+        def problems(**change):
+            row = {"tests": [{"suite": "scripts", "file": SCRIPT_TESTS, "name": "test_adds_up", **change}],
+                   "faults": [{"file": SCRIPT, "find": "a + b", "replace": "a - b"}]}
+            return " ".join(exits.lint_row(row, self.root))
+        self.assertEqual(problems(), "")
+        self.assertIn("has 0 tests named", problems(name="test_adds"))
+        self.assertIn("is not a scripts/test-*.py file", problems(file=SCRIPT))
+
+    def ends_of(self, code):
+        (self.root / SCRIPT_TESTS).write_text(code, encoding="utf-8")
+        return exits.run_suite("scripts", [SCRIPT_TESTS], self.root).get(SCRIPT_TESTS)
+
+    def test_should_leave_no_bytecode_that_outlives_a_fault(self):
+        ends = self.ends_of("import subprocess, sys, unittest\nfrom pathlib import Path\n\n\nclass A(unittest.TestCase):\n"
+                            "    def test_x(self):\n        subprocess.run([sys.executable, '-c', 'import console.showcase_reset'],\n"
+                            "                       cwd=Path(__file__).parent, check=True)\n")
+        self.assertEqual(ends, {"test_x": [exits.PASSED]})
+        self.assertEqual(list(self.root.rglob("*.pyc")), [])
+
+    def test_should_trust_no_test_when_its_class_breaks(self):
+        ends = self.ends_of("import unittest\n\n\nclass A(unittest.TestCase):\n    def test_x(self):\n        pass\n\n"
+                            "    @classmethod\n    def tearDownClass(cls):\n        raise OSError('gone')\n")
+        self.assertEqual(exits.outcome("test_x", ends), exits.ERROR)
+
+    def test_should_read_a_failure_that_the_terminal_cannot_print(self):
+        ends = self.ends_of("import unittest\n\n\nclass A(unittest.TestCase):\n    def test_x(self):\n"
+                            "        self.assertEqual('\u2192', 'x')\n")
+        self.assertEqual(ends, {"test_x": [exits.FAILED]})
+
+    def test_should_refuse_a_test_that_cannot_be_compared(self):
+        for code in ("def test_x(self):\n    pass\n\n\nclass A(unittest.TestCase):\n    pass\n\n\nA.test_x = test_x\n",
+                     "class A(unittest.TestCase):\n    if True:\n        def test_x(self):\n            pass\n"):
+            (self.root / SCRIPT_TESTS).write_text("import unittest\n\n\n" + code, encoding="utf-8")
+            with self.subTest(code=code):
+                row = {"missing": "x", "tests": [{"suite": "scripts", "file": SCRIPT_TESTS, "name": "test_x"}]}
+                self.assertIn("does not stand directly in a class", " ".join(exits.lint_row(row, self.root)))
+
+    def test_should_see_what_a_python_test_leans_on(self):
+        code = ("import unittest\nCASES = [1, 2]\n\n\nclass Base(unittest.TestCase):\n    def setUp(self):\n        self.a = 1\n\n\n"
+                "class A(Base):\n    b = 2\n\n    def test_x(self):\n        self.assertIn(self.a, CASES)\n\n"
+                "    def tearDown(self):\n        self.assertEqual(self.b, 2)\n")
+        whole = exits.script_test_text("test_x", code)
+        for old, new in (("[1, 2]", "[1]"), ("self.a = 1", "self.a = 2"), ("b = 2", "b = 3"),
+                         ("        self.assertEqual(self.b, 2)", "        pass")):
+            with self.subTest(new=new):
+                self.assertNotEqual(whole, exits.script_test_text("test_x", code.replace(old, new)))
+        more = code + "\n    def test_y(self):\n        pass  # new\n\n\nclass B(Base):\n    def test_z(self):\n        pass\n"
+        self.assertEqual(whole, exits.script_test_text("test_x", more))
+
+    def test_should_see_what_changes_a_python_test(self):
+        def text(code, name="test_adds_up"):
+            return exits.script_test_text(name, code)
+        whole = text(SCRIPT_TEST_CODE)
+        self.assertIn("self.two = 2", whole)
+        self.assertNotIn("test_breaks", whole)
+        self.assertEqual(whole, text(SCRIPT_TEST_CODE.replace("add(None, 1)", "add(None, 2)")))
+        for old, new in (("self.two = 2", "self.two = 3"), ("self.two, 2), 4", "self.two, 2), 5"),
+                         ("    def test_adds_up(self)", "    @unittest.skip('x')\n    def test_adds_up(self)"),
+                         ("class SumTest", "@unittest.skip('x')\nclass SumTest")):
+            with self.subTest(new=new):
+                self.assertNotEqual(whole, text(SCRIPT_TEST_CODE.replace(old, new)))
+        self.assertIn("unittest.skip", text(SCRIPT_TEST_CODE, "test_later"))
+        self.assertEqual(text(SCRIPT_TEST_CODE, "test_gone"), "")
 
 
 class ReportTest(unittest.TestCase):
