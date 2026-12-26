@@ -14,7 +14,7 @@ Ports 1025, 5432, 5433, 5434, 6379 and 8025 belong to other projects on the dev 
 
 `python3 scripts/dev-seed.py` adds the accounts Flyway does not seed (a second member, a ground admin, a pending verification) through the API; it needs the mailpit profile. The accounts are listed in `scripts/console/accounts.yaml`.
 
-The user has a terminal only on this laptop, so read Mailpit through its API, not its UI:
+The user has a terminal only on the laptop, so there read Mailpit through its API, not its UI:
 
 ```bash
 # Subject, recipient and time of the ten newest mails
@@ -47,7 +47,7 @@ Backend tests do not use this database; they start their own PostGIS container t
 Remote eyeball exposes web 3000, backend 8080 and the console 3999 to the LAN; PostgreSQL 5435 and Storybook 6006 stay local.
 
 ## Remote eyeball
-The factory console runs as a systemd user unit so a tester on another machine can eyeball PRs while the services run on this laptop. Files: `infrastructure/systemd/munserv-console.service` (installed by `scripts/install-console-service.sh`, no sudo), the `remote:` key in `scripts/console/project.yaml`, and `scripts/eyeball-up.sh <pr>`. The firewall rule is opened once by a person: the console prints the exact command (`sudo ufw allow from <subnet> to any port 3000,3999,8080 proto tcp`). Design and risks: `specs/architecture/decisions/007-remote-eyeball.md`; usage: `scripts/console/README.md`.
+The factory console runs as a systemd user unit so a tester on another machine can eyeball PRs while the services run on the laptop. Files: `infrastructure/systemd/munserv-console.service` (installed by `scripts/install-console-service.sh`, no sudo), the `remote:` key in `scripts/console/project.yaml`, and `scripts/eyeball-up.sh <pr>`. The firewall rule is opened once by a person: the console prints the exact command (`sudo ufw allow from <subnet> to any port 3000,3999,8080 proto tcp`). Design and risks: `specs/architecture/decisions/007-remote-eyeball.md`; usage: `scripts/console/README.md`.
 
 ## Showcase stack
 A second, independent run of `origin/master` for demos, beside the dev stack. It lives in a detached git worktree at `../munserv-demo` that only ever follows `origin/master`; the database `munserv_demo` is created in the same PostGIS container; photos go to the bucket `munserv-demo`; the backend runs as `java -jar` from `bootJar` under `SPRING_PROFILES_ACTIVE=local,mailpit,demo` on 8090 (`application-demo.yml` sets the port, the datasource and the mail port only); the web build is served by `vite preview` on 4000 and proxies `/api` to 8090. Code: `scripts/console/showcase.py`. In the TUI (`./tui.sh`): `u` update from master, `b` build (the build log opens in the log pane), `d` start, `e` stop, `z` twice (or `python3 scripts/showcase-reset.py`) back to invented data. The first start runs `scripts/dev-seed.py --base-url http://localhost:8090`. The TUI prints the firewall command for 4000 and 8090. A phone outside the home comes in through the `tunnel` profile of docker compose, under the name in `~/.config/munserv/showcase-host`; the build then also puts an app for that name on the site, at `/munserv-demo.apk`. The showcase's mail has a page of its own with a password, which the console makes and the TUI shows. `tunnel-door` passes on 4000, 8090 and 8027 only, and must stay between the tunnel and this machine, because the console trusts localhost: `docs/demo-vpn.md`. Update does not restart anything; build, then stop and start, to show new code.

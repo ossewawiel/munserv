@@ -149,13 +149,13 @@ None traces to an exit of `specs/requirements/v1.md`: they carry out the owner's
 | M58 An issue on the phone is a clear row, and its way is a road | #641 | mobile | S64 | none |
 | M59 One green head, four tabs, and a frame for every task with steps | #642 | mobile | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m59) |
 | M60 Home opens on the one thing a member comes for | #643 | mobile | S65 | none |
-| M61 The lists and the map of issues read at a glance | #644 | mobile | S65 | needed |
-| M62 The page of one issue shows its way first | #645 | mobile | S65 | needed |
-| M63 A report asks one question at a time | #646 | mobile | S65 | needed |
+| M61 The lists and the map of issues read at a glance | #644 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m61) |
+| M62 The page of one issue shows its way first | #645 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m62) |
+| M63 A report asks one question at a time | #646 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m63) |
 | M64 Getting into the app takes one field at a time | #647 | mobile | S65 | none |
-| M65 A message on the phone says what it wants | #648 | mobile | S65 | needed |
+| M65 A message on the phone says what it wants | #648 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m65) |
 | M66 Profile and becoming a ground admin are calm cards | #649 | mobile | S65 | none |
-| M67 A check on site is one question with two answers | #650 | mobile | S65 | needed |
+| M67 A check on site is one question with two answers | #650 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m67) |
 
 ## Contract and domain
 No route, type or term changes. The words for states, types and heat come from `domain/`.

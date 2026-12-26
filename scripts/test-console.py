@@ -2653,6 +2653,18 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(item["command"], "scripts/eyeball-up.sh 12")
         self.assertNotIn("token=", inbox.render_markdown([item]))
 
+    def test_no_links_in_wsl_where_no_services_run(self):
+        with patch.dict(os.environ, {"WSL_DISTRO_NAME": "Ubuntu"}):
+            self.assertEqual(inbox.eyeball_links(3999), {})
+        with patch.dict(os.environ):
+            os.environ.pop("WSL_DISTRO_NAME", None)
+            self.assertIn(":3000", inbox.eyeball_links(3999)["web"])
+        [item] = self.build(prs=[{"number": 12, "title": "e", "url": "u", "stage": "awaiting_eyeball", "since": self.NOW}])
+        body = inbox.render_markdown([{**item, "links": {}}])
+        self.assertIn("scripts/eyeball-up.sh 12", body)
+        self.assertNotIn("http://", body)
+        self.assertNotIn("  - \n", body)
+
     def test_blocked_item_names_its_reason_and_falls_back_when_there_is_none(self):
         items = self.build(blocked_issues=[{"number": 2, "title": "b", "url": "u", "since": 1, "reason": "CI red twice"},
                                            {"number": 3, "title": "b", "url": "u", "since": 2}])

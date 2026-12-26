@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One unattended factory tick, run by the munserv-factory systemd user timer (or by hand).
+# One unattended factory tick, run by a systemd user timer, by a Windows task through factory-tick-wsl.sh, or by hand.
 #
 # On every exit after the pause check (skip, stop or run) the pinned "Waiting on you" issue is refreshed from
 # `python3 -m scripts.console inbox --publish`; it comments, mentioning the owner, only when items arrived.
@@ -14,14 +14,15 @@
 # Every Claude run appends its total_cost_usd to the ledger; today's sum is the budget gate.
 #
 # Settings live in one file, ~/.config/munserv-factory/tick.env (template:
-# infrastructure/systemd/tick.env.example). Moving the tick to another host changes that file only.
+# infrastructure/systemd/tick.env.example). Another host needs its own copy and something that starts the tick.
 #
 # Usage: scripts/factory-tick.sh [--dry-run]
 #        --dry-run asks the clerk and prints the picks, but dispatches nothing.
 # Env:   MUNSERV_FACTORY_CONFIG (default ~/.config/munserv-factory),
-#        MUNSERV_FACTORY_STATE (default ~/.local/state/munserv-factory)
+#        MUNSERV_FACTORY_STATE (default ~/.local/state/munserv-factory),
+#        DOCKER_WAIT_SECONDS (when set, wait this long for Docker, then stop; factory-tick-wsl.sh sets it)
 # Exit:  0 on a tick that ran or skipped on purpose (pause, lock, hours, budget, nothing ready),
-#        1 when the switches cannot be read or applied, master cannot be fast-forwarded or the clerk fails,
+#        1 when the switches cannot be read or applied, Docker does not answer, master cannot be fast-forwarded or the clerk fails,
 #        2 on usage.
 set -euo pipefail
 
@@ -54,7 +55,7 @@ STORY_MAX_TURNS="${STORY_MAX_TURNS:-150}"
 SELECT_MODEL="${SELECT_MODEL:-haiku}"
 STORY_MODEL="${STORY_MODEL:-sonnet}"
 REPO_DIR="${REPO_DIR:-$SCRIPT_REPO}"
-# A tick that fires right after the laptop wakes can beat the network; retry the fetch for 2 minutes.
+# A tick that fires right after the machine wakes can beat the network; retry the fetch for 2 minutes.
 FETCH_ATTEMPTS="${FETCH_ATTEMPTS:-6}"
 FETCH_WAIT_SECONDS="${FETCH_WAIT_SECONDS:-20}"
 INBOX_UPDATE="${INBOX_UPDATE:-1}"
@@ -160,6 +161,16 @@ if ((hour < TICK_FIRST_HOUR || hour > TICK_LAST_HOUR)); then
   echo "factory-tick: $hour:00 is outside $TICK_FIRST_HOUR:00-$TICK_LAST_HOUR:00"
   record skip --arg reason "outside hours"
   exit 0
+fi
+
+# Without Docker the backend gate ends every story with BLOCKED: environment, so a host whose Docker can be
+# down stops here, before any Claude run.
+if [[ -n "${DOCKER_WAIT_SECONDS:-}" ]]; then
+  SECONDS=0
+  until timeout 10 docker info >/dev/null 2>&1; do
+    ((SECONDS < DOCKER_WAIT_SECONDS)) || stop "Docker did not answer in $DOCKER_WAIT_SECONDS seconds; start Docker Desktop"
+    sleep 5
+  done
 fi
 
 cd "$REPO_DIR"
