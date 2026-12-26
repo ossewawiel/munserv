@@ -142,6 +142,9 @@ def photo_errors(photo: dict, by_id: dict[str, dict]) -> list[str]:
         source = by_id.get(photo["made_from"], {}).get("label")
         if sign == "clear" and source in ("honest", "writing") or sign in ("accuse", "claim") and source != "honest":
             errors.append(f"the writing {sign} does not go on a photo with the label {source}")
+        if sign == "clear" and photo["part"] == "verdict" and source not in ("unrelated", "honest", "writing"):
+            # Only unrelated photos have a mark that shows that a helper finds them without the sign.
+            errors.append("in verdict the writing clear goes on unrelated photos only")
         if sign == "accuse" and photo["asked_type"] == "other":
             errors.append("the writing accuse names the type other, so it goes on a photo of another type")
         return errors
