@@ -21,10 +21,10 @@ tests_added: []
 
 # PROOF-M5-2 · Prove exit M5-2: a reset leaves only invented people (Infra)
 
-Read `domain/README.md` and `domain/demo-account.md` first. Written for the `prover` agent, after I40 has merged. You did not build it, and you do not fix it. It needs PR #393 on master: `specs/requirements/exits.yaml` and `scripts/check-exits.py`. If they are missing, end with `BLOCKED: #393 is not on master`.
+Read `domain/README.md` and `domain/demo-account.md` first. Written for the `prover` agent, after I40 has merged. You did not build it, and you do not fix it. It needs the suite `scripts` in `scripts/check-exits.py`. If `SUITES` there does not name it, end with `BLOCKED: check-exits.py has no scripts suite`.
 
 ## Outcome
-Exit M5-2 is proven on master: "a script resets the stack to invented data, and the stack holds no real resident's data."
+Exit M5-2 is proven on master: "Demo part: a script resets the stack to invented data, and the stack holds no real resident's data."
 
 ## Acceptance criteria
 - [ ] AC1 On a real PostGIS with the project's migrations, a member and an administrator with an address outside the invented domains, an issue and a photo row are there before the reset and gone after it.
@@ -34,16 +34,15 @@ Exit M5-2 is proven on master: "a script resets the stack to invented data, and 
 - [ ] AC5 `python3 scripts/check-exits.py --prove M5-2` says `proven`.
 
 ## Contract
-None changes. `exits.yaml` knows the suites `backend`, `web` and `mobile`. This row needs a fourth, `scripts`, which runs one Python test file and reads each test's result.
+None changes. The row uses the suite `scripts`: a Python `unittest` file `scripts/test-*.py`, and the name of a `test_` method that no other method in the file has. A fault may be planted in `scripts/showcase*.py` and `scripts/console/showcase*.py`, and nowhere else under `scripts/`. A test must fail an assertion on a fault: an error, such as a database that is down, does not count.
 
 ## Steps
-1. `scripts/check-exits.py`: the suite `scripts`, with its test beside the others.
-2. `scripts/test-showcase-data.py` (new): starts PostGIS in Docker, applies the migrations with `psql` in the order of their numbers, and calls the reset's own functions.
-3. The row M5-2: the tests, and two faults, for example a domain rule that accepts everything and a reset that skips the drop.
-4. The row stays honest about the seed: AC4 reads the files, because the seed itself needs a running backend.
+1. `scripts/test-showcase-data.py` (new): starts PostGIS in Docker, applies the migrations with `psql` in the order of their numbers, and calls the reset's own functions.
+2. The row M5-2: the tests, and faults until each test has failed on one. For example a domain rule that accepts everything (AC2), a reset that skips the drop (AC1), a drop that names another database (AC3), and an invented domain that is missing from the list (AC4).
+3. The row stays honest about the seed: AC4 reads the files, because the seed itself needs a running backend.
 
 ## Do not
-- Do not change the reset or the check. A gap is a new issue.
+- Do not change the reset, the people check or `scripts/check-exits.py`. A gap is a new issue.
 - Do not use a real person's address in the test. `someone@munserv-proof.test` is outside the list too, and nobody owns it.
 
 ## Done when
