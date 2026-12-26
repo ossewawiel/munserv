@@ -4,7 +4,7 @@ story: B74
 title: "A new administrator gets the temporary password by email"
 platform: backend
 status: pending
-depends_on: []
+depends_on: [658]
 touches: [backend/src/main/kotlin/com/munserv/admin, backend/src/main/kotlin/com/munserv/pod/service, backend/src/main/kotlin/com/munserv/shared/email, specs/contracts/openapi.json, domain/message.md]
 ui: false
 user_facing: true
