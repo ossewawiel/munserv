@@ -123,6 +123,14 @@ jobs:
         run: python3 scripts/test-watch-ci.py
       - name: Test the operator TUI
         run: pip install --quiet textual==8.2.8 && python3 scripts/test-tui.py
+      - name: Test the factory console and the showcase
+        run: python3 scripts/test-console.py
+      - name: Test the numbers of the project site
+        run: python3 scripts/test-site-facts.py
+      - name: Test the story screenshot check
+        run: python3 scripts/test-check-story-screenshots.py
+      - name: Test the script that takes baselines from CI
+        run: python3 scripts/test-visual-baselines-from-ci.py
       - name: Test the quick-login input generator
         run: python3 scripts/test-demo-accounts.py
       - name: Test the demo-account build check
