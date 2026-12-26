@@ -25,6 +25,8 @@ Read in this order the first time; each file is short.
 | [issue-type](issue-type.md) | The categories of problem |
 | [heat](heat.md) | The computed urgency score that replaces manual priority |
 | [photo](photo.md) | Evidence attached to an issue |
+| [photo-check](photo-check.md) | A quiet look at each new photo that says "looks right" or "needs a look" |
+| [ai-helper](ai-helper.md) | The parts that ask an AI service for advice, and the pod's own AI account |
 | [queued-report](queued-report.md) | A report the app keeps on the phone until the server confirms it |
 | [dashboard](dashboard.md) | The first page of an administrator: figures and lists about their own area |
 | [area-report](area-report.md) | The figures of an area over the last twelve months |

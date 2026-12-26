@@ -24,10 +24,10 @@ tests_added: []
 Read `domain/README.md`, `domain/processor.md` and `specs/privacy/processors.md` first. Written for the `prover` agent, after the code has merged. You did not build this, and you do not fix it. It needs PR #393 on master: `specs/requirements/exits.yaml` and `scripts/check-exits.py`. If they are missing, end with `BLOCKED: #393 is not on master`.
 
 ## Outcome
-Exit M6-2 is proven on master: "Code part: the processor checklist names the host, the mail provider, Google Play's tester lists, FCM, OSM tiles, Nominatim and Google Fonts. Each has a status and a s72 ground column, marked open until the lawyer reads it."
+Exit M6-2 is proven on master: "Code part: the processor checklist names the host, the mail provider, Google Play's tester lists, FCM, OSM tiles, Nominatim, Google Fonts and Anthropic. Each has a status and a s72 ground column, marked open until the lawyer reads it."
 
 ## Acceptance criteria
-- [ ] AC1 The seven processors of the exit stand in the table, each with a status that `domain/processor.md` knows and an s72 ground that says `open`.
+- [ ] AC1 The eight processors of the exit stand in the table, each with a status that `domain/processor.md` knows and an s72 ground that says `open`.
 - [ ] AC2 Every outside host that the portal and the app call stands in the table.
 - [ ] AC3 `python3 scripts/check-exits.py --prove M6-2` says `proven`.
 

@@ -12,7 +12,7 @@ proves: ""              # an exit id such as M1-3: the prover agent writes its t
 eyeball_exempt: []      # acceptance criteria no person can see (a gate passing), e.g. [AC6]; every other AC needs a check that covers it
 design_canvas: ""       # set by the designer: canvas URL
 design_artboards: []    # set by the designer: artboard files under design/canvases/<feature>/
-design_approved: false  # set by the orchestrator after the design-reviewer's APPROVE (the user's, until design/direction.md exists)
+design_approved: false  # set by the orchestrator after the design-reviewer's APPROVE against design/direction.md
 created_at: ""
 files_changed: []
 tests_added: []

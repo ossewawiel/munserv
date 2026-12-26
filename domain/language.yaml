@@ -72,7 +72,6 @@ concepts:
         active: [suspended, deleted]
         suspended: [active, deleted]
         deleted: []
-    drift_issue: 61
     relationships: { belongs_to: [sector], has_many: [issue] }
     synonyms_avoid: ["user", "citizen", "resident"]
 
@@ -129,7 +128,6 @@ concepts:
         reopened: [confirmed]
         closed: []
     open_states: [reported, confirmed, in_progress, reopened]
-    drift_issue: 61
     synonyms_avoid: ["status (use state for issues; status is for members, admins, messages, verifications)"]
 
   issue-type:
@@ -142,7 +140,6 @@ concepts:
       dart: [IssueType]
     values:
       issue_type: [pothole, water_leak, sewage_leak, traffic_light, street_light, illegal_dumping, other]
-    drift_issue: 61
     synonyms_avoid: ["category", "sewerage_leak (spelling used in old specs; the wire value is sewage_leak)"]
 
   heat:
@@ -310,6 +307,26 @@ concepts:
       dart: []
     relationships: { belongs_to: [member] }
     synonyms_avoid: ["anonymise (say erase)", "archive (that is a ward or a sector)"]
+
+  photo-check:
+    definition: A quiet look at each new photo of a report that says "looks right" or "needs a look". It never blocks anything.
+    file: photo-check.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [photo] }
+    synonyms_avoid: ["fake", "fraud", "verified", "AI score", "verification (that is a ground admin on site)"]
+
+  ai-helper:
+    definition: A part of MunServ that asks an AI service for advice; the photo check, the report suggestion and the duplicate hint.
+    file: ai-helper.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [pod] }
+    synonyms_avoid: ["bot", "assistant", "the AI decided"]
 
   processor:
     definition: A company or service outside the pod that gets personal data of members or administrators while MunServ runs.

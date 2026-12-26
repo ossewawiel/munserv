@@ -99,7 +99,7 @@ Agents in `.claude/agents/` deliver the work. `/factory` orchestrates them.
 
 The path of one story:
 
-1. A story that traces to a `v1.md` exit counts as approved; a person approves the others. The `design-reviewer` approves a UI story's canvas against the look the owner picked (`design/direction.md`); until that file exists, a person does.
+1. A story that traces to a `v1.md` exit counts as approved; a person approves the others. The `design-reviewer` approves a UI story's canvas against the look the owner picked (`design/direction.md`).
 2. An implementer builds the handoff on a branch and cannot finish while its platform gate is red.
 3. Pushing the branch opens a PR (`auto-pr.yml`) and arms auto-merge.
 4. CI runs. The reviewer checks the PR against the handoff, and no app code merges without its approval.
@@ -119,7 +119,7 @@ A systemd user timer runs `scripts/factory-tick.sh` every 2 hours from 07:00 to 
 5. Runs `claude -p "/factory story <n>"` on Sonnet for each pick, with `--max-turns 150` and `--permission-mode acceptEdits`. The budget is the smaller of `RUN_BUDGET_USD` and what is left today. `OTEL_RESOURCE_ATTRIBUTES=story.id=<n>` joins the run to the cost meter. `acceptEdits` accepts edits anywhere in the worktree except under `.claude/`, so `Edit` rules do not limit a tick. Shell commands outside the allow list are denied. The ledger's `permission_denials` joins the result's list with the denials in the run's subagent transcripts, because a background implementer's denials never reach the result. Permissions are never bypassed.
 6. Appends one ledger line per Claude run, with the report's `CI:` and `Plan:` lines as its summary and any denied commands. It keeps the raw result in `~/.local/state/munserv-factory/runs/<tick>-<n>.json`, sends one `notify-send` line and comments on the pinned **Factory log** issue (#239). The comment carries each run's full report, so commands the run hands to a person reach your phone.
 
-**Switches.** You steer the factory from any browser by opening an issue with one of these titles. The Operation V1 page has a button for each, which opens the form filled in.
+**Switches.** You steer the factory from any browser by opening an issue with one of these titles. The Factory page of the Operation V1 site has a button for each, which opens the form filled in.
 
 | Title | Effect |
 |---|---|

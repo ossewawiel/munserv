@@ -71,15 +71,6 @@ void main() {
       expect(visuals.semanticLabel, equals('Illegal dumping'));
     });
 
-    test('roadDamage has correct configuration', () {
-      final visuals = IssueTypeVisuals.forType(IssueType.roadDamage);
-      expect(visuals.icon, equals(Icons.trending_down_outlined));
-      expect(visuals.filledIcon, equals(Icons.trending_down));
-      expect(visuals.color, equals(const Color(0xFF37474F)));
-      expect(visuals.lightColor, equals(const Color(0xFFECEFF1)));
-      expect(visuals.semanticLabel, equals('Road damage'));
-    });
-
     test('other has correct configuration', () {
       final visuals = IssueTypeVisuals.forType(IssueType.other);
       expect(visuals.icon, equals(Icons.help_outline));

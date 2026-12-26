@@ -16,6 +16,7 @@ import { PodHeaderLockup } from '@/components/molecules/PodHeaderLockup';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { FeedbackProvider } from '@/shared/hooks/FeedbackProvider';
 import { usePodSettings } from '@/features/pod-settings/hooks';
+import { mapBackground } from '@/theme/mapBackground';
 import { Sidebar } from './Sidebar';
 import {
   drawerWidth,
@@ -50,12 +51,7 @@ const Main = styled('main', { shouldForwardProp: (prop) => prop !== 'open' })<{
     // Content background: cream with optional vintage map overlay (uses CSS variable for theme awareness)
     backgroundColor: 'var(--munserv-palette-tertiaryLight)',
     // Vintage map background image (very subtle) - only in light mode
-    backgroundImage: theme.palette.mode === 'dark'
-      ? 'none'
-      : 'linear-gradient(color-mix(in srgb, var(--munserv-palette-tertiaryLight) 85%, transparent), color-mix(in srgb, var(--munserv-palette-tertiaryLight) 85%, transparent)), url(\'/assets/vintage-map.jpg\')',
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    backgroundAttachment: 'fixed',
+    ...(theme.palette.mode === 'dark' ? {} : mapBackground('var(--munserv-palette-tertiaryLight)')),
     minHeight: '100vh',
     padding: theme.spacing(3),
     marginRight: theme.spacing(0),

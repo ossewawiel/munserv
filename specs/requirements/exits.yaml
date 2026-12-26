@@ -64,8 +64,8 @@ exits:
     text: 'Code part: member export and erasure work end to end, and consent stores its version at registration.'
     missing: 'a member''s export holds all their data, erasure leaves none, and registration stores the consent version'
   - id: M6-2
-    text: 'Code part: the processor checklist names the host, the mail provider, Google Play''s tester lists, FCM, OSM tiles, Nominatim and Google Fonts. Each has a status and a s72 ground column, marked open until the lawyer reads it.'
-    missing: 'the checklist names all seven processors, each with a status and a ground marked open'
+    text: 'Code part: the processor checklist names the host, the mail provider, Google Play''s tester lists, FCM, OSM tiles, Nominatim, Google Fonts and Anthropic. Each has a status and a s72 ground column, marked open until the lawyer reads it.'
+    missing: 'the checklist names all eight processors, each with a status and a ground marked open'
   - id: M6-3
     text: 'Code part: the notice text slot makes no promise of South African storage.'
     missing: 'the notice text in three languages does not mention South African storage'
@@ -163,3 +163,24 @@ exits:
   - id: M10-5
     text: 'No export, no PDF, no monthly email and no ground admin rate ship. #57 goes on the after-v1 list.'
     missing: 'no route or button offers an export, a PDF, a monthly email or a ground admin rate'
+  - id: M11-1
+    text: 'The pod chief saves a Claude API key in Pod Settings, tests it, sets a daily limit, sees the spend and removes the key. No response and no log carries more than its last four characters, and each change writes an audit row.'
+    missing: 'the chief saves, tests and removes a key, sets the limit and sees the spend; the key is stored encrypted, a response and the log show four characters at most, and each change leaves an audit row'
+  - id: M11-2
+    text: 'With no key, a used-up limit or a service that is down, a report goes through as before and no AI part shows.'
+    missing: 'a report is accepted with no key, over the limit and with the service down, and no AI part shows'
+  - id: M11-3
+    text: 'Admins, and a ground admin on an issue they verify, see a photo check on each new photo, and other members do not. On the labelled photo set, at most 2 in 100 honest photos need a look, and at least 9 in 10 unrelated ones do.'
+    missing: 'admins and the verifying ground admin see the check on each new photo, the reporter''s response carries none, and the labelled set scores inside both limits'
+  - id: M11-4
+    text: 'A photo that was used in another report, or whose time or place differs from the report, needs a look, with no AI call.'
+    missing: 'each of the three reasons shows, with the AI service switched off'
+  - id: M11-5
+    text: 'No AI result changes a state, heat or a photo, or stops a report. Text inside a photo does not change the result.'
+    missing: 'a result of every kind leaves the state, the heat and the photo as they were, and a sign in a photo that asks for a wrong result does not get it'
+  - id: M11-6
+    text: 'After the photo, the app suggests an issue type and a description, and the member accepts, changes or ignores them.'
+    missing: 'the member can accept, change and ignore the suggestion, and the report sends what the member chose'
+  - id: M11-7
+    text: 'A second photo of the same fault close by gives the admin a duplicate hint beside the merge button, and a different fault close by does not.'
+    missing: 'two photos of one fault give a hint, and two faults close by do not'
