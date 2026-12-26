@@ -341,6 +341,26 @@ class IssueApiContractTest { ... }
 class IssueRepositoryTest { ... }
 ```
 
+### Access Test Pattern (role checks)
+Rules: `backend/CLAUDE.md`, Tests. Full example: `IssueAdminEndpointsAccessTest.kt`.
+```kotlin
+private fun assertRefusedAndNothingChanged(token: String, call: (String, String?) -> ResultActionsDsl) {
+    val issueId = createFreshIssue()
+    requestVerification(issueId, adminToken(podChiefId)).andExpect { status { isOk() } } // child row to protect
+    val before = Triple(stateOf(issueId), historyRows(issueId), verificationRows(issueId))
+
+    call(issueId, token).andExpect { status { isForbidden() } }
+
+    Triple(stateOf(issueId), historyRows(issueId), verificationRows(issueId)) shouldBe before
+}
+
+@Test
+fun `should answer 403 and change nothing on all three when an active ground admin calls`() {
+    makeGroundAdmin() // this test only; the plain-member tests run without it
+    listOf(::patchState, ::requestVerification, ::overrideState).forEach { assertRefusedAndNothingChanged(memberToken, it) }
+}
+```
+
 ### API Contract Test Pattern
 ```kotlin
 @WebMvcTest(IssueController::class)

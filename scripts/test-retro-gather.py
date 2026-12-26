@@ -92,7 +92,9 @@ def case_is_hold() -> list[str]:
     release = ["CI edit guard\tHold\t2026-11-06T13:09:44Z ##[error]New commits arrived after the release, so the label was removed."]
     listing = ["CI edit guard\tHold\t2026-11-06T13:09:43Z \x1b[36;1mecho \"::error::Held: this PR changes CI.\"\x1b[0m"]
     api = ["Baseline guard\tHold\t2026-11-06T13:09:43Z ##[error]The API listed 3 of 5 changed files, so this guard cannot clear the PR."]
+    stopped = ["Infra review guard\tHold\t2026-12-25T13:09:43Z ##[error]Stopped: 3 reviews asked for changes."]
     return [e for e in [
+        not rg.is_hold(stopped) and "a stop after three reviews is not a hold",
         not rg.is_hold(infra) and "an infra review hold is not a hold",
         not rg.is_hold(release) and "a voided release is not a hold",
         rg.is_hold(listing) and "the script listing alone reads as a hold",

@@ -1,9 +1,11 @@
 name: Infra review guard
 
-# Holds a PR that changes the factory's own machinery until a reviewer verdict exists for its head
-# commit (plan step S49). Green CI does not prove this code right: the post-merge review of #300
-# found nine blocking defects in a script that had passed every check. This workflow runs from
-# master's copy, so a PR cannot edit or remove it. It is a required check on master.
+# Holds a PR until the reviewer agent has approved the change, when it touches a platform folder, the
+# proof of the v1 exits or the factory's machinery (plan steps S49, S51 and S58). Green CI does not
+# prove code right: the post-merge review of #300 found nine blocking defects in a script that had
+# passed every check, and three story PRs merged before their review arrived (retro 2026-11-09).
+# This workflow runs from master's copy, so a PR cannot edit or remove it. It is a required check on
+# master under this name, which is older than its wider scope.
 #
 # Security: `pull_request_target` runs with a write token on PRs from forks too. Never check out
 # or run PR code here, and never put PR text (title, branch, file names) in a ${{ }} expression.
@@ -13,9 +15,11 @@ name: Infra review guard
 #   and a skipped job counts as passed.
 # - The verdict is a PR review with this line, alone on its line, for the full head commit:
 #     Reviewer verdict: APPROVE <sha>
-#   A push changes the head, so a verdict covers one commit. The newest verdict line for a commit
-#   wins, so a later REQUEST CHANGES withdraws an APPROVE at the next run. The reviewer removes the
-#   label after a REQUEST CHANGES, and that starts the run.
+#   The newest verdict line wins, so a later REQUEST CHANGES withdraws an APPROVE at the next run.
+#   The reviewer removes the label after a REQUEST CHANGES, and that starts the run.
+# - An APPROVE covers the change it read, not only the commit. When the PR's change against master is
+#   still the same, as after `gh pr update-branch`, it stands. Any other push needs a new verdict.
+# - Three commits with REQUEST CHANGES stop the PR for good: the approach is wrong, not the detail.
 # - Only a review by the repo owner's login counts. The repo is public, so any GitHub account can
 #   post a comment review.
 # - A review starts no run of this workflow: `pull_request_review` runs would use the PR's copy of
@@ -33,6 +37,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  contents: read
   pull-requests: write
 
 jobs:
@@ -46,8 +51,9 @@ jobs:
       EVENT_ACTION: ${{ github.event.action }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       LABEL: infra-reviewed
+      MAX_REFUSALS: 3
     steps:
-      - name: Hold an infrastructure PR until it has a reviewer verdict
+      - name: Hold the PR until it has a reviewer verdict
         run: |
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY"
@@ -56,22 +62,25 @@ jobs:
           files=$(gh api --paginate "$api/pulls/$PR/files" --jq '.[] | "\(.filename)\t\(.previous_filename // "")"')
           listed=$(printf '%s\n' "$files" | grep -c . || true)
           total=$(gh api "$api/pulls/$PR" --jq .changed_files)
-          # The files API stops at 3000 files, so a larger PR could hide an infrastructure edit.
+          # The files API stops at 3000 files, so a larger PR could hide a guarded one.
           if [ "$listed" -lt "$total" ]; then
             echo "::error::The API listed $listed of $total changed files, so this guard cannot clear the PR."
             exit 1
           fi
 
-          infra_edits=$(printf '%s\n' "$files" | tr '\t' '\n' \
-            | grep -E '^(scripts/watch-ci\.sh|scripts/factory-tick\.sh|\.claude/hooks/.*|\.github/workflows/.*)$' | sort -u || true)
-          if [ -z "$infra_edits" ]; then
-            echo "This PR changes no infrastructure files."
+          app='(backend|web|mobile)/.*'
+          proof='specs/requirements/exits\.yaml|scripts/check-exits\.py'
+          machinery='scripts/watch-ci\.sh|scripts/factory-tick\.sh|\.claude/hooks/.*|\.github/workflows/.*'
+          guarded=$(printf '%s\n' "$files" | tr '\t' '\n' | grep -E "^($app|$proof|$machinery)$" \
+            | grep -vE '^(backend|web|mobile)/.*\.md$' | sort -u || true)
+          if [ -z "$guarded" ]; then
+            echo "This PR changes nothing that needs a review."
             exit 0
           fi
 
-          echo "This PR changes infrastructure files:"
+          echo "This PR changes files that need a review:"
           # The prefix stops a crafted file name from being read as a workflow command.
-          printf '%s\n' "$infra_edits" | sed 's/^/- /'
+          printf '%s\n' "$guarded" | sed 's/^/- /'
 
           # The next review must be able to add the label again, or no run would start.
           has_label=$(gh api --paginate "$api/issues/$PR/labels" --jq '.[].name' | grep -cxF "$LABEL" || true)
@@ -79,12 +88,39 @@ jobs:
             gh api -X DELETE "$api/issues/$PR/labels/$LABEL" >/dev/null
           fi
 
-          verdict=$(gh api --paginate "$api/pulls/$PR/reviews" --jq '.[] | select(.author_association == "OWNER") | .body' \
-            | tr -d '\r' | grep -xE "Reviewer verdict: (APPROVE|REQUEST CHANGES) $HEAD_SHA" | tail -n 1 || true)
-          if [ "$verdict" = "Reviewer verdict: APPROVE $HEAD_SHA" ]; then
-            echo "Released by a reviewer APPROVE on $HEAD_SHA."
-            exit 0
+          verdicts=$(gh api --paginate "$api/pulls/$PR/reviews" --jq '.[] | select(.author_association == "OWNER") | .body' \
+            | tr -d '\r' | grep -xE 'Reviewer verdict: (APPROVE|REQUEST CHANGES) [0-9a-f]{40}' || true)
+
+          refusals=$(printf '%s\n' "$verdicts" | grep -F 'REQUEST CHANGES' | sort -u | grep -c . || true)
+          if [ "$refusals" -ge "$MAX_REFUSALS" ]; then
+            echo "::error::Stopped: $refusals reviews asked for changes. Close this PR, and write the handoff again before anyone builds it again."
+            exit 1
           fi
 
-          echo "::error::Held: this PR changes infrastructure and has no reviewer APPROVE on $HEAD_SHA. Dispatch the reviewer agent on PR $PR. Its APPROVE releases this check."
+          # The PR's own change against master, one line per file. The line numbers count:
+          # the same lines in another function are another change. A file without a readable patch (an
+          # image, a very large file) counts by its content id. The API lists at most 300 files, so a
+          # longer list proves nothing.
+          change() {
+            gh api "$api/compare/master...$1" --jq '
+              if (.files | length) >= 300 then error("too many files to compare") else .files[] end
+              | [.filename, (.previous_filename // ""), .status,
+                 (if .patch then (.patch | split("\n") | map(if startswith("@@ ") then (split(" @@")[0]) else . end)) else .sha end)]
+              | tojson'
+          }
+
+          verdict=$(printf '%s\n' "$verdicts" | tail -n 1)
+          if [[ "$verdict" == "Reviewer verdict: APPROVE "* ]]; then
+            reviewed=${verdict##* }
+            if [ "$reviewed" = "$HEAD_SHA" ]; then
+              echo "Released by a reviewer APPROVE on $HEAD_SHA."
+              exit 0
+            fi
+            if before=$(change "$reviewed") && now=$(change "$HEAD_SHA") && [ -n "$now" ] && [ "$before" = "$now" ]; then
+              echo "Released by a reviewer APPROVE on $reviewed: the change is the same on $HEAD_SHA."
+              exit 0
+            fi
+          fi
+
+          echo "::error::Held: this change has no reviewer APPROVE. Dispatch the reviewer agent on PR $PR. Its APPROVE on $HEAD_SHA releases this check."
           exit 1
