@@ -15,6 +15,7 @@ import com.munserv.photos.service.PhotoStorageService
 import com.munserv.photos.service.PhotoValidationService
 import com.munserv.photos.service.UploadResult
 import com.munserv.photos.service.ValidationResult
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
@@ -65,6 +66,9 @@ class PhotoAuthorizationTest {
     @MockkBean
     private lateinit var validationService: PhotoValidationService
 
+    @MockkBean
+    private lateinit var sectorScopeService: SectorScopeService
+
     private val reporterId = MemberId.generate()
     private val otherId = MemberId.generate()
     private val assignedGaId = MemberId.generate()
@@ -72,6 +76,7 @@ class PhotoAuthorizationTest {
     private val adminId = MemberId.generate()
     private val issueId = IssueId.generate()
     private val photoId = PhotoId.generate()
+    private val issueSectorId = SectorId.generate()
 
     private fun token(
         id: MemberId,
@@ -83,7 +88,7 @@ class PhotoAuthorizationTest {
         val issue =
             Issue(
                 id = issueId,
-                sectorId = SectorId.generate(),
+                sectorId = issueSectorId,
                 reporterId = reporterId,
                 type = IssueType.POTHOLE,
                 state = IssueState.Reported,
@@ -115,6 +120,7 @@ class PhotoAuthorizationTest {
         every { storageService.delete(any()) } returns true
         every { storageService.store(any(), any()) } returns UploadResult.Success("u", "t")
         every { validationService.validate(any()) } returns ValidationResult.Valid
+        every { sectorScopeService.mayActIn(any(), issueSectorId) } returns true
     }
 
     private fun upload(authorization: String?) =
@@ -147,6 +153,23 @@ class PhotoAuthorizationTest {
     @Test
     fun `an admin DELETE should return 204`() {
         delete(token(adminId, "admin")).andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `an admin outside the issue's area DELETE should return 403 and delete nothing`() {
+        every { sectorScopeService.mayActIn(any(), issueSectorId) } returns false
+
+        delete(token(adminId, "admin")).andExpect { status { isForbidden() } }
+        verify(exactly = 0) { photoRepository.deleteById(any()) }
+        verify(exactly = 0) { storageService.delete(any()) }
+    }
+
+    @Test
+    fun `an admin outside the issue's area upload should return 403 and store nothing`() {
+        every { sectorScopeService.mayActIn(any(), issueSectorId) } returns false
+
+        upload(token(adminId, "admin")).andExpect { status { isForbidden() } }
+        verify(exactly = 0) { storageService.store(any(), any()) }
     }
 
     @Test

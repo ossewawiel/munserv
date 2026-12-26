@@ -10,12 +10,14 @@ import com.munserv.shared.types.SectorId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -31,6 +33,12 @@ import java.time.Instant
 class MemberRepositoryTest {
     @Autowired
     private lateinit var memberRepository: MemberRepository
+
+    @Autowired
+    private lateinit var entityManager: EntityManager
+
+    @Autowired
+    private lateinit var jdbc: JdbcTemplate
 
     // Test sector ID from migration V004
     private val testSectorId = SectorId.fromString("550e8400-e29b-41d4-a716-446655440001")
@@ -203,6 +211,36 @@ class MemberRepositoryTest {
         }
     }
 
+    @Nested
+    inner class RegistrationLocation {
+        @Test
+        fun `should keep the registration location when a member is read and saved again`() {
+            // Arrange
+            val member = createTestMember(email = "location@test.example.com", emailHash = "location-hash")
+            memberRepository.save(member)
+            entityManager.flush()
+            entityManager.clear()
+
+            // Act
+            val firstRead = requireNotNull(memberRepository.findById(member.id))
+            memberRepository.save(firstRead)
+            entityManager.flush()
+            entityManager.clear()
+            val secondRead = requireNotNull(memberRepository.findById(member.id))
+
+            // Assert
+            firstRead.registrationLocation shouldBe GeoPoint(latitude = -26.1367, longitude = 27.9833)
+            secondRead.registrationLocation shouldBe GeoPoint(latitude = -26.1367, longitude = 27.9833)
+            val stored =
+                jdbc.queryForObject(
+                    "SELECT ST_X(registration_location::geometry), ST_Y(registration_location::geometry) FROM members WHERE id = ?",
+                    { rs, _ -> Pair(rs.getDouble(1), rs.getDouble(2)) },
+                    member.id.value,
+                )
+            stored shouldBe Pair(27.9833, -26.1367)
+        }
+    }
+
     private fun createTestMember(
         id: MemberId = MemberId.generate(),
         sectorId: SectorId = testSectorId,
@@ -223,7 +261,7 @@ class MemberRepositoryTest {
             firstName = "Test",
             surname = "User",
             address = "123 Test Street",
-            registrationLocation = GeoPoint(27.9833, -26.1367),
+            registrationLocation = GeoPoint(latitude = -26.1367, longitude = 27.9833),
             status = status,
             createdAt = Instant.now(),
             updatedAt = Instant.now(),

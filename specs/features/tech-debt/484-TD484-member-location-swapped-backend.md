@@ -3,7 +3,7 @@ issue: 484
 story: TD484
 title: "A member's registration location is read with latitude and longitude the right way round"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/auth/repository, backend/src/main/resources/db/migration]
 ui: false
@@ -13,8 +13,17 @@ eyeball_exempt: []
 design_canvas: ""
 design_artboards: []
 design_approved: false
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/auth/repository/MemberEntity.kt
+  - backend/src/main/resources/db/migration/V040__repair_member_locations.sql
+  - backend/src/test/kotlin/com/munserv/auth/repository/MemberRepositoryTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/repository/MemberLocationRepairTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/domain/MemberTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/domain/MemberGroundAdminTest.kt
+tests_added:
+  - "MemberRepositoryTest: should keep the registration location when a member is read and saved again"
+  - "MemberLocationRepairTest: should flip only the swapped point when the repair runs"
+  - "MemberLocationRepairTest: should change nothing when the repair runs a second time"
 ---
 
 # TD484 · A member's registration location is read the right way round (Backend)
