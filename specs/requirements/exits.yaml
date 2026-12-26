@@ -57,7 +57,47 @@ exits:
     by_hand: 'On a phone on the VPN, install the showcase app and report an issue.'
   - id: M5-2
     text: 'Demo part: a script resets the stack to invented data, and the stack holds no real resident''s data.'
-    missing: 'the script leaves only invented accounts and issues behind'
+    tests:
+      - suite: scripts
+        file: scripts/test-showcase-data.py
+        name: test_a_reset_removes_a_resident_an_official_their_issue_and_its_photo_row
+      - suite: scripts
+        file: scripts/test-showcase-data.py
+        name: test_a_reset_leaves_only_the_seed_photos_in_the_bucket_and_on_disk
+      - suite: scripts
+        file: scripts/test-showcase-data.py
+        name: test_a_reset_empties_the_mailbox
+      - suite: scripts
+        file: scripts/test-showcase-data.py
+        name: test_the_people_check_fails_before_the_reset_and_passes_after_it
+      - suite: scripts
+        file: scripts/test-showcase-data.py
+        name: test_a_reset_leaves_every_row_and_photo_of_development
+      - suite: scripts
+        file: scripts/test-showcase-data.py
+        name: test_every_address_in_the_accounts_the_migrations_and_the_seed_is_invented
+    faults:
+      - file: scripts/console/showcase_reset.py
+        find: '("empty the database", lambda: _empty_database(settings, logf)),'
+        replace: ''
+      - file: scripts/console/showcase_reset.py
+        find: 'f"mkdir -p {folder} && find {folder} -mindepth 1 -delete"'
+        replace: 'f"mkdir -p {folder}"'
+      - file: scripts/console/showcase_reset.py
+        find: '"clean", "-fdxq"'
+        replace: '"clean", "-fdq"'
+      - file: scripts/console/showcase_reset.py
+        find: '("empty the mail", _empty_mail),'
+        replace: ''
+      - file: scripts/console/showcase_reset.py
+        find: 'domain == known or'
+        replace: 'domain != known or'
+      - file: scripts/console/showcase_reset.py
+        find: 'DROP DATABASE IF EXISTS {settings[''database'']} WITH'
+        replace: 'DROP DATABASE IF EXISTS munserv_dev WITH'
+      - file: scripts/console/showcase_reset.py
+        find: '("example.com", "munserv.local", "pending-migration.local")'
+        replace: '("example.com", "munserv.local")'
   - id: M5-3
     text: 'Demo part: the project owner can read account email from their phone during the demo.'
     by_hand: 'During the demo, open the account email on your phone.'
