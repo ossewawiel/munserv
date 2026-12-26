@@ -245,6 +245,12 @@ class SeparateTest(Repo):
         self.assertEqual(exits.test_text("a b", table), "\n".join(table.splitlines()[1:6]))
         shown = "class A {\n    @Test\n    @DisplayName(\"a b\")\n    fun ab() {\n        check(1)\n    }\n}\n"
         self.assertEqual(exits.test_text("a b", shown), "\n".join(shown.splitlines()[1:6]))
+        for head in ("    @Test fun `a b`() {", '    @Test @DisplayName("a b") fun ab() {',
+                     '    @DisplayName("a b")\n    @CsvSource(\n        "1, 2",\n    )\n    fun ab() {',
+                     '    @DisplayName("a b")\n    // why\n    fun ab() {'):
+            with self.subTest(head=head):
+                self.assertIn("check(2)", exits.test_text(
+                    "a b", "class A {\n" + head + "\n        check(1)\n        check(2)\n    }\n}\n"))
 
     def test_should_see_a_switch_around_a_test(self):
         row = {"id": "M1-1", "tests": [TEST]}
@@ -363,6 +369,47 @@ class ScriptSuiteTest(unittest.TestCase):
         self.assertEqual(problems(), "")
         self.assertIn("has 0 tests named", problems(name="test_adds"))
         self.assertIn("is not a scripts/test-*.py file", problems(file=SCRIPT))
+
+    def ends_of(self, code):
+        (self.root / SCRIPT_TESTS).write_text(code, encoding="utf-8")
+        return exits.run_suite("scripts", [SCRIPT_TESTS], self.root).get(SCRIPT_TESTS)
+
+    def test_should_leave_no_bytecode_that_outlives_a_fault(self):
+        ends = self.ends_of("import subprocess, sys, unittest\nfrom pathlib import Path\n\n\nclass A(unittest.TestCase):\n"
+                            "    def test_x(self):\n        subprocess.run([sys.executable, '-c', 'import console.showcase_reset'],\n"
+                            "                       cwd=Path(__file__).parent, check=True)\n")
+        self.assertEqual(ends, {"test_x": [exits.PASSED]})
+        self.assertEqual(list(self.root.rglob("*.pyc")), [])
+
+    def test_should_trust_no_test_when_its_class_breaks(self):
+        ends = self.ends_of("import unittest\n\n\nclass A(unittest.TestCase):\n    def test_x(self):\n        pass\n\n"
+                            "    @classmethod\n    def tearDownClass(cls):\n        raise OSError('gone')\n")
+        self.assertEqual(exits.outcome("test_x", ends), exits.ERROR)
+
+    def test_should_read_a_failure_that_the_terminal_cannot_print(self):
+        ends = self.ends_of("import unittest\n\n\nclass A(unittest.TestCase):\n    def test_x(self):\n"
+                            "        self.assertEqual('\u2192', 'x')\n")
+        self.assertEqual(ends, {"test_x": [exits.FAILED]})
+
+    def test_should_refuse_a_test_that_cannot_be_compared(self):
+        for code in ("def test_x(self):\n    pass\n\n\nclass A(unittest.TestCase):\n    pass\n\n\nA.test_x = test_x\n",
+                     "class A(unittest.TestCase):\n    if True:\n        def test_x(self):\n            pass\n"):
+            (self.root / SCRIPT_TESTS).write_text("import unittest\n\n\n" + code, encoding="utf-8")
+            with self.subTest(code=code):
+                row = {"missing": "x", "tests": [{"suite": "scripts", "file": SCRIPT_TESTS, "name": "test_x"}]}
+                self.assertIn("does not stand directly in a class", " ".join(exits.lint_row(row, self.root)))
+
+    def test_should_see_what_a_python_test_leans_on(self):
+        code = ("import unittest\nCASES = [1, 2]\n\n\nclass Base(unittest.TestCase):\n    def setUp(self):\n        self.a = 1\n\n\n"
+                "class A(Base):\n    b = 2\n\n    def test_x(self):\n        self.assertIn(self.a, CASES)\n\n"
+                "    def tearDown(self):\n        self.assertEqual(self.b, 2)\n")
+        whole = exits.script_test_text("test_x", code)
+        for old, new in (("[1, 2]", "[1]"), ("self.a = 1", "self.a = 2"), ("b = 2", "b = 3"),
+                         ("        self.assertEqual(self.b, 2)", "        pass")):
+            with self.subTest(new=new):
+                self.assertNotEqual(whole, exits.script_test_text("test_x", code.replace(old, new)))
+        more = code + "\n    def test_y(self):\n        pass  # new\n\n\nclass B(Base):\n    def test_z(self):\n        pass\n"
+        self.assertEqual(whole, exits.script_test_text("test_x", more))
 
     def test_should_see_what_changes_a_python_test(self):
         def text(code, name="test_adds_up"):

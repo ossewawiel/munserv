@@ -38,7 +38,7 @@ None changes. The row uses the suite `scripts`: a Python `unittest` file `script
 
 ## Steps
 1. `scripts/test-showcase-data.py` (new): starts PostGIS in Docker, applies the migrations with `psql` in the order of their numbers, and calls the reset's own functions.
-2. The row M5-2: the tests, and two faults, for example a domain rule that accepts everything and a reset that skips the drop.
+2. The row M5-2: the tests, and faults until each test has failed on one. For example a domain rule that accepts everything (AC2), a reset that skips the drop (AC1), a drop that names another database (AC3), and an invented domain that is missing from the list (AC4).
 3. The row stays honest about the seed: AC4 reads the files, because the seed itself needs a running backend.
 
 ## Do not

@@ -110,6 +110,8 @@ def lint_row(row: dict, root: Path) -> list[str]:
         count = len(re.findall(named, path.read_text(encoding="utf-8"), re.MULTILINE))
         if count != 1:
             problems.append(f"{test['file']} has {count} tests named '{test['name']}', not one")
+        elif test.get("suite") == "scripts" and not script_test_text(test["name"], path.read_text(encoding="utf-8")):
+            problems.append(f"'{test['name']}' does not stand directly in a class of {test['file']}")
     for fault in faults:
         if not PRODUCT_CODE.match(fault["file"]):
             problems.append(f"the fault in {fault['file']} is not in the app's own code")
@@ -142,18 +144,19 @@ def lint(rows: list[dict], v1: str, root: Path = ROOT) -> list[str]:
 
 
 def script_test_text(name: str, code: str) -> str:
-    """The Python test with this name and its decorators, with those of its class and what prepares it."""
-    lines = code.splitlines()
-
-    def source(node: ast.AST) -> str:
-        first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
-        return "\n".join(lines[first - 1:node.end_lineno])
-    for group in (node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.ClassDef)):
-        methods = {node.name: node for node in group.body if isinstance(node, ast.FunctionDef)}
-        if name in methods:
-            around = [methods[key] for key in ("setUpClass", "setUp") if key in methods]
-            return "\n".join([*(ast.unparse(d) for d in group.decorator_list), *map(source, [*around, methods[name]])])
-    return ""
+    """The Python file with this test and without the others, so that what the test leans on counts too.
+    Empty when no class holds the test itself: a test made at run time cannot be compared."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return ""
+    found = False
+    for group in [node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]:
+        tests = [node for node in group.body if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")]
+        found = found or any(node.name == name for node in tests)
+        group.body = [node for node in group.body if node not in tests or node.name == name]
+    tree.body = [node for node in tree.body if not isinstance(node, ast.ClassDef) or node.body]
+    return ast.unparse(tree) if found else ""
 
 
 def test_text(name: str, code: str) -> str:
@@ -169,8 +172,8 @@ def test_text(name: str, code: str) -> str:
     if lines[start].lstrip()[0] in "'\"":  # `test(` stands on an earlier line, and the name on its own
         start = next((i for i in range(start - 1, -1, -1)
                       if lines[i].strip() and indent(lines[i]) < indent(lines[start])), start)
-    if lines[start].lstrip().startswith("@"):  # the name stands in @DisplayName, above the test
-        start = next((i for i in range(start + 1, len(lines)) if not lines[i].lstrip().startswith("@")), start)
+    if lines[start].lstrip().startswith("@"):  # the name may stand in @DisplayName, above the test
+        start = next((i for i in range(start, len(lines)) if re.search(r"\bfun \S", lines[i])), start)
     top = above = start
     if lines[start].lstrip().startswith("]"):  # `])('name'` ends the table of cases of an `it.each([`
         top = above = next((i for i in range(start - 1, -1, -1)
@@ -289,6 +292,7 @@ class ScriptResult(unittest.TestResult):
     def __init__(self) -> None:
         super().__init__()
         self.ends: Results = {}
+        self.class_broke = False
 
     def _end(self, test: unittest.TestCase, end: str) -> None:
         self.ends.setdefault(test.id().split(".")[-1], []).append(end)
@@ -302,7 +306,10 @@ class ScriptResult(unittest.TestResult):
 
     def addError(self, test, err) -> None:
         super().addError(test, err)
-        self._end(test, ERROR)
+        if isinstance(test, unittest.TestCase):
+            self._end(test, ERROR)
+        else:
+            self.class_broke = True  # setUpClass, tearDownClass or the module's own: no test here can be trusted
 
     def addSubTest(self, test, subtest, err) -> None:
         super().addSubTest(test, subtest, err)
@@ -330,19 +337,23 @@ def run_script_tests(file: Path, out: Path) -> int:
     spec.loader.exec_module(module)
     result = ScriptResult()
     unittest.defaultTestLoader.loadTestsFromModule(module).run(result)
+    ends = {name: [*runs, ERROR] if result.class_broke else runs for name, runs in result.ends.items()}
+    out.write_text(json.dumps(ends), encoding="utf-8")
     for _, trace in [*result.failures, *result.errors]:
         print(trace)
-    out.write_text(json.dumps(result.ends), encoding="utf-8")
     return 0
 
 
 def _script_results(files: list[str], root: Path) -> dict[str, Results]:
-    """Each file in a process of its own: a module that was imported before a fault would not show it."""
+    """Each file in a process of its own: a module that was imported before a fault would not show it.
+    No process below it may write bytecode either: that can outlive a fault of the same size and second."""
     results: dict[str, Results] = {}
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1"}
     for file in files:
         with tempfile.TemporaryDirectory() as folder:
             report = Path(folder) / "ends.json"
-            _run([sys.executable, "-B", str(Path(__file__).resolve()), "--script-tests", str(root / file), "--out", str(report)], root)
+            _run([sys.executable, str(Path(__file__).resolve()), "--script-tests", str(root / file), "--out", str(report)],
+                 root, env)
             if report.is_file():
                 results[file] = json.loads(report.read_text(encoding="utf-8"))
     return results
@@ -354,10 +365,10 @@ def outcome(name: str, results: Results) -> str:
     return next((end for end in (ERROR, SKIPPED, FAILED, PASSED) if end in runs), ABSENT)
 
 
-def _run(command: list[str], cwd: Path) -> None:
+def _run(command: list[str], cwd: Path, env: dict[str, str] | None = None) -> None:
     program = shutil.which(command[0]) or command[0]
     try:
-        subprocess.run([program, *command[1:]], cwd=cwd, timeout=RUN_TIMEOUT_SECONDS, check=False)
+        subprocess.run([program, *command[1:]], cwd=cwd, env=env, timeout=RUN_TIMEOUT_SECONDS, check=False)
     except subprocess.TimeoutExpired:
         print(f"stopped after {RUN_TIMEOUT_SECONDS} s: {' '.join(command)}", flush=True)
 
