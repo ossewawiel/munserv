@@ -58,7 +58,7 @@ A member hears that something happened without opening the app. An administrator
 | Order for the passwords | Email first, then the dialogs, then the field goes | The dialogs show a success only when the field is there |
 
 ## Questions for the project owner
-1. **Should a password reset log out all other phones and browsers?** This plan says no. Somebody who has a stolen session keeps it for up to 90 days.
+1. **Should a password reset log out all other phones and browsers?** This plan says no. Somebody who has a stolen session keeps it for up to 7 days.
 2. **What if a mail server is down and a member must be suspended now?** This plan refuses the suspension and says why. The other way is to suspend and tell the administrator that no email went out.
 
 ## Left out, because no exit asks for it
