@@ -103,6 +103,198 @@
       "w": 390,
       "h": 844,
       "title": "The page, letters at 200%"
+    },
+    {
+      "file": "PhoneReportPhotoEmptyLight.dc.html",
+      "x": 0,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "1: no photo yet"
+    },
+    {
+      "file": "PhoneReportPhotoEmptyDark.dc.html",
+      "x": 0,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "1: no photo yet, dark"
+    },
+    {
+      "file": "PhoneReportPhotoThreeLight.dc.html",
+      "x": 470,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "1: three photos"
+    },
+    {
+      "file": "PhoneReportPhotoThreeDark.dc.html",
+      "x": 470,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "1: three photos, dark"
+    },
+    {
+      "file": "PhoneReportTypeOpenLight.dc.html",
+      "x": 940,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "2: nothing chosen yet"
+    },
+    {
+      "file": "PhoneReportTypeOpenDark.dc.html",
+      "x": 940,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "2: nothing chosen yet, dark"
+    },
+    {
+      "file": "PhoneReportTypeChosenLight.dc.html",
+      "x": 1410,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "2: a type is chosen"
+    },
+    {
+      "file": "PhoneReportTypeChosenDark.dc.html",
+      "x": 1410,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "2: a type is chosen, dark"
+    },
+    {
+      "file": "PhoneReportPlaceLight.dc.html",
+      "x": 1880,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "3: the place is found"
+    },
+    {
+      "file": "PhoneReportPlaceDark.dc.html",
+      "x": 1880,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "3: the place is found, dark"
+    },
+    {
+      "file": "PhoneReportPlaceBusyLight.dc.html",
+      "x": 2350,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "3: looking for the place"
+    },
+    {
+      "file": "PhoneReportPlaceBusyDark.dc.html",
+      "x": 2350,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "3: looking for the place, dark"
+    },
+    {
+      "file": "PhoneReportPlaceRefusedLight.dc.html",
+      "x": 2820,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "3: no permission"
+    },
+    {
+      "file": "PhoneReportPlaceRefusedDark.dc.html",
+      "x": 2820,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "3: no permission, dark"
+    },
+    {
+      "file": "PhoneReportCheckLight.dc.html",
+      "x": 3290,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: everything that will be sent"
+    },
+    {
+      "file": "PhoneReportCheckDark.dc.html",
+      "x": 3290,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: everything that will be sent, dark"
+    },
+    {
+      "file": "PhoneReportCheckKeyboardLight.dc.html",
+      "x": 3760,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: with the keyboard open"
+    },
+    {
+      "file": "PhoneReportCheckKeyboardDark.dc.html",
+      "x": 3760,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: with the keyboard open, dark"
+    },
+    {
+      "file": "PhoneReportSendingLight.dc.html",
+      "x": 4230,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: while it is sent"
+    },
+    {
+      "file": "PhoneReportSendingDark.dc.html",
+      "x": 4230,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: while it is sent, dark"
+    },
+    {
+      "file": "PhoneReportFailedLight.dc.html",
+      "x": 4700,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: it was not sent"
+    },
+    {
+      "file": "PhoneReportFailedDark.dc.html",
+      "x": 4700,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: it was not sent, dark"
+    },
+    {
+      "file": "PhoneReportLargeText.dc.html",
+      "x": 5170,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: letters at 200%"
+    },
+    {
+      "file": "PhoneReportTypeLargeText.dc.html",
+      "x": 5640,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "2: letters at 200%"
     }
   ],
   "annotations": [
@@ -112,6 +304,13 @@
       "y": -300,
       "w": 1330,
       "text": "M62 (#645): the page of one issue. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nThe rule is design/direction.md. Head, tabs, step frame and bar are those of M59; rows, road, tiles and states those of M56 to M58. The text of the handoff says what stays while the page scrolls."
+    },
+    {
+      "id": "g646",
+      "x": 0,
+      "y": 2100,
+      "w": 1330,
+      "text": "M63 (#646): a report in four steps. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nFour steps, one question each. The main button says what comes next. Arrow row and button stay, the question scrolls away with the content."
     }
   ]
 }
