@@ -46,7 +46,7 @@ The Operation V1 site (https://claude.ai/artifact/3y9tTBbG7o2a7NLm8MnVut, source
 
 ## Who approves what
 - A story that traces to an exit in `specs/requirements/v1.md` counts as approved. New scope and deleting a feature go to the user.
-- The user picks the look once, and `design/direction.md` records it, written only from the user's pick. After that, the `design-reviewer` approves each canvas against it. Until that file exists, a canvas waits for the user.
+- The user picked the look, Signpost. `design/direction.md` records it, and only the user's word changes it. The `design-reviewer` approves each canvas against it.
 - The Rome street map background, the theme colours and the logo are fixed.
 - Decide technical questions yourself, with a sensible default, and say what you chose.
 
