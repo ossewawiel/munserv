@@ -10,8 +10,8 @@ ui: true
 user_facing: true
 proves: ""
 eyeball_exempt: [AC6]
-design_canvas: ""
-design_artboards: []
+design_canvas: "https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi"
+design_artboards: [WebDialogAsk, WebDialogAskDark, WebDialogDelete, WebDialogDeleteDark, WebDialogBusy, WebDialogBusyDark, WebDialogForm, WebDialogFormDark, WebDialogFormLow, WebDialogFormLowDark, WebStateEmpty, WebStateEmptyDark, WebStateLoading, WebStateLoadingDark, WebStateError, WebStateErrorDark, WebMessageSuccess, WebMessageSuccessDark, WebMessageError, WebMessageErrorDark, WebMessageSession, WebMessageSessionDark, WebNarrowDialogAsk, WebNarrowDialogAskDark, WebNarrowDialogDelete, WebNarrowDialogDeleteDark, WebNarrowDialogForm, WebNarrowDialogFormDark, WebNarrowStateEmpty, WebNarrowStateEmptyDark, WebNarrowStateLoading, WebNarrowStateLoadingDark, WebNarrowStateError, WebNarrowStateErrorDark, WebNarrowMessageSuccess, WebNarrowMessageSuccessDark, WebNarrowMessageError, WebNarrowMessageErrorDark]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -37,7 +37,28 @@ Dialogs, messages, and empty, loading and failed parts look the same everywhere.
 - [ ] AC6 `design/registry/web.md` is up to date, the gate checks these parts, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. "Dialog", "Empty", "Loading" and "Motion" in `design/direction.md` give the rules. No reference screen shows them. Needed, in light and dark: a dialog that asks, one that deletes, one with a long form, and each on a phone; an empty card, a loading card and a failed card; the message after an action, for success and for an error.
+Match the artboards below in `design/canvases/v1-look/`. Each has a light one and a dark one, with `Dark` at the end of its name. Their order is in `WebCanvas.json`, on the page W104.
+
+| Artboard | Shows |
+|---|---|
+| `WebDialogAsk`, `WebDialogDelete`, `WebDialogBusy` | A dialog that asks, one that deletes, and the same while it works |
+| `WebDialogForm`, `WebDialogFormLow` | A long form with mistakes, and the same in a low window |
+| `WebNarrowDialogAsk`, `WebNarrowDialogDelete`, `WebNarrowDialogForm` | The three at 390 |
+| `WebStateEmpty`, `WebStateLoading`, `WebStateError` | An empty card, loading cards, and one failed card beside good ones |
+| `WebNarrowStateEmpty`, `WebNarrowStateLoading`, `WebNarrowStateError` | The three at 390 |
+| `WebMessageSuccess`, `WebMessageError`, `WebMessageSession` | The message after an action, and the expired session |
+| `WebNarrowMessageSuccess`, `WebNarrowMessageError` | The message at 390 |
+
+What the direction leaves open, and what the artboards settle:
+- **Dialog:** 600 wide, padding 24, title at 20. Cancel stands before the main button. In a low window only the middle scrolls, between two thin lines.
+- **Warning:** the icon stands on a square of 44 in `secondaryLight`, before the title. It is the outlined triangle, so it is not the mark of a pothole.
+- **Busy:** the button keeps its words and gets a small ring before them. Cancel is off.
+- **Phone:** a short dialog lies against the bottom edge, over the whole width, with its upper corners at 12. A long form takes the whole screen. The buttons stand below each other, the main one lowest.
+- **States:** the square of 44 is `tertiaryContainer` for empty, with the icon in `primary` in light and `onPrimary` in dark, and `errorContainer` for a failure. A failed card keeps its title. "Try again" is a second button, not the main one.
+- **Message:** `onPrimary` on `primary` when it worked, `onErrorContainer` on `errorContainer` when it failed. It stands 24 above the bottom edge. On a phone it leaves 16 at the sides.
+- **Words:** the titles on the artboards that ask, and the button "Delete administrator", show the shape. The page stories W110 to W116 bring the words of their own dialogs. This story changes only the words that AC2 and the Eyeball need, on Admin Management.
+- **Fields:** the names stand above the fields at 14/600. The small floating name of MUI is 12, and the direction allows nothing below 14. W99 (#619) settles the field: when it keeps the name in the border, follow W99.
+- `LocationPickerDialog` has the shape of `WebDialogForm`, with the map in the middle.
 
 The design reviewer looks first at `molecules-confirmdialog`, `atoms-modal`, the three states, `organisms-feedbacksnackbar`, and compares them with the artboards.
 

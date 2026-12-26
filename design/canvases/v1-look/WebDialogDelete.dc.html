@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dialog · deletes, and says what is lost</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;family=Overpass:wght@800&amp;display=swap">
+<style>
+body{margin:0}
+.r,.r *{box-sizing:border-box}
+.r{position:relative;overflow:hidden;color:var(--ink);font:400 16px/1.4 "Atkinson Hyperlegible Next",sans-serif;-webkit-font-smoothing:antialiased}
+.r h1,.r h2,.r h3,.r p,.r ul,.r ol{margin:0;padding:0;list-style:none}
+.r h1,.r h2,.r .t{font-family:Overpass,sans-serif;font-weight:800;line-height:1.1}
+.r h1{font-size:32px}.r h2,.r .t{font-size:20px}
+.r a{color:inherit;text-decoration:none}.r button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;text-align:left}
+.r svg{display:block;flex:none;fill:currentColor}
+.s{font-size:14px;color:var(--mu)}.b{font-weight:700}
+.map{position:absolute;inset:0;background-size:cover;background-position:center}
+.rail{position:absolute;left:0;top:0;bottom:0;width:104px;background:var(--rail);color:var(--rink);display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 2px;z-index:3}
+.rail .mk{width:48px;height:48px;border-radius:8px;margin-bottom:12px;display:block}
+.ra{position:relative;width:100px;min-height:60px;padding:8px 0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;line-height:1.2;font-weight:600;text-align:center}
+.r .ra{text-align:center;font-size:14px;font-weight:600;line-height:1.2;color:var(--rink);padding:8px 2px}
+.r .ra.on{background:var(--tile);color:var(--otile)}.r .ra.ex{background:var(--rexp);color:#fff}
+.ra .chev{position:absolute;right:4px;top:12px}.rail .btm{margin-top:auto}
+.ra .cnt{position:absolute;left:54px;top:0}
+.cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:999px;padding:0 6px;background:var(--sec);color:var(--osec);font-size:14px;font-weight:700;line-height:1}
+.cnt.q{background:var(--p);color:var(--op)}
+.fo{outline:3px solid var(--act);outline-offset:2px}
+.pan{position:absolute;left:104px;top:0;bottom:0;width:240px;background:var(--card);border-right:1px solid var(--ln);padding:0 8px 16px;z-index:2;display:flex;flex-direction:column}
+.pan h2{height:72px;display:flex;align-items:center;padding:0 16px}
+.pan ul{display:flex;flex-direction:column;gap:8px}.pan li a{position:relative;display:flex;align-items:center;min-height:48px;padding:4px 16px;border-radius:8px}
+.pan li a.on{background:var(--pl);color:var(--p);font-weight:700}
+.pan .g{font-size:14px;font-weight:600;color:var(--mu);padding:16px 16px 4px}
+.bar{position:absolute;top:0;right:0;height:72px;background:var(--card);border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:8px;padding:0 24px;z-index:1}
+.bar .sp{flex:1}.bar .lk{display:flex;align-items:center;gap:8px}
+.ib{width:48px;height:48px;border-radius:8px;display:grid;place-items:center;position:relative;flex:none}
+.r .ib.k{background:var(--pl);color:var(--p)}.ib.op{background:var(--pl);color:var(--p)}
+.ib .cnt{position:absolute;right:0;top:2px;box-shadow:0 0 0 2px var(--card)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--pl);color:var(--p);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.sup{display:flex;align-items:center;gap:8px;padding:0 16px;min-height:40px;border-radius:8px;background:var(--pl);color:var(--p);font-size:14px;font-weight:600;margin-right:8px;font-variant-numeric:tabular-nums}
+.sup.w{background:var(--sl);color:var(--ink)}.sup.w svg{color:var(--sec)}
+.main{position:absolute;right:0;bottom:0;top:72px;padding:24px;display:flex;flex-direction:column;gap:24px}
+.c{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.13);padding:24px}
+.hd{padding:8px 24px 24px}
+.cr{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;font-size:14px;color:var(--mu)}
+.cr a{display:flex;align-items:center;gap:8px;min-height:48px;color:var(--p);font-weight:600;padding-right:4px}.cr a span{text-decoration:underline;text-underline-offset:3px}
+.cr .cur{padding:0 4px}.cr .last{display:flex;align-items:center;gap:4px}.n .cr .last{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 16px!important;border-radius:8px;font-weight:600!important;white-space:nowrap}
+.r .bt.m{background:var(--act);color:var(--oact)}.r .bt.o{background:var(--pl);color:var(--p)}
+.r .bt.dis{background:var(--sk);color:var(--mu)}
+.fw{width:100%}
+.sta p,.dg p{text-wrap:balance}.pop{position:absolute;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ln),0 8px 24px rgba(0,0,0,.2);z-index:6}
+.sc{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4}
+.tb{padding:8px 16px 16px}
+.tabs{display:flex;border-bottom:1px solid var(--ln);padding:0 8px;gap:8px}
+.r .tabs button{min-height:56px;padding:4px 12px;display:flex;align-items:center;gap:8px;color:var(--mu);font-weight:600;border-bottom:4px solid transparent;border-top:4px solid transparent}
+.r .tabs .on{color:var(--p);border-bottom-color:var(--p);font-weight:700}
+.tl{display:flex;align-items:center;gap:16px;padding:16px 8px}
+.f{display:flex;align-items:center;gap:8px;min-height:48px;border:1px solid var(--ol);border-radius:8px;padding:0 12px;background:var(--card);color:var(--ink)}
+.f .ph{color:var(--mu)}.f>span:first-of-type{flex:1}
+.f.foc{border:2px solid var(--p);padding:0 11px}.f.bad{border:2px solid var(--err);padding:0 11px}
+.fl{display:block}.fl>.lb{display:block;font-size:14px;font-weight:600;margin-bottom:4px}.fl>.hp{display:flex;gap:8px;font-size:14px;margin-top:4px;color:var(--mu)}.fl>.hp.e{color:var(--err);font-weight:600}
+.r table{width:100%;border-collapse:collapse}
+.r th{font-size:14px;font-weight:600;color:var(--mu);text-align:left;padding:0 8px;height:48px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.r th button{display:flex;align-items:center;gap:4px;min-height:48px;font-size:14px;font-weight:600}.r th .on{color:var(--ink);font-weight:700}
+.r td{padding:8px;height:65px;border-bottom:1px solid var(--ln);font-size:14px;color:var(--mu)}
+.r tr:last-child td{border-bottom:0}.r tr.h td{background:var(--hov)}
+.nm{display:flex;align-items:center;gap:12px;color:var(--ink)}.nm b{display:block;font-size:16px;line-height:1.3}.nm .s{display:block}
+.mk2{display:inline-flex;vertical-align:middle;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.acts{display:flex;gap:8px}
+.pg{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 8px 0;border-top:1px solid var(--ln);font-size:14px;color:var(--mu)}
+.pg b{color:var(--ink)}.pn{display:flex;gap:4px}
+.r .pn button{width:48px;height:48px;border-radius:8px;display:grid;place-items:center;font-size:16px;font-weight:600;color:var(--ink)}.r .pn .on{background:var(--p);color:var(--op)}.r .pn .off{color:var(--ol)}
+.tip{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:var(--p);color:var(--op);font-size:14px;font-weight:600;border-radius:8px;padding:4px 12px;white-space:nowrap;z-index:5}
+.sq{width:44px;height:44px;border-radius:8px;background:var(--cream);color:var(--onc);display:grid;place-items:center;flex:none}
+.sq.w{background:var(--sl);color:var(--sec)}.sq.e{background:var(--ec);color:var(--oec)}
+.sta{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:48px 16px;}
+.sta h2,.sta .t{margin-top:8px}.sta p{max-width:420px;color:var(--mu)}.sta .bt{margin-top:16px}
+.k{}
+.sk{display:block;background:var(--sk);border-radius:4px}
+.dr{position:absolute;right:0;top:0;bottom:0;width:360px;background:var(--card);z-index:5;display:flex;flex-direction:column}
+.dr .top{display:flex;align-items:center;justify-content:space-between;height:72px;padding:0 12px 0 24px;border-bottom:1px solid var(--ln)}
+.dr .in{flex:1;padding:24px}.dr .bot{padding:16px 24px;border-top:1px solid var(--ln)}
+.ck{display:flex;align-items:center;gap:12px;min-height:48px;margin-left:-0px}.ck svg{color:var(--ol)}.ck.on svg{color:var(--p)}.ck.on{font-weight:600}
+.lr{padding:12px 0;border-bottom:1px solid var(--ln)}.lr:last-child{border-bottom:0}
+.lr .end{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-top:4px}
+.lr .ls{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mu);margin-top:8px}.lr .ls b{color:var(--ink);font-weight:600}
+.dg{position:absolute;background:var(--card);border-radius:12px;z-index:5;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 0 1px var(--ln),0 8px 24px rgba(0,0,0,.2)}
+.dg .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.dg .who{display:flex;align-items:center;gap:12px}
+.al{display:flex;gap:12px;border-radius:8px;padding:12px 16px}.al.e{background:var(--ec);color:var(--oec)}.al.i{background:var(--hov)}
+.fig{font:800 60px/.95 Overpass,sans-serif;display:block;padding-top:8px}
+.msg{position:absolute;display:flex;align-items:center;gap:12px;border-radius:8px;padding:12px 16px;min-height:56px;background:var(--p);color:var(--op);font-weight:600;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.msg.e{background:var(--ec);color:var(--oec)}
+.tw .pan h2{height:72px}
+.n .bar{padding:0 8px 0 8px;gap:4px}.n .main{padding:16px;gap:16px}.n .c{padding:16px}.n .hd{padding:4px 16px 16px}.n .tb{padding:16px}.n .lk .t{font-size:16px}
+.n .sta{padding:32px 0}
+</style>
+</helmet>
+<div class="r " style="width:1440px;height:900px;--p:#0C2721;--op:#FFFFFF;--pc:#233D36;--pl:#D0E0DA;--sec:#A2391A;--osec:#FFFFFF;--sl:#FFDDD4;--act:#C35130;--oact:#FFFBFF;--cream:#F1EDDA;--onc:#0C2721;--card:#FFFFFF;--hov:#F4F3F2;--sk:#E9E8E6;--ink:#1A1C1B;--mu:#424846;--ln:#C1C8C4;--ol:#727975;--err:#BA1A1A;--ec:#FFDAD6;--oec:#93000A;--rail:#0C2721;--rink:#D0E0DA;--tile:#FFFFFF;--otile:#0C2721;--rexp:#233D36;--ok:#4CAF50;--warn:#FF9800;--grey:#9E9E9E;--bad:#D32F2F">
+<div class="map" style="background-image:linear-gradient(rgba(247,245,240,.72),rgba(247,245,240,.72)),url(./WebMap.webp)"></div>
+<nav class="rail" aria-label="Menu"><a href="#" aria-label="MunServ Admin"><img class="mk" src="./WebMark.png" alt=""></a><a href="#" class="ra"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"></path></svg><span>Dashboard</span></a><button type="button" aria-expanded="false" class="ra"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill-rule="evenodd" d="M3 3v8h8V3zm6 6H5V5h4zm-6 4v8h8v-8zm6 6H5v-4h4zm4-16v8h8V3zm6 6h-4V5h4zm-6 4v8h8v-8zm6 6h-4v-4h4z"></path></svg><span>Ward Dashboards</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></span></button><button type="button" aria-expanded="false" class="ra"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill-rule="evenodd" d="M3 3v8h8V3zm6 6H5V5h4zm-6 4v8h8v-8zm6 6H5v-4h4zm4-16v8h8V3zm6 6h-4V5h4zm-6 4v8h8v-8zm6 6h-4v-4h4z"></path></svg><span>Sector Dashboards</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></span></button><a href="#" aria-current="page" class="ra on"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91M4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2m1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58C.48 14.9 0 15.62 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29M20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2m4 3.43c0-.81-.48-1.53-1.22-1.85-.85-.37-1.79-.58-2.78-.58-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3"></path></svg><span>Pod Administrators</span></a><button type="button" aria-expanded="false" class="ra"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M9 17H7v-5h2zm4 0h-2v-3h2zm0-5h-2v-2h2zm4 5h-2V7h2z"></path></svg><span>Reports</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></span></button><a href="#" class="ra"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2m0 4-8 5-8-5V6l8 5 8-5z"></path></svg><span>Messages</span><span class="cnt ">3</span></a><a href="#" class="ra btm"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6"></path></svg><span>Pod Settings</span></a></nav><header class="bar" style="left:104px"><div class="lk"><span class="t">Munserv Pod Vaalrand</span></div><span class="sp"></span><button type="button" class="ib " aria-label="Notifications, 3 unread" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2m6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1z"></path></svg><span class="cnt ">3</span></button><button type="button" class="ib " aria-label="Profile menu"><span class="av" >NM</span></button></header><main class="main" style="left:104px"><header class="c hd"><nav class="cr" aria-label="breadcrumb"><a href="#"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path></svg><span>Dashboard</span></a><span class="last"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg><span class="cur" aria-current='page'>Pod Administrators</span></span></nav><h1>Pod Administrators</h1><p class='s' style='font-size:16px;margin-top:8px'>Manage administrators across all levels of your pod</p></header><section class="c tb" style="position:relative"><div class="tl"><div class="f " role="textbox" aria-label="Search" style="width:320px"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="color:var(--mu)"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14"></path></svg><span class="ph">Search</span></div><span style="flex:1"></span><button type="button" class="bt o"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z"></path></svg>Filters</button><button type="button" class="bt m "><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"></path></svg>Add Administrator</button></div><table><thead><tr><th scope="col" aria-sort="ascending"><button type="button" class="on">Name<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m4 12 1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8z"></path></svg></button></th><th scope="col"><button type="button">Email<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5.83 15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15z"></path></svg></button></th><th scope="col"><button type="button">Role<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5.83 15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15z"></path></svg></button></th><th scope="col">Assigned To</th><th scope="col"><button type="button">Created<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5.83 15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15z"></path></svg></button></th><th scope="col">Actions</th></tr></thead><tbody><tr class=""><td><div class="nm"><b>Ayanda Zulu</b></div></td><td>ayanda.zulu@example.com</td><td>Ward Chief</td><td>Ward Assigned</td><td>Nov 3, 2026</td><td style="width:120px"><div class="acts"><button type="button" class="ib k" aria-label="Edit" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"></path></svg></button><button type="button" class="ib k" aria-label="Delete" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"></path></svg></button></div></td></tr><tr class=""><td><div class="nm"><b>Bongani Mahlangu</b></div></td><td>bongani.mahlangu@example.com</td><td>Sector Chief</td><td>Sector Assigned</td><td>Nov 9, 2026</td><td style="width:120px"><div class="acts"><button type="button" class="ib k" aria-label="Edit" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"></path></svg></button><button type="button" class="ib k" aria-label="Delete" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"></path></svg></button></div></td></tr><tr class=""><td><div class="nm"><b>Carla Jacobs</b></div></td><td>carla.jacobs@example.com</td><td>Pod Admin</td><td>Pod Level</td><td>Oct 28, 2026</td><td style="width:120px"><div class="acts"><button type="button" class="ib k" aria-label="Edit" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"></path></svg></button><button type="button" class="ib k" aria-label="Delete" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"></path></svg></button></div></td></tr><tr class=""><td><div class="nm"><b>Dumisani Sithole</b></div></td><td>dumisani.sithole@example.com</td><td>Sector Chief</td><td>Sector Assigned</td><td>Dec 1, 2026</td><td style="width:120px"><div class="acts"><button type="button" class="ib k" aria-label="Edit" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"></path></svg></button><button type="button" class="ib k" aria-label="Delete" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"></path></svg></button></div></td></tr><tr class=""><td><div class="nm"><b>Farah Davids</b></div></td><td>farah.davids@example.com</td><td>Ward Admin</td><td>Ward Assigned</td><td>Nov 17, 2026</td><td style="width:120px"><div class="acts"><button type="button" class="ib k" aria-label="Edit" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"></path></svg></button><button type="button" class="ib k" aria-label="Delete" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"></path></svg></button></div></td></tr><tr class=""><td><div class="nm"><b>Gert Venter</b></div></td><td>gert.venter@example.com</td><td>Sector Admin</td><td>Sector Assigned</td><td>Dec 8, 2026</td><td style="width:120px"><div class="acts"><button type="button" class="ib k" aria-label="Edit" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"></path></svg></button><button type="button" class="ib k" aria-label="Delete" ><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"></path></svg></button></div></td></tr></tbody></table></section></main><div class="sc"></div><div class="dg" role="dialog" aria-modal="true" aria-label="Delete this administrator?" style="left:50%;top:50%;transform:translate(-50%,-50%);width:600px"><div class="who"><span class="sq w"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5.99 19.53 19H4.47zM12 2 1 21h22z"></path><path d="M13 16h-2v2h2zm0-6h-2v5h2z"></path></svg></span><h2>Delete this administrator?</h2></div><div class="who"><span class="av">GV</span><div><b>Gert Venter</b><span class="s" style="display:block">gert.venter@example.com</span><span class="s" style="display:block">Sector Admin</span></div></div><p>The administrator will lose access to the system. This action cannot be undone.</p><div class="foot" style=";"><button type="button" class="bt o ">Cancel</button><button type="button" class="bt m "  >Delete administrator</button></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

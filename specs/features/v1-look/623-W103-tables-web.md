@@ -10,8 +10,8 @@ ui: true
 user_facing: true
 proves: ""
 eyeball_exempt: [AC5]
-design_canvas: ""
-design_artboards: []
+design_canvas: "https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi"
+design_artboards: [WebTableAll, WebTableAllDark, WebTableMembers, WebTableMembersDark, WebTableSearch, WebTableSearchDark, WebTableFilters, WebTableFiltersDark, WebTableFiltersSet, WebTableFiltersSetDark, WebTableNoMatch, WebTableNoMatchDark, WebTableEmpty, WebTableEmptyDark, WebTableLoading, WebTableLoadingDark, WebTableError, WebTableErrorDark, WebNarrowTable, WebNarrowTableDark, WebNarrowTableTools, WebNarrowTableToolsDark, WebNarrowTableTabs, WebNarrowTableTabsDark, WebNarrowTableFilters, WebNarrowTableFiltersDark, WebNarrowTableNoMatch, WebNarrowTableNoMatchDark, WebNarrowTableEmpty, WebNarrowTableEmptyDark, WebNarrowTableLoading, WebNarrowTableLoadingDark, WebNarrowTableError, WebNarrowTableErrorDark]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -36,7 +36,25 @@ All lists of the portal look and work the same, on every screen.
 - [ ] AC5 `design/registry/web.md` is up to date, the gate checks these parts, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. "Table" in `design/direction.md` gives the rules, and "Waiting longest" on `signpost-web-today` shows a row of a list. No reference screen shows a table. Needed, in light and dark: a table with tabs, search, filters and pages; the panel of filters, open and with filters set; a row with its actions; the same table on a phone; and loading, empty, no match and error.
+Match the artboards below in `design/canvases/v1-look/`. Each has a light one and a dark one, with `Dark` at the end of its name. Their order is in `WebCanvas.json`, on the page W103.
+
+| Artboard | Shows |
+|---|---|
+| `WebTableAll` | Tabs, search, filters, sorting and pages in one card. A story in Storybook, not a page |
+| `WebTableMembers` | Tabs, the actions of a row with a hint, pages |
+| `WebTableSearch` | Search, filters, sorting, and the keyboard on an action |
+| `WebTableFilters`, `WebTableFiltersSet` | The panel of filters, nothing set and two set |
+| `WebTableNoMatch`, `WebTableEmpty`, `WebTableLoading`, `WebTableError` | The four states, inside the card |
+| `WebNarrowTable` | At 390: the list, down to the choice of page |
+| `WebNarrowTableTools`, `WebNarrowTableTabs` | At 390: search, filters and sorting, and the tabs as one choice |
+| `WebNarrowTableFilters`, `WebNarrowTableNoMatch`, `WebNarrowTableEmpty`, `WebNarrowTableLoading`, `WebNarrowTableError` | At 390: the panel, and the four states |
+
+What the direction leaves open, and what the artboards settle:
+- **Table:** the head is 48 high and a row about 65. The name is 16/700, every other cell 14. A column that sorts shows two small arrows, and one arrow when it is the order. The row under the mouse takes `surfaceContainerLow` in light and `surfaceContainer` in dark.
+- **Actions:** buttons of 48 on `primaryLight`, with the name as a hint and as the accessible name. The way of today, one icon per action, stays.
+- **Tabs:** 56 high, with a line of 4 in `primary` below the open one.
+- **Small screens:** the tabs become one choice, named "Show". The names of the columns are gone, so sorting gets a choice and a button that turns the order around. A second line that is only a number or a date gets the name of its column before it. The mark stands left and the actions right, on the last line. The choice of page is back, "Page 1 of 10", next. The panel of filters takes the whole width.
+- **States:** tabs, search and filters stay in place. A loading table keeps the names of its columns. No match offers "Clear search", or "Clear filters" when one is set. The error offers "Try again", so `DataTableCard` needs two optional props, `error` and `onRetry`, handed to `ErrorState`.
 
 The design reviewer looks first at `organisms-datatablecard`, then the pages with a table, and compares them with the artboards.
 

@@ -10,8 +10,8 @@ ui: true
 user_facing: true
 proves: ""
 eyeball_exempt: [AC6]
-design_canvas: ""
-design_artboards: []
+design_canvas: "https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi"
+design_artboards: [WebRail, WebRailDark, WebRailPodChief, WebRailPodChiefDark, WebRailWards, WebRailWardsDark, WebRailSectors, WebRailSectorsDark, WebRailReports, WebRailReportsDark, WebBarPerson, WebBarPersonDark, WebBarLanguage, WebBarLanguageDark, WebBarMessages, WebBarMessagesDark, WebBarMessagesEmpty, WebBarMessagesEmptyDark, WebBarSupport, WebBarSupportDark, WebBarSupportEnding, WebBarSupportEndingDark, WebTablet, WebTabletDark, WebTabletMenu, WebTabletMenuDark, WebNarrow, WebNarrowDark, WebNarrowMenu, WebNarrowMenuDark, WebNarrowMenuList, WebNarrowMenuListDark, WebNarrowPerson, WebNarrowPersonDark, WebNarrowMessages, WebNarrowMessagesDark, WebNarrowSupport, WebNarrowSupportDark]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -37,7 +37,28 @@ A person moves through the portal by the rail.
 - [ ] AC6 `design/registry/web.md` is up to date, the gate checks these parts, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. The reference screens show the rail and the bar for a wide screen. Needed beside them, in light and dark: where the lists of wards, of sectors and of reports open; the longest menu, of a pod chief, on a screen of 800 high; tablet and phone; the menu of the person and the list of messages; the bar with the support access running; and the head of a page with title and way back. The search field and the names Today and People on the reference are not in this story.
+Match the artboards below in `design/canvases/v1-look/`. Each has a light one and a dark one, with `Dark` at the end of its name. Their order is in `WebCanvas.json`, on the page W102. `signpost-web-today` and `signpost-web-issue` stay the reference for the look.
+
+This story builds the rail, the bar and the head of a page. What lies below the head belongs to W103, W104 and the page stories: a difference there is no finding.
+
+| Artboard | Shows |
+|---|---|
+| `WebRail` | The longest menu of a sector: a sector chief, on Members |
+| `WebRailPodChief` | The longest menu of a pod chief, at 800 high |
+| `WebRailWards`, `WebRailSectors`, `WebRailReports` | The three lists: open page in it, the keyboard on a row, opened from another page |
+| `WebTablet`, `WebTabletMenu` | At 820: menu closed and open |
+| `WebNarrow`, `WebNarrowMenu`, `WebNarrowMenuList` | At 390: menu closed, open, and open with a list |
+| `WebBarPerson`, `WebBarLanguage`, `WebNarrowPerson` | The menu of the person, and the choice of language |
+| `WebBarMessages`, `WebBarMessagesEmpty`, `WebNarrowMessages` | The list of messages |
+| `WebBarSupport`, `WebBarSupportEnding`, `WebNarrowSupport` | Support access running, and its last five minutes |
+
+What the direction leaves open, and what the artboards settle:
+- **Rail:** a tile is 100 wide and at least 60 high, with the icon at 24 and the word at 14/600 in one or two lines. "Administrators" just fits: a longer word in Afrikaans or isiZulu breaks with `hyphens: auto`. Words and icons on the rail take the `primaryLight` of the light theme (`#D0E0DA`) in both themes. When the window is lower than the menu, the rail scrolls.
+- **Lists:** an entry with a list has a small arrow. Its list opens beside the rail, 240 wide on the card colour, and pushes the page aside. One list is open at a time, and the list of the open page stays open, as today. The tile of the open page is the white one, also when the page is inside its list. The tile of a list that you opened from another page is `primaryContainer` with words in `text.onDark`, in both themes.
+- **Small screens:** below `md` the same rail and list lie over the page. They close by the page beside them, by Escape and by a choice.
+- **Bar:** 72 high. What opens from it is a card with radius 12, a line of `outlineVariant` and a shadow. The mark of the unread messages is `onSecondary` on `secondary`, at 14.
+- **Support access:** `primary` on `primaryLight`. In the last five minutes, and after the end, the ground is `secondaryLight` with the words in the text colour. On a phone it has a line of 48 below the bar.
+- **Head:** the way back stands above the title, on one card. Each link is 48 high. On a phone the last step is only for a screen reader, because the title says it. A page without a way back, such as the Dashboard, has only its title.
 
 The design reviewer looks first at `templates-dashboardlayout`, then one page of each role, and compares them with the artboards.
 
