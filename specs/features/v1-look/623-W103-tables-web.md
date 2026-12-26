@@ -12,7 +12,7 @@ proves: ""
 eyeball_exempt: [AC5]
 design_canvas: "https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi"
 design_artboards: [WebTableMedium, WebTableMediumDark, WebTablet, WebTabletDark, WebTableAll, WebTableAllDark, WebTableMembers, WebTableMembersDark, WebTableSearch, WebTableSearchDark, WebTableFilters, WebTableFiltersDark, WebTableFiltersSet, WebTableFiltersSetDark, WebTableNoMatch, WebTableNoMatchDark, WebTableEmpty, WebTableEmptyDark, WebTableLoading, WebTableLoadingDark, WebTableError, WebTableErrorDark, WebNarrowTable, WebNarrowTableDark, WebNarrowTableTools, WebNarrowTableToolsDark, WebNarrowTableTabs, WebNarrowTableTabsDark, WebNarrowTableFilters, WebNarrowTableFiltersDark, WebNarrowTableNoMatch, WebNarrowTableNoMatchDark, WebNarrowTableEmpty, WebNarrowTableEmptyDark, WebNarrowTableLoading, WebNarrowTableLoadingDark, WebNarrowTableError, WebNarrowTableErrorDark]
-design_approved: false
+design_approved: true
 created_by: feature-planner
 created_at: "2026-12-26"
 files_changed: []
