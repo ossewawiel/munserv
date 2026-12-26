@@ -10,9 +10,9 @@ ui: true
 user_facing: true
 proves: ""
 eyeball_exempt: [AC5]
-design_canvas: ""
+design_canvas: "https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi"
 design_artboards: [PhoneCheckNewLight, PhoneCheckNewDark, PhoneCheckFixLight, PhoneCheckFixDark, PhoneCheckFilledLight, PhoneCheckFilledDark, PhoneCheckKeyboardLight, PhoneCheckKeyboardDark, PhoneCheckReasonLight, PhoneCheckReasonDark, PhoneCheckReasonFixLight, PhoneCheckReasonFixDark, PhoneCheckSendingLight, PhoneCheckSendingDark, PhoneCheckFailedLight, PhoneCheckFailedDark, PhoneCheckLargeText]
-design_approved: false
+design_approved: true
 created_by: feature-planner
 created_at: "2026-12-26"
 files_changed: []
@@ -52,7 +52,7 @@ What the direction leaves open, and what the artboards settle:
 - **Answers:** a `StepActionBar` with "Yes, it is there" or "Yes, it is fixed" lowest, and "No, or I can't check" above it. The second one says both, for a new issue and for a fix, because its choices hold both: "Not fixed" is a no, and "I am busy right now" is not.
 - **Scrolling:** the head and the two answers stay, and the cards scroll.
 - **Keyboard:** while it is open, the bar with the answers is gone, because a small phone has no room for both. The field stands above the keyboard with its name. The key with the check or a tap beside the field closes the keyboard, and the bar comes back.
-- **First card:** the type on its square as card title, then `IssueLocationMap`, which brings its own margin of 16, the address or else the coordinates, and "What was reported" with the description. A tap on the map opens the large one, so the button "View on map" goes. Without a description that part is gone. The map comes from M58 (#641): a difference inside it is no finding.
+- **First card:** the type on its square as card title (a name that is wider than its row breaks), then `IssueLocationMap`, which brings its own margin of 16, the address or else the coordinates, and "What was reported" with the description. A tap on the map opens the large one, so the button "View on map" goes. Without a description that part is gone. The map comes from M58 (#641): a difference inside it is no finding.
 - **Second card:** "Your photo and note", and "Both are optional. They help the municipality." Camera and Gallery stand beside each other, or below each other when their words do not fit. A photo is 200 high, with a button of 48 to remove it, `primaryLight` with a border of 2 in `primary`.
 - **Room for M53 (#593):** the photos of the report get a card of their own between these two. Leave no empty place for it.
 - **Choices:** a dialog with a title, one row of 56 for each of `VerificationAnswer.noAnswers(type)` from #663, in its order, then "Cancel" and the main button below each other, the main one last. A new issue asks "What is the reason?", with "Send the reason". A fix asks "What is your answer?", with "Send your answer", because "Not fixed" is no reason. The chosen row is `primaryLight`. Until a row is chosen, the main button is `onSurfaceVariant` on `surfaceContainerHighest`. With large letters the rows scroll, and the title and the buttons stay.

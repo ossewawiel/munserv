@@ -30,7 +30,7 @@ The same mark means the same thing on every page, on the phone and in the portal
 
 ## Acceptance criteria
 - [ ] AC1 A state is its icon in the state's colour, then its name in the text colour. A type is its icon on a square of `tertiaryContainer` with radius 8. The icons are the ones of the portal. Their names are in sentence case: "Water leak", "In progress".
-- [ ] AC2 An issue in a list is a row in a card: the type on its square, the name in bold, the state under it, and the age at the end. Rows are divided by one thin line. The heat and the coordinates that a row shows today are gone.
+- [ ] AC2 An issue in a list is a row in a card: the type on its square, the name in bold, the state under it, and the age at the end. A name that is wider than its row breaks. Rows are divided by one thin line. The heat and the coordinates that a row shows today are gone.
 - [ ] AC3 The way of an issue is a road from top to bottom. The stops it has passed are filled and checked, with the date and who did it when that is known. The next one says "Next".
 - [ ] AC4 Choices are tiles, two in a row, with a large icon over a word. The chosen one has a dark border and a light green ground, and a screen reader says that it is chosen.
 - [ ] AC5 Heat is a short bar with its number, and no text is set in the colour of a state, a type or a heat.
