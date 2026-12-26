@@ -5,7 +5,7 @@ Plan step: S34. Read `spec.md` in this folder for the decisions.
 ## Phases
 | Phase | Stories | Who | Gate to the next phase |
 |---|---|---|---|
-| 1 | Nothing blocks them: I26 (#514), B70 (#489), B72 (#491), B73 (#492), B74 (#493), B75 (#494), B77 (#496), B78 (#497), B81 (#500), B82 (#501), W60 (#504), M48 (#511) | main session (I26), `backend-implementer`, `web-implementer`, `mobile-implementer` | merged |
+| 1 | Nothing blocks them: I26 (#514), B70 (#489), B72 (#491), B73 (#492), B75 (#494), B77 (#496), B78 (#497), B81 (#500), B82 (#501), W60 (#504), M48 (#511). After #658: B74 (#493) | main session (I26), `backend-implementer`, `web-implementer`, `mobile-implementer` | merged |
 | 2 | M46 (#509) and B83 (#502). After #255, #257, #258 and #411: B71 (#490). After #451: B79 (#498), then B80 (#499) (also after #254) and B84 (#503) (also after #267, #270 and #379). After #413 and #415: M45 (#508) | the implementers | merged |
 | 3 | M47 (#510) | `mobile-implementer` | merged, and exit M8-3 checked by a person |
 | 4 | W61 (#505), then B76 (#495). W62 (#506), then M50 (#513). W63 (#507), M49 (#512) | `designer`, then the implementers | the owner's look, an approved canvas, merged |
@@ -20,7 +20,7 @@ The proofs need PR #393 on master.
 | B71 (#490) | B70 (#489), #255, #257, #258, #411 | The types; one function for every state change; the reporter in `create`; a repeated report |
 | B72 (#491) | nothing | |
 | B73 (#492) | nothing | |
-| B74 (#493) | nothing | |
+| B74 (#493) | #658 | Until then, inviting a deleted administrator would send a password that never works |
 | B75 (#494) | nothing | |
 | B76 (#495) | B74 (#493), B75 (#494), W61 (#505) | The email to a new administrator; no password in the approval; dialogs that work without the field |
 | B77 (#496) | nothing | |
@@ -43,8 +43,8 @@ The proofs need PR #393 on master.
 | M50 (#513) | B78 (#497), M48 (#511), W62 (#506) | The route, the call, and the page behind the link |
 | I26 (#514) | nothing | |
 | PROOF-M8-1 (#515) | B70 (#489), B71 (#490) | Everything the exit names |
-| PROOF-M8-2 (#516) | #265, #267, B71 (#490), B72 (#491), B73 (#492), B74 (#493) | Everything the exit names |
-| PROOF-M8-4 (#517) | B83 (#502), M47 (#510), #425 | Everything the exit names; #425 lets a proof name a mobile test |
+| PROOF-M8-2 (#516) | #265, #267, B71 (#490), B72 (#491), B73 (#492), B74 (#493), B128 (#673) | Everything the exit names |
+| PROOF-M8-4 (#517) | B83 (#502), M47 (#510), #425, B128 (#673) | Everything the exit names; #425 lets a proof name a mobile test |
 | PROOF-M8-5 (#518) | #265, B71 (#490), B72 (#491), B73 (#492), B74 (#493) | Everything the exit names |
 | PROOF-M8-6 (#519) | B73 (#492), #255, #258 | Everything the exit names |
 | PROOF-M8-7 (#520) | B75 (#494), B76 (#495) | Everything the exit names |

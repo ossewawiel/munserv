@@ -1,0 +1,745 @@
+{
+  "artboards": [
+    {
+      "file": "PhoneIssuePageTopLight.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The page, top"
+    },
+    {
+      "file": "PhoneIssuePageTopDark.dc.html",
+      "x": 0,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The page, top, dark"
+    },
+    {
+      "file": "PhoneIssuePageEndLight.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The page, scrolled to its end"
+    },
+    {
+      "file": "PhoneIssuePageEndDark.dc.html",
+      "x": 470,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The page, scrolled to its end, dark"
+    },
+    {
+      "file": "PhoneIssuePageNoPhotoLight.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Without a photo and without a description"
+    },
+    {
+      "file": "PhoneIssuePageNoPhotoDark.dc.html",
+      "x": 940,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "Without a photo and without a description, dark"
+    },
+    {
+      "file": "PhoneIssuePageRejectedLight.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A rejected issue, with the reason"
+    },
+    {
+      "file": "PhoneIssuePageRejectedDark.dc.html",
+      "x": 1410,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "A rejected issue, with the reason, dark"
+    },
+    {
+      "file": "PhoneIssuePhotoLight.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The large photo, a light and a dark one"
+    },
+    {
+      "file": "PhoneIssuePhotoDark.dc.html",
+      "x": 1880,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The large photo, a light and a dark one, dark"
+    },
+    {
+      "file": "PhoneIssueMapLargeLight.dc.html",
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The large map"
+    },
+    {
+      "file": "PhoneIssueMapLargeDark.dc.html",
+      "x": 2350,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The large map, dark"
+    },
+    {
+      "file": "PhoneIssuePageLargeText.dc.html",
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The page, letters at 200%"
+    },
+    {
+      "file": "PhoneReportPhotoEmptyLight.dc.html",
+      "x": 0,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "1: no photo yet"
+    },
+    {
+      "file": "PhoneReportPhotoEmptyDark.dc.html",
+      "x": 0,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "1: no photo yet, dark"
+    },
+    {
+      "file": "PhoneReportPhotoThreeLight.dc.html",
+      "x": 470,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "1: three photos"
+    },
+    {
+      "file": "PhoneReportPhotoThreeDark.dc.html",
+      "x": 470,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "1: three photos, dark"
+    },
+    {
+      "file": "PhoneReportTypeOpenLight.dc.html",
+      "x": 940,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "2: nothing chosen yet"
+    },
+    {
+      "file": "PhoneReportTypeOpenDark.dc.html",
+      "x": 940,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "2: nothing chosen yet, dark"
+    },
+    {
+      "file": "PhoneReportTypeChosenLight.dc.html",
+      "x": 1410,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "2: a type is chosen"
+    },
+    {
+      "file": "PhoneReportTypeChosenDark.dc.html",
+      "x": 1410,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "2: a type is chosen, dark"
+    },
+    {
+      "file": "PhoneReportPlaceLight.dc.html",
+      "x": 1880,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "3: the place is found"
+    },
+    {
+      "file": "PhoneReportPlaceDark.dc.html",
+      "x": 1880,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "3: the place is found, dark"
+    },
+    {
+      "file": "PhoneReportPlaceBusyLight.dc.html",
+      "x": 2350,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "3: looking for the place"
+    },
+    {
+      "file": "PhoneReportPlaceBusyDark.dc.html",
+      "x": 2350,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "3: looking for the place, dark"
+    },
+    {
+      "file": "PhoneReportPlaceRefusedLight.dc.html",
+      "x": 2820,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "3: no permission"
+    },
+    {
+      "file": "PhoneReportPlaceRefusedDark.dc.html",
+      "x": 2820,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "3: no permission, dark"
+    },
+    {
+      "file": "PhoneReportCheckLight.dc.html",
+      "x": 3290,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: everything that will be sent"
+    },
+    {
+      "file": "PhoneReportCheckDark.dc.html",
+      "x": 3290,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: everything that will be sent, dark"
+    },
+    {
+      "file": "PhoneReportCheckKeyboardLight.dc.html",
+      "x": 3760,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: with the keyboard open"
+    },
+    {
+      "file": "PhoneReportCheckKeyboardDark.dc.html",
+      "x": 3760,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: with the keyboard open, dark"
+    },
+    {
+      "file": "PhoneReportSendingLight.dc.html",
+      "x": 4230,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: while it is sent"
+    },
+    {
+      "file": "PhoneReportSendingDark.dc.html",
+      "x": 4230,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: while it is sent, dark"
+    },
+    {
+      "file": "PhoneReportFailedLight.dc.html",
+      "x": 4700,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: it was not sent"
+    },
+    {
+      "file": "PhoneReportFailedDark.dc.html",
+      "x": 4700,
+      "y": 3400,
+      "w": 390,
+      "h": 844,
+      "title": "4: it was not sent, dark"
+    },
+    {
+      "file": "PhoneReportLargeText.dc.html",
+      "x": 5170,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "4: letters at 200%"
+    },
+    {
+      "file": "PhoneReportTypeLargeText.dc.html",
+      "x": 5640,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "2: letters at 200%"
+    },
+    {
+      "file": "PhoneIssueListOpenLight.dc.html",
+      "x": 0,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, no filter set"
+    },
+    {
+      "file": "PhoneIssueListOpenDark.dc.html",
+      "x": 0,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, no filter set, dark"
+    },
+    {
+      "file": "PhoneIssueListFilteredLight.dc.html",
+      "x": 470,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, a state is set"
+    },
+    {
+      "file": "PhoneIssueListFilteredDark.dc.html",
+      "x": 470,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, a state is set, dark"
+    },
+    {
+      "file": "PhoneIssueListSheetLight.dc.html",
+      "x": 940,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The sheet to choose a state"
+    },
+    {
+      "file": "PhoneIssueListSheetDark.dc.html",
+      "x": 940,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The sheet to choose a state, dark"
+    },
+    {
+      "file": "PhoneIssueListEndLight.dc.html",
+      "x": 1410,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The end of the list, last page"
+    },
+    {
+      "file": "PhoneIssueListEndDark.dc.html",
+      "x": 1410,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The end of the list, last page, dark"
+    },
+    {
+      "file": "PhoneMyReportListLight.dc.html",
+      "x": 1880,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports"
+    },
+    {
+      "file": "PhoneMyReportListDark.dc.html",
+      "x": 1880,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports, dark"
+    },
+    {
+      "file": "PhoneMyReportsEmptyLight.dc.html",
+      "x": 2350,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports, none yet"
+    },
+    {
+      "file": "PhoneMyReportsEmptyDark.dc.html",
+      "x": 2350,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports, none yet, dark"
+    },
+    {
+      "file": "PhoneIssueMapPinsLight.dc.html",
+      "x": 2820,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The map with its pins"
+    },
+    {
+      "file": "PhoneIssueMapPinsDark.dc.html",
+      "x": 2820,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The map with its pins, dark"
+    },
+    {
+      "file": "PhoneIssueMapChosenLight.dc.html",
+      "x": 3290,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The map, one pin chosen"
+    },
+    {
+      "file": "PhoneIssueMapChosenDark.dc.html",
+      "x": 3290,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The map, one pin chosen, dark"
+    },
+    {
+      "file": "PhoneIssueListLargeText.dc.html",
+      "x": 3760,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, letters at 200%"
+    },
+    {
+      "file": "PhoneMessageListLight.dc.html",
+      "x": 0,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "Read and unread"
+    },
+    {
+      "file": "PhoneMessageListDark.dc.html",
+      "x": 0,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "Read and unread, dark"
+    },
+    {
+      "file": "PhoneMessageFilterSheetLight.dc.html",
+      "x": 470,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "The filter"
+    },
+    {
+      "file": "PhoneMessageFilterSheetDark.dc.html",
+      "x": 470,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "The filter, dark"
+    },
+    {
+      "file": "PhoneMessageListUnreadLight.dc.html",
+      "x": 940,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A filter is set"
+    },
+    {
+      "file": "PhoneMessageListUnreadDark.dc.html",
+      "x": 940,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A filter is set, dark"
+    },
+    {
+      "file": "PhoneMessageListEmptyLight.dc.html",
+      "x": 1410,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "No messages"
+    },
+    {
+      "file": "PhoneMessageListEmptyDark.dc.html",
+      "x": 1410,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "No messages, dark"
+    },
+    {
+      "file": "PhoneMessageWaitingLight.dc.html",
+      "x": 1880,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that waits for an answer"
+    },
+    {
+      "file": "PhoneMessageWaitingDark.dc.html",
+      "x": 1880,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that waits for an answer, dark"
+    },
+    {
+      "file": "PhoneMessageCheckLight.dc.html",
+      "x": 2350,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that asks for a check"
+    },
+    {
+      "file": "PhoneMessageCheckDark.dc.html",
+      "x": 2350,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that asks for a check, dark"
+    },
+    {
+      "file": "PhoneMessageClosedLight.dc.html",
+      "x": 2820,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "The check was closed without this reader"
+    },
+    {
+      "file": "PhoneMessageClosedDark.dc.html",
+      "x": 2820,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "The check was closed without this reader, dark"
+    },
+    {
+      "file": "PhoneMessageAnsweredLight.dc.html",
+      "x": 3290,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that was answered"
+    },
+    {
+      "file": "PhoneMessageAnsweredDark.dc.html",
+      "x": 3290,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that was answered, dark"
+    },
+    {
+      "file": "PhoneMessageLargeText.dc.html",
+      "x": 3760,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "It waits for an answer, letters at 200%"
+    },
+    {
+      "file": "PhoneCheckNewLight.dc.html",
+      "x": 0,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a new issue"
+    },
+    {
+      "file": "PhoneCheckNewDark.dc.html",
+      "x": 0,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a new issue, dark"
+    },
+    {
+      "file": "PhoneCheckFixLight.dc.html",
+      "x": 470,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a fix"
+    },
+    {
+      "file": "PhoneCheckFixDark.dc.html",
+      "x": 470,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a fix, dark"
+    },
+    {
+      "file": "PhoneCheckFilledLight.dc.html",
+      "x": 940,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A photo and a note, scrolled to the end"
+    },
+    {
+      "file": "PhoneCheckFilledDark.dc.html",
+      "x": 940,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "A photo and a note, scrolled to the end, dark"
+    },
+    {
+      "file": "PhoneCheckKeyboardLight.dc.html",
+      "x": 1410,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "With the keyboard open"
+    },
+    {
+      "file": "PhoneCheckKeyboardDark.dc.html",
+      "x": 1410,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "With the keyboard open, dark"
+    },
+    {
+      "file": "PhoneCheckReasonLight.dc.html",
+      "x": 1880,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "The reason after a no"
+    },
+    {
+      "file": "PhoneCheckReasonDark.dc.html",
+      "x": 1880,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "The reason after a no, dark"
+    },
+    {
+      "file": "PhoneCheckReasonFixLight.dc.html",
+      "x": 2350,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "What a no can say about a fix"
+    },
+    {
+      "file": "PhoneCheckReasonFixDark.dc.html",
+      "x": 2350,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "What a no can say about a fix, dark"
+    },
+    {
+      "file": "PhoneCheckSendingLight.dc.html",
+      "x": 2820,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "While the answer is sent"
+    },
+    {
+      "file": "PhoneCheckSendingDark.dc.html",
+      "x": 2820,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "While the answer is sent, dark"
+    },
+    {
+      "file": "PhoneCheckFailedLight.dc.html",
+      "x": 3290,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "The answer was not sent"
+    },
+    {
+      "file": "PhoneCheckFailedDark.dc.html",
+      "x": 3290,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "The answer was not sent, dark"
+    },
+    {
+      "file": "PhoneCheckLargeText.dc.html",
+      "x": 3760,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A new issue, letters at 200%"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "g645",
+      "x": 0,
+      "y": -300,
+      "w": 1330,
+      "text": "M62 (#645): the page of one issue. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nThe rule is design/direction.md. Head, tabs, step frame and bar are those of M59; rows, road, tiles and states those of M56 to M58. The text of the handoff says what stays while the page scrolls."
+    },
+    {
+      "id": "g646",
+      "x": 0,
+      "y": 2100,
+      "w": 1330,
+      "text": "M63 (#646): a report in four steps. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nFour steps, one question each. The main button says what comes next. Arrow row and button stay, the question scrolls away with the content."
+    },
+    {
+      "id": "g644",
+      "x": 0,
+      "y": 4500,
+      "w": 1330,
+      "text": "M61 (#644): lists and map. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nRows of M58. The button to report has its own bar, so it never lies on a row. The filters scroll away with the rows."
+    },
+    {
+      "id": "g648",
+      "x": 0,
+      "y": 6900,
+      "w": 1330,
+      "text": "M65 (#648): messages. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nOne row per message. Unread is a word, not only a colour. The answers stand in the bar at the bottom, the main one last."
+    },
+    {
+      "id": "g650",
+      "x": 0,
+      "y": 9300,
+      "w": 1330,
+      "text": "M67 (#650): a check on site. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nOne question, two answers. Head and bar stay, the cards scroll. The bar goes while the keyboard is open. The photos of the report that M53 (#593) adds get a card of their own between the two cards."
+    }
+  ]
+}
