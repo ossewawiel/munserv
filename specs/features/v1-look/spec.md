@@ -92,7 +92,7 @@ The stories below have `design_approved: true` from the start, because the direc
 | W107, M61 | Filters, a map with pins |
 | W110 | A long row of actions, today's and four that come |
 | W114, M65 | A list beside an open message, twelve types |
-| M59 | Heads other than the one of home |
+| M59 | Heads other than the one of home. Drawn and approved: `Phone*` |
 | M62 | The page of an issue on a phone, large photo and map |
 | M63 | Three of the four steps |
 | M67 | The check on site |
@@ -147,7 +147,7 @@ None traces to an exit of `specs/requirements/v1.md`: they carry out the owner's
 | M56 The app has the colours, the ground and the cards of the look | #639 | mobile | S64 | none |
 | M57 Buttons, fields and dialogs are large and clear on the phone | #640 | mobile | S64 | none |
 | M58 An issue on the phone is a clear row, and its way is a road | #641 | mobile | S64 | none |
-| M59 One green head, four tabs, and a frame for every task with steps | #642 | mobile | S64 | needed |
+| M59 One green head, four tabs, and a frame for every task with steps | #642 | mobile | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m59) |
 | M60 Home opens on the one thing a member comes for | #643 | mobile | S65 | none |
 | M61 The lists and the map of issues read at a glance | #644 | mobile | S65 | needed |
 | M62 The page of one issue shows its way first | #645 | mobile | S65 | needed |
