@@ -80,8 +80,16 @@
    "title": "Page · five checks; one without a name, one with a photo that is gone",
    "page": "w117"
   },
-  "WebIssueChecksNobody.dc.html": {
+  "WebIssueChecksRepairWaiting.dc.html": {
    "x": 12160,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "Page · a fixed issue: the check of the repair waits, the yes about the new issue no longer counts for \"On site\"",
+   "page": "w117"
+  },
+  "WebIssueChecksNobody.dc.html": {
+   "x": 13680,
    "y": 0,
    "w": 1440,
    "h": 1220,
@@ -89,7 +97,7 @@
    "page": "w117"
   },
   "WebIssueChecksNobodyNone.dc.html": {
-   "x": 13680,
+   "x": 15200,
    "y": 0,
    "w": 1440,
    "h": 1260,
@@ -97,7 +105,7 @@
    "page": "w117"
   },
   "WebIssueChecksLoading.dc.html": {
-   "x": 15200,
+   "x": 16720,
    "y": 0,
    "w": 1440,
    "h": 1260,
@@ -105,7 +113,7 @@
    "page": "w117"
   },
   "WebIssueChecksError.dc.html": {
-   "x": 16720,
+   "x": 18240,
    "y": 0,
    "w": 1440,
    "h": 1300,
@@ -113,7 +121,7 @@
    "page": "w117"
   },
   "WebIssueChecksPlaces.dc.html": {
-   "x": 18240,
+   "x": 19760,
    "y": 0,
    "w": 1440,
    "h": 1360,
@@ -121,16 +129,16 @@
    "page": "w117"
   },
   "WebIssueChecksTablet.dc.html": {
-   "x": 19760,
+   "x": 21280,
    "y": 0,
    "w": 820,
-   "h": 2020,
+   "h": 2160,
    "title": "Tablet · one waits above an earlier answer; one column, the checks as a list",
    "page": "w117"
   },
   "WebIssueChecksNoneDark.dc.html": {
    "x": 0,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1320,
    "title": "Page · no check yet · dark",
@@ -138,7 +146,7 @@
   },
   "WebIssueChecksWaitingDark.dc.html": {
    "x": 1520,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1120,
    "title": "Page · one waits, everybody was asked · dark",
@@ -146,7 +154,7 @@
   },
   "WebIssueChecksWaitingOneDark.dc.html": {
    "x": 3040,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1280,
    "title": "Page · one waits for one person, above an earlier answer · dark",
@@ -154,7 +162,7 @@
   },
   "WebIssueChecksYesDark.dc.html": {
    "x": 4560,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1220,
    "title": "Page · a yes with a note and a photo; the keyboard on the photo; no check can be asked for in this state · dark",
@@ -162,7 +170,7 @@
   },
   "WebIssueChecksNoDark.dc.html": {
    "x": 6080,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1220,
    "title": "Page · a no, with its reason; the issue was rejected · dark",
@@ -170,7 +178,7 @@
   },
   "WebIssueChecksCouldNotDark.dc.html": {
    "x": 7600,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1200,
    "title": "Page · one that could not be done, with its reason · dark",
@@ -178,7 +186,7 @@
   },
   "WebIssueChecksEndedDark.dc.html": {
    "x": 9120,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1100,
    "title": "Page · one that ended without an answer · dark",
@@ -186,63 +194,71 @@
   },
   "WebIssueChecksFiveDark.dc.html": {
    "x": 10640,
-   "y": 2140,
+   "y": 2280,
    "w": 1440,
    "h": 1600,
    "title": "Page · five checks; one without a name, one with a photo that is gone · dark",
    "page": "w117"
   },
-  "WebIssueChecksNobodyDark.dc.html": {
+  "WebIssueChecksRepairWaitingDark.dc.html": {
    "x": 12160,
-   "y": 2140,
+   "y": 2280,
+   "w": 1440,
+   "h": 1240,
+   "title": "Page · a fixed issue: the check of the repair waits, the yes about the new issue no longer counts for \"On site\" · dark",
+   "page": "w117"
+  },
+  "WebIssueChecksNobodyDark.dc.html": {
+   "x": 13680,
+   "y": 2280,
    "w": 1440,
    "h": 1220,
    "title": "Page · nobody can be asked; the earlier check stays · dark",
    "page": "w117"
   },
   "WebIssueChecksNobodyNoneDark.dc.html": {
-   "x": 13680,
-   "y": 2140,
+   "x": 15200,
+   "y": 2280,
    "w": 1440,
    "h": 1260,
    "title": "Page · nobody can be asked, and there was no check · dark",
    "page": "w117"
   },
   "WebIssueChecksLoadingDark.dc.html": {
-   "x": 15200,
-   "y": 2140,
+   "x": 16720,
+   "y": 2280,
    "w": 1440,
    "h": 1260,
    "title": "Page · the checks load · dark",
    "page": "w117"
   },
   "WebIssueChecksErrorDark.dc.html": {
-   "x": 16720,
-   "y": 2140,
+   "x": 18240,
+   "y": 2280,
    "w": 1440,
    "h": 1300,
    "title": "Page · the checks did not load, the rest of the page works · dark",
    "page": "w117"
   },
   "WebIssueChecksPlacesDark.dc.html": {
-   "x": 18240,
-   "y": 2140,
+   "x": 19760,
+   "y": 2280,
    "w": 1440,
    "h": 1360,
    "title": "Page · the places of W35, W75, W93 and W94, not built here · dark",
    "page": "w117"
   },
   "WebIssueChecksTabletDark.dc.html": {
-   "x": 19760,
-   "y": 2140,
+   "x": 21280,
+   "y": 2280,
    "w": 820,
-   "h": 2020,
+   "h": 2160,
    "title": "Tablet · one waits above an earlier answer; one column, the checks as a list · dark",
    "page": "w117"
   },
   "WebIssueChecksPhoneNone.dc.html": {
    "x": 0,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 1920,
    "title": "Phone · no check yet",
@@ -250,7 +266,7 @@
   },
   "WebIssueChecksPhoneWaiting.dc.html": {
    "x": 470,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 1840,
    "title": "Phone · one waits, everybody was asked",
@@ -258,7 +274,7 @@
   },
   "WebIssueChecksPhoneWaitingOne.dc.html": {
    "x": 940,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 2140,
    "title": "Phone · one waits for one person, above an earlier answer",
@@ -266,7 +282,7 @@
   },
   "WebIssueChecksPhoneYes.dc.html": {
    "x": 1410,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 2020,
    "title": "Phone · a yes with a note and a photo; the keyboard on the photo; no check can be asked for in this state",
@@ -274,7 +290,7 @@
   },
   "WebIssueChecksPhoneNo.dc.html": {
    "x": 1880,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 1920,
    "title": "Phone · a no, with its reason; the issue was rejected",
@@ -282,7 +298,7 @@
   },
   "WebIssueChecksPhoneCouldNot.dc.html": {
    "x": 2350,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 2000,
    "title": "Phone · one that could not be done, with its reason",
@@ -290,7 +306,7 @@
   },
   "WebIssueChecksPhoneEnded.dc.html": {
    "x": 2820,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 1740,
    "title": "Phone · one that ended without an answer",
@@ -298,23 +314,31 @@
   },
   "WebIssueChecksPhoneFive.dc.html": {
    "x": 3290,
-   "y": 4640,
+   "y": 4920,
    "w": 390,
    "h": 2740,
    "title": "Phone · five checks; one without a name, one with a photo that is gone",
    "page": "w117"
   },
-  "WebIssueChecksPhoneNobody.dc.html": {
+  "WebIssueChecksPhoneRepairWaiting.dc.html": {
    "x": 3760,
-   "y": 4640,
+   "y": 4920,
+   "w": 390,
+   "h": 2140,
+   "title": "Phone · a fixed issue: the check of the repair waits, the yes about the new issue no longer counts for \"On site\"",
+   "page": "w117"
+  },
+  "WebIssueChecksPhoneNobody.dc.html": {
+   "x": 4230,
+   "y": 4920,
    "w": 390,
    "h": 1960,
    "title": "Phone · nobody can be asked; the earlier check stays",
    "page": "w117"
   },
   "WebIssueChecksPhoneLargeText.dc.html": {
-   "x": 4230,
-   "y": 4640,
+   "x": 4700,
+   "y": 4920,
    "w": 390,
    "h": 3760,
    "title": "Phone · letters at 200%: one waits above an earlier answer",
@@ -322,7 +346,7 @@
   },
   "WebIssueChecksPhoneNoneDark.dc.html": {
    "x": 0,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 1920,
    "title": "Phone · no check yet · dark",
@@ -330,7 +354,7 @@
   },
   "WebIssueChecksPhoneWaitingDark.dc.html": {
    "x": 470,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 1840,
    "title": "Phone · one waits, everybody was asked · dark",
@@ -338,7 +362,7 @@
   },
   "WebIssueChecksPhoneWaitingOneDark.dc.html": {
    "x": 940,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 2140,
    "title": "Phone · one waits for one person, above an earlier answer · dark",
@@ -346,7 +370,7 @@
   },
   "WebIssueChecksPhoneYesDark.dc.html": {
    "x": 1410,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 2020,
    "title": "Phone · a yes with a note and a photo; the keyboard on the photo; no check can be asked for in this state · dark",
@@ -354,7 +378,7 @@
   },
   "WebIssueChecksPhoneNoDark.dc.html": {
    "x": 1880,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 1920,
    "title": "Phone · a no, with its reason; the issue was rejected · dark",
@@ -362,7 +386,7 @@
   },
   "WebIssueChecksPhoneCouldNotDark.dc.html": {
    "x": 2350,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 2000,
    "title": "Phone · one that could not be done, with its reason · dark",
@@ -370,7 +394,7 @@
   },
   "WebIssueChecksPhoneEndedDark.dc.html": {
    "x": 2820,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 1740,
    "title": "Phone · one that ended without an answer · dark",
@@ -378,23 +402,31 @@
   },
   "WebIssueChecksPhoneFiveDark.dc.html": {
    "x": 3290,
-   "y": 8520,
+   "y": 8800,
    "w": 390,
    "h": 2740,
    "title": "Phone · five checks; one without a name, one with a photo that is gone · dark",
    "page": "w117"
   },
-  "WebIssueChecksPhoneNobodyDark.dc.html": {
+  "WebIssueChecksPhoneRepairWaitingDark.dc.html": {
    "x": 3760,
-   "y": 8520,
+   "y": 8800,
+   "w": 390,
+   "h": 2140,
+   "title": "Phone · a fixed issue: the check of the repair waits, the yes about the new issue no longer counts for \"On site\" · dark",
+   "page": "w117"
+  },
+  "WebIssueChecksPhoneNobodyDark.dc.html": {
+   "x": 4230,
+   "y": 8800,
    "w": 390,
    "h": 1960,
    "title": "Phone · nobody can be asked; the earlier check stays · dark",
    "page": "w117"
   },
   "WebIssueChecksPhoneLargeTextDark.dc.html": {
-   "x": 4230,
-   "y": 8520,
+   "x": 4700,
+   "y": 8800,
    "w": 390,
    "h": 3760,
    "title": "Phone · letters at 200%: one waits above an earlier answer · dark",
@@ -402,7 +434,7 @@
   },
   "WebIssueAskAll.dc.html": {
    "x": 0,
-   "y": 12760,
+   "y": 13040,
    "w": 1440,
    "h": 900,
    "title": "Dialog · everybody will be asked",
@@ -410,7 +442,7 @@
   },
   "WebIssueAskOne.dc.html": {
    "x": 1520,
-   "y": 12760,
+   "y": 13040,
    "w": 1440,
    "h": 900,
    "title": "Dialog · an administrator chooses; no choice yet, so the button is off",
@@ -418,7 +450,7 @@
   },
   "WebIssueAskOneList.dc.html": {
    "x": 3040,
-   "y": 12760,
+   "y": 13040,
    "w": 1440,
    "h": 900,
    "title": "Dialog · the list of six is open",
@@ -426,7 +458,7 @@
   },
   "WebIssueAskOneChosen.dc.html": {
    "x": 4560,
-   "y": 12760,
+   "y": 13040,
    "w": 1440,
    "h": 900,
    "title": "Dialog · one of six is chosen, with a message",
@@ -434,7 +466,7 @@
   },
   "WebIssueAskWaits.dc.html": {
    "x": 6080,
-   "y": 12760,
+   "y": 13040,
    "w": 1440,
    "h": 900,
    "title": "Dialog · one waits already, the new one takes its place",
@@ -442,7 +474,7 @@
   },
   "WebIssueAskBusy.dc.html": {
    "x": 7600,
-   "y": 12760,
+   "y": 13040,
    "w": 1440,
    "h": 900,
    "title": "Dialog · a check of a repair, while it works",
@@ -450,7 +482,7 @@
   },
   "WebIssueAskRefused.dc.html": {
    "x": 9120,
-   "y": 12760,
+   "y": 13040,
    "w": 1440,
    "h": 900,
    "title": "Dialog · refused; what was typed stays",
@@ -458,7 +490,7 @@
   },
   "WebIssueAskAllDark.dc.html": {
    "x": 0,
-   "y": 13780,
+   "y": 14060,
    "w": 1440,
    "h": 900,
    "title": "Dialog · everybody will be asked · dark",
@@ -466,7 +498,7 @@
   },
   "WebIssueAskOneDark.dc.html": {
    "x": 1520,
-   "y": 13780,
+   "y": 14060,
    "w": 1440,
    "h": 900,
    "title": "Dialog · an administrator chooses; no choice yet, so the button is off · dark",
@@ -474,7 +506,7 @@
   },
   "WebIssueAskOneListDark.dc.html": {
    "x": 3040,
-   "y": 13780,
+   "y": 14060,
    "w": 1440,
    "h": 900,
    "title": "Dialog · the list of six is open · dark",
@@ -482,7 +514,7 @@
   },
   "WebIssueAskOneChosenDark.dc.html": {
    "x": 4560,
-   "y": 13780,
+   "y": 14060,
    "w": 1440,
    "h": 900,
    "title": "Dialog · one of six is chosen, with a message · dark",
@@ -490,7 +522,7 @@
   },
   "WebIssueAskWaitsDark.dc.html": {
    "x": 6080,
-   "y": 13780,
+   "y": 14060,
    "w": 1440,
    "h": 900,
    "title": "Dialog · one waits already, the new one takes its place · dark",
@@ -498,7 +530,7 @@
   },
   "WebIssueAskBusyDark.dc.html": {
    "x": 7600,
-   "y": 13780,
+   "y": 14060,
    "w": 1440,
    "h": 900,
    "title": "Dialog · a check of a repair, while it works · dark",
@@ -506,7 +538,7 @@
   },
   "WebIssueAskRefusedDark.dc.html": {
    "x": 9120,
-   "y": 13780,
+   "y": 14060,
    "w": 1440,
    "h": 900,
    "title": "Dialog · refused; what was typed stays · dark",
@@ -514,7 +546,7 @@
   },
   "WebIssueAskPhoneAll.dc.html": {
    "x": 0,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · everybody will be asked",
@@ -522,7 +554,7 @@
   },
   "WebIssueAskPhoneOne.dc.html": {
    "x": 470,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · an administrator chooses; no choice yet, so the button is off",
@@ -530,7 +562,7 @@
   },
   "WebIssueAskPhoneOneList.dc.html": {
    "x": 940,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · the list of six is open",
@@ -538,7 +570,7 @@
   },
   "WebIssueAskPhoneOneChosen.dc.html": {
    "x": 1410,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · one of six is chosen, with a message",
@@ -546,7 +578,7 @@
   },
   "WebIssueAskPhoneWaits.dc.html": {
    "x": 1880,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · one waits already, the new one takes its place",
@@ -554,7 +586,7 @@
   },
   "WebIssueAskPhoneBusy.dc.html": {
    "x": 2350,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · a check of a repair, while it works",
@@ -562,7 +594,7 @@
   },
   "WebIssueAskPhoneRefused.dc.html": {
    "x": 2820,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · refused; what was typed stays",
@@ -570,7 +602,7 @@
   },
   "WebIssueAskPhoneLargeText.dc.html": {
    "x": 3290,
-   "y": 15160,
+   "y": 15440,
    "w": 390,
    "h": 844,
    "title": "Phone · letters at 200%: the dialog, whose middle scrolls",
@@ -578,7 +610,7 @@
   },
   "WebIssueAskPhoneAllDark.dc.html": {
    "x": 0,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · everybody will be asked · dark",
@@ -586,7 +618,7 @@
   },
   "WebIssueAskPhoneOneDark.dc.html": {
    "x": 470,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · an administrator chooses; no choice yet, so the button is off · dark",
@@ -594,7 +626,7 @@
   },
   "WebIssueAskPhoneOneListDark.dc.html": {
    "x": 940,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · the list of six is open · dark",
@@ -602,7 +634,7 @@
   },
   "WebIssueAskPhoneOneChosenDark.dc.html": {
    "x": 1410,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · one of six is chosen, with a message · dark",
@@ -610,7 +642,7 @@
   },
   "WebIssueAskPhoneWaitsDark.dc.html": {
    "x": 1880,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · one waits already, the new one takes its place · dark",
@@ -618,7 +650,7 @@
   },
   "WebIssueAskPhoneBusyDark.dc.html": {
    "x": 2350,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · a check of a repair, while it works · dark",
@@ -626,7 +658,7 @@
   },
   "WebIssueAskPhoneRefusedDark.dc.html": {
    "x": 2820,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · dialog · refused; what was typed stays · dark",
@@ -634,7 +666,7 @@
   },
   "WebIssueAskPhoneLargeTextDark.dc.html": {
    "x": 3290,
-   "y": 16124,
+   "y": 16404,
    "w": 390,
    "h": 844,
    "title": "Phone · letters at 200%: the dialog, whose middle scrolls · dark",
@@ -650,6 +682,7 @@
   "WebIssueChecksCouldNot.dc.html",
   "WebIssueChecksEnded.dc.html",
   "WebIssueChecksFive.dc.html",
+  "WebIssueChecksRepairWaiting.dc.html",
   "WebIssueChecksNobody.dc.html",
   "WebIssueChecksNobodyNone.dc.html",
   "WebIssueChecksLoading.dc.html",
@@ -664,6 +697,7 @@
   "WebIssueChecksCouldNotDark.dc.html",
   "WebIssueChecksEndedDark.dc.html",
   "WebIssueChecksFiveDark.dc.html",
+  "WebIssueChecksRepairWaitingDark.dc.html",
   "WebIssueChecksNobodyDark.dc.html",
   "WebIssueChecksNobodyNoneDark.dc.html",
   "WebIssueChecksLoadingDark.dc.html",
@@ -678,6 +712,7 @@
   "WebIssueChecksPhoneCouldNot.dc.html",
   "WebIssueChecksPhoneEnded.dc.html",
   "WebIssueChecksPhoneFive.dc.html",
+  "WebIssueChecksPhoneRepairWaiting.dc.html",
   "WebIssueChecksPhoneNobody.dc.html",
   "WebIssueChecksPhoneLargeText.dc.html",
   "WebIssueChecksPhoneNoneDark.dc.html",
@@ -688,6 +723,7 @@
   "WebIssueChecksPhoneCouldNotDark.dc.html",
   "WebIssueChecksPhoneEndedDark.dc.html",
   "WebIssueChecksPhoneFiveDark.dc.html",
+  "WebIssueChecksPhoneRepairWaitingDark.dc.html",
   "WebIssueChecksPhoneNobodyDark.dc.html",
   "WebIssueChecksPhoneLargeTextDark.dc.html",
   "WebIssueAskAll.dc.html",
@@ -727,29 +763,29 @@
    "y": -240,
    "text": "The checks on the page of an issue",
    "kind": "title1",
-   "maxW": 20580,
+   "maxW": 22100,
    "page": "w117"
   },
   "n_page": {
    "x": -640,
    "y": 0,
    "w": 520,
-   "text": "The card \"Checks on site\" is the last card of the page. A check that waits stands first, then the newest answer. The row \"On site\" in \"What we know\" repeats the newest answer in short.\n\nThe button to ask is a second button. It stands in this card, so the first card keeps its place for Merge (W75) and the hint (W94), and the photo keeps its foot (W35, W93). The last board shows these places.\n\nThe cards above belong to W108. They are drawn here to show where the checks stand.",
+   "text": "The card \"Checks on site\" is the last card of the page. A check that waits stands first, then the newest answer. The row \"On site\" in \"What we know\" answers what is open today: on a fixed issue only an answer about the repair counts. When nobody can be asked for a check any more, it shows the newest answer and names the kind of check.\n\nThe button to ask is a second button. It stands in this card, so the first card keeps its place for Merge (W75) and the hint (W94), and the photo keeps its foot (W35, W93). The last board shows these places.\n\nThe cards above belong to W108. They are drawn here to show where the checks stand.",
    "size": "m",
    "fill": "gray",
    "page": "w117"
   },
   "t_pagen": {
    "x": 0,
-   "y": 4400,
+   "y": 4680,
    "text": "The checks on a phone",
    "kind": "title1",
-   "maxW": 4620,
+   "maxW": 5090,
    "page": "w117"
   },
   "n_pagen": {
    "x": -640,
-   "y": 4640,
+   "y": 4920,
    "w": 520,
    "text": "Below 960 of its own width the card shows each check as a block. The last board has letters at 200%.",
    "size": "m",
@@ -758,7 +794,7 @@
   },
   "t_ask": {
    "x": 0,
-   "y": 12520,
+   "y": 12800,
    "text": "The dialog to ask for a check",
    "kind": "title1",
    "maxW": 10560,
@@ -766,7 +802,7 @@
   },
   "n_ask": {
    "x": -640,
-   "y": 12760,
+   "y": 13040,
    "w": 520,
    "text": "Where the sector asks everybody, it says how many people will be asked. Where an administrator chooses, the button works only after a choice.\n\nA refusal stays in the dialog, and what was typed stays too.",
    "size": "m",
@@ -775,7 +811,7 @@
   },
   "t_askn": {
    "x": 0,
-   "y": 14920,
+   "y": 15200,
    "text": "The dialog on a phone",
    "kind": "title1",
    "maxW": 3680,
@@ -783,7 +819,7 @@
   },
   "n_askn": {
    "x": -640,
-   "y": 15160,
+   "y": 15440,
    "w": 520,
    "text": "It lies against the bottom edge. With letters at 200% it takes the whole screen, and only its middle scrolls.",
    "size": "m",
