@@ -34,7 +34,8 @@ case "$1 $2" in
              jq -r "$jq_expr" "$STUB_DIR/prs" ;;
   "pr create") echo "https://github.com/o/r/pull/12" ;;
   "pr view") [ -f "$STUB_DIR/view_fail" ] && exit 1; cat "$STUB_DIR/draft" ;;
-  "pr merge") [ -f "$STUB_DIR/merge_fail" ] && { echo "Pull request is a draft" >&2; exit 1; }; exit 0 ;;
+  "pr merge") [ -f "$STUB_DIR/merge_fail_once" ] && { rm "$STUB_DIR/merge_fail_once"; exit 1; }
+              [ -f "$STUB_DIR/merge_fail" ] && { echo "Pull request is a draft" >&2; exit 1; }; exit 0 ;;
   *) echo "unexpected gh call: $*" >&2; exit 9 ;;
 esac
 """
@@ -56,7 +57,7 @@ def fork(n: int) -> dict:
 
 
 def run_step(prs: list[dict] | None = None, draft: bool = False, view_fail: bool = False,
-             merge_fail: bool = False) -> tuple[int, str, list[str]]:
+             merge_fail: bool = False, merge_fail_once: bool = False) -> tuple[int, str, list[str]]:
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         (d / "prs").write_text(json.dumps(prs or []))
@@ -66,12 +67,14 @@ def run_step(prs: list[dict] | None = None, draft: bool = False, view_fail: bool
             (d / "view_fail").write_text("")
         if merge_fail:
             (d / "merge_fail").write_text("")
+        if merge_fail_once:
+            (d / "merge_fail_once").write_text("")
         for name, body in (("gh", STUB_GH), ("git", STUB_GIT)):
             p = d / name
             p.write_text(body)
             p.chmod(p.stat().st_mode | stat.S_IEXEC)
         env = {**os.environ, "PATH": f"{d}{os.pathsep}{os.environ['PATH']}", "STUB_DIR": str(d),
-               "BRANCH": "chore/x", "GH_TOKEN": "t"}
+               "BRANCH": "chore/x", "GH_TOKEN": "t", "RETRY_WAIT_SECONDS": "0"}
         r = subprocess.run(["bash", "-c", SCRIPT], capture_output=True, text=True, env=env, cwd=d)
         calls = [c for c in (d / "calls").read_text().splitlines() if c]
         return r.returncode, r.stdout + r.stderr, calls
@@ -114,6 +117,12 @@ class Step(unittest.TestCase):
     def test_a_failed_arm_still_fails_the_run(self):
         code, out, calls = run_step([own(5)], merge_fail=True)
         self.assertNotEqual(code, 0, out)
+        self.assertEqual(len(merges(calls)), 3, "three attempts, then red")
+
+    def test_one_failed_call_is_tried_again(self):
+        code, out, calls = run_step([own(5)], merge_fail_once=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(merges(calls)), 2, calls)
 
     def test_a_fork_pr_with_the_same_branch_name_is_never_armed(self):
         # PR #315 review B1: --head matches the branch name alone, newest first.

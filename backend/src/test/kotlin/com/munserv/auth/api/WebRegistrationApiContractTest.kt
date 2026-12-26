@@ -12,6 +12,8 @@ import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
 import io.kotest.matchers.shouldBe
+import io.mockk.clearMocks
+import io.mockk.every
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -19,6 +21,9 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
+import org.springframework.mail.MailAuthenticationException
+import org.springframework.mail.SimpleMailMessage
+import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
@@ -46,6 +51,9 @@ class WebRegistrationApiContractTest {
 
     @Autowired
     private lateinit var jwtService: JwtService
+
+    @Autowired
+    private lateinit var mailSender: JavaMailSender
 
     private val testSectorId = "550e8400-e29b-41d4-a716-446655440001"
     private val testEmail = "newmember@example.com"
@@ -376,6 +384,36 @@ class WebRegistrationApiContractTest {
                     jsonPath("$.memberId") { value(member.id.value.toString()) }
                     jsonPath("$.email") { value(email) }
                     jsonPath("$.message") { prefix("Member approved. Temporary password: ") }
+                }
+        }
+
+        @Test
+        fun `POST api-v1-admin-members-id-approve should answer 502 and keep the member pending when the mail server refuses`() {
+            val member = createPendingMember("mailrefused-${System.currentTimeMillis()}@example.com")
+            val adminToken = getAdminToken()
+            every { mailSender.send(any<SimpleMailMessage>()) } throws MailAuthenticationException("Authentication failed")
+
+            try {
+                mockMvc
+                    .post("/api/v1/admin/members/${member.id.value}/approve") {
+                        header("Authorization", "Bearer $adminToken")
+                    }.andExpect {
+                        status { isBadGateway() }
+                        jsonPath("$.error.code") { value("EMAIL_NOT_SENT") }
+                    }
+            } finally {
+                clearMocks(mailSender)
+            }
+
+            val after = requireNotNull(memberRepository.findById(member.id))
+            after.status shouldBe MemberStatus.PendingApproval
+            after.passwordHash shouldBe null
+
+            mockMvc
+                .post("/api/v1/admin/members/${member.id.value}/approve") {
+                    header("Authorization", "Bearer $adminToken")
+                }.andExpect {
+                    status { isOk() }
                 }
         }
 

@@ -20,11 +20,61 @@ services:
   # Catches all mail from a backend run with the mailpit profile (SPRING_PROFILES_ACTIVE=local,mailpit).
   # 1026/8026 rather than Mailpit's 1025/8025 defaults, which other local projects often hold.
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.35.1
     container_name: munserv-mail
     ports:
       - "127.0.0.1:1026:1025"
       - "127.0.0.1:8026:8025"
+
+  # The showcase's own mail, apart from development's. The console starts it with the showcase and
+  # makes the file with the name and password of its page (scripts/console/showcase_mail.py); without
+  # that file it does not start. The page is on localhost, and behind the tunnel's door.
+  mailpit-demo:
+    profiles: ["showcase"]
+    image: axllent/mailpit:v1.35.1
+    container_name: munserv-mail-demo
+    environment:
+      MP_UI_AUTH_FILE: /run/mailpit.auth
+    ports:
+      - "127.0.0.1:1027:1025"
+      - "127.0.0.1:8027:8025"
+    volumes:
+      - type: bind
+        source: ${DEMO_MAIL_AUTH_FILE:-${HOME}/.config/munserv/mailpit-demo.auth}
+        target: /run/mailpit.auth
+        read_only: true
+        bind:
+          create_host_path: false
+    # Not on the default network: Mailpit fetches pages for its link check, and must not find
+    # development's services. Releases before v1.28.1 fetched any address (CVE-2026-21859).
+    networks: [tunnel]
+
+  # An S3 store for the backend's photos. A folder under /data is a bucket and a file in it is an
+  # object. The first start copies the photos of backend/uploads in: all of them for development, the
+  # seed photos only for the showcase. 9010 because other local projects often hold 9000 and 9001.
+  photo-store:
+    image: versity/versitygw:v1.9.0
+    container_name: munserv-photos
+    environment:
+      ROOT_ACCESS_KEY: munserv
+      ROOT_SECRET_KEY: munserv_dev
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        mkdir -p /data/munserv-dev /data/munserv-demo
+        cp -n /seed/* /data/munserv-dev/
+        cp -n /seed/*-[0-9].jpg /seed/*-[0-9]-thumb.jpg /data/munserv-demo/
+        exec versitygw --port :7070 --health /health posix /data
+    ports:
+      - "127.0.0.1:9010:7070"
+    volumes:
+      - photodata:/data
+      - ../../backend/uploads:/seed:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:7070/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   # Collects Claude Code's OTLP metrics and logs for the console's Cost section:
   # `docker compose --profile telemetry up -d`. Writes metrics.jsonl and logs.jsonl under
@@ -41,5 +91,52 @@ services:
       - ../telemetry/otel-collector.yaml:/etc/otelcol/config.yaml:ro
       - ../telemetry/data:/data
 
+  # The way in for a phone outside the home (infrastructure/docs/demo-vpn.md):
+  # `docker compose --profile tunnel up -d tunnel`. It opens no port on the router; it calls out to
+  # Cloudflare. It has a network of its own on purpose: on the host's network, the showcase's name
+  # would lead to every port of this machine, and the console trusts whoever comes from localhost.
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:2026.12.2
+    container_name: munserv-tunnel
+    user: "${TUNNEL_UID:-1000}:${TUNNEL_GID:-1000}"
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/tunnel-token"]
+    volumes:
+      - type: bind
+        source: ${HOME}/.config/munserv/tunnel-token
+        target: /run/tunnel-token
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [tunnel]
+    depends_on: [tunnel-door]
+
+  # What the showcase's private name leads to: the showcase's site and backend and its mail
+  # page, and nothing else.
+  tunnel-door:
+    profiles: ["tunnel"]
+    image: alpine/socat:1.8.0.3
+    container_name: munserv-tunnel-door
+    init: true
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        socat TCP-LISTEN:4000,fork,reuseaddr TCP:host.docker.internal:4000 &
+        socat TCP-LISTEN:8027,fork,reuseaddr TCP:mailpit-demo:8025 &
+        exec socat TCP-LISTEN:8090,fork,reuseaddr TCP:host.docker.internal:8090
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      tunnel:
+        aliases: ["showcase.munserv.internal"]
+
+networks:
+  # A fixed range, so that a firewall rule can name it.
+  tunnel:
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
+
 volumes:
   pgdata:
+  photodata:

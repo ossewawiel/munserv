@@ -17,6 +17,7 @@ Read in this order the first time; each file is short.
 | [pod](pod.md) | One independent deployment with its own database, serving one or more communities |
 | [ward](ward.md) | Optional grouping of sectors inside a pod |
 | [sector](sector.md) | The operational unit: a bounded area with members, admins and issues |
+| [boundary](boundary.md) | The outline of a pod, ward or sector on the map |
 | [member](member.md) | A registered, approved resident who reports issues from the mobile app |
 | [admin-role](admin-role.md) | The six administrator roles, their levels, onboarding, and the super user |
 | [issue](issue.md) | A reported problem at a location, with photos, a type, a state and heat |
@@ -24,11 +25,20 @@ Read in this order the first time; each file is short.
 | [issue-type](issue-type.md) | The categories of problem |
 | [heat](heat.md) | The computed urgency score that replaces manual priority |
 | [photo](photo.md) | Evidence attached to an issue |
+| [queued-report](queued-report.md) | A report the app keeps on the phone until the server confirms it |
+| [dashboard](dashboard.md) | The first page of an administrator: figures and lists about their own area |
+| [area-report](area-report.md) | The figures of an area over the last twelve months |
 | [verification](verification.md) | A ground admin confirming an issue or a fix on site |
 | [ground-admin](ground-admin.md) | A trusted member who verifies for their sector |
-| [message](message.md) | A system notification that may require an action |
+| [message](message.md) | A system notification that may require an action, and how it is delivered |
+| [device-registration](device-registration.md) | The record that a phone may get push for a member |
+| [password-reset](password-reset.md) | A link by email with which a person chooses a new password, once |
+| [privacy-notice](privacy-notice.md) | The text that says what a pod does with personal data, in every language |
+| [consent](consent.md) | The record that a member accepted one version of the privacy notice |
+| [personal-data](personal-data.md) | What a pod holds about a member, and its export, erasure and retention period |
+| [processor](processor.md) | An outside company or service that gets personal data |
 | [bootstrap](bootstrap.md) | How a fresh pod gets its first pod chief |
-| [audit](audit.md) | The security log of super user actions |
+| [audit](audit.md) | The security log of super user actions, and of exports and erasures |
 | [support-grant](support-grant.md) | Temporary, pod-chief-issued super user access to a live pod |
 | [demo-account](demo-account.md) | A dev account that demo and dev builds offer for quick login, never production |
 

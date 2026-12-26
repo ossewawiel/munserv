@@ -136,6 +136,7 @@ class Remote:
     firewall_command: str
     showcase_urls: dict[str, str] = field(default_factory=dict)
     showcase_firewall_command: str = ""
+    showcase_mail: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -235,6 +236,7 @@ class ConsoleApi:
             firewall_command=(data.get("firewall") or {}).get("command") or "",
             showcase_urls=dict((data.get("showcase") or {}).get("urls") or {}),
             showcase_firewall_command=((data.get("showcase") or {}).get("firewall") or {}).get("command") or "",
+            showcase_mail=dict((data.get("showcase") or {}).get("mail") or {}),
         )
 
     def refresh(self) -> None:
@@ -262,6 +264,18 @@ class ConsoleApi:
 
     def showcase_stop(self) -> str:
         return self._request("POST", "/api/showcase/stop", {}).get("message", "")
+
+    def showcase_reset(self) -> str:
+        """Starts the reset and returns the job's id."""
+        return self._request("POST", "/api/showcase/reset", {})["job"]["id"]
+
+    def showcase_check(self) -> str:
+        """Starts the check on invented addresses and returns the job's id."""
+        return self._request("POST", "/api/showcase/check", {})["job"]["id"]
+
+    def job(self, job_id: str) -> Job | None:
+        jobs = self._request("GET", "/api/state").get("jobs", [])
+        return next((Job(status=j["status"], message=j.get("message") or "") for j in jobs if j.get("id") == job_id), None)
 
     def phone(self) -> Phone:
         data = self._request("GET", "/api/mobile/devices")

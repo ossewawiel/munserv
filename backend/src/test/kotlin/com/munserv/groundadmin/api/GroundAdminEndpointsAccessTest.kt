@@ -10,6 +10,7 @@ import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.PodId
 import com.munserv.shared.types.SectorId
+import com.munserv.support.SeedPodGrantLock
 import com.munserv.support.domain.SupportGrant
 import com.munserv.support.domain.SupportGrantId
 import com.munserv.support.repository.SupportGrantRepository
@@ -17,6 +18,7 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
@@ -44,6 +46,7 @@ import java.util.UUID
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestContainersConfig::class)
+@ResourceLock(SeedPodGrantLock.KEY)
 class GroundAdminEndpointsAccessTest {
     @Autowired
     private lateinit var mockMvc: MockMvc
@@ -102,11 +105,7 @@ class GroundAdminEndpointsAccessTest {
             memberRepository.delete(MemberId(id))
         }
         targets.clear()
-        createdGrantId?.let { id ->
-            supportGrantRepository.findById(id)?.let { grant ->
-                supportGrantRepository.save(grant.revoked(Instant.now(), null))
-            }
-        }
+        SeedPodGrantLock.revokeIfActive(supportGrantRepository, createdGrantId)
         createdGrantId = null
     }
 
@@ -508,6 +507,44 @@ class GroundAdminEndpointsAccessTest {
             .firstOrNull { it.get("memberId").asString() == memberId.toString() }
             ?.get("status")
             ?.asString()
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["active", "on_hold", "inactive"])
+    fun `should return only the ground admins in the status when the filter is a wire value`(wire: String) {
+        val admin = adminToken(sectorAdminId)
+        val ids = mapOf("active" to newTarget(), "on_hold" to newTarget(), "inactive" to newTarget())
+        ids.forEach { (status, id) ->
+            jdbc.update(
+                "UPDATE members SET is_ground_admin = true, ground_admin_status = ?::ground_admin_status, " +
+                    "ground_admin_since = now() WHERE id = ?",
+                status,
+                id,
+            )
+        }
+
+        val body =
+            mockMvc
+                .get("/api/v1/sectors/$sectorUuid/ground-admins?status=$wire") {
+                    header("Authorization", "Bearer $admin")
+                }.andExpect { status { isOk() } }
+                .andReturn()
+                .response.contentAsString
+
+        val items = objectMapper.readTree(body).get("items").toList()
+        items.any { it.get("memberId").asString() == ids.getValue(wire).toString() } shouldBe true
+        items.all { it.get("status").asString() == wire } shouldBe true
+    }
+
+    @Test
+    fun `should answer 400 when the status filter is unknown`() {
+        mockMvc
+            .get("/api/v1/sectors/$sectorUuid/ground-admins?status=bogus") {
+                header("Authorization", "Bearer ${adminToken(sectorAdminId)}")
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.error.code") { value("VALIDATION_ERROR") }
+            }
     }
 
     private fun adminListedAsGroundAdmin(memberId: UUID): Boolean {

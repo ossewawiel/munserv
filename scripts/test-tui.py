@@ -92,7 +92,8 @@ class StubConsole:
                     return self._json({"host": "79.6.23.52", "urls": {"web": "http://79.6.23.52:3000",
                                        "swagger": "http://79.6.23.52:8080/swagger-ui.html",
                                        "console_with_token": "http://79.6.23.52:3999/?token=t"},
-                                       "firewall": {"command": "sudo ufw allow from 79.6.23.0/24 to any port 3000,3999,8080 proto tcp"}})
+                                       "firewall": {"command": "sudo ufw allow from 79.6.23.0/24 to any port 3000,3999,8080 proto tcp"},
+                                       "showcase": {"mail": {"url": "http://localhost:8027", "user": "demo", "password": "abc123"}}})
                 if url.path == "/api/eyeball/candidates":
                     return self._json({"candidates": stub.candidates, "accounts": {
                         "sector_admin": {"email": "admin@ward42.example.com", "password": "admin123"}}})
@@ -107,7 +108,7 @@ class StubConsole:
                     stub.posts.append(("showcase", verb))
                     if verb == "build" and stub.build_error:
                         return self._json({"ok": False, "error": stub.build_error}, 409)
-                    return self._json({"ok": True, "message": f"showcase {verb}", "job": {"status": "running"}})
+                    return self._json({"ok": True, "message": f"showcase {verb}", "job": {"id": "job-1", "status": "running"}})
                 if self.path.startswith("/api/mobile/"):
                     body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                     stub.bodies.append((self.path.rsplit("/", 1)[-1], body))
@@ -182,6 +183,24 @@ class TuiTest(StubbedTuiCase):
                 await wait_for(pilot, lambda verb=verb: ("showcase", verb) in self.stub.posts)
         self.run_app(scenario)
 
+    def test_demo_reset_needs_a_second_press(self) -> None:
+        async def scenario(app, pilot) -> None:
+            await pilot.press("z")
+            await pilot.pause()
+            self.assertNotIn(("showcase", "reset"), self.stub.posts)
+            await pilot.press("z")
+            await wait_for(pilot, lambda: ("showcase", "reset") in self.stub.posts)
+        self.run_app(scenario)
+
+    def test_demo_reset_forgets_a_single_press(self) -> None:
+        async def scenario(app, pilot) -> None:
+            await pilot.press("z")
+            app.forget_reset()
+            await pilot.press("z")
+            await pilot.pause()
+            self.assertNotIn(("showcase", "reset"), self.stub.posts)
+        self.run_app(scenario)
+
     def test_demo_build_shows_the_console_refusal(self) -> None:
         self.stub.build_error = "Update the showcase first: it is behind origin/master"
         async def scenario(app, pilot) -> None:
@@ -225,11 +244,12 @@ class TuiTest(StubbedTuiCase):
             self.assertEqual(self.stub.posts, [("stop", "backend"), ("start", "backend")])
         self.run_app(scenario)
 
-    def test_start_stack_starts_db_backend_web_in_order(self) -> None:
+    def test_start_stack_starts_the_stores_before_the_backend_and_web(self) -> None:
         async def scenario(app, pilot) -> None:
             await pilot.press("a")
-            await wait_for(pilot, lambda: len(self.stub.posts) == 3)
-            self.assertEqual(self.stub.posts, [("start", "db"), ("start", "backend"), ("start", "web")])
+            await wait_for(pilot, lambda: len(self.stub.posts) == 4)
+            self.assertEqual(self.stub.posts,
+                             [("start", "db"), ("start", "photo-store"), ("start", "backend"), ("start", "web")])
         self.run_app(scenario)
 
     def test_links_show_the_lan_addresses_and_firewall_command(self) -> None:
@@ -238,6 +258,7 @@ class TuiTest(StubbedTuiCase):
             links = str(app.query_one("#links").render())
             self.assertIn("http://79.6.23.52:3000", links)
             self.assertIn("sudo ufw allow", links)
+            self.assertIn("http://localhost:8027  demo / abc123", links)
         self.run_app(scenario)
 
 

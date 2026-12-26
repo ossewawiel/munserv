@@ -34,6 +34,8 @@ Open states: `reported`, `confirmed`, `in_progress`, `reopened`. Closed states: 
 ## Invariants
 - `IssueState.canTransitionTo` is the only authority; services return `IssueResult.InvalidTransition` rather than throwing.
 - Every transition is recorded in `issue_state_history`.
+- **Fixed in a month** means: the issue went to `fixed` in that calendar month, in the pod's time zone. It counts once for the month, also when it was fixed twice, and also when it is `closed` or `reopened` now. The monthly report, the [dashboards](dashboard.md) and the reports all count this way. A rejection is never a fix.
+- [Merging](issue.md) a duplicate is not a transition. There is no state "duplicate", and `rejected` is not used for one.
 
 ## Say / do not say
 - Say **state** for issues. Say **status** for members, admins, messages, verifications and ground admins.

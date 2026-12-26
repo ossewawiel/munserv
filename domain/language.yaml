@@ -44,7 +44,17 @@ concepts:
       typescript: [Sector, SectorSettings, SectorDashboardStats]
       dart: [Sector]
     relationships: { belongs_to: [pod, ward], has_many: [member, issue, admin] }
-    synonyms_avoid: ["community (use sector)", "area"]
+    synonyms_avoid: ["community (use sector)", "area (that is a pod, ward or sector; see dashboard)"]
+
+  boundary:
+    definition: "The outline of a pod, a ward or a sector on the map: one closed line through its corners."
+    file: boundary.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [pod, ward, sector] }
+    synonyms_avoid: ["polygon", "geofence", "border"]
 
   member:
     definition: A community resident, registered on the web and approved by a sector administrator, who reports and views issues through the mobile app.
@@ -58,7 +68,7 @@ concepts:
       member_status: [pending_approval, active, suspended, deleted]
     transitions:
       member_status:
-        pending_approval: [active, deleted]
+        pending_approval: [active]
         active: [suspended, deleted]
         suspended: [active, deleted]
         deleted: []
@@ -96,7 +106,7 @@ concepts:
       typescript: [Issue, IssueSummary, StateHistoryEntry]
       dart: [Issue]
     relationships: { belongs_to: [sector, member], has_many: [photo, verification], has_one: [issue-state, issue-type, heat] }
-    synonyms_avoid: ["ticket", "report (a report is one member's submission; several reports can raise one issue's heat)", "case"]
+    synonyms_avoid: ["ticket", "link, close as duplicate, master, parent (say merge, main issue, merged report)", "report (a report is one member's submission; several reports can raise one issue's heat)", "case"]
 
   issue-state:
     definition: Where an issue is in its lifecycle. Only the transitions listed are legal; the backend enforces them.
@@ -143,6 +153,26 @@ concepts:
     formula: "heat = min(100, 10 + 5 * (reportCount - 1))"
     synonyms_avoid: ["priority", "severity", "score"]
 
+  dashboard:
+    definition: The first page an administrator sees after login, with figures and short lists about the area they are responsible for.
+    file: dashboard.md
+    code:
+      kotlin: [com.munserv.admin.service.DashboardService, com.munserv.admin.domain.DashboardStats]
+      typescript: [DashboardStats]
+      dart: []
+    relationships: { belongs_to: [pod, ward, sector, admin] }
+    synonyms_avoid: ["overview", "home", "widget (say panel)"]
+
+  area-report:
+    definition: The figures of a pod, a ward or a sector over the last twelve months, for its administrators.
+    file: area-report.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [pod, ward, sector] }
+    synonyms_avoid: ["statistics", "analytics", "report alone in code (a report is one member's submission)"]
+
   photo:
     definition: Evidence attached to an issue; a stored image with a thumbnail, captured through the app.
     file: photo.md
@@ -153,6 +183,22 @@ concepts:
       dart: []
     relationships: { belongs_to: [issue] }
     synonyms_avoid: ["image", "attachment", "upload"]
+
+  queued-report:
+    definition: A report, with its photos, that the app keeps on the member's phone until the server confirms all of it.
+    file: queued-report.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    values:
+      queued_report_status: [waiting, refused]
+    transitions:
+      queued_report_status:
+        waiting: [refused]
+        refused: [waiting]
+    relationships: { belongs_to: [member], has_many: [photo] }
+    synonyms_avoid: ["draft", "outbox", "pending report"]
 
   verification:
     definition: A request for a ground admin to confirm on site that a reported issue exists or that a fix is real, with an outcome and an optional reason.
@@ -197,7 +243,27 @@ concepts:
     values:
       message_status: [unread, read, actioned, dismissed]
       message_type: [ground_admin_invitation, ground_admin_application, ground_admin_approved, ground_admin_declined, ground_admin_invitation_declined, ground_admin_invitation_accepted, ground_admin_revocation, ground_admin_stepdown_request, verify_new_issue, verify_fix, member_registration, monthly_report, admin_welcome]
-    synonyms_avoid: ["notification (push notifications are a future channel; a message is the record)", "alert"]
+    synonyms_avoid: ["notification (push is only a way to deliver a message; the message is the record)", "alert"]
+
+  device-registration:
+    definition: The record that one installation of the app may get push for one member.
+    file: device-registration.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [member] }
+    synonyms_avoid: ["device token", "push token"]
+
+  password-reset:
+    definition: A link sent by email that lets a member or an administrator who forgot their password choose a new one, once.
+    file: password-reset.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [member, admin-role] }
+    synonyms_avoid: ["temporary password (the pod makes that up for a new account)", "password recovery"]
 
   bootstrap:
     definition: The one-time process by which the super user, authenticated from environment configuration, creates the first pod chief of a fresh pod and then loses access.
@@ -210,8 +276,49 @@ concepts:
     relationships: { creates: [admin-role] }
     synonyms_avoid: ["setup (setup is the pod chief's configuration work after bootstrap)", "install"]
 
+  privacy-notice:
+    definition: The text that tells a person what a pod does with their personal data, in every language that MunServ ships.
+    file: privacy-notice.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    values:
+      notice_language: [en, af, zu]
+    relationships: { has_many: [consent, processor] }
+    synonyms_avoid: ["privacy policy", "terms and conditions"]
+
+  consent:
+    definition: The record that a member accepted one version of the privacy notice, in one language, at one time.
+    file: consent.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [member, privacy-notice] }
+    synonyms_avoid: ["agreement", "opt-in"]
+
+  personal-data:
+    definition: Everything a pod holds that says who a member is, where they live, or what they did.
+    file: personal-data.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [member] }
+    synonyms_avoid: ["anonymise (say erase)", "archive (that is a ward or a sector)"]
+
+  processor:
+    definition: A company or service outside the pod that gets personal data of members or administrators while MunServ runs.
+    file: processor.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    synonyms_avoid: ["vendor", "third party", "operator (a person who runs a pod)"]
+
   audit:
-    definition: The append-only security log of super user and support-access actions.
+    definition: The append-only log of super user and support-access actions, and of the export and erasure of member data.
     file: audit.md
     code:
       kotlin: [com.munserv.audit.domain.AuditLog, com.munserv.audit.domain.AuditAction, com.munserv.audit.domain.AuditActorType]

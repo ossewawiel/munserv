@@ -14,13 +14,14 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
 
-from . import demo_input, network, remote, services
+from . import demo_input, network, remote, services, showcase_mail
 from .config import CONFIG, ROOT
 from .gitops import ApiError, CommandError, copy_local_files, current_sha, is_worktree, run_captured
 
@@ -28,7 +29,9 @@ BACKEND = "demo-backend"
 WEB = "demo-web"
 BUILD_LOG = "demo-build"
 SERVICES = (BACKEND, WEB)
+PHOTO_STORE = "photo-store"
 JOB_SERVICE = "demo"
+RESET_KIND = "reset"
 BEHIND_MESSAGE = "Update the showcase first: it is behind origin/master"
 
 BRANCH = "master"
@@ -38,6 +41,8 @@ SEED_POLL_SECONDS = 2
 SEED_ATTEMPTS = 3  # the first mail after a cold start can exceed the SMTP timeout; the seed is idempotent
 DB_STEP_TIMEOUT_SECONDS = 60
 _DB_NAME_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
+_HOST_RE = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+")
+APK_NAME = "munserv-demo.apk"
 _log_lock = threading.Lock()
 
 
@@ -47,6 +52,21 @@ def cfg() -> dict:
 
 def checkout() -> Path:
     return cfg()["checkout_dir"]
+
+
+def vpn_host() -> str:
+    """The showcase's name on the VPN (infrastructure/docs/demo-vpn.md), or an empty string. It comes
+    from a file of the owner's user, because a machine without a tunnel has no such name."""
+    path = cfg()["public_host_file"]
+    name = path.read_text(encoding="utf-8").strip().lower() if path.is_file() else ""
+    if name and not _HOST_RE.fullmatch(name):
+        raise ApiError(f"{path} does not hold a host name such as showcase.munserv.internal", 409)
+    return name
+
+
+def public_host() -> str:
+    """What a visitor's browser and phone call the showcase."""
+    return vpn_host() or remote.host()
 
 
 def owns(name: str) -> bool:
@@ -82,14 +102,22 @@ def update() -> str:
 
 # --- build -------------------------------------------------------------------
 
+def psql_base(settings: dict) -> list[str]:
+    """Over TCP with the dev credentials, so no docker access is needed."""
+    return ["psql", "-h", settings["db_host"], "-p", str(settings["db_port"]), "-U", settings["db_user"],
+            "-v", "ON_ERROR_STOP=1"]
+
+
+def psql_env(settings: dict) -> dict:
+    return {**os.environ, "PGPASSWORD": settings["db_password"]}
+
+
 def database_commands(settings: dict) -> list[list[str]]:
-    """The psql invocations that make the showcase database exist with the extensions Flyway needs.
-    Over TCP with the dev credentials, so no docker access is needed."""
+    """The psql invocations that make the showcase database exist with the extensions Flyway needs."""
     name = settings["database"]
     if not _DB_NAME_RE.match(name):
         raise ApiError(f"invalid showcase database name: {name!r}", 400)
-    base = ["psql", "-h", settings["db_host"], "-p", str(settings["db_port"]), "-U", settings["db_user"],
-            "-v", "ON_ERROR_STOP=1"]
+    base = psql_base(settings)
     return [
         base + ["-d", "postgres", "-tAc", f"SELECT 1 FROM pg_database WHERE datname = '{name}'"],
         base + ["-d", "postgres", "-c", f"CREATE DATABASE {name}"],
@@ -100,7 +128,7 @@ def database_commands(settings: dict) -> list[list[str]]:
 def ensure_database(logf) -> bool:
     settings = cfg()
     probe, create, extensions = database_commands(settings)
-    env = {**os.environ, "PGPASSWORD": settings["db_password"]}
+    env = psql_env(settings)
 
     def run(command: list[str], capture: bool = False) -> subprocess.CompletedProcess:
         return subprocess.run(command, env=env, text=True, timeout=DB_STEP_TIMEOUT_SECONDS,
@@ -121,6 +149,12 @@ def web_build_env() -> dict:
     """The build bakes a relative API URL; `vite preview` proxies it to the showcase backend. It
     also bakes the quick-login input, so the showcase site offers the dev accounts."""
     return {**os.environ, "VITE_API_URL": "/api/v1", "VITE_DEMO_ACCOUNTS": demo_input.web_value()}
+
+
+def apk_command(host: str) -> list[str]:
+    """A debug build, because that is the one CI builds on every change."""
+    return ["flutter", "build", "apk", "--debug", f"--dart-define=API_HOST={host}",
+            f"--dart-define=API_PORT={cfg()['backend_port']}", demo_input.DART_DEFINE]
 
 
 def _run_build(job_id: str, main: Path) -> None:
@@ -147,6 +181,18 @@ def _run_build(job_id: str, main: Path) -> None:
             env = web_build_env()
             say(f"web: quick login with {demo_input.count(env['VITE_DEMO_ACCOUNTS'])} accounts")
             ok = ok and step("web: build", ["pnpm", "build"], directory / "web", env)
+            host = vpn_host()
+            if ok and not host:
+                say("app: skipped, the showcase has no name on the VPN")
+            elif ok and not shutil.which("flutter"):
+                say("app: skipped, flutter is not on the path")
+            elif ok:
+                demo_input.write_mobile_file(directory / "mobile")
+                ok = step("app: packages", ["flutter", "pub", "get"], directory / "mobile")
+                ok = ok and step(f"app: build for {host}", apk_command(host), directory / "mobile")
+                if ok:
+                    shutil.copyfile(directory / "mobile/build/app/outputs/flutter-apk/app-debug.apk",
+                                    directory / "web/dist" / APK_NAME)
             if not ok:
                 say("FAILED")
                 services.finish_job(job_id, "failed", "see the demo-build log")
@@ -167,6 +213,21 @@ def behind_master() -> bool:
     return head != tip
 
 
+def claim_job(kind: str) -> tuple[dict, bool]:
+    """Build, reset and check exclude each other. A second request for the same one gets the job that
+    runs; a request for another one is refused."""
+    job, claimed = services.claim_job(JOB_SERVICE, kind)
+    if not claimed and job["kind"] != kind:
+        raise ApiError(f"The showcase is busy: a {job['kind']} is running", 409)
+    return job, claimed
+
+
+def refuse_while_resetting() -> None:
+    """For the requests that would pull the showcase away under a reset."""
+    if services.running_job(JOB_SERVICE, RESET_KIND):
+        raise ApiError("The showcase is busy: a reset is running", 409)
+
+
 def start_build(main: Path) -> dict:
     existing = services.running_job(JOB_SERVICE, "build")
     if existing:
@@ -178,8 +239,9 @@ def start_build(main: Path) -> dict:
             raise ApiError(str(e), 409) from e
         if behind:
             raise ApiError(BEHIND_MESSAGE, 409)
-    job = services.new_job(JOB_SERVICE, "build")
-    threading.Thread(target=_run_build, args=(job["id"], main), daemon=True).start()
+    job, claimed = claim_job("build")
+    if claimed:
+        threading.Thread(target=_run_build, args=(job["id"], main), daemon=True).start()
     return job
 
 
@@ -192,29 +254,44 @@ def built_jar() -> Path | None:
 
 
 def backend_command(jar: Path) -> str:
-    origins = shlex.quote("http://localhost:*,http://127.0.0.1:*,"
-                          f"http://{remote.host()}:*,http://{remote.hostname()}:*")
-    return (f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
-            f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{remote.host()}:{cfg()['web_port']} "
+    # The welcome mail links to the app. Only a showcase with a name on the VPN has one to offer.
+    app_link = f"MUNSERV_APP_DOWNLOAD_URL=http://{vpn_host()}:{cfg()['web_port']}/{APK_NAME} " if vpn_host() else ""
+    hosts = dict.fromkeys(("localhost", "127.0.0.1", remote.host(), remote.hostname(), public_host()))
+    origins = shlex.quote(",".join(f"http://{host}:*" for host in hosts))
+    return ('FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
+            f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
+            f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{public_host()}:{cfg()['web_port']} "
+            f"{app_link}"
+            f"PUBLIC_BASE_URL=http://{public_host()}:{cfg()['backend_port']} "
             f"SPRING_PROFILES_ACTIVE=local,mailpit,demo java -jar {shlex.quote(str(jar))}")
 
 
 def web_command() -> str:
     return (f"PREVIEW_API_TARGET=http://localhost:{cfg()['backend_port']} "
-            f"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS={remote.hostname()} "
+            f"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS={vpn_host() or remote.hostname()} "
             f"pnpm exec vite preview --host {remote.listen_address()} --port {cfg()['web_port']} --strictPort")
 
 
-def start(main: Path, names: tuple[str, ...] = SERVICES) -> list[str]:
+def require_startable(names: tuple[str, ...]) -> Path:
+    """The jar to run, or the reason why the showcase cannot start."""
     jar = built_jar()
     if jar is None or not (checkout() / "web" / "dist").is_dir():
         raise ApiError("Build the showcase first", 409)
     if BACKEND in names and not services.health_ok(f"tcp:{cfg()['db_port']}"):
         raise ApiError("The database is down; start the db service first", 409)
+    if BACKEND in names and not services.health_ok(services.services_config()[PHOTO_STORE]["health"]):
+        raise ApiError("The photo store is down; start the photo-store service first", 409)
+    return jar
+
+
+def start(main: Path, names: tuple[str, ...] = SERVICES, seed: bool = True) -> list[str]:
+    jar = require_startable(names)
     messages = []
     if BACKEND in names:
+        showcase_mail.ensure_running()
         messages.append(services.start_tracked_process(BACKEND, main, backend_command(jar), checkout() / "backend"))
-        threading.Thread(target=_seed_once, args=(main,), daemon=True).start()
+        if seed:
+            threading.Thread(target=seed_once, args=(main,), daemon=True).start()
     if WEB in names:
         messages.append(services.start_tracked_process(WEB, main, web_command(), checkout() / "web"))
     return messages
@@ -224,11 +301,12 @@ def stop(main: Path) -> list[str]:
     return [services.stop_service(name, main) for name in SERVICES]
 
 
-def _seed_once(main: Path) -> None:
-    """After the first start, create the dev accounts through the API. A marker file records
-    success, so later starts skip it; dev-seed.py is idempotent anyway."""
+def seed_once(main: Path) -> bool:
+    """After the first start, create the dev accounts through the API, and say whether they are
+    there. A marker file records success, so later starts skip it; dev-seed.py is idempotent anyway."""
     if state_file("seeded").exists():
-        return
+        return True
+    env = {**os.environ, "MAILPIT_AUTH": showcase_mail.ensure_auth()}
     health = f"http://localhost:{cfg()['backend_port']}/actuator/health/liveness"
     deadline = time.monotonic() + SEED_WAIT_SECONDS
     while time.monotonic() < deadline:
@@ -236,16 +314,18 @@ def _seed_once(main: Path) -> None:
             break
         time.sleep(SEED_POLL_SECONDS)
     else:
-        return
-    command = [sys.executable, str(SEED_SCRIPT), "--base-url", f"http://localhost:{cfg()['backend_port']}"]
+        return False
+    command = [sys.executable, str(SEED_SCRIPT), "--base-url", f"http://localhost:{cfg()['backend_port']}",
+               "--mailpit-url", showcase_mail.base_url()]
     for attempt in range(1, SEED_ATTEMPTS + 1):
         with _log_lock, open(services.log_path(main, BACKEND), "a", encoding="utf-8") as logf:
             logf.write(f"\n--- dev-seed (attempt {attempt}) ---\n")
             logf.flush()
-            result = subprocess.run(command, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT)
+            result = subprocess.run(command, cwd=ROOT, env=env, stdout=logf, stderr=subprocess.STDOUT)
         if result.returncode == 0:
             state_file("seeded").write_text("ok", encoding="utf-8")
-            return
+            return True
+    return False
 
 
 # --- what the state and remote endpoints report ------------------------------
@@ -269,11 +349,14 @@ def ports() -> list[int]:
     return [cfg()["web_port"], cfg()["backend_port"]]
 
 
-def remote_block() -> dict:
-    """Links for the showcase and the one firewall command that opens its two ports."""
-    base = remote.host()
+def remote_block(local_caller: bool = False) -> dict:
+    """Links for the showcase, its mail page (with the login for a caller on this machine only), and the one firewall command that opens its two ports."""
+    base = public_host()
     active = network.detect_active_firewall()
     subnet = network.lan_subnet(network.lan_ip() or "")
-    return {"urls": {"web": f"http://{base}:{cfg()['web_port']}",
+    site = f"http://{base}:{cfg()['web_port']}"
+    app = {"app": f"{site}/{APK_NAME}"} if (checkout() / "web" / "dist" / APK_NAME).is_file() else {}
+    return {"urls": {"web": site, **app,
                      "swagger": f"http://{base}:{cfg()['backend_port']}{CONFIG.remote['swagger_path']}"},
+            "mail": showcase_mail.link(local_caller),
             "firewall": {"command": network.firewall_remedy_for_ports(active, ports(), subnet)}}

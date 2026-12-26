@@ -54,7 +54,17 @@ cd mobile && flutter pub get && flutter run
 
 Extra accounts (a second member, a ground admin, a pending verification): `python3 scripts/dev-seed.py`. Mail goes to Mailpit with `SPRING_PROFILES_ACTIVE=local,mailpit`. To work on mobile without the backend, run the mock API (`cd infrastructure/mock-api && npm start`, port 3001) and `flutter run --dart-define=API_PORT=3001`.
 
-The full table of run commands is in [`CLAUDE.md`](CLAUDE.md). The factory console (`./dashboard.sh`) and the operator TUI (`./tui.sh`) show services, PRs and eyeball checks.
+The run commands are also in [`CLAUDE.md`](CLAUDE.md). The factory console (`./dashboard.sh`) and the operator TUI (`./tui.sh`) show services, PRs and eyeball checks.
+
+### Operator TUI
+
+`./tui.sh` runs in a terminal, over SSH too. It talks to the console's API (`scripts/tui/`) and shows services, logs and LAN links.
+
+| Screen | Keys |
+|---|---|
+| Eyeball (`y`) | A card per check from the handoff's Eyeball block. `j`/`k` move, `p` pass, `f` fail, `n` note, `1`-`9` run a command step, `[`/`]` switch PR, `s` twice submits and labels the PR like the console |
+| Phone (`p`) | Pairing wizard (Android 11+, wireless debugging) and device list. `i` build and install from the eyeball checkout (API 8080), `s` from the showcase checkout (API 8090), `o` open the app, `l` app log |
+| Showcase | `u` update, `b` build, `d` start, `e` stop, `z` twice to put it back to invented data (or `python3 scripts/showcase-reset.py`; `--check` only looks). Web on :4000, API on :8090, from the worktree `../munserv-demo` |
 
 ## Repository layout
 
@@ -83,17 +93,18 @@ Agents in `.claude/agents/` deliver the work. `/factory` orchestrates them.
 | `investigator` | Opus | Takes a bug to its root cause, writes the investigation and the fix handoffs |
 | `designer`, `design-reviewer` | Opus | Draw the canvas for a UI story; compare the build against it |
 | `backend-implementer`, `web-implementer`, `mobile-implementer` | Sonnet | Build one handoff in an isolated worktree, tests first |
+| `prover` | Opus | Writes the tests that prove a v1 exit, after someone else built it |
 | `reviewer` | Opus | Gives a verdict per acceptance criterion |
 | `clerk`, `syncer` | Haiku | Status tables, labels and boards; spec and issue bookkeeping after a merge |
 
 The path of one story:
 
-1. A person approves the stories (and the canvas, for a UI story).
+1. A story that traces to a `v1.md` exit counts as approved; a person approves the others. The `design-reviewer` approves a UI story's canvas against the look the owner picked (`design/direction.md`); until that file exists, a person does.
 2. An implementer builds the handoff on a branch and cannot finish while its platform gate is red.
 3. Pushing the branch opens a PR (`auto-pr.yml`) and arms auto-merge.
-4. CI runs. The reviewer checks the PR against the handoff.
+4. CI runs. The reviewer checks the PR against the handoff, and no app code merges without its approval.
 5. UI and user-facing stories wait for an eyeball pass: a person runs the handoff's Eyeball block against the PR (`scripts/eyeball-up.sh <pr>` prints the links).
-6. GitHub squash-merges when `CI status`, `CI edit guard`, `Infra review guard` and `Baseline guard` are green. A PR that changes CI files holds until the owner reads the diff and runs `gh pr edit <n> --add-label ci-edit-approved`. A PR that changes `scripts/watch-ci.sh`, `scripts/factory-tick.sh`, `.claude/hooks/` or `.github/workflows/` holds until the `reviewer` agent approves its head commit. The syncer updates specs and labels.
+6. GitHub squash-merges when `CI status`, `CI edit guard`, `Infra review guard` and `Baseline guard` are green. A PR that changes CI files holds until the owner reads the diff and runs `gh pr edit <n> --add-label ci-edit-approved`. A PR that changes `backend/`, `web/`, `mobile/`, the proof of an exit or the factory's own machinery holds until the `reviewer` agent approves the change. The syncer updates specs and labels.
 
 Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashboard/) and the [project board](https://github.com/users/ossewawiel/projects/5). The design catalogues are on [Pages](https://ossewawiel.github.io/munserv/): [Storybook](https://ossewawiel.github.io/munserv/storybook/) for web, [Widgetbook](https://ossewawiel.github.io/munserv/widgetbook/) for mobile.
 
@@ -101,12 +112,22 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 
 A systemd user timer runs `scripts/factory-tick.sh` every 2 hours from 07:00 to 21:00. Each tick:
 
-1. Exits if `~/.config/munserv-factory/pause` exists, or if another tick holds the lock.
+1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
 3. Sums today's `total_cost_usd` in `~/.local/state/munserv-factory/ticks.jsonl`. It exits when the sum reaches `DAILY_BUDGET_USD`.
 4. Asks the clerk on Haiku, with structured output, for up to `STORIES_PER_TICK` stories it can dispatch now. A story qualifies only when it waits on no person: it is ready, has a pending handoff, its dependencies are closed, and a UI story has its design approved.
 5. Runs `claude -p "/factory story <n>"` on Sonnet for each pick, with `--max-turns 150` and `--permission-mode acceptEdits`. The budget is the smaller of `RUN_BUDGET_USD` and what is left today. `OTEL_RESOURCE_ATTRIBUTES=story.id=<n>` joins the run to the cost meter. `acceptEdits` accepts edits anywhere in the worktree except under `.claude/`, so `Edit` rules do not limit a tick. Shell commands outside the allow list are denied. The ledger's `permission_denials` joins the result's list with the denials in the run's subagent transcripts, because a background implementer's denials never reach the result. Permissions are never bypassed.
 6. Appends one ledger line per Claude run, with the report's `CI:` and `Plan:` lines as its summary and any denied commands. It keeps the raw result in `~/.local/state/munserv-factory/runs/<tick>-<n>.json`, sends one `notify-send` line and comments on the pinned **Factory log** issue (#239). The comment carries each run's full report, so commands the run hands to a person reach your phone.
+
+**Switches.** You steer the factory from any browser by opening an issue with one of these titles. The Operation V1 page has a button for each, which opens the form filled in.
+
+| Title | Effect |
+|---|---|
+| `Switch: pause` / `Switch: resume` | Creates or removes the pause file |
+| `Switch: approve #254` | Moves the story from `status:triage` to `status:ready`; takes several numbers |
+| `Switch: first #254` | Labels it `priority:critical`, which the clerk picks before anything else |
+
+The next tick applies open switches, oldest first, then answers and closes each one (`scripts/switchboard.py`). It reads only issues opened by the repo's owner, because the repo is public. When GitHub cannot be read or a switch fails, the tick stops, because a pause may be waiting there. A resume never undoes a pause made after it.
 
 **Requirement rows.** After the fast-forward, each tick runs `scripts/render-requirements.py --check`. When a row has drifted from GitHub, it pushes a `chore/sync-requirements-<tick>` branch from a throwaway worktree, and `auto-pr.yml` opens and merges it. No Claude run is involved. It waits while such a PR is open, and a failure never stops the tick. CI checks only the rows a PR changes, so an issue closing elsewhere never turns an unrelated PR red.
 
@@ -125,7 +146,7 @@ scripts/factory-tick.sh --dry-run
 systemctl --user start munserv-factory.service
 # Follow a tick's output
 journalctl --user -u munserv-factory -f
-# Pause: every tick exits at once while the file exists
+# Pause: every tick reads your switches and then exits while the file exists
 touch ~/.config/munserv-factory/pause
 # Resume
 rm ~/.config/munserv-factory/pause

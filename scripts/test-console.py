@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,12 +20,15 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import PropertyMock, patch
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from console import autocheck, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, smoke_run  # noqa: E402
+from console import autocheck, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, showcase_mail, showcase_reset, smoke_run  # noqa: E402
 from console.config import Config  # noqa: E402
 from console.pipeline import classify_pr  # noqa: E402
 from console.server import Handler  # noqa: E402
@@ -951,6 +955,218 @@ class MobileWirelessDebuggingTests(unittest.TestCase):
             self.assertIn("--dart-define-from-file=demo-accounts.json", start.call_args.args[2])
 
 
+class ShowcaseVpnTests(unittest.TestCase):
+    NAME = "showcase.munserv.internal"
+
+    def _named(self, text: str | None) -> Path:
+        """The showcase settings with a name file that holds `text`, or none at all."""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        if text is not None:
+            (folder / "showcase-host").write_text(text, encoding="utf-8")
+        settings = {**showcase.cfg(), "public_host_file": folder / "showcase-host", "checkout_dir": folder}
+        self.enterContext(patch.object(showcase, "cfg", return_value=settings))
+        self.enterContext(patch("console.remote.host", return_value="192.168.1.42"))
+        self.enterContext(patch("console.remote.hostname", return_value="laptop"))
+        return folder
+
+    def test_every_link_uses_the_name_on_the_vpn(self) -> None:
+        self._named(f"{self.NAME}\n")
+        command = showcase.backend_command(Path("/w/app.jar"))
+        self.assertIn(f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{self.NAME}:4000 ", command)
+        self.assertIn(f"PUBLIC_BASE_URL=http://{self.NAME}:8090 ", command)
+        self.assertIn(f"MUNSERV_APP_DOWNLOAD_URL=http://{self.NAME}:4000/munserv-demo.apk ", command)
+        self.assertIn(f"http://192.168.1.42:*,http://laptop:*,http://{self.NAME}:*", command)
+        self.assertIn(f"ALLOWED_HOSTS={self.NAME} ", showcase.web_command())
+        with patch.object(network, "detect_active_firewall", return_value=None):
+            self.assertEqual(showcase.remote_block()["urls"]["web"], f"http://{self.NAME}:4000")
+
+    def test_without_the_name_all_stays_on_the_home_network(self) -> None:
+        self._named(None)
+        command = showcase.backend_command(Path("/w/app.jar"))
+        self.assertIn("PUBLIC_BASE_URL=http://192.168.1.42:8090 ", command)
+        self.assertNotIn("DOWNLOAD_URL", command)
+        self.assertIn("'http://localhost:*,http://127.0.0.1:*,http://192.168.1.42:*,http://laptop:*'", command)
+        self.assertIn("ALLOWED_HOSTS=laptop ", showcase.web_command())
+
+    def test_a_file_that_holds_no_host_name_is_refused(self) -> None:
+        for text in ("http://showcase.munserv.internal", "a b.internal", "x.internal; rm -rf /", "$(id).internal", "laptop"):
+            with self.subTest(text=text):
+                self._named(text)
+                with self.assertRaises(gitops.ApiError):
+                    showcase.vpn_host()
+
+    def _build(self, flutter: str | None) -> tuple[list[list[str]], str, Path]:
+        folder = self._named(self.NAME)
+        ran: list[list[str]] = []
+
+        def run(command, cwd=None, **_):
+            ran.append(command)
+            if command[:3] == ["flutter", "build", "apk"]:
+                target = folder / "mobile/build/app/outputs/flutter-apk/app-debug.apk"
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b"apk")
+            return SimpleNamespace(returncode=0)
+
+        (folder / "web" / "dist").mkdir(parents=True)
+        with patch.object(showcase.subprocess, "run", side_effect=run), \
+                patch.object(showcase, "is_worktree", return_value=True), \
+                patch.object(showcase, "current_sha", return_value="abc1234"), \
+                patch.object(showcase, "ensure_database", return_value=True), \
+                patch.object(showcase, "web_build_env", return_value={"VITE_DEMO_ACCOUNTS": "[]"}), \
+                patch.object(demo_input, "count", return_value=0), \
+                patch.object(demo_input, "write_mobile_file"), \
+                patch.object(showcase.shutil, "which", return_value=flutter):
+            job = services.new_job("demo", "build")
+            showcase._run_build(job["id"], folder)
+        self.assertEqual(job["status"], "success", job["message"])
+        return ran, services.log_path(folder, showcase.BUILD_LOG).read_text(encoding="utf-8"), folder
+
+    def test_the_build_puts_an_app_for_that_name_on_the_site(self) -> None:
+        ran, _, folder = self._build("/usr/bin/flutter")
+        self.assertIn(f"--dart-define=API_HOST={self.NAME}", ran[-1])
+        self.assertIn("--dart-define=API_PORT=8090", ran[-1])
+        self.assertEqual((folder / "web/dist/munserv-demo.apk").read_bytes(), b"apk")
+        with patch.object(network, "detect_active_firewall", return_value=None):
+            self.assertEqual(showcase.remote_block()["urls"]["app"], f"http://{self.NAME}:4000/munserv-demo.apk")
+
+    def test_a_machine_without_flutter_builds_the_rest(self) -> None:
+        ran, log, folder = self._build(None)
+        self.assertNotIn("flutter", [command[0] for command in ran])
+        self.assertIn("app: skipped, flutter is not on the path", log)
+        self.assertFalse((folder / "web/dist/munserv-demo.apk").exists())
+
+    def test_the_name_on_the_vpn_leads_to_the_two_showcase_ports_only(self) -> None:
+        compose = yaml.safe_load((ROOT / "infrastructure/docker/docker-compose.yml").read_text(encoding="utf-8"))
+        tunnel, door = (compose["services"][name] for name in ("tunnel", "tunnel-door"))
+        self.assertNotIn("network_mode", tunnel)
+        self.assertNotIn("extra_hosts", tunnel)
+        self.assertEqual(tunnel["networks"], ["tunnel"])
+        self.assertIn("--token-file", tunnel["command"])
+        # Without this, Docker makes a folder where the token file is missing.
+        self.assertFalse(tunnel["volumes"][0]["bind"]["create_host_path"])
+        self.assertEqual(door["networks"]["tunnel"]["aliases"], [self.NAME])
+        self.assertNotIn("network_mode", door)
+        self.assertIn("TCP-LISTEN:8027,fork,reuseaddr TCP:mailpit-demo:8025", door["command"][0])
+        self.assertEqual(len(re.findall("TCP-LISTEN", door["command"][0])), 3)
+        opened = re.findall(r"TCP-LISTEN:(\d+)\S* TCP:host\.docker\.internal:(\d+)", door["command"][0])
+        settings = showcase.cfg()
+        self.assertEqual(opened, [(str(settings[key]),) * 2 for key in ("web_port", "backend_port")])
+
+
+class ShowcaseMailTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.auth = Path(self.enterContext(tempfile.TemporaryDirectory())) / "munserv" / "mailpit-demo.auth"
+        settings = {**showcase.cfg(), "mail_auth_file": self.auth, "public_host_file": self.auth.parent / "none"}
+        self.enterContext(patch.object(showcase, "cfg", return_value=settings))
+
+    def test_the_first_start_makes_a_password_that_only_the_owner_reads(self) -> None:
+        first = showcase_mail.ensure_auth()
+        self.assertRegex(first, r"^demo:[0-9a-f]{16}$")
+        self.assertEqual(self.auth.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.auth.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(showcase_mail.ensure_auth(), first)
+
+    def test_a_file_without_a_password_is_refused(self) -> None:
+        self.auth.parent.mkdir()
+        for text in ("", "demo", "demo:", ":x", "a:b\nc:d"):
+            with self.subTest(text=text):
+                self.auth.write_text(text, encoding="utf-8")
+                with self.assertRaises(gitops.ApiError):
+                    showcase_mail.ensure_auth()
+
+    def test_the_password_is_in_no_command_line(self) -> None:
+        with patch.object(showcase_mail, "run_captured") as ran:
+            showcase_mail.ensure_running()
+        password = showcase_mail.read_auth().partition(":")[2]
+        self.assertNotIn(password, " ".join(ran.call_args.args[0]))
+        with patch.object(showcase, "state_file", return_value=self.auth.parent / "seeded"), \
+                patch.object(services, "health_ok", return_value=True), \
+                patch.object(showcase.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as seeded:
+            self.assertTrue(showcase.seed_once(self.auth.parent))
+        self.assertNotIn(password, " ".join(seeded.call_args.args[0]))
+        self.assertIn("http://localhost:8027", seeded.call_args.args[0])
+        self.assertEqual(seeded.call_args.kwargs["env"]["MAILPIT_AUTH"], f"demo:{password}")
+
+    def test_a_new_password_gets_a_new_container_and_an_old_one_does_not(self) -> None:
+        with patch.object(showcase_mail, "run_captured") as ran:
+            showcase_mail.ensure_running()
+            showcase_mail.ensure_running()
+            self.auth.unlink()
+            showcase_mail.ensure_running()
+        self.assertEqual(["--force-recreate" in call.args[0] for call in ran.call_args_list], [True, False, True])
+
+    def test_no_setting_can_point_the_reset_at_the_mail_of_development(self) -> None:
+        settings = {**showcase.cfg(), "mail_port": 8026}
+        with patch.object(showcase, "cfg", return_value=settings):
+            self.assertEqual(showcase_mail.base_url(), "http://localhost:8027")
+
+    def test_only_this_machine_is_told_the_password(self) -> None:
+        self.assertEqual(showcase_mail.link(True), {"url": "http://localhost:8027"})
+        password = showcase_mail.ensure_auth().partition(":")[2]
+        with patch.object(network, "detect_active_firewall", return_value=None):
+            self.assertEqual(showcase.remote_block(True)["mail"]["password"], password)
+            self.assertNotIn(password, json.dumps(showcase.remote_block(False)))
+            self.assertNotIn(password, json.dumps(showcase.remote_block()))
+
+    def test_a_reset_empties_the_mail_before_the_database(self) -> None:
+        names = [name for name, _ in showcase_reset.reset_steps(Path("/w"), showcase.cfg(), None)]
+        self.assertLess(names.index("stop the showcase"), names.index("empty the mail"))
+        self.assertLess(names.index("empty the mail"), names.index("empty the database"))
+        seen = []
+
+        def answer(request, timeout):
+            seen.append((request.get_method(), request.full_url, request.get_header("Authorization")))
+            if len(seen) == 1:
+                raise ConnectionRefusedError
+            return self.enterContext(tempfile.TemporaryFile())
+
+        with patch.object(showcase_mail, "run_captured"), patch.object(showcase_mail, "READY_POLL_SECONDS", 0), \
+                patch.object(showcase_mail.urllib.request, "urlopen", side_effect=answer):
+            showcase_reset._empty_mail()
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[1][:2], ("DELETE", "http://localhost:8027/api/v1/messages"))
+        self.assertTrue(seen[1][2].startswith("Basic "))
+
+    def test_showcase_and_development_mail_go_to_different_catchers(self) -> None:
+        compose = yaml.safe_load((ROOT / "infrastructure/docker/docker-compose.yml").read_text(encoding="utf-8"))
+        ports = {name: compose["services"][name]["ports"] for name in ("mailpit", "mailpit-demo")}
+        self.assertEqual(ports["mailpit-demo"], ["127.0.0.1:1027:1025", "127.0.0.1:8027:8025"])
+        self.assertFalse(set(ports["mailpit"]) & set(ports["mailpit-demo"]))
+        self.assertEqual(compose["services"]["mailpit-demo"]["networks"], ["tunnel"])
+        version = re.search(r":v(\d+)\.(\d+)\.(\d+)$", compose["services"]["mailpit-demo"]["image"])
+        self.assertGreaterEqual(tuple(map(int, version.groups())), (1, 28, 1))  # CVE-2026-21859
+        # Without this, Docker makes a folder where the password file is missing.
+        self.assertFalse(compose["services"]["mailpit-demo"]["volumes"][0]["bind"]["create_host_path"])
+        profile = yaml.safe_load((ROOT / "backend/src/main/resources/application-demo.yml").read_text(encoding="utf-8"))
+        self.assertEqual(profile["spring"]["mail"]["port"], 1027)
+
+
+class PushSetupTests(unittest.TestCase):
+    KEY = 'FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json"'
+
+    def test_both_backends_get_the_path_of_the_push_key(self) -> None:
+        self.assertIn(self.KEY, services.services_config()["backend"]["start"])
+        self.assertIn(self.KEY, showcase.backend_command(Path("/w/app.jar")))
+
+    def test_the_firebase_file_of_the_app_reaches_a_fresh_checkout(self) -> None:
+        relpath = "mobile/android/app/google-services.json"
+        with tempfile.TemporaryDirectory() as d:
+            root, checkout = Path(d) / "root", Path(d) / "checkout"
+            checkout.mkdir()
+            (root / relpath).parent.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            self.assertEqual(gitops.copy_local_files(checkout, root=root), [])
+            (root / relpath).write_text("{}", encoding="utf-8")
+            self.assertEqual(gitops.copy_local_files(checkout, root=root), [relpath])
+            self.assertTrue((checkout / relpath).is_file())
+
+    def test_git_ignores_both_firebase_files(self) -> None:
+        for path in ("mobile/android/app/google-services.json", "firebase-service-account.json",
+                     "munserv-demo-firebase-adminsdk-ab1.json"):
+            result = subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT)
+            self.assertEqual(result.returncode, 0, path)
+
+
 class LocalFilesTests(unittest.TestCase):
     """gitops.copy_local_files against a real (temporary) git repo, so "never copies a tracked
     file" is exercised against real `git ls-files`, not a mock."""
@@ -1564,6 +1780,10 @@ class ServiceTemplateTests(_RemoteTestCase):
         start = services.services_config()["backend"]["start"]
         self.assertIn("http://192.168.1.42:*", start)
 
+    def test_backend_photo_links_use_the_address_of_the_testers_browser(self) -> None:
+        self.assertIn(" PUBLIC_BASE_URL=http://192.168.1.42:8080 ", services.services_config()["backend"]["start"])
+        self.assertIn(" PUBLIC_BASE_URL=http://192.168.1.42:8090 ", showcase.backend_command(Path("/w/app.jar")))
+
     def test_showcase_backend_allows_the_lan_web_origin(self) -> None:
         command = showcase.backend_command(Path("/w/app.jar"))
         self.assertIn("http://192.168.1.42:*", command)
@@ -1674,9 +1894,9 @@ class RestartReasonTests(unittest.TestCase):
 
 class EnsureFlowTests(_RemoteTestCase):
     """ensure() with git, gh and the service processes mocked: what it starts, what it keeps."""
-    CFG = {"db": {"health": "tcp:1", "detached": True}, "backend": {"health": "http://h/b"},
-           "web": {"health": "http://h/w"}}
-    HEALTH_OWNER = {"tcp:1": "db", "http://h/b": "backend", "http://h/w": "web"}
+    CFG = {"db": {"health": "tcp:1", "detached": True}, "photo-store": {"health": "http://h/p", "detached": True},
+           "backend": {"health": "http://h/b"}, "web": {"health": "http://h/w"}}
+    HEALTH_OWNER = {"tcp:1": "db", "http://h/p": "photo-store", "http://h/b": "backend", "http://h/w": "web"}
 
     def setUp(self) -> None:
         super().setUp()
@@ -1724,7 +1944,7 @@ class EnsureFlowTests(_RemoteTestCase):
         result = self.run_ensure()
         self.assertEqual(result["pr"], 42)
         self.assertEqual(result["sha"], "aaa1111")
-        self.assertEqual(set(result["services"]), {"db", "backend", "web"})
+        self.assertEqual(set(result["services"]), {"db", "photo-store", "backend", "web"})
         self.assertEqual(result["urls"]["web"], "http://192.168.1.42:3000")
         self.assertEqual(result["urls"]["console"], f"http://192.168.1.42:3999/?token={remote.token()}")
         self.assertEqual(result["accounts"]["admin"]["password"], "pw")
@@ -1733,8 +1953,13 @@ class EnsureFlowTests(_RemoteTestCase):
 
     def test_first_run_starts_everything_without_calling_it_a_restart(self) -> None:
         result = self.run_ensure()
-        self.assertEqual(self.started, ["db", "backend", "web"])
+        self.assertEqual(self.started, ["db", "photo-store", "backend", "web"])
         self.assertTrue(all(not s["restarted"] and s["state"] == "up" for s in result["services"].values()))
+
+    def test_the_photo_store_starts_before_the_backend_when_the_database_already_runs(self) -> None:
+        self.up.add("db")
+        self.run_ensure()
+        self.assertEqual(self.started, ["photo-store", "backend", "web"])
 
     def test_second_run_with_nothing_changed_starts_nothing(self) -> None:
         self.run_ensure()
@@ -1886,6 +2111,194 @@ class CostAggregateTests(unittest.TestCase):
         self.assertEqual(snapshot["agent"], [])
 
 
+class ShowcaseBusyHttpTests(_ServerTestCase):
+    def test_nothing_pulls_the_showcase_away_under_a_reset(self) -> None:
+        services._jobs.clear()
+        self.addCleanup(services._jobs.clear)
+        services.claim_job("demo", "reset")
+        self.is_loopback.stop()
+        with patch("console.remote.is_loopback", return_value=True), \
+                patch.object(showcase, "update") as update, patch.object(showcase, "start") as start, \
+                patch.object(showcase, "stop") as stop, patch.object(services, "stop_service") as stop_service:
+            for path, body in (("/api/showcase/update", "{}"), ("/api/showcase/start", "{}"),
+                               ("/api/showcase/stop", "{}"), ("/api/showcase/check", "{}"),
+                               ("/api/service/start", '{"name": "demo-backend"}'),
+                               ("/api/service/stop", '{"name": "demo-web"}')):
+                with self.subTest(path=path):
+                    response = self.request(path, {"Content-Type": "application/json"}, "POST", body)
+                    self.assertEqual(response.status, 409)
+            for call in (update, start, stop, stop_service):
+                call.assert_not_called()
+        self.is_loopback.start()
+
+
+class ShowcaseResetTests(unittest.TestCase):
+    SETTINGS = {"database": "munserv_demo", "photo_bucket": "munserv-demo", "photo_container": "munserv-photos",
+                "db_host": "localhost", "db_port": 5435, "db_user": "munserv", "db_password": "secret",
+                "checkout_dir": ROOT.parent / "munserv-demo", "backend_port": 8090, "web_port": 4000}
+
+    def setUp(self) -> None:
+        services._jobs.clear()
+        self.addCleanup(services._jobs.clear)
+
+    def _run(self, steps_of) -> tuple[dict, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            job = services.new_job("demo", "reset")
+            showcase_reset._run_steps(job["id"], Path(tmp), "showcase reset", steps_of)
+            return job, services.log_path(Path(tmp), showcase_reset.RESET_LOG).read_text(encoding="utf-8")
+
+    def test_the_configured_showcase_passes_the_guard(self):
+        showcase_reset.guard(showcase.cfg())
+
+    def test_any_other_database_or_bucket_is_refused(self):
+        for change in ({"database": "munserv_dev"}, {"database": "munserv_demo; DROP DATABASE munserv_dev"},
+                       {"database": "munserv_demo\n"}, {"photo_bucket": "munserv-dev"},
+                       {"photo_bucket": "../munserv-demo"}, {"photo_container": "x; rm -rf /"}):
+            with self.subTest(change=change), self.assertRaises(gitops.ApiError):
+                showcase_reset.guard({**self.SETTINGS, **change})
+
+    def test_a_folder_that_is_not_a_demo_worktree_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = Path(tmp) / "other-demo"
+            (clone / ".git").mkdir(parents=True)
+            for folder in (ROOT, Path(tmp) / "munserv", clone, Path(tmp) / "munserv-demo" / ".."):
+                with self.subTest(folder=folder), self.assertRaises(gitops.ApiError):
+                    showcase_reset.guard({**self.SETTINGS, "checkout_dir": folder})
+
+    def test_a_refused_reset_starts_no_job(self):
+        with patch.object(showcase, "cfg", return_value={**self.SETTINGS, "database": "munserv_dev"}), \
+                patch.object(showcase_reset, "_start_job") as started, self.assertRaises(gitops.ApiError):
+            showcase_reset.start_reset(Path("/w"))
+        started.assert_not_called()
+
+    def test_nothing_is_deleted_when_the_showcase_could_not_start_again(self):
+        refusal = gitops.ApiError("The photo store is down", 409)
+        with patch.object(showcase_reset, "is_worktree", return_value=True), \
+                patch.object(showcase, "require_startable", side_effect=refusal), \
+                patch.object(showcase_reset, "_start_job") as started, self.assertRaises(gitops.ApiError):
+            showcase_reset.start_reset(Path("/w"))
+        started.assert_not_called()
+
+    def test_the_commands_name_the_showcase_only(self):
+        drop = showcase_reset.drop_database_command(self.SETTINGS)
+        self.assertEqual(drop[-1], "DROP DATABASE IF EXISTS munserv_demo WITH (FORCE)")
+        self.assertNotIn("secret", " ".join(drop))
+        refill = showcase_reset.refill_bucket_command(self.SETTINGS)
+        self.assertEqual(refill[:4], ["docker", "exec", "munserv-photos", "sh"])
+        self.assertIn("find /data/munserv-demo -mindepth 1 -delete", refill[-1])
+        self.assertNotIn("munserv-dev", refill[-1])
+        self.assertEqual(showcase_reset.clean_uploads_command(Path("/w/munserv-demo"))[1:3],
+                         ["-C", str(Path("/w/munserv-demo"))])
+
+    def test_the_steps_stop_first_and_check_last(self):
+        names = [name for name, _ in showcase_reset.reset_steps(Path("/w"), self.SETTINGS, None)]
+        self.assertEqual(names[0], "stop the showcase")
+        self.assertLess(names.index("empty the photo bucket"), names.index("start the showcase"))
+        self.assertLess(names.index("start the showcase"), names.index("seed it"))
+        self.assertEqual(names[-1], "check the people")
+
+    def test_a_second_reset_joins_the_first_and_every_other_job_is_refused(self):
+        with patch.object(showcase_reset.threading, "Thread") as thread:
+            first = showcase_reset._start_job("reset", Path("/w"), "t", list)
+            self.assertEqual(showcase_reset._start_job("reset", Path("/w"), "t", list)["id"], first["id"])
+            self.assertEqual(thread.call_count, 1)
+            with self.assertRaises(gitops.ApiError) as raised:
+                showcase_reset.start_check(Path("/w"))
+            self.assertEqual((raised.exception.status, str(raised.exception)),
+                             (409, "The showcase is busy: a reset is running"))
+            with patch.object(showcase, "is_worktree", return_value=False), self.assertRaises(gitops.ApiError):
+                showcase.start_build(Path("/w"))
+            with self.assertRaises(gitops.ApiError):
+                showcase.refuse_while_resetting()
+            services.finish_job(first["id"], "success", "done")
+            showcase.refuse_while_resetting()
+            showcase_reset.start_check(Path("/w"))
+            with self.assertRaises(gitops.ApiError):
+                showcase_reset._start_job("reset", Path("/w"), "t", list)
+
+    def test_requests_at_the_same_moment_make_one_job(self):
+        gate, won = threading.Barrier(12), []
+
+        def ask():
+            gate.wait()
+            won.append(services.claim_job("demo", "reset")[1])
+
+        threads = [threading.Thread(target=ask) for _ in range(12)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sum(won), 1)
+
+    def test_the_reset_waits_for_both_ports(self):
+        probed = []
+        with patch.object(showcase, "stop"), patch.object(showcase, "cfg", return_value=self.SETTINGS), \
+                patch.object(services, "health_ok", side_effect=lambda health: probed.append(health) or False):
+            showcase_reset._stop(Path("/w"))
+        self.assertEqual(probed, ["tcp:8090", "tcp:4000"])
+
+    def test_a_site_that_does_not_start_fails_the_reset(self):
+        steps = dict(showcase_reset.reset_steps(Path("/w"), self.SETTINGS, None))
+        with patch.object(services, "health_ok", return_value=False), \
+                patch.object(showcase_reset, "PORT_WAIT_SECONDS", -1), \
+                self.assertRaisesRegex(showcase_reset.StepFailed, "site did not start"):
+            steps["wait for the site"]()
+
+    def test_the_check_reads_every_table_and_cannot_write(self):
+        answers = ["SELECT 1", "a@example.com\nb@example.com\n"]
+        with patch.object(showcase_reset.subprocess, "run", side_effect=lambda command, **_: SimpleNamespace(
+                returncode=0, stdout=answers.pop(0), stderr="")) as run:
+            message = showcase_reset.check_people(self.SETTINGS)
+        self.assertEqual(message, "all 2 email addresses are invented")
+        for call in run.call_args_list:
+            command = call.args[0]
+            self.assertLess(command.index("SET default_transaction_read_only = on"), len(command) - 1)
+            self.assertIn("munserv_demo", command)
+
+    def test_a_database_error_reaches_neither_the_message_nor_the_log(self):
+        failed = SimpleNamespace(returncode=1, stdout="", stderr="row: real.person@gmail.com")
+        with patch.object(showcase_reset.subprocess, "run", return_value=failed):
+            job, log = self._run(lambda _logf: [("check the people", lambda: showcase_reset.check_people(self.SETTINGS))])
+        self.assertEqual(job["message"], "check the people: the showcase database could not be read")
+        self.assertNotIn("gmail", log)
+
+    def test_a_failing_step_ends_the_reset_under_its_own_name(self):
+        ran = []
+
+        def broken():
+            raise showcase_reset.StepFailed("exit 2")
+
+        job, log = self._run(lambda _logf: [("one", lambda: ran.append("one")), ("two", broken),
+                                            ("three", lambda: ran.append("three"))])
+        self.assertEqual((job["status"], job["message"], ran), ("failed", "two: exit 2", ["one"]))
+        self.assertIn("FAILED: exit 2", log)
+
+    def test_only_domains_that_nobody_can_own_are_invented(self):
+        for address in ("thandi.nkosi@example.com", "admin@ward42.example.com", "Chief@Munserv.LOCAL",
+                        "legacy-1@pending-migration.local"):
+            self.assertTrue(showcase_reset.is_invented(address), address)
+        for address in ("someone@gmail.com", "a@example.com.evil.org", "a@notexample.com", "a@example.co",
+                        "example.com@evil.org", "a@com", ""):
+            self.assertFalse(showcase_reset.is_invented(address), address)
+
+    def test_the_check_tells_a_number_and_never_an_address(self):
+        with patch.object(showcase_reset, "read_addresses", return_value=["a@example.com", "real.person@gmail.com"]):
+            job, log = self._run(lambda _logf: [("check the people", lambda: showcase_reset.check_people(self.SETTINGS))])
+        self.assertEqual(job["message"], "check the people: 1 of 2 email addresses may belong to a real person")
+        self.assertNotIn("gmail", log + job["message"])
+
+    def test_the_check_does_not_pass_on_an_empty_database(self):
+        with patch.object(showcase_reset, "read_addresses", return_value=[]), \
+                self.assertRaises(showcase_reset.StepFailed):
+            showcase_reset.check_people(self.SETTINGS)
+
+    def test_every_dev_account_has_an_invented_address(self):
+        text = (ROOT / "scripts" / "console" / "accounts.yaml").read_text(encoding="utf-8")
+        addresses = re.findall(r"^\s*email:\s*(\S+)", text, re.MULTILINE)
+        self.assertGreater(len(addresses), 5)
+        self.assertEqual([a for a in addresses if not showcase_reset.is_invented(a)], [])
+
+
 class ShowcaseTests(unittest.TestCase):
     def test_config_defaults_place_the_worktree_beside_the_repo(self):
         settings = showcase.cfg()
@@ -1934,6 +2347,18 @@ class ShowcaseTests(unittest.TestCase):
             with patch.object(showcase, "checkout", return_value=Path(tmp)):
                 self.assertEqual(showcase.built_jar(), libs / "app.jar")
 
+    def test_start_is_refused_while_the_photo_store_is_down(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(showcase, "checkout", return_value=Path(tmp)), \
+                patch.object(showcase, "built_jar", return_value=Path(tmp) / "app.jar"), \
+                patch.object(services, "health_ok", side_effect=lambda health: health.startswith("tcp:")), \
+                patch.object(services, "start_tracked_process") as started:
+            (Path(tmp) / "web" / "dist").mkdir(parents=True)
+            with self.assertRaises(gitops.ApiError) as raised:
+                showcase.start(Path(tmp))
+        self.assertEqual((raised.exception.status, str(raised.exception)),
+                         (409, "The photo store is down; start the photo-store service first"))
+        started.assert_not_called()
+
     def test_start_without_a_build_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(showcase, "checkout", return_value=Path(tmp)):
             with self.assertRaises(gitops.ApiError) as raised:
@@ -1976,7 +2401,7 @@ class ShowcaseTests(unittest.TestCase):
     def _start_build(self, repo: Path, demo: Path, running=None):
         with patch.object(showcase, "ROOT", repo), patch.object(showcase, "checkout", return_value=demo), \
                 patch.object(services, "running_job", return_value=running), \
-                patch.object(services, "new_job", return_value={"id": "j1"}), \
+                patch.object(services, "claim_job", return_value=({"id": "j1"}, True)), \
                 patch.object(showcase.threading, "Thread"):
             return showcase.start_build(repo)
 

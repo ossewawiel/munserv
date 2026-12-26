@@ -11,10 +11,10 @@ Work reaches `master` through the factory flow below. Agents and people follow t
 
 ## The factory flow
 
-The root [`CLAUDE.md`](CLAUDE.md) describes the agents. The path of one change:
+The [README](README.md#how-the-factory-works) describes the agents. The path of one change:
 
-1. **Issue.** Report a bug or request a feature with the issue templates (`bug_report.yml`, `feature_request.yml`). A bug goes to the `investigator`. A feature goes to the `feature-planner`, which writes stories, issues, a spec and one handoff per story per platform. A person approves the stories.
-2. **Canvas.** A UI story needs an approved design canvas before anyone builds it.
+1. **Issue.** Report a bug or request a feature with the issue templates (`bug_report.yml`, `feature_request.yml`). A bug goes to the `investigator`. A feature goes to the `feature-planner`, which writes stories, issues, a spec and one handoff per story per platform. A story that traces to an exit in `specs/requirements/v1.md` counts as approved; a person approves the others.
+2. **Canvas.** A UI story needs an approved design canvas before anyone builds it. The `design-reviewer` approves it against `design/direction.md`; until that file exists, a person does.
 3. **Implementation.** An implementer takes one handoff from `specs/features/<feature>/`, works in an isolated worktree, writes tests first and cannot finish while its platform gate is red.
 4. **Branch.** Every branch starts from the latest `origin/master`:
    ```bash
@@ -23,7 +23,7 @@ The root [`CLAUDE.md`](CLAUDE.md) describes the agents. The path of one change:
 5. **PR.** Pushing a branch opens the PR and arms auto-merge (`.github/workflows/auto-pr.yml`). Do not run `gh pr merge` yourself. Watch CI with `scripts/watch-ci.sh <pr>`. Do not use `gh pr checks --watch`: it exits green while new runs are still pending.
 6. **Review.** The `reviewer` gives a verdict per acceptance criterion against the handoff and the domain language. A UI story also goes through the `design-reviewer`.
 7. **Eyeball.** A UI or user-facing story (`ui: true` or `user_facing: true`) waits for a person to run the Eyeball block of its handoff. `scripts/eyeball-up.sh <pr>` prints the links. The result labels the PR `eyeball:pass` or `eyeball:fail`, and each failed check files a `source:eyeball` bug.
-8. **Merge.** GitHub squash-merges when the required checks are green: `CI status`, `CI edit guard`, `Infra review guard` and `Baseline guard`. A PR that changes `scripts/watch-ci.sh`, `scripts/factory-tick.sh`, `.claude/hooks/` or `.github/workflows/` holds until the `reviewer` agent approves its head commit. See `CLAUDE.md`, "The factory".
+8. **Merge.** GitHub squash-merges when the required checks are green: `CI status`, `CI edit guard`, `Infra review guard` and `Baseline guard`. A PR that changes `backend/`, `web/`, `mobile/`, the proof of an exit or the factory's own machinery holds until the `reviewer` agent approves the change. See `.claude/skills/pull-request/SKILL.md`.
 9. **After the merge.** Sync your checkout: `git fetch origin && git switch master && git pull --ff-only`, then `git branch -d <branch>`. The `syncer` updates specs and issue labels.
 
 `.claude/hooks/guard-git.sh` blocks force pushes, pushes to `master` and history rewrites.
@@ -35,6 +35,7 @@ CI (`.github/workflows/ci.yml`) is required on `master`. Run the same commands b
 | Area | Commands |
 |---|---|
 | Domain | `python3 scripts/validate-domain-language.py` (the `domain` job also runs the `scripts/test-*.py` suites) |
+| v1 exits | `python3 scripts/check-exits.py --lint`; `--prove <id>` runs one exit's tests and plants its faults |
 | Backend | `cd backend && ./gradlew ktlintCheck test build` (tests use Testcontainers, so Docker must run) |
 | Web | `cd web && pnpm lint && pnpm typecheck && pnpm test:run && pnpm build` |
 | Design tokens | `pnpm --dir design check` |

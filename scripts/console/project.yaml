@@ -34,7 +34,7 @@ remote:
     backend: 8080
     console: 3999
   swagger_path: /swagger-ui.html
-  ensure_services: [db, backend, web]
+  ensure_services: [db, photo-store, backend, web]
 
 # Showcase stack (scripts/console/showcase.py): a second, independent run of origin/master for demos.
 # Ports here must match the demo-* entries in services.yaml and backend application-demo.yml.
@@ -47,6 +47,8 @@ showcase:
   db_port: 5435
   db_user: munserv
   db_password: munserv_dev
+  photo_bucket: munserv-demo
+  photo_container: munserv-photos
 
 sections:
   overview: true

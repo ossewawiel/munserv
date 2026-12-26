@@ -82,6 +82,47 @@ void main() {
     });
   });
 
+  group('MapBackground picture', () {
+    Future<String> pictureAt(WidgetTester tester, Size screen) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = screen;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        const MaterialApp(home: MapBackground(child: SizedBox())),
+      );
+
+      final decoration = tester
+          .widgetList<Container>(find.byType(Container))
+          .map((container) => container.decoration)
+          .whereType<BoxDecoration>()
+          .single;
+      return (decoration.image!.image as AssetImage).assetName;
+    }
+
+    testWidgets('a phone held upright gets the portrait cut', (tester) async {
+      expect(
+        await pictureAt(tester, const Size(390, 844)),
+        'assets/vintage-map-portrait.webp',
+      );
+    });
+
+    testWidgets('a screen of exactly 3:4 gets the portrait cut', (
+      tester,
+    ) async {
+      expect(
+        await pictureAt(tester, const Size(768, 1024)),
+        'assets/vintage-map-portrait.webp',
+      );
+    });
+
+    testWidgets('a phone on its side gets the whole map', (tester) async {
+      expect(
+        await pictureAt(tester, const Size(844, 390)),
+        'assets/vintage-map-landscape.webp',
+      );
+    });
+  });
+
   group('MapBackground overlay opacity', () {
     testWidgets('cream overlay has correct opacity (85%)', (tester) async {
       await tester.pumpWidget(

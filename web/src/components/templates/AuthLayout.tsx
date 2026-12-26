@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 import { useThemeContext } from '@/theme';
+import { mapBackground } from '@/theme/mapBackground';
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -27,13 +28,9 @@ const AuthWrapper = styled('div')(({ theme }) => ({
   // Content background: cream with optional vintage map overlay
   backgroundColor: 'var(--munserv-palette-tertiaryLight)',
   // Vintage map background image (subtle) - both light and dark modes
-  backgroundImage:
-    theme.palette.mode === 'dark'
-      ? 'linear-gradient(color-mix(in srgb, var(--munserv-palette-background-default) 85%, transparent), color-mix(in srgb, var(--munserv-palette-background-default) 85%, transparent)), url(\'/assets/vintage-map.jpg\')'
-      : 'linear-gradient(color-mix(in srgb, var(--munserv-palette-tertiaryLight) 85%, transparent), color-mix(in srgb, var(--munserv-palette-tertiaryLight) 85%, transparent)), url(\'/assets/vintage-map.jpg\')',
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-  backgroundAttachment: 'fixed',
+  ...mapBackground(
+    theme.palette.mode === 'dark' ? 'var(--munserv-palette-background-default)' : 'var(--munserv-palette-tertiaryLight)',
+  ),
   padding: theme.spacing(2),
   [theme.breakpoints.up('sm')]: {
     padding: theme.spacing(6, 2),

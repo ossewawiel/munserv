@@ -287,10 +287,10 @@ while true; do
   fi
   case "$merge_state" in
     DIRTY)
-      echo "CI: green, not merging - conflicts with master; rebase onto origin/master and push"
+      echo "CI: green, not merging - conflicts with master; merge origin/master into the branch and push"
       exit 3 ;;
     BEHIND)
-      echo "CI: green, not merging - branch is behind master; rebase onto origin/master and push"
+      echo "CI: green, not merging - branch is behind master; run: gh pr update-branch $PR"
       exit 3 ;;
   esac
   # A failed guard is a hold, not a red build. The reviewer goes first, so the owner reads a PR that

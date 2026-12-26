@@ -1,10 +1,10 @@
 # Audit
 
 ## Definition
-The append-only security log of super user and support-access actions.
+The append-only log of super user and support-access actions, and of the export and erasure of member data.
 
 ## Why it exists
-Central Authority staff can reach into any pod for support. Communities own their data, so every such action must be visible to them afterwards.
+Central Authority staff can reach into any pod for support. Communities own their data, so every such action must be visible to them afterwards. The same holds when somebody exports or erases a member's data.
 
 ## Code names
 | Platform | Identifier |
@@ -17,11 +17,14 @@ Central Authority staff can reach into any pod for support. Communities own thei
 ## Values
 `SUPER_USER_LOGIN_SUCCESS`, `SUPER_USER_LOGIN_FAILURE`, `POD_CHIEF_CREATED`, `SUPPORT_ACCESS_GRANTED`, `SUPPORT_ACCESS_REVOKED`, `SUPPORT_ACCESS_EXPIRED`, `SUPPORT_ACCESS_LOGIN`, `SUPPORT_ACCESS_ACTIVITY`.
 
+Stories B55 and B57 add `MEMBER_ERASED` and `MEMBER_DATA_EXPORTED`, and the actor types `ADMIN` and `MEMBER`.
+
 These are the only wire values written in `UPPER_CASE`; they predate the snake_case rule and are kept for compatibility.
 
 ## Invariants
 - Rows are never updated or deleted.
 - Every entry records actor type, actor, action, timestamp and a detail payload.
+- An entry about a member holds the member's id and never a name, email or phone. When the member is the actor, the entry has no actor email.
 
 ## Say / do not say
 - Say **audit log**. Application logs are not the audit log, and issue state history is a different record.

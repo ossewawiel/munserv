@@ -1,0 +1,168 @@
+# The north star: one row per unfunded exit of v1.md, in its order.
+#
+#   text      the exit, word for word from v1.md
+#   tests     the tests that prove it: suite (backend, web or mobile), file, and the test's name
+#   faults    changes to the code that must make those tests fail: file, and the text to find and replace
+#   missing   what a test must still show; a row that has this is not proven, whatever tests it lists
+#   waits_on  open bugs that make the exit untrue; it cannot be proven before they close
+#   by_hand   an exit only a person with a real phone can check; the owner marks it on the plan page
+#
+# There is no result in this file, and the lint refuses one. The North star workflow runs
+# `scripts/check-exits.py --prove` on master: every test must pass, and must then fail on a fault.
+exits:
+  - id: M1-1
+    text: 'The curl matrix passes on master: anonymous 401, stranger 403, no EXIF in a download.'
+    missing: 'an anonymous call to every route answers 401, a stranger gets 403, and a downloaded photo carries no EXIF'
+    waits_on: [379]
+  - id: M1-2
+    text: 'The app refuses to start without `JWT_SECRET` outside local, and auth endpoints answer 429 past their limit.'
+    missing: 'the app stops at start without the secret, and the auth routes answer 429 past the limit'
+  - id: M1-3
+    text: 'An admin outside the sector gets 403 (#254), a member cannot create an issue in another sector (#257), and verification outcomes write audit rows (#255).'
+    missing: 'a refusal per admin route, a refused report in another sector, and an audit row per verification outcome'
+    waits_on: [254, 255, 257, 379]
+  - id: M2-1
+    text: 'In airplane mode, a report with 3 photos queues, and all 3 land within 60 seconds of reconnecting on a real phone.'
+    by_hand: 'On a phone in airplane mode, report an issue with 3 photos. Reconnect, and time until all 3 show in the portal.'
+  - id: M2-2
+    text: 'A retried photo creates no duplicate.'
+    missing: 'the same photo sent twice leaves one photo, on the server and in the app''s queue'
+  - id: M2-3
+    text: 'With no signal, the member opens their own issue list from the cache, and it shows the time of the last sync.'
+    missing: 'the app opens the member''s own list with the network off, with the time of the last sync'
+  - id: M2-4
+    text: 'When the server refuses a queued report (#257), the member sees the reason and can correct the report.'
+    missing: 'the app shows why the server refused a queued report and lets the member correct it'
+    waits_on: [257]
+  - id: M2-5
+    text: 'Thumbnails are real files (#105), and photo URLs come from a configured base URL.'
+    missing: 'the thumbnail link answers with a smaller image, and the link starts with the configured address'
+    waits_on: [105]
+  - id: M3-1
+    text: 'CI prints the budget table on every PR: initial route at 200 KB gzip or less, dashboard LCP at 2.5 s or less, CLS at 0.1 or less on a mobile profile.'
+    missing: 'a page over the budget fails the build'
+  - id: M3-2
+    text: 'Issue and member lists page in SQL.'
+    missing: 'a list request reads one page of rows from the database, not all of them'
+  - id: M4-1
+    text: 'A fresh pod reaches setup complete from an empty database through the portal alone, drawing its boundaries there.'
+    missing: 'the portal takes an empty database to setup complete, with a boundary drawn on the map'
+  - id: M4-2
+    text: 'A ward admin acting on a sector outside the ward gets 403 (#56).'
+    missing: 'a ward admin gets 403 on every admin route for a sector outside the ward; today only the admin account routes are tested'
+    waits_on: [254, 379]
+  - id: M5-1
+    text: 'Demo part: the showcase stack answers over the VPN, and a phone on the VPN reports an issue with an APK built for it.'
+    by_hand: 'On a phone on the VPN, install the showcase app and report an issue.'
+  - id: M5-2
+    text: 'Demo part: a script resets the stack to invented data, and the stack holds no real resident''s data.'
+    missing: 'the script leaves only invented accounts and issues behind'
+  - id: M5-3
+    text: 'Demo part: the project owner can read account email from their phone during the demo.'
+    by_hand: 'During the demo, open the account email on your phone.'
+  - id: M6-1
+    text: 'Code part: member export and erasure work end to end, and consent stores its version at registration.'
+    missing: 'a member''s export holds all their data, erasure leaves none, and registration stores the consent version'
+  - id: M6-2
+    text: 'Code part: the processor checklist names the host, the mail provider, Google Play''s tester lists, FCM, OSM tiles, Nominatim and Google Fonts. Each has a status and a s72 ground column, marked open until the lawyer reads it.'
+    missing: 'the checklist names all seven processors, each with a status and a ground marked open'
+  - id: M6-3
+    text: 'Code part: the notice text slot makes no promise of South African storage.'
+    missing: 'the notice text in three languages does not mention South African storage'
+  - id: M7-1
+    text: 'Axe reports 0 serious violations on every route.'
+    missing: 'axe finds 0 serious violations on every route, in light and dark'
+  - id: M7-2
+    text: 'A CI check fails when a key is missing in English, Afrikaans or isiZulu, on web, mobile and server text.'
+    missing: 'a missing key in one language fails the build, for web, mobile and server text'
+  - id: M7-3
+    text: 'Mobile''s hard-coded strings are gone, and server messages and emails use the recipient''s language.'
+    missing: 'a member with Afrikaans as language gets the message, the email and the app in Afrikaans'
+  - id: M8-1
+    text: 'Message types for an issue state change and for a new issue exist in the domain folder and the database, and both fire.'
+    missing: 'a state change and a new issue each leave their message'
+  - id: M8-2
+    text: 'Every kept type reaches the right recipient: #265 is closed, and `member_registration` has a caller.'
+    missing: 'each message type in v1.md reaches its recipient and nobody else'
+    waits_on: [265]
+  - id: M8-3
+    text: 'A state change reaches a test phone by push within 60 seconds, from the laptop stack, and a member who opted out receives nothing. The app asks for `POST_NOTIFICATIONS`.'
+    by_hand: 'On a test phone, see the app ask to send notifications. Time the push after a state change. Opt out, change the state again, and see that nothing arrives.'
+  - id: M8-4
+    text: '`verify_new_issue` and `verify_fix` reach a ground admin''s phone by push, and m05 to m08 follow the same channel.'
+    missing: 'both types and m05 to m08 leave through the push channel'
+  - id: M8-5
+    text: 'Admin rows land in the portal inbox, and no message type sends admin email.'
+    missing: 'm02 and m09 to m15 land in the portal inbox, and no message type sends an admin email'
+  - id: M8-6
+    text: 'A monthly job sends `monthly_report` in-app to each chief for their level, carrying issues fixed that month.'
+    missing: 'the monthly job gives each chief the number of issues fixed in their area'
+  - id: M8-7
+    text: 'Member welcome and pod chief welcome keep their email.'
+    missing: 'both welcomes still send their email'
+  - id: M8-8
+    text: 'A new admin gets the temporary password by email, and no API response or portal dialog carries a temporary password.'
+    missing: 'the new admin''s email carries the password, and no API response and no portal dialog does'
+  - id: M8-9
+    text: 'A rejected applicant gets an email that says so.'
+    missing: 'a rejection sends the applicant an email that says so'
+  - id: M8-10
+    text: '`EmailService` has no caller outside the account events in the email table.'
+    missing: 'only the account events in the email table call the email service'
+  - id: M8-11
+    text: 'A logged-out member or admin resets a forgotten password by email, from the app or the portal. The token works once and expires, and an unknown address gets the same reply as a known one.'
+    missing: 'a member in the app and an admin in the portal each reset a password, the token works once and expires, and an unknown address gets the same reply as a known one'
+  - id: M8-12
+    text: 'A sector admin suspends and reinstates a member in their own sector, and each event sends an email. An admin outside the sector gets 403.'
+    missing: 'suspend and reinstate each send an email, and an admin outside the sector gets 403'
+  - id: M8-13
+    text: 'A suspended member''s next API call and next token refresh are refused, and a suspended ground admin loses the role through the revoke path.'
+    missing: 'the next call and the next token refresh are refused, and the ground admin role ends'
+  - id: M9-1
+    text: 'Each of the six admin roles lands on a non-empty dashboard for its own area (#136), holding every panel d01 to d12 for its level, with issues fixed this month on top.'
+    missing: 'each of the six admin roles sees every panel for its level, filled from the seed data'
+    waits_on: [136]
+  - id: M9-2
+    text: 'A ward admin sees only their ward, and the server answers 403 for another ward''s data, including `/admin/dashboard`.'
+    missing: 'another ward''s data answers 403 on every dashboard route, including /admin/dashboard'
+  - id: M9-3
+    text: 'Average days to fix shows a real number (#55).'
+    tests:
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/admin/service/DashboardServiceTest.kt
+        name: 'should return avgResolutionDays from state history when an issue was fixed in the window'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/admin/api/AdminControllerTest.kt
+        name: 'dashboard response should carry avgResolutionDays when the sector has a fixed issue'
+      - suite: web
+        file: web/src/features/dashboard/components/StatsGrid.test.tsx
+        name: 'shows the average days to fix from the server'
+    faults:
+      - file: backend/src/main/kotlin/com/munserv/admin/service/DashboardService.kt
+        find: 'avgResolutionDays = avgResolutionDays,'
+        replace: 'avgResolutionDays = null,'
+      - file: web/src/features/dashboard/components/StatsGrid.tsx
+        find: 'value={stats.avgResolutionDays}'
+        replace: 'value={0}'
+  - id: M9-4
+    text: 'A sector admin merges a duplicate report: `reportCount` rises, heat adds 5 up to the cap of 100, and the hottest list reorders.'
+    missing: 'a merge raises the count, adds 5 heat up to 100, and reorders the hottest list'
+  - id: M9-5
+    text: 'The merged report''s member gets push when the main issue changes state, and r01 counts no rejection for the merge.'
+    missing: 'the merged report''s member gets the push, and r01 does not count the merge as a rejection'
+  - id: M10-1
+    text: 'All three scopes show non-empty tabs from seed data, with issues fixed a month (r01) built first, and #109 is closed.'
+    missing: 'each scope''s tabs hold rows from the seed data, with r01 first'
+    waits_on: [109]
+  - id: M10-2
+    text: 'A sector admin''s request for another sector''s report answers 403.'
+    missing: 'another sector''s report answers 403 on every report route'
+  - id: M10-3
+    text: 'Rows r01 to r08 appear, each number checked against a hand-counted seed.'
+    missing: 'each of r01 to r08 matches a number counted by hand from the seed'
+  - id: M10-4
+    text: 'Member status history starts recording at the migration, and r03 leaves earlier months blank.'
+    missing: 'a month before the migration is blank in r03, not zero'
+  - id: M10-5
+    text: 'No export, no PDF, no monthly email and no ground admin rate ship. #57 goes on the after-v1 list.'
+    missing: 'no route or button offers an export, a PDF, a monthly email or a ground admin rate'

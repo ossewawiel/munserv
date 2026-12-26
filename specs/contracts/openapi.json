@@ -2586,6 +2586,16 @@
               }
             },
             "description" : "Member not found"
+          },
+          "502" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Approval email not sent; the member stays pending"
           }
         },
         "security" : [ {
@@ -3679,6 +3689,16 @@
               }
             },
             "description" : "Conflict - Pod Chief already exists or email in use"
+          },
+          "502" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Welcome email not sent; no Pod Chief is created"
           }
         },
         "security" : [ {
@@ -3992,7 +4012,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4075,7 +4095,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4212,7 +4232,7 @@
                 }
               }
             },
-            "description" : "Not the reporter, an admin or the verifying ground admin"
+            "description" : "Not the reporter, an admin or the verifying ground admin, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4295,7 +4315,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5647,7 +5667,7 @@
                 }
               }
             },
-            "description" : "Not the reporter or an admin"
+            "description" : "Not the reporter or an admin, or the photo's issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {

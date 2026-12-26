@@ -148,6 +148,13 @@ class VisualBaselinesTest(unittest.TestCase):
         self.assertIn("does not match atoms-chip--main--light", err)
         self.assertFalse(self.baselines.exists())
 
+    def test_a_long_name_matches_the_form_playwright_shortens_it_to(self) -> None:
+        # Both names come from CI run 51788242193.
+        long = "features-podsettings-podidentitysection--identity-no-logo"
+        self.assertEqual("features-podsettings-podid-10ad0-identity-no-logo--light", vb.report_name(f"{long}--light"))
+        self.assertEqual("features-podsettings-podid-cb2d9--identity-no-logo--dark", vb.report_name(f"{long}--dark"))
+        self.assertEqual("atoms-chip--main--light", vb.report_name("atoms-chip--main--light"))
+
     def test_a_networkidle_timeout_is_refused_with_the_skip_list_hint(self) -> None:
         report = Report(
             self.root,

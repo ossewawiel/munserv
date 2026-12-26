@@ -2,6 +2,8 @@
 
 One environment exists: a developer machine. There is no staging and no production. See `infrastructure/CLAUDE.md`, "Deployment".
 
+On a bad day: [a data breach](../privacy/breach-procedure.md), and [erasing again after a restore](../privacy/restore-procedure.md).
+
 ## Development
 
 | Service | URL | Port |
@@ -22,11 +24,11 @@ cd web && pnpm dev
 cd mobile && flutter run
 ```
 
-The `showcase` stack (web on :4000, API on :8090) and the eyeball stack are described in the root `CLAUDE.md`.
+The `showcase` stack (web on :4000, API on :8090) and the eyeball stack are described in `infrastructure/CLAUDE.md`.
 
 ## Environment variables
 
-The backend reads them from `backend/src/main/resources/application.yml`. Every one has a development default. The full list, with the mail, bootstrap, R2 and link variables, is in `infrastructure/CLAUDE.md`.
+The backend reads them from `backend/src/main/resources/application.yml`. Every one has a development default. The full list, with the mail, bootstrap, photo store and link variables, is in `infrastructure/CLAUDE.md`.
 
 ### Backend
 ```
