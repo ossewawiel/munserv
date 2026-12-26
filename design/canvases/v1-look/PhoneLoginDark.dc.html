@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Overpass:wght@800&display=swap">
+  <style>
+    body { margin: 0; }
+    .s, .s * { box-sizing: border-box; }
+    .s { position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: var(--card); color: var(--onSurface); font: 400 calc(16px * var(--t))/1.4 'Atkinson Hyperlegible Next', sans-serif; }
+    .s svg { display: block; flex: none; }
+    .s h1, .s h2 { margin: 0; font-family: Overpass, sans-serif; font-weight: 800; line-height: 1.1; }
+    .s h1 { font-size: calc(30px * var(--t)); }
+    .s h2 { font-size: calc(19px * var(--t)); color: var(--heading); }
+    .s small { display: block; font-size: calc(14px * var(--t)); line-height: 1.3; color: var(--onSurfaceVariant); }
+    .s b { font-weight: 700; }
+    .g { flex: 1; min-width: 0; }
+    .bar { flex: none; height: 44px; padding: 14px 24px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; line-height: 18px; }
+    .bar span { display: flex; gap: 4px; }
+    .head { flex: none; background: var(--head); color: var(--onHead); }
+    .head small { color: var(--onHead2); }
+    .hr { display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px 16px; }
+    .hr.back { padding-left: 4px; gap: 4px; }
+    .hr .tt { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .hr .one { justify-content: flex-start; padding-top: 8px; }
+    .tap { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 8px; }
+    .act { background: var(--primaryLight); color: var(--primary); }
+    .hr .sq { margin: 2px 4px 0 0; }
+    .fit { font-size: 54px !important; }
+    .brand { padding: 8px 16px 16px; }
+    .brand img { display: block; height: 48px; margin-bottom: 8px; }
+    .brand h1 { margin-top: 24px; }
+    .page { flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(var(--veil), var(--veil)), url(PhoneMap.webp) center / cover; }
+    .card { flex: none; background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.13); }
+    .rows { padding: 0 16px; }
+    .row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--outlineVariant); min-height: 56px; }
+    .row:first-child { border-top: 0; }
+    .row b { display: block; line-height: 1.25; }
+    .sq { flex: none; width: 44px; height: 44px; border-radius: 8px; background: var(--tertiaryContainer); color: var(--onType); display: grid; place-items: center; }
+    .st { display: flex; align-items: center; gap: 4px; font-size: calc(14px * var(--t)); font-weight: 600; line-height: 1.3; }
+    .ct { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; min-height: 56px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 8px; font-weight: 600; background: var(--primaryLight); color: var(--primary); }
+    .main { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+    .rep { flex: none; display: flex; align-items: center; gap: 16px; min-height: 124px; padding: 16px 24px; border-radius: 16px; background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+    .rep b { display: block; font: 800 calc(25px * var(--t))/1.1 Overpass, sans-serif; }
+    .rep span span { display: block; margin-top: 4px; }
+    .tabs { flex: none; display: flex; background: var(--card); border-top: 1px solid var(--outlineVariant); padding-bottom: 16px; }
+    .tabs div { flex: 1; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: calc(13px * min(var(--t), 1.3)); line-height: 1.4; color: var(--onSurfaceVariant); }
+    .tabs i { position: relative; width: 64px; height: 32px; border-radius: 999px; display: grid; place-items: center; }
+    .tabs .on { font-weight: 600; color: var(--primary); }
+    .tabs .on i { background: var(--primaryLight); box-shadow: inset 0 0 0 2px var(--primary); }
+    .tabs u { position: absolute; left: 34px; top: -4px; min-width: 20px; padding: 0 4px; border-radius: 999px; background: var(--secondary); color: var(--onSecondary); font: 600 calc(14px * min(var(--t), 1.3))/calc(20px * min(var(--t), 1.3)) 'Atkinson Hyperlegible Next', sans-serif; text-align: center; text-decoration: none; }
+    .step { flex: none; background: var(--card); }
+    .sr { display: flex; align-items: center; gap: 4px; padding: 4px 16px 4px 4px; font-weight: 600; }
+    .sr p { flex: 1; min-width: 0; margin: 0 12px 0 0; display: flex; gap: 4px; }
+    .sr p i { flex: 1; height: 8px; border-radius: 999px; background: var(--outlineVariant); }
+    .sr p .d { background: var(--secondaryContainer); }
+    .q { padding: 8px 16px 16px; color: var(--heading); }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .tile { min-height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; border: 2px solid var(--outlineVariant); border-radius: 12px; background: var(--card); font-weight: 700; text-align: center; }
+    .tile.on { border-color: var(--primary); background: var(--primaryLight); color: var(--primary); }
+    .foot { flex: none; padding: 16px 16px 24px; background: var(--card); border-top: 1px solid var(--outlineVariant); }
+    .foot .btn { width: 100%; min-height: 60px; padding: 8px 16px; font: 800 calc(19px * var(--t))/1.1 Overpass, sans-serif; text-align: center; }
+    .lab { display: block; font-size: calc(14px * var(--t)); font-weight: 600; margin-bottom: 4px; }
+    .field { display: flex; align-items: center; min-height: 56px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 8px; }
+    .field.focus { outline: 3px solid var(--secondaryContainer); outline-offset: 2px; }
+    .kb { flex: none; height: 264px; padding: 8px 4px 24px; background: var(--surfaceContainer); display: grid; grid-template-rows: repeat(4, 1fr); gap: 8px; }
+    .kb div { display: flex; gap: 4px; justify-content: center; }
+    .kb span { flex: 1; max-width: 36px; border-radius: 4px; background: var(--card); display: grid; place-items: center; font-size: 20px; }
+    .kb .w { max-width: 56px; background: var(--surfaceContainerHighest); font-size: 16px; }
+    .kb .sp { max-width: 192px; }
+    .sheet { padding: 16px 0; gap: 8px; background: var(--surfaceContainer); }
+    .sheet > small { padding: 0 16px; margin-bottom: -4px; color: var(--onSurface); font-weight: 600; }
+    .sheet .tabs { padding-bottom: 0; border-bottom: 1px solid var(--outlineVariant); margin-bottom: 16px; }
+  </style>
+</helmet>
+<div class="s" style="--t:1;--primary:#B0CDC3;--onPrimary:#1B352E;--primaryContainer:#233D36;--primaryLight:#1E3830;--secondary:#FFB5A0;--onSecondary:#601400;--secondaryContainer:#E76C49;--onSecondaryContainer:#400A00;--tertiaryContainer:#E7E3D0;--onSurface:#D5E0DC;--onSurfaceVariant:#BDC9C4;--outline:#87938E;--outlineVariant:#3A4742;--surfaceContainerLowest:#091210;--surfaceContainerLow:#141D1A;--surfaceContainer:#1F2926;--surfaceContainerHighest:#354240;--card:var(--surfaceContainerLow);--head:var(--surfaceContainerLowest);--onHead:#FFFFFF;--onHead2:#D5E0DC;--heading:var(--onSurface);--onType:var(--onPrimary);--veil:rgba(14,24,22,0.85);--reported:#FF9800;--confirmed:#2196F3;--fixed:#4CAF50;--reopened:#F44336;--in_progress:#D07BE0;--in_progress_head:#D07BE0">
+<div class="head">
+<div class="bar">
+<span>9:41</span>
+<span>
+<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+<path d="M17 4h3v16h-3zM5 14h3v6H5zm6-5h3v11h-3z"></path>
+</svg>
+<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+<path d="M17 5v16c0 .55-.45 1-1 1H8c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1h2V2h4v2h2c.55 0 1 .45 1 1m-2 1H9v4h6z"></path>
+</svg></span>
+</div>
+<div class="brand">
+<img src="PhoneLogoDark.png" alt="MunServ">
+<small>Municipal Service Watchdog</small>
+<h1>Welcome back</h1>
+</div>
+</div>
+<div class="page">
+<div class="card" style="display:grid;gap:16px">
+<div>Enter your email and password to continue</div>
+<div>
+<span class="lab">Email address</span>
+<div class="field">lerato@riverside.example</div>
+</div>
+<div>
+<span class="lab">Password</span>
+<div class="field">
+<span class="g">••••••••••</span>
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5M12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5m0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"></path>
+</svg>
+</div>
+</div>
+</div>
+<div class="card">
+<b>Don't have an account?</b>
+<div>Register at munserv.app to join your community</div>
+</div>
+</div>
+<div class="foot">
+<span class="btn main" role="button">Log in</span>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -263,6 +263,8 @@ def backend_command(jar: Path) -> str:
             f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{public_host()}:{cfg()['web_port']} "
             f"{app_link}"
             f"PUBLIC_BASE_URL=http://{public_host()}:{cfg()['backend_port']} "
+            # The local profile logs the values of every query, and visitors type their own names here.
+            "LOGGING_LEVEL_ORG_HIBERNATE_ORM_JDBC_BIND=INFO "
             f"SPRING_PROFILES_ACTIVE=local,mailpit,demo java -jar {shlex.quote(str(jar))}")
 
 
