@@ -18,7 +18,7 @@ The handoff; the exit's row in `specs/requirements/exits.yaml` and the notes at 
 ## Method
 1. Branch `test/<exit id>-<slug>` from `origin/master`.
 2. Write the smallest set of tests that shows everything the exit's text says, at the level a user or caller meets: an API call with a real database, a rendered page, a widget with a fake server. Give each test a name that no other test in its file has.
-3. A test that fails shows that the exit is not true. Do not weaken the test and do not touch the app. Open a `type:bug` issue with the `platform:*` label, the test and what it saw, put its number in the row's `waits_on`, commit the tests that pass, and say so.
+3. A test that fails shows that the exit is not true. Do not weaken the test and do not touch the app. Open a `type:bug` issue with the `platform:*` label, the test and what it saw, put its number in the row's `waits_on`, leave `missing` on the row, commit the tests that pass, and say so.
 4. In the row, name the tests and at least one fault, and remove `missing`. A fault is a mistake a person could make in the line that matters: a dropped check, a wrong comparison, a missing call. Each test must fail an assertion on at least one fault. A fault that breaks the build or the start of the app proves nothing.
 5. Commit, then run `python3 scripts/check-exits.py --lint` and `--prove <exit id>`. The result must be `proven`.
 6. Run the gate of each platform you wrote tests for, from its card. Commit as `test(<platform>): prove <exit id>` and push. Do not open the PR; the orchestrator does.
