@@ -104,6 +104,7 @@ class IssueStateColors {
   static const Color fixed = TokensSemanticIssueState.fixed;
   static const Color rejected = TokensSemanticIssueState.rejected;
   static const Color reopened = TokensSemanticIssueState.reopened;
+  static const Color closed = TokensSemanticIssueState.closed;
 
   static Color fromState(String state) {
     return switch (state) {
@@ -113,6 +114,7 @@ class IssueStateColors {
       'fixed' => fixed,
       'rejected' => rejected,
       'reopened' => reopened,
+      'closed' => closed,
       _ => reported,
     };
   }
