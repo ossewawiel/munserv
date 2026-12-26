@@ -19,7 +19,7 @@ A member knows what the pod does with their data before they give it, can get a 
 | The status `deleted` exists and nothing sets it. `DELETE /admin/members/{id}` only rejects a waiting registration | `MemberStatus`, `AdminController` | B54, B55 |
 | An issue needs its reporter: `issues.reporter_id` is `NOT NULL` with `ON DELETE RESTRICT` | V008 | B54 keeps an empty shell |
 | Names stand in free text: four kinds of ground admin messages, and a verification request copies the description of the issue | `GroundAdminService`, `MessageFactory` | B54 |
-| An access token lives 24 hours, a refresh token 90 days, and neither looks at the member's status | `application.yml`, `AuthService.refreshToken` | B53 |
+| An access token lives 15 minutes, a refresh token 7 days, and neither looks at the member's status or at a deleted administrator (#671) | `JwtService`, `AuthService.refreshToken` | B53 |
 | The phone keeps the email, password, PIN and profile, and after M2 the queue, the list and the photos | `secure_storage.dart`, `specs/features/v1-photos/` | M37 |
 | Google's Android backup may copy the app's files | `AndroidManifest.xml` has no `allowBackup` | M37 |
 | Nothing is ever deleted because it is old, and nothing closes a `fixed` issue by itself | no job | B58 |
@@ -65,7 +65,7 @@ The text of the notice; which use of data rests on consent; whether a changed no
 | B50 Anyone can read the privacy notice in three languages | #448 | backend | M6-3 |
 | B51 Registration stores which privacy notice the person accepted | #449 | backend | M6-1 |
 | B52 A member can accept a newer privacy notice | #450 | backend | scope only |
-| B53 Tokens of a deleted member stop working at once | #451 | backend | M6-1 |
+| B53 Tokens of a deleted member or administrator stop working at once | #451, #671 | backend | M6-1 |
 | B54 Erasing a member removes their data and keeps the issues | #452 | backend | M6-1 |
 | B55 A member or an administrator can erase a member's data | #453 | backend | M6-1 |
 | B56 The backend can put everything about a member in one file | #454 | backend | M6-1 |

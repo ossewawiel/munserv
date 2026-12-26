@@ -5,7 +5,7 @@ title: "Tokens of a suspended member stop working at once"
 platform: backend
 status: pending
 depends_on: [451]
-touches: [backend/src/main/kotlin/com/munserv/shared/security, backend/src/main/kotlin/com/munserv/shared/config, backend/src/main/kotlin/com/munserv/auth, specs/contracts/openapi.json, domain/member.md]
+touches: [backend/src/main/kotlin/com/munserv/shared/security, backend/src/main/kotlin/com/munserv/shared/api, backend/src/main/kotlin/com/munserv/auth, specs/contracts/openapi.json, domain/member.md]
 ui: false
 user_facing: true
 proves: ""
@@ -23,7 +23,7 @@ tests_added: []
 
 Read `domain/README.md` and `domain/member.md` first. This handoff is complete on its own.
 
-B53 (#451) refuses the tokens of a deleted member in `DeletedMemberFilter` and in `AuthService.refreshToken`. This story widens those two places. No route suspends a member yet; B80 (#499) adds it, and the tests set the status in the database.
+B53 (#451) refuses the tokens of a deleted member or administrator in `AccountStatusFilter`, and the refresh of a deleted member in `AuthService.refreshToken`. This story widens those two places. No route suspends a member yet; B80 (#499) adds it, and the tests set the status in the database.
 
 ## Outcome
 A suspended member's next call is refused, whatever tokens the phone still has.
@@ -31,7 +31,7 @@ A suspended member's next call is refused, whatever tokens the phone still has.
 ## Acceptance criteria
 - [ ] AC1 Any call with the access token of a `suspended` member gets `403` with the code `ACCOUNT_SUSPENDED`, and does nothing.
 - [ ] AC2 `POST /auth/refresh` with the refresh token of a `suspended` member gets `403` with the flat code `account_suspended`, and no tokens.
-- [ ] AC3 Everything else stays: a deleted member still gets `401` `ACCOUNT_DELETED`, and administrators, the super user and support grants are not looked at.
+- [ ] AC3 Everything else stays: a deleted member or administrator still gets `401` `ACCOUNT_DELETED`. Only members can be suspended, so all other administrators, the super user and support grants go on as before.
 - [ ] AC4 When the member is `active` again, the same tokens work again.
 
 ## Contract
@@ -42,8 +42,8 @@ Every route except the refresh: `403` `{"error": {"code": "ACCOUNT_SUSPENDED", "
 
 ## Steps
 Write step 1 first and see it fail.
-1. `backend/src/test/kotlin/com/munserv/auth/api/SuspendedAccountTest.kt` (new; class annotations and helpers of `DeletedAccountTest`): `GET /members/me`, `GET /issues` and `POST /issues` get `403`, and no issue is stored; the refresh gets `403`; the same access token works after the status is `active` again; an administrator with the same UUID as subject is not looked up.
-2. `backend/src/main/kotlin/com/munserv/shared/security/DeletedMemberFilter.kt`: rename the file and the class to `MemberStatusFilter`, with one `when` over the status: `Deleted` as today, `Suspended` the new body, all others go on. Still one read of one column. Change its registration in `SecurityConfig.kt`.
+1. `backend/src/test/kotlin/com/munserv/auth/api/SuspendedAccountTest.kt` (new; class annotations and helpers of `DeletedAccountTest`): `GET /members/me`, `GET /issues` and `POST /issues` get `403`, and no issue is stored; the refresh gets `403`; the same access token works after the status is `active` again; an administrator token with the UUID of a suspended member as subject still works.
+2. `backend/src/main/kotlin/com/munserv/shared/security/AccountStatusFilter.kt`: for a member, one `when` over the status: `Deleted` as today, `Suspended` the new body, all others go on. Still one read of one column. The branch for administrators and `SecurityConfig.kt` stay as they are.
 3. `backend/src/main/kotlin/com/munserv/auth/service/AuthService.kt`, `refreshToken`: a suspended member returns `AuthResult.AccountSuspended`, which exists. Map it to the flat `403` in `AuthController.refreshToken`. Test: `AuthServiceTest`.
 4. `DeletedAccountTest`, `` `should leave other tokens alone` ``: a suspended member no longer belongs in the list. Take it out.
 5. `ErrorCodes`: `ACCOUNT_SUSPENDED`. `refreshToken`: `ApiResponse` for `403`. Run `./gradlew test --tests '*OpenApiContractTest*'` twice: the first run writes `specs/contracts/openapi.json` and fails, the second passes.

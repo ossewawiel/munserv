@@ -48,7 +48,7 @@ A tick of the factory never starts the designer. A session with `/factory run` d
 | M58 (#641) | M57 (#640) | The states and buttons; the same pictures |
 | M59 (#642) | M58 (#641) | The bar for a step; the same pictures |
 | M60 (#643) | M59 (#642) | The last kit story |
-| M61 (#644) | M59 (#642) | The last kit story |
+| M61 (#644) | M59 (#642), #668 | The last kit story; a new filter starts on page 1 |
 | M62 (#645) | M59 (#642) | The last kit story |
 | M63 (#646) | M59 (#642), #400 | The last kit story; the photo step with the camera only |
 | M64 (#647) | M59 (#642) | The last kit story |
