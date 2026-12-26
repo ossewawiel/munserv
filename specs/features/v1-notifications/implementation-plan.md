@@ -43,8 +43,8 @@ The proofs need PR #393 on master.
 | M50 (#513) | B78 (#497), M48 (#511), W62 (#506) | The route, the call, and the page behind the link |
 | I26 (#514) | nothing | |
 | PROOF-M8-1 (#515) | B70 (#489), B71 (#490) | Everything the exit names |
-| PROOF-M8-2 (#516) | #265, #267, B71 (#490), B72 (#491), B73 (#492), B74 (#493) | Everything the exit names |
-| PROOF-M8-4 (#517) | B83 (#502), M47 (#510), #425 | Everything the exit names; #425 lets a proof name a mobile test |
+| PROOF-M8-2 (#516) | #265, #267, B71 (#490), B72 (#491), B73 (#492), B74 (#493), B128 (#673) | Everything the exit names |
+| PROOF-M8-4 (#517) | B83 (#502), M47 (#510), #425, B128 (#673) | Everything the exit names; #425 lets a proof name a mobile test |
 | PROOF-M8-5 (#518) | #265, B71 (#490), B72 (#491), B73 (#492), B74 (#493) | Everything the exit names |
 | PROOF-M8-6 (#519) | B73 (#492), #255, #258 | Everything the exit names |
 | PROOF-M8-7 (#520) | B75 (#494), B76 (#495) | Everything the exit names |

@@ -48,7 +48,7 @@ None. This story changes how things look. It asks the server for nothing new.
 2. Same file: the messages about success go through `useFeedback`; loading shows three grey cards.
 3. Test: `SectorSettingsPage.test.tsx` (new): it shows what the server has, sends only what was changed as today, and shows a refusal.
 4. The page of a ward's settings: `PlaceholderPage` is in `App.tsx`, or in `web/src/features/placeholder/` after W37 (#474). It uses `EmptyState` with `t('common.comingSoon')` and a title from `t`.
-5. `web/src/locales/{en,af,zu}/translation.json`, `sectorSettings.*` and `nav.*`.
+5. `web/src/locales/{en,af,zu}/translation.json`, `sectorSettings.*` and `nav.*`. The sentence of AC1 for the two modes tells what each choice does since B128 (#673): all but one ask every ground admin, and the first answer counts; with "Admin assigns Ground Admin" nobody is asked until an administrator chooses. The label `modeOptions.nearestAuto` becomes "Nearest first (asks everyone for now)", because the server does not look for the nearest.
 6. Take the new baselines from CI, as `web/CLAUDE.md` says. Only `pages-routes--settings-sector`, `pages-routes--settings-ward` and the stories of this folder may differ. When another picture differs, a shared part changed: take that out.
 
 ## Do not

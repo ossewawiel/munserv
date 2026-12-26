@@ -4,7 +4,7 @@ story: PROOF-M8-2
 title: "Prove exit M8-2: every message type reaches its recipient and nobody else"
 platform: backend
 status: pending
-depends_on: [265, 267, 490, 491, 492, 493]
+depends_on: [265, 267, 490, 491, 492, 493, 673]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv]
 ui: false
 user_facing: false
@@ -38,7 +38,7 @@ None changes. The recipients stand in `domain/message.md`, Who gets what.
 ## Steps
 What the tests must show; how is yours to decide.
 1. Build one pod with two wards, two sectors in one of them and one outside, and in each place every role of administrator, a deleted administrator, two plain members and two ground admins.
-2. For each type in the Messages table of `specs/requirements/v1.md`, do the act through the API: apply, invite, accept, decline, approve, refuse, revoke, ask to step down, report, move, ask for both kinds of verification, register, create an administrator. For `monthly_report` run the job.
+2. For each type in the Messages table of `specs/requirements/v1.md`, do the act through the API: apply, invite, accept, decline, approve, refuse, revoke, ask to step down, report, move, register, create an administrator. The two kinds of verification start by themselves, after a report and after a move to `fixed` (B128, #673); a request by an administrator is a second way, so do both. For `monthly_report` run the job.
 3. After each act, ask `GET /api/v1/messages` as **every** person of the pod, and compare the set of those who got something new with the table. Write the expected set as a table in the test, one row for each type.
 4. Take the list of types from `MessageType`, and fail when a row is missing.
 5. **Faults**, at least one per test: a message to members in place of administrators (the bug of #265), one to the sector next door, one to the ward's administrators too, one to a deleted administrator, the declined invitation goes to the member.
