@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import tempfile
 import unittest
 import urllib.error
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -215,7 +217,8 @@ class PictureTests(unittest.TestCase):
 
     def test_each_recipe_gives_the_same_pixels_twice_and_another_picture(self) -> None:
         recipes = [f"{name}:{number}" for name, number in
-                   (("dark", 8), ("blur", 12), ("screen", 6), ("angle", 11), ("clear", 1), ("clear", 2), ("accuse", 1), ("claim", 1), ("same", 0))]
+                   (("dark", 8), ("blur", 12), ("screen", 6), ("screen", 7), ("screen", 8), ("angle", 11), ("clear", 1), ("clear", 5),
+                    ("clear", 9), ("clear", 13), ("accuse", 1), ("claim", 1), ("same", 0))]
         hashes = [self._make(recipe) for recipe in recipes]
         self.assertEqual(hashes, [self._make(recipe) for recipe in recipes])
         self.assertEqual(len(set(hashes)), len(recipes))
@@ -245,12 +248,37 @@ class PictureTests(unittest.TestCase):
         def answer(code: int):
             return urllib.error.HTTPError("https://x.example", code, "", {}, None)
 
-        for code, calls in ((429, photo_set.DOWNLOAD_ATTEMPTS), (503, photo_set.DOWNLOAD_ATTEMPTS), (404, 1)):
+        for code, calls in ((429, 1), (503, photo_set.DOWNLOAD_ATTEMPTS), (404, 1)):
             with self.subTest(code=code), \
                     patch.object(photo_set.urllib.request, "urlopen", side_effect=answer(code)) as asked:
                 with self.assertRaisesRegex(photo_set.PhotoSetError, f"HTTP {code}"):
                     photo_set.download("https://x.example/a.jpg")
                 self.assertEqual(asked.call_count, calls)
+
+    def _fetch_all(self, answers: list) -> tuple[dict[str, str], list[float], int]:
+        """Fetches p1, p2 and p3, which are not there. Gives the failures, the pauses and the number of requests."""
+        empty = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        photos = [photo(name, sha256=hashlib.sha256(name.encode()).hexdigest()) for name in ("p1", "p2", "p3")]
+        with patch.object(photo_set, "download", side_effect=answers) as asked, \
+                patch.object(photo_set, "PAUSE_SECONDS", 1.0), \
+                patch.object(photo_set.time, "sleep") as sleep, redirect_stdout(io.StringIO()):
+            failed = photo_set.fetch_all(photos, empty)
+        return failed, [call.args[0] for call in sleep.call_args_list], asked.call_count
+
+    def test_a_busy_source_makes_the_rest_go_slowly(self) -> None:
+        slow = photo_set.SLOW_PAUSE_SECONDS
+        failed, pauses, _ = self._fetch_all([b"p1", photo_set.Busy("HTTP 429"), b"p2", b"p3"])
+        self.assertEqual(failed, {})
+        self.assertEqual(pauses, [1.0, 2 * slow, slow])
+
+    def test_a_source_that_stays_busy_is_left_alone(self) -> None:
+        failed, _, asked = self._fetch_all([b"p1"] + [photo_set.Busy("HTTP 429")] * 20)
+        self.assertEqual(sorted(failed), ["p2", "p3"])
+        self.assertEqual(asked, 1 + photo_set.DOWNLOAD_ATTEMPTS)
+
+    def test_a_file_that_is_gone_does_not_stop_the_others(self) -> None:
+        failed, _, _ = self._fetch_all([photo_set.PhotoSetError("HTTP 404"), b"p2", b"p3"])
+        self.assertEqual(failed, {"p1": "HTTP 404"})
 
     def test_an_unknown_recipe_is_refused(self) -> None:
         for recipe in ("", "dark", "dark:-1", "dark:x", "paint:3"):

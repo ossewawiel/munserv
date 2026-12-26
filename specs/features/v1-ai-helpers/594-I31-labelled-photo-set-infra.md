@@ -3,7 +3,7 @@ issue: 594
 story: I31
 title: "A labelled set of photos to judge the AI helpers by"
 platform: infra
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/test/resources/ai/photo-set, scripts, .gitignore]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [scripts/photo-set.py, backend/src/test/resources/ai/photo-set/manifest.csv, backend/src/test/resources/ai/photo-set/pairs.csv, backend/src/test/resources/ai/photo-set/README.md]
+tests_added: [scripts/test-photo-set.py]
 ---
 
 # I31 · A labelled set of photos to judge the AI helpers by (Infra)

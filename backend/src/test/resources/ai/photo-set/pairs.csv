@@ -1,13 +1,12 @@
 id,part,first,second,asked_type,same_fault
 q-001,tune,p-0044,p-0158,other,no
-q-002,verdict,p-0079,p-0308,other,no
+q-002,verdict,p-0079,p-0308,pothole,no
 q-003,tune,p-0043,p-0260,pothole,no
 q-004,tune,p-0307,p-0145,pothole,yes
 q-005,verdict,p-0030,p-0003,water_leak,no
 q-006,tune,p-0050,p-0103,illegal_dumping,no
 q-007,tune,p-0304,p-0082,other,no
 q-008,verdict,p-0180,p-0162,street_light,no
-q-009,verdict,p-0029,p-0078,pothole,yes
 q-010,verdict,p-0266,p-0119,illegal_dumping,no
 q-011,verdict,p-0087,p-0095,water_leak,no
 q-012,verdict,p-0066,p-0182,water_leak,no
@@ -26,7 +25,7 @@ q-024,verdict,p-0099,p-0104,pothole,no
 q-025,verdict,p-0087,p-0002,water_leak,yes
 q-026,verdict,p-0173,p-0248,water_leak,no
 q-027,verdict,p-0104,p-0067,pothole,no
-q-028,verdict,p-0079,p-0287,other,no
+q-028,verdict,p-0079,p-0287,pothole,no
 q-029,verdict,p-0152,p-0150,other,yes
 q-030,verdict,p-0179,p-0138,illegal_dumping,no
 q-031,tune,p-0083,p-0006,pothole,no
