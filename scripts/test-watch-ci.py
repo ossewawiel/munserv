@@ -595,15 +595,15 @@ class MergePhase(unittest.TestCase):
         self.assertEqual(code, 3, out)
         self.assertNotIn("held by", out)
 
-    def test_conflicts_name_the_rebase(self):
+    def test_conflicts_name_the_merge(self):
         code, out = watch([view(ALL_PASSED)], pr=open_pr("DIRTY"))
         self.assertEqual(code, 3, out)
-        self.assertEqual(last_line(out), "CI: green, not merging - conflicts with master; rebase onto origin/master and push")
+        self.assertEqual(last_line(out), "CI: green, not merging - conflicts with master; merge origin/master into the branch and push")
 
-    def test_behind_names_the_rebase(self):
+    def test_behind_names_the_update(self):
         code, out = watch([view(ALL_PASSED)], pr=open_pr("BEHIND"))
         self.assertEqual(code, 3, out)
-        self.assertEqual(last_line(out), "CI: green, not merging - branch is behind master; rebase onto origin/master and push")
+        self.assertEqual(last_line(out), "CI: green, not merging - branch is behind master; run: gh pr update-branch 7")
 
     def test_a_closed_pr_uses_the_not_merging_form(self):
         code, out = watch([view(ALL_PASSED)], pr=open_pr("CLEAN", state="CLOSED"))

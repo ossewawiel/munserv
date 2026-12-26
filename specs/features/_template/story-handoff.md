@@ -8,11 +8,11 @@ depends_on: []          # other story ids or issue numbers that must be merged f
 touches: []             # feature folders this story edits; the orchestrator serialises overlaps
 ui: false               # true when the story adds or changes a screen; then a canvas is required before dispatch
 user_facing: false      # true when a person outside the team sees or feels the change (API behaviour, mail, data they read); ui or user_facing requires an Eyeball block
+proves: ""              # an exit id such as M1-3: the prover agent writes its tests; empty on a handoff that builds
 eyeball_exempt: []      # acceptance criteria no person can see (a gate passing), e.g. [AC6]; every other AC needs a check that covers it
 design_canvas: ""       # set by the designer: canvas URL
 design_artboards: []    # set by the designer: artboard files under design/canvases/<feature>/
 design_approved: false  # set by the orchestrator after the design-reviewer's APPROVE (the user's, until design/direction.md exists)
-created_by: feature-planner
 created_at: ""
 files_changed: []
 tests_added: []

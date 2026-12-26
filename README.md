@@ -64,7 +64,7 @@ The run commands are also in [`CLAUDE.md`](CLAUDE.md). The factory console (`./d
 |---|---|
 | Eyeball (`y`) | A card per check from the handoff's Eyeball block. `j`/`k` move, `p` pass, `f` fail, `n` note, `1`-`9` run a command step, `[`/`]` switch PR, `s` twice submits and labels the PR like the console |
 | Phone (`p`) | Pairing wizard (Android 11+, wireless debugging) and device list. `i` build and install from the eyeball checkout (API 8080), `s` from the showcase checkout (API 8090), `o` open the app, `l` app log |
-| Showcase | `u` update, `b` build, `d` start, `e` stop. Web on :4000, API on :8090, from the worktree `../munserv-demo` |
+| Showcase | `u` update, `b` build, `d` start, `e` stop, `z` twice to put it back to invented data (or `python3 scripts/showcase-reset.py`; `--check` only looks). Web on :4000, API on :8090, from the worktree `../munserv-demo` |
 
 ## Repository layout
 
@@ -93,6 +93,7 @@ Agents in `.claude/agents/` deliver the work. `/factory` orchestrates them.
 | `investigator` | Opus | Takes a bug to its root cause, writes the investigation and the fix handoffs |
 | `designer`, `design-reviewer` | Opus | Draw the canvas for a UI story; compare the build against it |
 | `backend-implementer`, `web-implementer`, `mobile-implementer` | Sonnet | Build one handoff in an isolated worktree, tests first |
+| `prover` | Opus | Writes the tests that prove a v1 exit, after someone else built it |
 | `reviewer` | Opus | Gives a verdict per acceptance criterion |
 | `clerk`, `syncer` | Haiku | Status tables, labels and boards; spec and issue bookkeeping after a merge |
 
@@ -101,9 +102,9 @@ The path of one story:
 1. A story that traces to a `v1.md` exit counts as approved; a person approves the others. The `design-reviewer` approves a UI story's canvas against the look the owner picked (`design/direction.md`); until that file exists, a person does.
 2. An implementer builds the handoff on a branch and cannot finish while its platform gate is red.
 3. Pushing the branch opens a PR (`auto-pr.yml`) and arms auto-merge.
-4. CI runs. The reviewer checks the PR against the handoff.
+4. CI runs. The reviewer checks the PR against the handoff, and no app code merges without its approval.
 5. UI and user-facing stories wait for an eyeball pass: a person runs the handoff's Eyeball block against the PR (`scripts/eyeball-up.sh <pr>` prints the links).
-6. GitHub squash-merges when `CI status`, `CI edit guard`, `Infra review guard` and `Baseline guard` are green. A PR that changes CI files holds until the owner reads the diff and runs `gh pr edit <n> --add-label ci-edit-approved`. A PR that changes `scripts/watch-ci.sh`, `scripts/factory-tick.sh`, `.claude/hooks/` or `.github/workflows/` holds until the `reviewer` agent approves its head commit. The syncer updates specs and labels.
+6. GitHub squash-merges when `CI status`, `CI edit guard`, `Infra review guard` and `Baseline guard` are green. A PR that changes CI files holds until the owner reads the diff and runs `gh pr edit <n> --add-label ci-edit-approved`. A PR that changes `backend/`, `web/`, `mobile/`, the proof of an exit or the factory's own machinery holds until the `reviewer` agent approves the change. The syncer updates specs and labels.
 
 Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashboard/) and the [project board](https://github.com/users/ossewawiel/projects/5). The design catalogues are on [Pages](https://ossewawiel.github.io/munserv/): [Storybook](https://ossewawiel.github.io/munserv/storybook/) for web, [Widgetbook](https://ossewawiel.github.io/munserv/widgetbook/) for mobile.
 

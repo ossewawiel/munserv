@@ -1,0 +1,69 @@
+name: North star
+
+# Works out which exits of specs/requirements/v1.md are proven: every exit's tests must pass on
+# master, and must then fail with a fault planted in the code (scripts/check-exits.py). The result
+# is this run's summary and its `exits-result` artifact. No file holds it, so nobody can edit it.
+#
+# Runs at night and on demand, not on every merge: each fault costs one more test run.
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: north-star
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  prove:
+    name: Prove the exits
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install web packages
+        run: pnpm --dir web install --frozen-lockfile
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.2'
+          cache: true
+      - name: Install mobile packages
+        working-directory: mobile
+        run: flutter pub get
+      - name: Prove the exits
+        run: python3 scripts/check-exits.py --prove --out exits-result.json
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exits-result
+          path: exits-result.json
+          if-no-files-found: ignore

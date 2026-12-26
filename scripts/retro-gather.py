@@ -43,7 +43,7 @@ TIMESTAMP_RE = re.compile(r"\d{4}-\d{2}-\d{2}T[\d:.]+Z ?")
 BLOCKED_RE = re.compile(r"^.*\bBLOCKED:.*$", re.MULTILINE)
 # The error line a guard prints when it holds a PR on purpose (ci-edit-guard.yml, infra-review-guard.yml,
 # baseline-guard.yml). Matches the runtime output only: the script listing shows `::error::`, not `##[error]`.
-HOLD_RE = re.compile(r"##\[error\](Held: |New commits arrived after the release)")
+HOLD_RE = re.compile(r"##\[error\](Held: |Stopped: |New commits arrived after the release)")
 # A PR open this long with a failed check or a blocked merge state has fallen out of the factory: the
 # tick's selection skips a story with an open PR, and no run comes back to it (#369, retro 2026-12-14).
 STALL_HOURS = 48
