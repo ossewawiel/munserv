@@ -295,6 +295,142 @@
       "w": 390,
       "h": 844,
       "title": "2: letters at 200%"
+    },
+    {
+      "file": "PhoneIssueListOpenLight.dc.html",
+      "x": 0,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, no filter set"
+    },
+    {
+      "file": "PhoneIssueListOpenDark.dc.html",
+      "x": 0,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, no filter set, dark"
+    },
+    {
+      "file": "PhoneIssueListFilteredLight.dc.html",
+      "x": 470,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, a state is set"
+    },
+    {
+      "file": "PhoneIssueListFilteredDark.dc.html",
+      "x": 470,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, a state is set, dark"
+    },
+    {
+      "file": "PhoneIssueListSheetLight.dc.html",
+      "x": 940,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The sheet to choose a state"
+    },
+    {
+      "file": "PhoneIssueListSheetDark.dc.html",
+      "x": 940,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The sheet to choose a state, dark"
+    },
+    {
+      "file": "PhoneIssueListEndLight.dc.html",
+      "x": 1410,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The end of the list, last page"
+    },
+    {
+      "file": "PhoneIssueListEndDark.dc.html",
+      "x": 1410,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The end of the list, last page, dark"
+    },
+    {
+      "file": "PhoneMyReportListLight.dc.html",
+      "x": 1880,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports"
+    },
+    {
+      "file": "PhoneMyReportListDark.dc.html",
+      "x": 1880,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports, dark"
+    },
+    {
+      "file": "PhoneMyReportsEmptyLight.dc.html",
+      "x": 2350,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports, none yet"
+    },
+    {
+      "file": "PhoneMyReportsEmptyDark.dc.html",
+      "x": 2350,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "My reports, none yet, dark"
+    },
+    {
+      "file": "PhoneIssueMapPinsLight.dc.html",
+      "x": 2820,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The map with its pins"
+    },
+    {
+      "file": "PhoneIssueMapPinsDark.dc.html",
+      "x": 2820,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The map with its pins, dark"
+    },
+    {
+      "file": "PhoneIssueMapChosenLight.dc.html",
+      "x": 3290,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "The map, one pin chosen"
+    },
+    {
+      "file": "PhoneIssueMapChosenDark.dc.html",
+      "x": 3290,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "The map, one pin chosen, dark"
+    },
+    {
+      "file": "PhoneIssueListLargeText.dc.html",
+      "x": 3760,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Issues, letters at 200%"
     }
   ],
   "annotations": [
@@ -311,6 +447,13 @@
       "y": 2100,
       "w": 1330,
       "text": "M63 (#646): a report in four steps. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nFour steps, one question each. The main button says what comes next. Arrow row and button stay, the question scrolls away with the content."
+    },
+    {
+      "id": "g644",
+      "x": 0,
+      "y": 4500,
+      "w": 1330,
+      "text": "M61 (#644): lists and map. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nRows of M58. The button to report has its own bar, so it never lies on a row. The filters scroll away with the rows."
     }
   ]
 }
