@@ -2333,7 +2333,8 @@ class ShowcaseTests(unittest.TestCase):
         self.assertIn("datname = 'munserv_demo'", probe[-1])
         self.assertEqual(create[-1], "CREATE DATABASE munserv_demo")
         self.assertIn("munserv_demo", extensions)
-        self.assertIn("postgis", extensions[-1])
+        self.assertIn("postgis", " ".join(extensions))
+        self.assertEqual(extensions[-1], "ALTER DATABASE munserv_demo SET log_min_messages = fatal")
 
     def test_database_name_is_validated_before_it_reaches_sql(self):
         with self.assertRaises(gitops.ApiError):

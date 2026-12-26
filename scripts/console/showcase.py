@@ -113,7 +113,9 @@ def psql_env(settings: dict) -> dict:
 
 
 def database_commands(settings: dict) -> list[list[str]]:
-    """The psql invocations that make the showcase database exist with the extensions Flyway needs."""
+    """The psql invocations that make the showcase database exist with the extensions Flyway needs. The
+    server's log is shared with development, so a reset cannot empty it, and an error there quotes the
+    values of a row. So this database writes no errors to it: the backend's own log has them."""
     name = settings["database"]
     if not _DB_NAME_RE.match(name):
         raise ApiError(f"invalid showcase database name: {name!r}", 400)
@@ -121,7 +123,8 @@ def database_commands(settings: dict) -> list[list[str]]:
     return [
         base + ["-d", "postgres", "-tAc", f"SELECT 1 FROM pg_database WHERE datname = '{name}'"],
         base + ["-d", "postgres", "-c", f"CREATE DATABASE {name}"],
-        base + ["-d", name, "-c", 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'],
+        base + ["-d", name, "-c", 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS "uuid-ossp"',
+                "-c", f"ALTER DATABASE {name} SET log_min_messages = fatal"],
     ]
 
 
