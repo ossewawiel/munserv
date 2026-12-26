@@ -2197,6 +2197,22 @@ class ShowcaseResetTests(unittest.TestCase):
         self.assertLess(names.index("start the showcase"), names.index("seed it"))
         self.assertEqual(names[-1], "check the people")
 
+    def test_a_reset_empties_the_logs_after_the_old_backend_and_before_the_new_one(self):
+        steps = showcase_reset.reset_steps(Path("/w"), self.SETTINGS, None)
+        names = [name for name, _ in steps]
+        self.assertLess(names.index("stop the showcase"), names.index("empty the logs"))
+        self.assertEqual(names.index("empty the logs") + 1, names.index("start the showcase"))
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in (*showcase.SERVICES, "backend"):
+                services.log_path(Path(tmp), name).write_text("real.person@gmail.com", encoding="utf-8")
+            dict(showcase_reset.reset_steps(Path(tmp), self.SETTINGS, None))["empty the logs"]()
+            self.assertEqual([services.tail_log(Path(tmp), name) for name in showcase.SERVICES], ["", ""])
+            self.assertEqual(services.tail_log(Path(tmp), "backend"), "real.person@gmail.com")
+
+    def test_the_showcase_does_not_log_the_values_of_a_query(self):
+        self.assertIn(" LOGGING_LEVEL_ORG_HIBERNATE_ORM_JDBC_BIND=INFO SPRING_PROFILES_ACTIVE=",
+                      showcase.backend_command(Path("/w/app.jar")))
+
     def test_a_second_reset_joins_the_first_and_every_other_job_is_refused(self):
         with patch.object(showcase_reset.threading, "Thread") as thread:
             first = showcase_reset._start_job("reset", Path("/w"), "t", list)
