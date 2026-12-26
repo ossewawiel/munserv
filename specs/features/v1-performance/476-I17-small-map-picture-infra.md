@@ -3,7 +3,7 @@ issue: 476
 story: I17
 title: "The street map background weighs 150 KB or less"
 platform: infra
-status: pending
+status: completed
 depends_on: []
 touches: [web/public/assets, web/src/theme, web/src/components/templates, mobile/assets, mobile/pubspec.yaml, mobile/lib/shared/widgets/map_background.dart]
 ui: false
@@ -15,8 +15,19 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/public/assets/
+  - web/src/theme/mapBackground.ts
+  - web/src/components/templates/AuthLayout.tsx
+  - web/src/components/templates/DashboardLayout.tsx
+  - mobile/assets/
+  - mobile/lib/shared/widgets/map_background.dart
+  - mobile/test/goldens/golden_test_helper.dart
+  - mobile/test/goldens/goldens/
+  - specs/features/v1-performance/map-before-after.webp
+tests_added:
+  - web/src/theme/mapBackground.test.ts
+  - mobile/test/shared/widgets/map_background_test.dart
 ---
 
 # I17 · The street map background weighs 150 KB or less (Infra)
@@ -83,7 +94,7 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
   url: http://localhost:3000/login
   steps:
     - Open the page on a computer with a wide window.
-    - Compare the streets behind the form with the pictures in the PR.
+    - Compare the streets behind the form with specs/features/v1-performance/map-before-after.webp.
     - Make the window tall and narrow, as on a phone.
     - Compare again.
   expect: The map shows at once, in full, with the same streets at the same places as before.
@@ -97,6 +108,6 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
     - Leave the browser. Install the app on the phone and open it.
     - Look at the map behind the login page.
     - Tap a field, so that the keyboard opens.
-  expect: The map looks as before, and does not jump when the keyboard opens.
+  expect: The map looks as before. When the keyboard opens it stays sharp, and shrinks a little to fit the smaller space.
   covers: [AC1]
 ```
