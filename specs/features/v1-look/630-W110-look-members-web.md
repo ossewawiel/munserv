@@ -5,7 +5,7 @@ title: "The members page shows who waits first"
 platform: web
 status: pending
 depends_on: [624]
-touches: [web/src/features/members]
+touches: [web/src/features/members, web/src/locales]
 ui: true
 user_facing: true
 proves: ""
@@ -62,10 +62,10 @@ The design reviewer looks first at `pages-routes--members`, and compares them wi
 None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
-1. `web/src/features/members/components/MemberNameCell.tsx` and `MembersTable.tsx`: name and second line, the marks, the empty sentence as title, the `mobile` fields. Own sizes of letters go. Test: `MembersTable.test.tsx`.
+1. `web/src/features/members/MembersPage.tsx` holds the columns on the screen, and `components/MemberNameCell.tsx` the name: name and second line, the marks, the empty sentence as title, the `mobile` fields. Own sizes of letters go. Test: `MembersPage.test.tsx`. No page uses `components/MembersTable.tsx` and `components/MemberActionButtons.tsx`: delete both, with `MembersTable.test.tsx`.
 2. `web/src/features/members/components/MemberActionsCell.tsx`: as the artboard, with `ActionIconButton` at 48. Test: `MemberActionsCell.test.tsx` stays green: same actions for the same member.
 3. `web/src/features/members/components/MemberApprovalDialog.tsx`: the question as title. Test: `MemberApprovalDialog.test.tsx`.
-4. `web/src/features/members/MembersPage.tsx`: the sentence about who waits, with a test in `MembersPage.test.tsx` for 0, 1 and 2; tabs, search and filters come from the card. The dialogs of ground admins live in `web/src/features/ground-admins` and belong to W111 (#631).
+4. `MembersPage.tsx` again: the sentence about who waits, with a test for 0, 1 and 2; tabs, search and filters come from the card. The dialogs of ground admins live in `web/src/features/ground-admins` and belong to W111 (#631).
 5. `web/src/locales/{en,af,zu}/translation.json`, `members.*`: the sentence about who waits, the questions, and what a refusal means.
 6. Take the new baselines from CI, as `web/CLAUDE.md` says. Only `pages-routes--members` and the stories of this folder may differ. When another picture differs, a shared part changed: take that out.
 

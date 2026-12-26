@@ -5,7 +5,7 @@ title: "The list and the map of issues read at a glance"
 platform: web
 status: pending
 depends_on: [624]
-touches: [web/src/features/issues]
+touches: [web/src/features/issues, web/src/locales]
 ui: true
 user_facing: true
 proves: ""
@@ -33,7 +33,7 @@ Both pages about issues follow the look.
 - [ ] AC2 The filters say in words which ones are set, and one button takes them all away.
 - [ ] AC3 On the map each pin has the icon of its type, and does not depend on its colour. The small card of a pin shows type, state and heat as the marks, with the way to the issue.
 - [ ] AC4 The map fills the height that is left, and the buttons for the types stay in reach on a narrow screen.
-- [ ] AC5 Everything a person can do and read here today is still there, in the same words unless a criterion above says otherwise.
+- [ ] AC5 Everything a person can do and read here today is still there, in the same words unless a criterion above says otherwise. Three things change: the age stands above the date, an empty list without a filter says "No issues reported yet" in place of "No results found", and the hint of a pin is a card that opens by a press.
 - [ ] AC6 The folder holds no colour, border, shadow or size of letters of its own, only pictures of this page change, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
@@ -49,12 +49,13 @@ Match the artboards below in `design/canvases/v1-look/`. Each has a light one an
 
 What the direction leaves open, and what the artboards settle:
 - **Columns:** photo of 48, type, state, heat, created. The second line of "Created" is the date, below the age. An issue without a photo leaves its cell empty. The name of the type is a link to the issue, so the keyboard reaches it. Its accessible name starts with the type and adds state and date. A click on the row stays.
+- **Age:** whole days between two dates of the calendar, without an upper limit: "Today", "1 day ago", "12 days ago". `formatRelativeTime` cannot make it: after 7 days it gives a date. The list and the card of a pin use the same helper of step 1.
 - **List form:** type is `title`, heat and created are `second`, state is `mark`. The photo is `hidden`: its place is the page of the issue.
-- **Filters:** "State" and "Type" are two choices with their names above them, each at most 304 wide. "Map" stands right, in the second style. Below them one line of 14 says "Showing only: Reported, Pothole", with the button "Clear" of today. It stays when nothing matches, so the empty state has no button. When no filter is set and the list is empty, only "No results found" stands there.
-- **Pin:** 48 square with the icon of the type, on `primaryContainer`, with the icon and a border in `common.white`. The streets stay light in both themes. The chosen pin is 60, on `secondaryContainer`, with its icon in `onSecondaryContainer`.
-- **Card of a pin:** a press or Enter opens it, in place of the hint under the mouse. Its button is "Open issue". It closes by its button of 48, by Escape and by a press on the map, and the focus goes back to the pin. From `sm` it is 264 wide above the pin, and the map moves until all of it shows. Below `sm` it lies at the bottom, 8 from each side, above the name of the map's source. The buttons for the types go away while it is open.
-- **Types:** the bar stands 24 right of the map. Below `sm` it lies on the map, 8 from the top right corner. The map is at least 468 high, so all seven buttons show, and a lower window scrolls. The first view leaves room for the bar.
-- **Map buttons:** zoom is 48 square, and the name of the source is 14. While the map loads, one grey block fills its place. A failure shows `ErrorState` there.
+- **Filters:** "State" and "Type" are two choices with their names above them, which share the line with "Map", up to 304 each. A value that does not fit ends in an ellipsis, because the line below spells it out. "Map" stands right, in the second style, with an arrow after its word. Below them one line of 14 says "Showing only: Reported, Pothole", with the button "Clear" of today. It stays when nothing matches, so the empty state has no button. When no filter is set and the list is empty, only "No issues reported yet" stands there.
+- **Pin:** 48 square with the icon of the type, on `primaryContainer`, with the icon and a border in `common.white`. The streets stay light in both themes. The chosen pin is 60, on `secondaryContainer`, with its icon in `onSecondaryContainer`. The pin with the keyboard, the mouse or the choice lies above the others. The gap of 2 between a pin and its ring is filled with `primaryContainer`, so the ring shows on the light streets.
+- **Card of a pin:** a press or Enter opens it, in place of the hint under the mouse. The word "Heat" stands before its bar, and its button is "Open issue". When it opens, the focus goes into it. It closes by its button of 48, by Escape and by a press on the map, and the focus goes back to the pin. From `sm` it is 264 wide above the pin, and the map moves until all of it shows. Below `sm` it lies at the bottom, 8 from each side, above the name of the map's source. The buttons for the types go away while it is open.
+- **Types:** the bar stands 24 right of the map. Below `sm` it lies on the map, 8 from the top right corner. The map is at least 468 high, so all seven buttons show, and a lower window scrolls. The first view leaves room for the bar. Each button keeps its name as a hint.
+- **Map buttons:** zoom is 48 square, and "© OpenStreetMap" is 14 and stays a link. While the map loads, one grey block fills its place. A failure shows `ErrorState` there.
 - **Open:** the list gets no address from the server, so the artboards draw no place. When the summary carries one, it is the second line under the type.
 
 The design reviewer looks first at `pages-routes--issues`, `pages-routes--issues-map`, and compares them with the artboards.
@@ -63,12 +64,12 @@ The design reviewer looks first at `pages-routes--issues`, `pages-routes--issues
 None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
-1. `web/src/features/issues/components/IssuesTable.tsx` and `IssuesPage.tsx`: the columns with their `mobile` fields. Test: `IssuesTable.test.tsx`.
+1. `web/src/features/issues/IssuesPage.tsx`: the columns with their `mobile` fields, and the two empty states. Test: `IssuesPage.test.tsx` (new). `web/src/features/issues/components/issueAge.ts` (new): the whole days since a date. Test: `issueAge.test.ts`: the same day, one day over midnight, and 12 days. No page uses `components/IssuesTable.tsx`: delete it with its test.
 2. `web/src/features/issues/components/IssueFilters.tsx`: as the artboard. Test: `IssueFilters.test.tsx`.
 3. `web/src/features/issues/components/issuePin.ts` (new): makes the `L.divIcon` for a type, with the icon of `marks.ts` in a pin of 48, and `aria-label` with type and state. Test: `issuePin.test.ts`: every type gives another pin.
 4. `web/src/features/issues/components/IssueMapCard.tsx`: the pins, a `MainCard` in place of the `Paper` with a border, and the card of a pin with `IssueTypeBadge`, `IssueStateBadge`, `HeatBadge`, the date of today and the button to the issue. Test: `IssueMapCard.test.tsx` (new): Enter opens the card, Escape closes it. Keep how W39 (#478) loads the part that is on the screen.
 5. `web/src/features/issues/IssueMapPage.tsx`: the height without `calc(100vh - 220px)`: a column that fills the page.
-6. `web/src/locales/{en,af,zu}/translation.json`, `issues.*`: only what the artboards add.
+6. `web/src/locales/{en,af,zu}/translation.json`, `issues.*`: only what the artboards add, with "No issues reported yet" and the age in its plural forms.
 7. Take the new baselines from CI, as `web/CLAUDE.md` says. Only `pages-routes--issues`, `pages-routes--issues-map` and the stories of this folder may differ. When another picture differs, a shared part changed: take that out.
 
 ## Do not
