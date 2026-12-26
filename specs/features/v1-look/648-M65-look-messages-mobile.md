@@ -11,7 +11,7 @@ user_facing: true
 proves: ""
 eyeball_exempt: [AC6]
 design_canvas: ""
-design_artboards: []
+design_artboards: [PhoneMessageListLight, PhoneMessageListDark, PhoneMessageFilterSheetLight, PhoneMessageFilterSheetDark, PhoneMessageListUnreadLight, PhoneMessageListUnreadDark, PhoneMessageListEmptyLight, PhoneMessageListEmptyDark, PhoneMessageWaitingLight, PhoneMessageWaitingDark, PhoneMessageCheckLight, PhoneMessageCheckDark, PhoneMessageAnsweredLight, PhoneMessageAnsweredDark, PhoneMessageLargeText]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -37,7 +37,26 @@ The messages in the app follow the look.
 - [ ] AC6 The folder holds no colour, border or size of letters of its own, its texts come from `app_en.arb`, only pictures of these pages change, and format, analysis, tests, goldens and the debug build pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. No reference screen shows messages. The rows follow `signpost-phone-home`. Needed, in light and dark: the list with read and unread, the filter, an empty list, a message that waits for an answer, and one that was answered.
+Match the artboards below in `design/canvases/v1-look/`, light and dark. Their order is in `PhonePagesCanvas.json`, in the group M65. The rows follow `signpost-phone-home`.
+
+| Artboard, `Light` and `Dark` | Shows |
+|---|---|
+| `PhoneMessageList` | Read and unread messages |
+| `PhoneMessageFilterSheet`, `PhoneMessageListUnread` | The filter open, and a filter that is set |
+| `PhoneMessageListEmpty` | No messages |
+| `PhoneMessageWaiting`, `PhoneMessageCheck` | An invitation that waits for an answer, and a request for a check |
+| `PhoneMessageAnswered` | The invitation after the answer |
+| `PhoneMessageLargeText` (light only) | Letters at 200% |
+
+What the direction leaves open, and what the artboards settle:
+- **Row:** the subject in bold, one line of the text that is cut at the end, and the date below it ("2 hours ago"). An unread one has the word "Unread" before the date, in `onSecondary` on `secondary`. The date stands below and not at the end, so that a long subject keeps the width.
+- **Icons:** invitation `person_add`, application `assignment_ind`, new issue `fact_check`, fix `task_alt`, approved `how_to_reg`, declined `person_off`, revoked `person_remove`, invitation declined `cancel`, step down `logout`, registration `badge`, report `assessment`, welcome `waving_hand`. None of them is the icon of a state or a type of issue.
+- **Filter:** the action in the head opens a sheet with "All messages", "Unread" and "Answered", in the look of M57, over the tabs. When one is set, a button above the rows says it: "Only unread" or "Only answered". One tap on it brings all messages back. With all of them there is no such button. It scrolls away with the rows.
+- **Nothing there:** "No messages" as drawn. With a filter set, the sentence is "No message fits this filter."
+- **Open message:** the subject from the server is the title. Then one card with the icon, the kind ("Invitation"), date and time, and the text. When the message is about an issue, a second card leads to it.
+- **Actions:** a `StepActionBar`: the main button lowest, the second above it. The head and the bar stay, the cards scroll. A message without an action has no bar.
+- **Answered:** the bar is gone, and a card below the text says "Your answer" and "Accepted".
+- **Words of the server:** subjects and texts show as the server sends them, with its capitals. A word that is wider than its row breaks.
 
 The design reviewer looks first at `pages/messages`, `pages/message_detail`, and compares them with the artboards.
 
@@ -45,9 +64,9 @@ The design reviewer looks first at `pages/messages`, `pages/message_detail`, and
 None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
-1. `mobile/lib/features/messages/presentation/widgets/message_visuals.dart` (new): one `switch` with the icon and the name for each `MessageType`, without colours, in place of the two in `message_list_tile.dart` and `message_detail_page.dart`. Names from `app_en.arb`. Test: every type has both.
+1. `mobile/lib/features/messages/presentation/widgets/message_visuals.dart` (new): one `switch` with the icon and the name for each `MessageType`, without colours, as listed above, in place of the two in `message_list_tile.dart` and `message_detail_page.dart`. Names from `app_en.arb`. Test: every type has both.
 2. `message_list_tile.dart`: the row of AC1, with the word for unread in its `Semantics`. `messages_page.dart`: one card with rows; the filter as the artboard.
-3. `message_detail_page.dart`, 277 lines: the text on a card; the actions in a bar at the bottom. `message_action_buttons.dart`: exactly one main button. Test: `message_action_buttons_test.dart` (new): each button sends what it sent before.
+3. `message_detail_page.dart`, 277 lines: the text on a card; the actions in a `StepActionBar`. The server sends the answer as `accept`, `decline`, `approve`, `reject`, `confirm`, `cannot_verify`, `dismiss` or `acknowledge`, and the page knows only `accepted` and the like: give each a word, and test it. `message_action_buttons.dart`: exactly one main button. Test: `message_action_buttons_test.dart` (new): each button sends what it sent before.
 4. `mobile/lib/l10n/app_en.arb`: every English text of these files.
 5. Make the pictures of these pages anew with `flutter test test/goldens/pages --update-goldens`, and look at each one. Only `messages_*` and `message_detail_*` may differ. When another picture differs, a shared widget changed: take that out.
 

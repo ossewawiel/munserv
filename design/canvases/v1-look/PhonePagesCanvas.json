@@ -431,6 +431,126 @@
       "w": 390,
       "h": 844,
       "title": "Issues, letters at 200%"
+    },
+    {
+      "file": "PhoneMessageListLight.dc.html",
+      "x": 0,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "Read and unread"
+    },
+    {
+      "file": "PhoneMessageListDark.dc.html",
+      "x": 0,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "Read and unread, dark"
+    },
+    {
+      "file": "PhoneMessageFilterSheetLight.dc.html",
+      "x": 470,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "The filter"
+    },
+    {
+      "file": "PhoneMessageFilterSheetDark.dc.html",
+      "x": 470,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "The filter, dark"
+    },
+    {
+      "file": "PhoneMessageListUnreadLight.dc.html",
+      "x": 940,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A filter is set"
+    },
+    {
+      "file": "PhoneMessageListUnreadDark.dc.html",
+      "x": 940,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A filter is set, dark"
+    },
+    {
+      "file": "PhoneMessageListEmptyLight.dc.html",
+      "x": 1410,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "No messages"
+    },
+    {
+      "file": "PhoneMessageListEmptyDark.dc.html",
+      "x": 1410,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "No messages, dark"
+    },
+    {
+      "file": "PhoneMessageWaitingLight.dc.html",
+      "x": 1880,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that waits for an answer"
+    },
+    {
+      "file": "PhoneMessageWaitingDark.dc.html",
+      "x": 1880,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that waits for an answer, dark"
+    },
+    {
+      "file": "PhoneMessageCheckLight.dc.html",
+      "x": 2350,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that asks for a check"
+    },
+    {
+      "file": "PhoneMessageCheckDark.dc.html",
+      "x": 2350,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that asks for a check, dark"
+    },
+    {
+      "file": "PhoneMessageAnsweredLight.dc.html",
+      "x": 2820,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that was answered"
+    },
+    {
+      "file": "PhoneMessageAnsweredDark.dc.html",
+      "x": 2820,
+      "y": 8200,
+      "w": 390,
+      "h": 844,
+      "title": "A message that was answered, dark"
+    },
+    {
+      "file": "PhoneMessageLargeText.dc.html",
+      "x": 3290,
+      "y": 7200,
+      "w": 390,
+      "h": 844,
+      "title": "It waits for an answer, letters at 200%"
     }
   ],
   "annotations": [
@@ -454,6 +574,13 @@
       "y": 4500,
       "w": 1330,
       "text": "M61 (#644): lists and map. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nRows of M58. The button to report has its own bar, so it never lies on a row. The filters scroll away with the rows."
+    },
+    {
+      "id": "g648",
+      "x": 0,
+      "y": 6900,
+      "w": 1330,
+      "text": "M65 (#648): messages. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nOne row per message. Unread is a word, not only a colour. The answers stand in the bar at the bottom, the main one last."
     }
   ]
 }
