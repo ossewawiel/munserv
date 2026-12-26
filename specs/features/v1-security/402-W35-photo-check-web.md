@@ -4,7 +4,7 @@ story: W35
 title: "The issue page shows an administrator the photo check"
 platform: web
 status: pending
-depends_on: [399]
+depends_on: [399, 628]
 touches: [web/src/features/issues, web/src/locales, design/registry/web.md, domain/language.yaml]
 ui: true
 user_facing: true

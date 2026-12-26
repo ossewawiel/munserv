@@ -72,7 +72,7 @@ A member reports where there is no signal, and nothing they captured is lost. Ph
 New: `domain/queued-report.md`, with `queued_report_status` (`waiting`, `refused`). `domain/issue.md` defines the last sync. The v1-security branch edits `domain/photo.md`, so the building stories here add their facts to it.
 
 ## Design
-M25 (#418) and M26 (#419) change what a member sees. Both wait for the owner's pick of a look (`design/direction.md`) and an approved canvas. The other mobile stories change no pixel.
+M25 (#418) and M26 (#419) change what a member sees. Both follow `design/direction.md` and wait for an approved canvas. The other mobile stories change no pixel.
 
 ## Known limits
 - The queue sends only while the app is open. A member who closes the app at once sends the report the next time they open it.

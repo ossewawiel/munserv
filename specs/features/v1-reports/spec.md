@@ -58,17 +58,17 @@ An administrator opens Reports and sees for the last twelve months whether the a
 | B116 An area report shows how long issues wait, and compares sectors | #557 | backend | M10-2, M10-3 (r06, r07, r08) |
 | W85 The visual gate sees the report of a sector | #558 | web | M10-1 (#109) |
 | W86 The portal can load the reports of any area | #559 | web | M10-1 |
-| W87 The Summary tab shows twelve months of issues and members | #560 | web, waits for the look | M10-1, M10-3, M10-4 (r01, r02, r03) |
-| W88 The Issues tab lists the issues of an area with their age | #561 | web, waits for the look | M10-1, M10-3 (r04, r05) |
-| W89 The Performance tab shows how long issues wait and compares sectors | #562 | web, waits for the look | M10-1, M10-3 (r06, r07, r08) |
-| W90 Ward and sector administrators open the report of their own area | #563 | web, waits for the look | M10-1, M10-2 |
+| W87 The Summary tab shows twelve months of issues and members | #560 | web, waits for a canvas | M10-1, M10-3, M10-4 (r01, r02, r03) |
+| W88 The Issues tab lists the issues of an area with their age | #561 | web, waits for a canvas | M10-1, M10-3 (r04, r05) |
+| W89 The Performance tab shows how long issues wait and compares sectors | #562 | web, waits for a canvas | M10-1, M10-3 (r06, r07, r08) |
+| W90 Ward and sector administrators open the report of their own area | #563 | web, waits for a canvas | M10-1, M10-2 |
 | PROOF-M10-1 Prove exit M10-1: every scope has filled tabs | #564 | backend, web tests | M10-1 |
 | PROOF-M10-2 Prove exit M10-2: another sector's report answers 403 | #565 | backend tests | M10-2 |
 | PROOF-M10-3 Prove exit M10-3: each number matches a count by hand | #566 | backend, web tests | M10-3 |
 | PROOF-M10-4 Prove exit M10-4: months before the record are blank | #567 | backend, web tests | M10-4 |
 | PROOF-M10-5 Prove exit M10-5: nothing exports, prints or mails a report | #568 | backend, web tests | M10-5 |
 
-"waits for the look" marks the four stories that change a screen.
+"waits for a canvas" marks the four stories that change a screen.
 
 ## Contract
 New: `GET /admin/reports/summary`, `/admin/reports/issues`, `/admin/reports/performance`, and the key `statusHistory` in the member's export. No route changes. The shapes stand in the handoffs.
@@ -77,7 +77,7 @@ New: `GET /admin/reports/summary`, `/admin/reports/issues`, `/admin/reports/perf
 New: `area-report.md`. Changed: `member.md` (member status history), `personal-data.md` (its rules for erasure, export and retention).
 
 ## Design
-Four stories change a screen: W87 (#560), W88 (#561), W89 (#562) and W90 (#563). They wait for the owner's pick of a look, `design/direction.md`, and an approved canvas in `design/canvases/v1-reports/`. W85 (#558) changes no screen and can go now. Its new images need the label `design-approved` from the design reviewer.
+Four stories change a screen: W87 (#560), W88 (#561), W89 (#562) and W90 (#563). They follow `design/direction.md` and wait for an approved canvas in `design/canvases/v1-reports/`. W85 (#558) changes no screen and can go now. Its new images need the label `design-approved` from the design reviewer.
 
 ## Known limits
 - An issue that is merged leaves the earlier months too, as on the dashboard.

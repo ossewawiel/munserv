@@ -4,7 +4,7 @@ story: W34
 title: "The login page says when to try again after too many tries"
 platform: web
 status: pending
-depends_on: [397]
+depends_on: [397, 625]
 touches: [web/src/features/auth, web/src/components/molecules, web/src/locales]
 ui: true
 user_facing: true

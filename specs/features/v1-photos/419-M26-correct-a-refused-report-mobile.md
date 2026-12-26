@@ -23,7 +23,7 @@ tests_added: []
 
 Read `domain/README.md`, `domain/queued-report.md` and `mobile/CLAUDE.md` first. This handoff is complete on its own.
 
-Waits for the owner's design pick and an approved canvas. The queue already marks a report `refused` with the server's code and message (M22 (#415)); no page shows it yet.
+Waits for an approved canvas, drawn by `design/direction.md`. The queue already marks a report `refused` with the server's code and message (M22 (#415)); no page shows it yet.
 
 ## Outcome
 A refused report tells the member what is wrong, and one correction sends it again.

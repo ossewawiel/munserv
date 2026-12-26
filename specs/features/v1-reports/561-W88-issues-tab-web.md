@@ -36,7 +36,7 @@ The second tab shows which issues wait, and whether fixes hold.
 - [ ] AC5 Loading, an error with Retry and an empty result each have their own state. The texts exist in three languages, no other tab's request goes out, and lint, typecheck, tests, build, the budgets and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Wait for the owner's pick of a look (`design/direction.md`). `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: a full page of twenty, the filter panel open, a filter that finds nothing, an area without issues, a long isiZulu address, no sector column on a sector's report, fixes with some and none reopened and no fix at all; loading; an error. Show it at desktop, tablet and phone width.
+Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Draw it by `design/direction.md`. The build waits for an approved canvas. `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: a full page of twenty, the filter panel open, a filter that finds nothing, an area without issues, a long isiZulu address, no sector column on a sector's report, fixes with some and none reopened and no fix at all; loading; an error. Show it at desktop, tablet and phone width.
 
 ## Contract
 `useReportIssues(target, filter)` of W86 (#559). `address` can be missing.

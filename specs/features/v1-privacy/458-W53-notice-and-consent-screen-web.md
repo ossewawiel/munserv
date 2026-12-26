@@ -4,7 +4,7 @@ story: W53
 title: "People read and accept the privacy notice when they register"
 platform: web
 status: pending
-depends_on: [449, 457]
+depends_on: [449, 457, 625]
 touches: [web/src/features/privacy, web/src/features/auth, web/src/components/molecules, web/src/App.tsx, web/src/locales, web/e2e, design/registry/web.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true
@@ -37,7 +37,7 @@ Nobody registers through the portal without having the notice in front of them, 
 - [ ] AC6 The texts around the notice exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the notice page in each language, loading and error; the form with the notice not yet accepted, accepted, missing on submit, and with a notice that changed while the form was open; the form when the notice cannot be loaded. The artboard decides whether the notice opens inside the form, in a dialog or as a page.
+Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the notice page in each language, loading and error; the form with the notice not yet accepted, accepted, missing on submit, and with a notice that changed while the form was open; the form when the notice cannot be loaded. The artboard decides whether the notice opens inside the form, in a dialog or as a page.
 
 ## Contract
 Through W52 (#457): `usePrivacyNotice(language)` gives `{version, language, title, sections: [{heading, text}]}`; an empty line in `text` separates paragraphs. `useRegisterMember` takes `noticeVersion` and `noticeLanguage`, and gives a `RegisterProblem`.

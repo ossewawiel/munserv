@@ -88,15 +88,15 @@ The first pod chief of a new pod gets the password by email only once B76 (#495)
 | B83 The server sends messages for members by push | #502 | backend | M8-3, M8-4 |
 | B84 A suspended ground admin loses the role | #503 | backend | M8-13 |
 | W60 The portal can ask for a password reset, and suspend or reinstate a member | #504 | web | M8-11, M8-12 |
-| W61 The portal no longer shows a temporary password | #505 | web, waits for the look | M8-8 |
-| W62 A forgotten password can be reset in the portal | #506 | web, waits for the look | M8-11 |
-| W63 Administrators suspend and reinstate a member on the members page | #507 | web, waits for the look | M8-12 |
+| W61 The portal no longer shows a temporary password | #505 | web, waits for a canvas | M8-8 |
+| W62 A forgotten password can be reset in the portal | #506 | web, waits for a canvas | M8-11 |
+| W63 Administrators suspend and reinstate a member on the members page | #507 | web, waits for a canvas | M8-12 |
 | M45 A suspended member is logged out and keeps waiting reports | #508 | mobile | M8-13 |
 | M46 The app registers the phone for push | #509 | mobile | M8-3, M8-4 |
 | M47 The app shows a push in its own language and opens the right page | #510 | mobile | M8-3, M8-4 |
 | M48 The app can read the push switch and ask for a password reset | #511 | mobile | M8-3, M8-11 |
-| M49 A member turns push on or off in Profile | #512 | mobile, waits for the look | M8-3 |
-| M50 A member who forgot the password asks for a new one in the app | #513 | mobile, waits for the look | M8-11 |
+| M49 A member turns push on or off in Profile | #512 | mobile, waits for a canvas | M8-3 |
+| M50 A member who forgot the password asks for a new one in the app | #513 | mobile, waits for a canvas | M8-11 |
 | I26 The laptop can send push once the owner has made a Firebase project | #514 | infra | M8-3 |
 | PROOF-M8-1 Prove exit M8-1: a state change and a new issue each leave their message | #515 | backend tests | M8-1 |
 | PROOF-M8-2 Prove exit M8-2: every message type reaches its recipient and nobody else | #516 | backend tests | M8-2 |
@@ -111,7 +111,7 @@ The first pod chief of a new pod gets the password by email only once B76 (#495)
 | PROOF-M8-12 Prove exit M8-12: a sector administrator suspends and reinstates, in their own sector only | #525 | backend, web tests | M8-12 |
 | PROOF-M8-13 Prove exit M8-13: a suspended member can do nothing, and is no ground admin any more | #526 | backend tests | M8-13 |
 
-M8-3 has no proof handoff. A person checks it with a phone; the steps stand in `implementation-plan.md`. "waits for the look" marks the five stories that change a screen.
+M8-3 has no proof handoff. A person checks it with a phone; the steps stand in `implementation-plan.md`. "waits for a canvas" marks the five stories that change a screen.
 
 ## Contract
 New: `POST /auth/password-reset`, `POST /auth/password-reset/confirm`, `POST /admin/members/{id}/suspend`, `POST /admin/members/{id}/reinstate`, `GET` and `PATCH /members/me/notification-settings`, `PUT` and `DELETE /members/me/devices/{installationId}`. Changed: every route can answer `403` `ACCOUNT_SUSPENDED`; the refresh can answer `account_suspended`; creating an administrator and rejecting a registration can answer `502`. Gone: the password in the answer of an approval, and `temporaryPassword` in the answers for a new administrator and pod chief. The shapes stand in the handoffs.
@@ -120,7 +120,7 @@ New: `POST /auth/password-reset`, `POST /auth/password-reset/confirm`, `POST /ad
 New: `device-registration.md`, `password-reset.md`. Changed: `message.md` (recipients, channels, push), `member.md` (suspension, the push switch), `personal-data.md` (rules for the new data).
 
 ## Design
-Five stories change a screen: W61 (#505), W62 (#506), W63 (#507), M49 (#512) and M50 (#513). They wait for the owner's pick of a look, `design/direction.md`, and an approved canvas in `design/canvases/v1-notifications/`. Everything else can be built before that. The notification on the phone is drawn by Android and needs no canvas.
+Five stories change a screen: W61 (#505), W62 (#506), W63 (#507), M49 (#512) and M50 (#513). They follow `design/direction.md` and wait for an approved canvas in `design/canvases/v1-notifications/`. Everything else can be built before that. The notification on the phone is drawn by Android and needs no canvas.
 
 ## Firebase, as read on 2026-12-25
 From Google's pages on the HTTP v1 API, on installation ids and on service accounts, and from the changelogs of the packages:

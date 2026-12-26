@@ -4,7 +4,7 @@ story: W92
 title: "The pod chief looks after the AI key in Pod Settings"
 platform: web
 status: pending
-depends_on: [587]
+depends_on: [587, 636]
 touches: [web/src/features/pod-settings, web/src/locales, design/registry/web.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true
@@ -37,7 +37,7 @@ A pod chief who has never seen an API key gets the helpers going, and always kno
 - [ ] AC6 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`. It waits for the owner's pick of a look (`design/direction.md`). States needed in the section on Pod Settings: no key; no key and no server secret; a working key with the helpers on; a key with the helpers off because of the privacy notice; limit reached; key refused; key unreadable; each answer of the test; the question before removing; loading and error.
+Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed in the section on Pod Settings: no key; no key and no server secret; a working key with the helpers on; a key with the helpers off because of the privacy notice; limit reached; key refused; key unreadable; each answer of the test; the question before removing; loading and error.
 
 ## Contract
 Through W91 (#587). The page is for the pod chief only, as today.

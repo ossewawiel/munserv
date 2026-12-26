@@ -4,7 +4,7 @@ story: W61
 title: "The portal no longer shows a temporary password"
 platform: web
 status: pending
-depends_on: [493]
+depends_on: [493, 626, 632, 633]
 touches: [web/src/features/admin-management, web/src/features/pod-chief, web/src/features/bootstrap, web/src/locales, design/registry/web.md]
 ui: true
 user_facing: true
@@ -36,7 +36,7 @@ Creating an administrator ends with a sentence and not with a secret.
 - [ ] AC5 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: success with the address, on the two dialogs and on the page for the first pod chief; the email that could not be sent.
+Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: success with the address, on the two dialogs and on the page for the first pod chief; the email that could not be sent.
 
 ## Contract
 `POST /pod/administrators`, `POST /admins` and `POST /bootstrap/pod-chief` answer `201` with `id`, `email`, `displayName` and `role`; `temporaryPassword` is there until B76 and gone afterwards. New refusal: `502` `{"error": {"code": "EMAIL_NOT_SENT", "message": "…"}}`.

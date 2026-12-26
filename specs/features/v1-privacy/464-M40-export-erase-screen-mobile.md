@@ -4,7 +4,7 @@ story: M40
 title: "A member gets or erases their data on Profile"
 platform: mobile
 status: pending
-depends_on: [453, 455, 462]
+depends_on: [453, 455, 462, 649]
 touches: [mobile/lib/features/privacy, mobile/lib/features/profile, mobile/lib/routing, mobile/lib/l10n, mobile/pubspec.yaml, mobile/widgetbook, design/registry/mobile.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true
@@ -36,7 +36,7 @@ A member can take their data along and leave, from the phone in their hand.
 - [ ] AC5 The texts stand in the `.arb` files. Widgetbook shows the states, and analyze, tests and goldens pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the entries on Profile; the export while it runs, when it is ready to be saved or shared, and when it fails; the erase page with what goes and what stays, with reports still waiting on the phone, a wrong password, while it works, and without signal; the login page after an erasure.
+Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the entries on Profile; the export while it runs, when it is ready to be saved or shared, and when it fails; the erase page with what goes and what stays, with reports still waiting on the phone, a wrong password, while it works, and without signal; the login page after an erasure.
 
 ## Contract
 Through M38 (#462): `export()` gives `ExportReady(File)`, `ExportUnavailable` or `ExportFailed`; `erase(password)` gives `Erased`, `WrongPassword` or `EraseFailed`. The number of waiting reports comes from `reportQueueProvider` (M22 (#415)).

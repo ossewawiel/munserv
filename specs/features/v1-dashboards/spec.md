@@ -68,17 +68,17 @@ An administrator opens the portal and sees in ten seconds how their own area sta
 | B97 The map route can answer with open issues only | #536 | backend | M9-1 |
 | W70 The portal can load the dashboard of any area | #537 | web | M9-1 |
 | W71 The portal can merge a report and find a main issue nearby | #538 | web | M9-4 |
-| W72 Every administrator lands on a dashboard of their own area | #539 | web, waits for the look | M9-1 |
-| W73 Ward and sector dashboards show what needs attention | #540 | web, waits for the look | M9-1 |
-| W74 Pod and ward administrators open the dashboard of an area below theirs | #541 | web, waits for the look | M9-1, M9-2 |
-| W75 A sector admin merges a duplicate on the issue page | #542 | web, waits for the look | M9-4 |
+| W72 Every administrator lands on a dashboard of their own area | #539 | web, waits for a canvas | M9-1 |
+| W73 Ward and sector dashboards show what needs attention | #540 | web, waits for a canvas | M9-1 |
+| W74 Pod and ward administrators open the dashboard of an area below theirs | #541 | web, waits for a canvas | M9-1, M9-2 |
+| W75 A sector admin merges a duplicate on the issue page | #542 | web, waits for a canvas | M9-4 |
 | I30 The demo pod fills every dashboard panel | #543 | infra | M9-1 |
 | PROOF-M9-1 Prove exit M9-1: each role lands on a full dashboard of its own area | #544 | backend, web tests | M9-1 |
 | PROOF-M9-2 Prove exit M9-2: a ward admin sees only their ward | #545 | backend tests | M9-2 |
 | PROOF-M9-4 Prove exit M9-4: a merge raises count and heat and reorders the hottest list | #546 | backend, web tests | M9-4 |
 | PROOF-M9-5 Prove exit M9-5: the merged report's member gets push, and no rejection is counted | #547 | backend tests | M9-5 |
 
-"waits for the look" marks the four stories that change a screen.
+"waits for a canvas" marks the four stories that change a screen.
 
 ## Exit M9-3, average days to fix
 Its row in `exits.yaml` (PR #393) has tests, so there is no proof handoff here. Before PR #393 merges, the row needs a change: both backend tests it names cannot survive work that is planned.
@@ -94,7 +94,7 @@ New: `POST /issues/{id}/merge`. Changed: `GET /admin/dashboard` (parameters opti
 New: `dashboard.md` (area, panel, how each figure counts). Changed: `issue.md` (merge, main issue, merged report), `issue-state.md` (fixed in a month), `heat.md`, `message.md` (action message, recipients), `photo.md`, `verification.md`, `personal-data.md`.
 
 ## Design
-Four stories change a screen: W72 (#539), W73 (#540), W74 (#541) and W75 (#542). They wait for the owner's pick of a look, `design/direction.md`, and an approved canvas in `design/canvases/v1-dashboards/`. Everything else can be built before that.
+Four stories change a screen: W72 (#539), W73 (#540), W74 (#541) and W75 (#542). They follow `design/direction.md` and wait for an approved canvas in `design/canvases/v1-dashboards/`. Everything else can be built before that.
 
 ## For the planner of M10
 - r01: `countMoves(area, state, period)` counts moves to any state, and `PodCalendar.month` gives the period. "Opened" counts `created_at` with the same condition, so a merged report is not opened.

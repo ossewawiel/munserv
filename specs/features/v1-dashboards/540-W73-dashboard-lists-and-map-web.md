@@ -37,7 +37,7 @@ The dashboard tells an administrator where to start.
 - [ ] AC6 The map's code loads after the page, the budget of the dashboard holds, the texts exist in three languages, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: both lists full, with one issue and empty; ground admins above, at and below the minimum, for one sector and for eight; waiting counts at 0 and above; the map full, empty, loading, failed and cut at 500. Show the sector and the ward at desktop, tablet and phone width.
+Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: both lists full, with one issue and empty; ground admins above, at and below the minimum, for one sector and for eight; waiting counts at 0 and above; the map full, empty, loading, failed and cut at 500. Show the sector and the ward at desktop, tablet and phone width.
 
 ## Contract
 The lists and counts come with `useAreaDashboard()` of W70 (#537). The map: `GET /issues/map?sectorId=…&open=true` (B33 #472, B97 (#536)) answers `{"items": IssueSummary[], "total": number}`, hottest first, at most 500.

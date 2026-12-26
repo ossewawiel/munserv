@@ -36,7 +36,7 @@ The hint saves the search, and the decision stays with a person.
 - [ ] AC5 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the issue page with the hint beside the merge button, on a wide and a narrow window; the merge dialog as the hint opens it. It continues the canvas of W75 (#542).
+Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the issue page with the hint beside the merge button, on a wide and a narrow window; the merge dialog as the hint opens it. It continues the canvas of W75 (#542).
 
 ## Contract
 `duplicateHint` of W91 (#587). The merge itself through `useMergeIssue` of W71 (#538).
