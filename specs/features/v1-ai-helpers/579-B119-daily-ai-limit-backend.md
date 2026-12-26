@@ -38,7 +38,7 @@ There is one way to the AI service, and it stops at the limit.
 
 ## Contract
 - `POST /api/v1/pod/ai/key/test` (`testAiKey`), pod chief, `200`: `{"result": "works"}`, or `no_key`, `key_unreadable`, `refused`, `no_credit`, `limit_reached`, `unreachable`.
-- `GET /api/v1/pod/ai` gains `"spentTodayUsd": 0.0123` and `"helpers": {"on": false, "reason": "privacy_notice"}`. Reasons: `no_key`, `key_unreadable`, `key_refused`, `privacy_notice`, `limit_reached`. Left out when `on` is true.
+- `GET /api/v1/pod/ai` gains `"spentTodayUsd": 0.0123` and `"helpers": {"on": false, "reason": "privacy_notice"}`. Reasons, the first that holds: `no_key`, `key_unreadable`, `privacy_notice`, `key_refused`, `limit_reached`. Left out when `on` is true.
 
 ```kotlin
 fun ask(helper: AiHelper, question: AiQuestion): AiOutcome   // Answer(json, model), NoAnswer, NotAsked(reason), TryLater
@@ -51,7 +51,7 @@ Write step 1 first and see it fail.
 2. A migration, `V0NN__create_ai_calls.sql`: `id`, `pod_id`, `helper`, `model`, `day DATE`, `reserved_nano_usd BIGINT NOT NULL`, `cost_nano_usd BIGINT NULL`, `input_tokens`, `output_tokens`, `result`, the two dates, and an index on `(pod_id, day)`. Money is whole nano-dollars: one Haiku token costs 100. The table names no member, issue or photo.
 3. `backend/src/main/kotlin/com/munserv/ai/service/AiPrice.kt` (new, pure): the cost of a usage, and the highest cost of a question: `ceil(w/28) * ceil(h/28)` for each picture, one token for each byte of instructions, text and schema, 1,000 more for what the service adds, and all of `maxAnswerTokens`. Test: `AiPriceTest`, with both models and numbers worked out by hand.
 4. `backend/src/main/kotlin/com/munserv/ai/service/AiCalls.kt` (new). Set aside in a transaction of its own: lock the row of `ai_accounts` with `FOR UPDATE`, add up today's `COALESCE(cost_nano_usd, reserved_nano_usd)`, insert or refuse. Then ask, with no transaction open. Then settle in a second transaction. A row that was never settled, because the server stopped, keeps its full amount for that day.
-5. `backend/src/main/kotlin/com/munserv/ai/service/AiHelpersState.kt` (new): on, paused (`limit_reached`, `key_refused`), or off (the other reasons), with the first reason. "Names Anthropic" is a search in the text of all languages of the notice.
+5. `backend/src/main/kotlin/com/munserv/ai/service/AiHelpersState.kt` (new): on, paused (`limit_reached`, `key_refused`), or off (the other reasons), with the first reason in the order of the contract. The notice comes before the refused key, so that a pause never hides a missing notice. "Names Anthropic" is a search in the text of all languages of the notice.
 6. The test of a key asks for one word with a tiny `maxAnswerTokens` through the same way, also after the key was refused and when the notice does not name Anthropic, because it holds no data. The limit holds for it too. It uses the text `Say yes.` and no picture. Any `200` of the service means `works`.
 7. The route, the two fields, and the audit row `AI_KEY_TESTED` with the result. Run `./gradlew test --tests '*OpenApiContractTest*'` twice: the first run writes `specs/contracts/openapi.json` and fails, the second passes. `infrastructure/ai.md`: `AI_INVENTED_DATA_ONLY`. `domain/ai-helper.md` and `audit.md`: the names.
 8. A test that reads the source files under `backend/src/main/kotlin`: only `AiCalls` names `AiAdvisor`, apart from the adapter and its own file.

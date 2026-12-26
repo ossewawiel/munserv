@@ -41,7 +41,7 @@ From B118 (#578) and B119 (#579), `GET /pod/ai`:
 {"key": {"state": "ready", "lastFour": "wXyZ", "savedAt": "…"}, "canSaveKey": true, "dailyLimitUsd": 1.00,
  "spentTodayUsd": 0.0123, "helpers": {"on": false, "reason": "privacy_notice"}}
 ```
-`state`: `none`, `ready`, `unreadable`, `refused`. `reason`: `no_key`, `key_unreadable`, `key_refused`, `privacy_notice`, `limit_reached`; left out when `on` is true. `PUT /pod/ai/key` `{"key"}`, `DELETE /pod/ai/key`, `PUT /pod/ai/limit` `{"dailyLimitUsd"}` each answer with the account. `POST /pod/ai/key/test` answers `{"result"}`: `works`, `no_key`, `key_unreadable`, `refused`, `no_credit`, `limit_reached`, `unreachable`. A refusal is `{"error": {"code", "message", "details": {"reason": "secret_missing"}}}`.
+`state`: `none`, `ready`, `unreadable`, `refused`. `reason`: `no_key`, `key_unreadable`, `privacy_notice`, `key_refused`, `limit_reached`; left out when `on` is true. `PUT /pod/ai/key` `{"key"}`, `DELETE /pod/ai/key`, `PUT /pod/ai/limit` `{"dailyLimitUsd"}` each answer with the account. `POST /pod/ai/key/test` answers `{"result"}`: `works`, `no_key`, `key_unreadable`, `refused`, `no_credit`, `limit_reached`, `unreachable`. A refusal is `{"error": {"code", "message", "details": {"reason": "secret_missing"}}}`.
 
 From B124 (#584), `GET /issues/{id}`: `"duplicateHint": {"issueId": "…", "distanceMeters": 12}`, left out without a hint. Compare all with `specs/contracts/openapi.json` before you write the types.
 

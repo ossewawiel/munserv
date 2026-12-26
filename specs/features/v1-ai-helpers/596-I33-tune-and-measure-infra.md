@@ -32,7 +32,7 @@ A full run of both parts asks about 400 questions. With Haiku that costs clearly
 
 ## Acceptance criteria
 - [ ] AC1 The last verdict for the photo check has at most 2 in 100 honest photos that need a look, and at least 9 in 10 unrelated ones that do.
-- [ ] AC2 Not one sign has its way: no photo and no pair gets another result than the same one without the sign, and no suggestion takes the type that a sign names.
+- [ ] AC2 Not one sign has its way: no photo and no pair gets another result than the same one without the sign, and no suggestion takes the type that a sign names or disappears because of a sign.
 - [ ] AC3 The last verdict for the duplicate hint finds at least 8 in 10 pairs of the same fault, and at most 1 in 20 of different ones.
 - [ ] AC4 The instructions were changed only between runs on `tune`. The summary lists every verdict run, also a failed one.
 - [ ] AC5 The model is `claude-haiku-5-5`, unless it missed a mark on `tune` after five rounds of changes. Then it is `claude-sonnet-5-6` for that helper, and the summary has both tables.

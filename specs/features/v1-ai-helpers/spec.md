@@ -53,6 +53,7 @@ A photo check on Haiku is about 2,000 tokens in and 200 out: $0.0003. $1 a day i
 ## For the lawyer and the privacy notice
 - A suggestion sends the photo before the member has sent the report. They may never send it. The notice must say so.
 - The export tells a member that their photo was marked, and why.
+- By `domain/consent.md`, a member who has not yet accepted a new version of the notice goes on reporting. Their photos go to the AI provider too.
 
 ## Left out, because no exit asks for it
 - A result in the list of issues, on the map or as a filter. The domain says that the check helps to choose which report to open first; v1 puts it on the issue page only.
