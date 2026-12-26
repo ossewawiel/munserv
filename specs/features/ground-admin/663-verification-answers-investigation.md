@@ -84,7 +84,7 @@ The fix needs no new page and no new text, so it goes in without a drawing, insi
 
 ## For the owner
 1. **May one ground admin reject a report alone?** The server does it, and #255 keeps it. `domain/issue-state.md` names only the sector admin, and `rejected` has no way back. The app sends `not_found` either way, so a "no" changes only the server. Default: as the server does it.
-2. **Does one "I am busy" end the check for everybody?** It does today, and nobody is asked again. After #664 the other messages close too. Default: as today.
+2. **Does one "I am busy" end the check for everybody?** It does today, and nobody is asked again. After #664 the other messages close too. Default: as today. Since checks start by themselves (#666), `specs/features/v1-checks/` proposes another default: the check stays open for the others (B129, #674).
 
 ## Open
 - The portal can neither ask for a check nor show an answer. `RequestVerificationDialog` and `VerificationHistory` have no caller, so the reason, the note and the photo reach no administrator. No open issue was found for it.
