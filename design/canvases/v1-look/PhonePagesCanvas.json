@@ -1,0 +1,117 @@
+{
+  "artboards": [
+    {
+      "file": "PhoneIssuePageTopLight.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The page, top"
+    },
+    {
+      "file": "PhoneIssuePageTopDark.dc.html",
+      "x": 0,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The page, top, dark"
+    },
+    {
+      "file": "PhoneIssuePageEndLight.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The page, scrolled to its end"
+    },
+    {
+      "file": "PhoneIssuePageEndDark.dc.html",
+      "x": 470,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The page, scrolled to its end, dark"
+    },
+    {
+      "file": "PhoneIssuePageNoPhotoLight.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Without a photo and without a description"
+    },
+    {
+      "file": "PhoneIssuePageNoPhotoDark.dc.html",
+      "x": 940,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "Without a photo and without a description, dark"
+    },
+    {
+      "file": "PhoneIssuePageRejectedLight.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A rejected issue, with the reason"
+    },
+    {
+      "file": "PhoneIssuePageRejectedDark.dc.html",
+      "x": 1410,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "A rejected issue, with the reason, dark"
+    },
+    {
+      "file": "PhoneIssuePhotoLight.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The large photo, a light and a dark one"
+    },
+    {
+      "file": "PhoneIssuePhotoDark.dc.html",
+      "x": 1880,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The large photo, a light and a dark one, dark"
+    },
+    {
+      "file": "PhoneIssueMapLargeLight.dc.html",
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The large map"
+    },
+    {
+      "file": "PhoneIssueMapLargeDark.dc.html",
+      "x": 2350,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The large map, dark"
+    },
+    {
+      "file": "PhoneIssuePageLargeText.dc.html",
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The page, letters at 200%"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "g645",
+      "x": 0,
+      "y": -300,
+      "w": 1330,
+      "text": "M62 (#645): the page of one issue. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nThe rule is design/direction.md. Head, tabs, step frame and bar are those of M59; rows, road, tiles and states those of M56 to M58. The text of the handoff says what stays while the page scrolls."
+    }
+  ]
+}
