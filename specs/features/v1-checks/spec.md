@@ -54,7 +54,7 @@ A ground admin hears about a new issue, and about a repair that is said to be do
 | B128 A new report and a finished repair ask for a check by themselves | #673 | backend | m03, m04, M8-4, the journey of the ground admin |
 | B129 One ground admin who is busy does not end the check for the others | #674 | backend, waits for question 1 | the journey of the ground admin |
 | B130 An administrator reads each check, and whom they can ask next | #675 | backend | the journeys of the administrators |
-| W117 An administrator asks for a check on the page of the issue, and reads the answers | #676 | web, waits for a canvas | the journeys of the administrators, d06 |
+| W117 An administrator asks for a check on the page of the issue, and reads the answers | #676 | web, waits for the review of its canvas in `design/canvases/v1-checks/` | the journeys of the administrators, d06 |
 
 There is no proof handoff of its own: PROOF-M8-2 (#516) and PROOF-M8-4 (#517) prove the messages, and now wait for B128 (#673). The journeys of the roles belong to the demo gate, which a person walks.
 
