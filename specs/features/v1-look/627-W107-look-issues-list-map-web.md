@@ -10,9 +10,9 @@ ui: true
 user_facing: true
 proves: ""
 eyeball_exempt: [AC6]
-design_canvas: ""
+design_canvas: "https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi"
 design_artboards: [WebIssues, WebIssuesDark, WebIssuesFilters, WebIssuesFiltersDark, WebIssuesNoMatch, WebIssuesNoMatchDark, WebIssuesPhone, WebIssuesPhoneDark, WebIssuesPhoneFilters, WebIssuesPhoneFiltersDark, WebIssuesTablet, WebIssuesTabletDark, WebIssueMap, WebIssueMapDark, WebIssueMapPin, WebIssueMapPinDark, WebIssueMapPhone, WebIssueMapPhoneDark, WebIssueMapPhonePin, WebIssueMapPhonePinDark]
-design_approved: false
+design_approved: true
 created_by: feature-planner
 created_at: "2026-12-26"
 files_changed: []
@@ -51,9 +51,9 @@ What the direction leaves open, and what the artboards settle:
 - **Columns:** photo of 48, type, state, heat, created. The second line of "Created" is the date, below the age. An issue without a photo leaves its cell empty. The name of the type is a link to the issue, so the keyboard reaches it. Its accessible name starts with the type and adds state and date. A click on the row stays.
 - **Age:** whole days between two dates of the calendar, without an upper limit: "Today", "1 day ago", "12 days ago". `formatRelativeTime` cannot make it: after 7 days it gives a date. The list and the card of a pin use the same helper of step 1.
 - **List form:** type is `title`, heat and created are `second`, state is `mark`. The photo is `hidden`: its place is the page of the issue.
-- **Filters:** "State" and "Type" are two choices with their names above them, which share the line with "Map", up to 304 each. A value that does not fit ends in an ellipsis, because the line below spells it out. "Map" stands right, in the second style, with an arrow after its word. Below them one line of 14 says "Showing only: Reported, Pothole", with the button "Clear" of today. It stays when nothing matches, so the empty state has no button. When no filter is set and the list is empty, only "No issues reported yet" stands there.
+- **Filters:** "State" and "Type" are two choices with their names above them, which share the line with "Map", up to 304 each. A value that does not fit ends in an ellipsis (the fields need `min-width: 0`), because the line below spells it out. "Map" stands right, in the second style, with an arrow after its word. Below them one line of 14 says "Showing only: Reported, Pothole", with the button "Clear" of today. It stays when nothing matches, so the empty state has no button. When no filter is set and the list is empty, only "No issues reported yet" stands there.
 - **Pin:** 48 square with the icon of the type, on `primaryContainer`, with the icon and a border in `common.white`. The streets stay light in both themes. The chosen pin is 60, on `secondaryContainer`, with its icon in `onSecondaryContainer`. The pin with the keyboard, the mouse or the choice lies above the others. The gap of 2 between a pin and its ring is filled with `primaryContainer`, so the ring shows on the light streets.
-- **Card of a pin:** a press or Enter opens it, in place of the hint under the mouse. The word "Heat" stands before its bar, and its button is "Open issue". When it opens, the focus goes into it. It closes by its button of 48, by Escape and by a press on the map, and the focus goes back to the pin. From `sm` it is 264 wide above the pin, and the map moves until all of it shows. Below `sm` it lies at the bottom, 8 from each side, above the name of the map's source. The buttons for the types go away while it is open.
+- **Card of a pin:** a press or Enter opens it, in place of the hint under the mouse. The word "Heat" stands before its bar, and its button is "Open issue". When it opens, the focus goes into it. It closes by its button of 48, by Escape and by a press on the map, and the focus goes back to the pin. From `sm` it is 264 wide above the pin, and the map moves until all of it shows. The map also moves below `sm`, so the chosen pin stays above the card. Below `sm` it lies at the bottom, 8 from each side, above the name of the map's source. The buttons for the types go away while it is open.
 - **Types:** the bar stands 24 right of the map. Below `sm` it lies on the map, 8 from the top right corner. The map is at least 468 high, so all seven buttons show, and a lower window scrolls. The first view leaves room for the bar. Each button keeps its name as a hint.
 - **Map buttons:** zoom is 48 square, and "© OpenStreetMap" is 14 and stays a link. While the map loads, one grey block fills its place. A failure shows `ErrorState` there.
 - **Open:** the list gets no address from the server, so the artboards draw no place. When the summary carries one, it is the second line under the type.
