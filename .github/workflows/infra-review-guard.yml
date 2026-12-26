@@ -69,7 +69,7 @@ jobs:
           fi
 
           app='(backend|web|mobile)/.*'
-          proof='specs/requirements/exits\.yaml|scripts/check-exits\.py'
+          proof='specs/requirements/exits\.yaml|scripts/check-exits\.py|scripts/test-showcase[a-z-]*\.py'
           machinery='scripts/watch-ci\.sh|scripts/factory-tick\.sh|\.claude/hooks/.*|\.github/workflows/.*'
           guarded=$(printf '%s\n' "$files" | tr '\t' '\n' | grep -E "^($app|$proof|$machinery)$" \
             | grep -vE '^(backend|web|mobile)/.*\.md$' | sort -u || true)
