@@ -44,7 +44,7 @@ The design reviewer looks first at `pages/email_login`, `pages/pin_login`, `page
 None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
-1. `mobile/lib/features/auth/presentation/widgets/auth_page_layout.dart`: the title on the left at 30, the content on a card, the main button in the `StepActionBar`. An open keyboard must not hide the button.
+1. `mobile/lib/features/auth/presentation/widgets/auth_page_layout.dart`: the title on the left at 30, the content on a card, the main button in the `StepActionBar`. An open keyboard must not hide the button. The head of the login pages scrolls away with the content and the strip under the status bar stays green, as `PhoneLogin` and `PhoneLoginKeyboard` in `design/canvases/v1-look/` show (M59).
 2. `mobile/lib/features/auth/presentation/pages/email_login_page.dart`, `change_password_page.dart`, `pin_setup_email_page.dart` and `pin_login_page.dart`: use it. The PIN pages, which send by themselves after the fourth digit, keep doing so and have no main button. The spinner in place of a page goes: the field stays and says that it is checking.
 3. `mobile/lib/features/auth/presentation/widgets/pin_input_field.dart`: boxes of 56 with a border of `outline`; the next one has the border of the focus; a mistake is under them with an icon. Test: `pin_input_field_test.dart`.
 4. `quick_login_dropdown.dart`, for demo builds only: from the theme. Its golden changes with it.

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Overpass:wght@800&display=swap">
+  <style>
+    body { margin: 0; }
+    .s, .s * { box-sizing: border-box; }
+    .s { position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: var(--card); color: var(--onSurface); font: 400 calc(16px * var(--t))/1.4 'Atkinson Hyperlegible Next', sans-serif; }
+    .s svg { display: block; flex: none; }
+    .s h1, .s h2 { margin: 0; font-family: Overpass, sans-serif; font-weight: 800; line-height: 1.1; }
+    .s h1 { font-size: calc(30px * var(--t)); }
+    .s h2 { font-size: calc(19px * var(--t)); color: var(--heading); }
+    .s small { display: block; font-size: calc(14px * var(--t)); line-height: 1.3; color: var(--onSurfaceVariant); }
+    .s b { font-weight: 700; }
+    .g { flex: 1; min-width: 0; }
+    .bar { flex: none; height: 44px; padding: 14px 24px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; line-height: 18px; }
+    .bar span { display: flex; gap: 4px; }
+    .head { flex: none; background: var(--head); color: var(--onHead); }
+    .head small { color: var(--onHead2); }
+    .hr { display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px 16px; }
+    .hr.back { padding-left: 4px; gap: 4px; }
+    .hr .tt { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .hr .one { justify-content: flex-start; padding-top: 8px; }
+    .tap { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 8px; }
+    .act { background: var(--primaryLight); color: var(--primary); }
+    .hr .sq { margin: 2px 4px 0 0; }
+    .fit { font-size: 54px !important; }
+    .brand { padding: 8px 16px 16px; }
+    .brand img { display: block; height: 48px; margin-bottom: 8px; }
+    .brand h1 { margin-top: 24px; }
+    .page { flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(var(--veil), var(--veil)), url(PhoneMap.webp) center / cover; }
+    .card { flex: none; background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.13); }
+    .rows { padding: 0 16px; }
+    .row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--outlineVariant); min-height: 56px; }
+    .row:first-child { border-top: 0; }
+    .row b { display: block; line-height: 1.25; }
+    .sq { flex: none; width: 44px; height: 44px; border-radius: 8px; background: var(--tertiaryContainer); color: var(--onType); display: grid; place-items: center; }
+    .st { display: flex; align-items: center; gap: 4px; font-size: calc(14px * var(--t)); font-weight: 600; line-height: 1.3; }
+    .ct { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; min-height: 56px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 8px; font-weight: 600; background: var(--primaryLight); color: var(--primary); }
+    .main { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+    .rep { flex: none; display: flex; align-items: center; gap: 16px; min-height: 124px; padding: 16px 24px; border-radius: 16px; background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+    .rep b { display: block; font: 800 calc(25px * var(--t))/1.1 Overpass, sans-serif; }
+    .rep span span { display: block; margin-top: 4px; }
+    .tabs { flex: none; display: flex; background: var(--card); border-top: 1px solid var(--outlineVariant); padding-bottom: 16px; }
+    .tabs div { flex: 1; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: calc(13px * min(var(--t), 1.3)); line-height: 1.4; color: var(--onSurfaceVariant); }
+    .tabs i { position: relative; width: 64px; height: 32px; border-radius: 999px; display: grid; place-items: center; }
+    .tabs .on { font-weight: 600; color: var(--primary); }
+    .tabs .on i { background: var(--primaryLight); box-shadow: inset 0 0 0 2px var(--primary); }
+    .tabs u { position: absolute; left: 34px; top: -4px; min-width: 20px; padding: 0 4px; border-radius: 999px; background: var(--secondary); color: var(--onSecondary); font: 600 calc(14px * min(var(--t), 1.3))/calc(20px * min(var(--t), 1.3)) 'Atkinson Hyperlegible Next', sans-serif; text-align: center; text-decoration: none; }
+    .step { flex: none; background: var(--card); }
+    .sr { display: flex; align-items: center; gap: 4px; padding: 4px 16px 4px 4px; font-weight: 600; }
+    .sr p { flex: 1; min-width: 0; margin: 0 12px 0 0; display: flex; gap: 4px; }
+    .sr p i { flex: 1; height: 8px; border-radius: 999px; background: var(--outlineVariant); }
+    .sr p .d { background: var(--secondaryContainer); }
+    .q { padding: 8px 16px 16px; color: var(--heading); }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .tile { min-height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; border: 2px solid var(--outlineVariant); border-radius: 12px; background: var(--card); font-weight: 700; text-align: center; }
+    .tile.on { border-color: var(--primary); background: var(--primaryLight); color: var(--primary); }
+    .foot { flex: none; padding: 16px 16px 24px; background: var(--card); border-top: 1px solid var(--outlineVariant); }
+    .foot .btn { width: 100%; min-height: 60px; padding: 8px 16px; font: 800 calc(19px * var(--t))/1.1 Overpass, sans-serif; text-align: center; }
+    .lab { display: block; font-size: calc(14px * var(--t)); font-weight: 600; margin-bottom: 4px; }
+    .field { display: flex; align-items: center; min-height: 56px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 8px; }
+    .field.focus { outline: 3px solid var(--secondaryContainer); outline-offset: 2px; }
+    .kb { flex: none; height: 264px; padding: 8px 4px 24px; background: var(--surfaceContainer); display: grid; grid-template-rows: repeat(4, 1fr); gap: 8px; }
+    .kb div { display: flex; gap: 4px; justify-content: center; }
+    .kb span { flex: 1; max-width: 36px; border-radius: 4px; background: var(--card); display: grid; place-items: center; font-size: 20px; }
+    .kb .w { max-width: 56px; background: var(--surfaceContainerHighest); font-size: 16px; }
+    .kb .sp { max-width: 192px; }
+    .sheet { padding: 16px 0; gap: 8px; background: var(--surfaceContainer); }
+    .sheet > small { padding: 0 16px; margin-bottom: -4px; color: var(--onSurface); font-weight: 600; }
+    .sheet .tabs { padding-bottom: 0; border-bottom: 1px solid var(--outlineVariant); margin-bottom: 16px; }
+  </style>
+</helmet>
+<div class="s" style="--t:1;--primary:#B0CDC3;--onPrimary:#1B352E;--primaryContainer:#233D36;--primaryLight:#1E3830;--secondary:#FFB5A0;--onSecondary:#601400;--secondaryContainer:#E76C49;--onSecondaryContainer:#400A00;--tertiaryContainer:#E7E3D0;--onSurface:#D5E0DC;--onSurfaceVariant:#BDC9C4;--outline:#87938E;--outlineVariant:#3A4742;--surfaceContainerLowest:#091210;--surfaceContainerLow:#141D1A;--surfaceContainer:#1F2926;--surfaceContainerHighest:#354240;--card:var(--surfaceContainerLow);--head:var(--surfaceContainerLowest);--onHead:#FFFFFF;--onHead2:#D5E0DC;--heading:var(--onSurface);--onType:var(--onPrimary);--veil:rgba(14,24,22,0.85);--reported:#FF9800;--confirmed:#2196F3;--fixed:#4CAF50;--reopened:#F44336;--in_progress:#D07BE0;--in_progress_head:#D07BE0">
+<div class="head">
+<div class="bar">
+<span>9:41</span>
+<span>
+<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+<path d="M17 4h3v16h-3zM5 14h3v6H5zm6-5h3v11h-3z"></path>
+</svg>
+<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+<path d="M17 5v16c0 .55-.45 1-1 1H8c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1h2V2h4v2h2c.55 0 1 .45 1 1m-2 1H9v4h6z"></path>
+</svg></span>
+</div>
+<div class="hr">
+<div class="tt one">
+<h1>Issues</h1>
+</div>
+<span class="tap act" role="button" aria-label="Map view">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="m20.5 3-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5M15 19l-6-2.11V5l6 2.11z"></path>
+</svg></span>
+</div>
+</div>
+<div class="page">
+<div style="display:flex;gap:8px;margin-right:-16px;overflow:hidden">
+<span class="btn" style="flex:none;background:var(--card);color:var(--onSurface);border:1px solid var(--outline)">All states<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="m7 10 5 5 5-5z"></path>
+</svg></span>
+<span class="btn" style="flex:none;background:var(--card);color:var(--onSurface);border:1px solid var(--outline)">All types<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="m7 10 5 5 5-5z"></path>
+</svg></span>
+<span class="btn" style="flex:none;background:var(--card);color:var(--onSurface);border:1px solid var(--outline)">Sort: Heat<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="m7 10 5 5 5-5z"></path>
+</svg></span>
+</div>
+<div class="card rows">
+<div class="row">
+<span class="sq">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"></path>
+</svg></span>
+<div class="g">
+<b>Illegal dumping</b>
+<span class="st">
+<span style="color:var(--reopened)">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8"></path>
+</svg></span>Reopened</span>
+</div>
+<small>19 days</small>
+</div>
+<div class="row">
+<span class="sq">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8M7.83 14c.37 0 .67.26.74.62.41 2.22 2.28 2.98 3.64 2.87.43-.02.79.32.79.75 0 .4-.32.73-.72.75-2.13.13-4.62-1.09-5.19-4.12-.08-.45.28-.87.74-.87"></path>
+</svg></span>
+<div class="g">
+<b>Water leak</b>
+<span class="st">
+<span style="color:var(--in_progress)">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="m13.7826 15.1719 2.1213-2.1213 5.9963 5.9962-2.1213 2.1213zM17.5 10c1.93 0 3.5-1.57 3.5-3.5 0-.58-.16-1.12-.41-1.6l-2.7 2.7-1.49-1.49 2.7-2.7c-.48-.25-1.02-.41-1.6-.41C15.57 3 14 4.57 14 6.5c0 .41.08.8.21 1.16l-1.85 1.85-1.78-1.78.71-.71-1.41-1.41L12 3.49c-1.17-1.17-3.07-1.17-4.24 0L4.22 7.03l1.41 1.41H2.81l-.71.71 3.54 3.54.71-.71V9.15l1.41 1.41.71-.71 1.78 1.78-7.41 7.41 2.12 2.12L16.34 9.79c.36.13.75.21 1.16.21"></path>
+</svg></span>In progress</span>
+</div>
+<small>5 days</small>
+</div>
+<div class="row">
+<span class="sq">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"></path>
+</svg></span>
+<div class="g">
+<b>Pothole</b>
+<span class="st">
+<span style="color:var(--confirmed)">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48z"></path>
+</svg></span>Confirmed</span>
+</div>
+<small>3 days</small>
+</div>
+<div class="row">
+<span class="sq">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"></path>
+</svg></span>
+<div class="g">
+<b>Pothole</b>
+<span class="st">
+<span style="color:var(--reported)">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"></path>
+</svg></span>Reported</span>
+</div>
+<small>1 day</small>
+</div>
+<div class="row">
+<span class="sq">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7"></path>
+</svg></span>
+<div class="g">
+<b>Street light</b>
+<span class="st">
+<span style="color:var(--reported)">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"></path>
+</svg></span>Reported</span>
+</div>
+<small>4 hours</small>
+</div>
+<div class="row">
+<span class="sq">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M20 10h-3V8.86c1.72-.45 3-2 3-3.86h-3V4c0-.55-.45-1-1-1H8c-.55 0-1 .45-1 1v1H4c0 1.86 1.28 3.41 3 3.86V10H4c0 1.86 1.28 3.41 3 3.86V15H4c0 1.86 1.28 3.41 3 3.86V20c0 .55.45 1 1 1h8c.55 0 1-.45 1-1v-1.14c1.72-.45 3-2 3-3.86h-3v-1.14c1.72-.45 3-2 3-3.86m-8 9c-1.11 0-2-.9-2-2s.89-2 2-2c1.1 0 2 .9 2 2s-.89 2-2 2m0-5c-1.11 0-2-.9-2-2s.89-2 2-2c1.1 0 2 .9 2 2s-.89 2-2 2m0-5c-1.11 0-2-.9-2-2 0-1.11.89-2 2-2 1.1 0 2 .89 2 2 0 1.1-.89 2-2 2"></path>
+</svg></span>
+<div class="g">
+<b>Traffic light</b>
+<span class="st">
+<span style="color:var(--fixed)">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8z"></path>
+</svg></span>Fixed</span>
+</div>
+<small>12 days</small>
+</div>
+</div>
+</div>
+<div class="tabs" role="tablist">
+<div role="tab">
+<i>
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="m12 5.69 5 4.5V18h-2v-6H9v6H7v-7.81zM12 3 2 12h3v8h6v-6h2v6h6v-8h3z"></path>
+</svg></i>Home</div>
+<div class="on" aria-selected="true" role="tab">
+<i>
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M19 5v14H5V5zm1.1-2H3.9c-.5 0-.9.4-.9.9v16.2c0 .4.4.9.9.9h16.2c.4 0 .9-.5.9-.9V3.9c0-.5-.5-.9-.9-.9M11 7h6v2h-6zm0 4h6v2h-6zm0 4h6v2h-6zM7 7h2v2H7zm0 4h2v2H7zm0 4h2v2H7z"></path>
+</svg></i>Issues</div>
+<div role="tab">
+<i>
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2zm-2 0-8 4.99L4 6zm0 12H4V8l8 5 8-5z"></path>
+</svg>
+<u aria-label="3 unread">3</u></i>Messages</div>
+<div role="tab">
+<i>
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M12 6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2m0 10c2.7 0 5.8 1.29 6 2H6c.23-.72 3.31-2 6-2m0-12C9.79 4 8 5.79 8 8s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4m0 10c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4"></path>
+</svg></i>Profile</div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>
