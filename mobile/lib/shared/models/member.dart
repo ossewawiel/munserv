@@ -6,16 +6,18 @@ part 'member.freezed.dart';
 part 'member.g.dart';
 
 /// Member status for registration workflow
-/// MVP: always 'active'. Phase 2: 'pending' until admin approves
+@JsonEnum(fieldRename: FieldRename.snake)
 enum MemberStatus {
+  pendingApproval,
   active,
-  pending,
-  suspended;
+  suspended,
+  deleted;
 
   String get displayName => switch (this) {
+    pendingApproval => 'Pending Approval',
     active => 'Active',
-    pending => 'Pending Approval',
     suspended => 'Suspended',
+    deleted => 'Deleted',
   };
 }
 

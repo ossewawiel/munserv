@@ -42,5 +42,7 @@ class IssueStateBadge extends StatelessWidget {
     IssueState.inProgress => IssueStateColors.inProgress,
     IssueState.fixed => IssueStateColors.fixed,
     IssueState.rejected => IssueStateColors.rejected,
+    IssueState.reopened => IssueStateColors.reopened,
+    IssueState.closed => IssueStateColors.closed,
   };
 }

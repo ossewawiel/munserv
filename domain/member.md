@@ -25,8 +25,6 @@ High-trust communities. A member is vouched for by an administrator before they 
 | suspended | active | An administrator of their area reinstates. The member gets an email (story B80) |
 | active or suspended | deleted | The member, or an administrator of their area. This is [erasure](personal-data.md): the row stays without personal data (stories B54 and B55) |
 
-Known drift: web and mobile still carry the old `pending` value and lack `deleted` (#61).
-
 ## Invariants
 - Email is the username; phone and address are contact and residency data, visible to admins only.
 - First login after approval forces a password change, then PIN setup; biometric login is optional after that.

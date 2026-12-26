@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>MunServ Operation V1</title>
+<meta name="claude:search" content="The project site of MunServ, a community issue tracker: a small website with pages for the overview, what is being built, what works today, the roadmap with forecast dates, the proof lamps, the factory and its switches, a diary, and a library of every page made for it. A project dashboard, progress panel, status page and switchboard in one.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Overpass:wght@600..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
+<link rel="stylesheet" href="site.css">
+</head><body>
+<nav aria-label="Pages"><img src="mark.png" alt="MunServ">
+<a href="#home"><span class="ic" aria-hidden="true">home</span>Overview</a>
+<a href="#what"><span class="ic" aria-hidden="true">signpost</span>What it is</a>
+<a href="#built"><span class="ic" aria-hidden="true">check_circle</span>Works today</a>
+<a href="#roadmap"><span class="ic" aria-hidden="true">route</span>Roadmap</a>
+<a href="#proof"><span class="ic" aria-hidden="true">lightbulb</span>Proof</a>
+<a href="#factory"><span class="ic" aria-hidden="true">construction</span>Factory</a>
+<a href="#diary"><span class="ic" aria-hidden="true">calendar_month</span>Diary</a>
+<a href="#library"><span class="ic" aria-hidden="true">folder_open</span>Library</a>
+</nav>
+<main>
+
+<section class="page" id="p-home">
+  <p class="warn" id="store" hidden></p>
+  <header class="top"><h1 id="headline">The basics work. Now we build version 1.</h1>
+    <p>MunServ lets people report potholes, leaks and broken lights, and see them get fixed.</p>
+    <span class="sm" id="asof">Fetching the latest.</span></header>
+  <div class="figs">
+    <a href="#home" id="f-need"><span class="num" id="n-wait">–</span><span>things need you</span></a>
+    <a href="#roadmap"><span class="num" id="n-stories">–</span><span id="l-stories">pieces built</span></a>
+    <a href="#proof"><span class="num" id="n-proven">–</span><span>promises proven by a test</span></a>
+    <a href="#roadmap"><span class="num" id="n-demo">–</span><span>demo expected</span></a>
+  </div>
+  <div class="card"><h2>The road so far, and the road ahead</h2>
+    <svg id="road-svg" viewBox="0 0 960 250" role="img" aria-label="The project as a road with seven stops"></svg>
+    <ol id="road-list"></ol></div>
+  <div class="card" id="need"><h2>Needs you</h2><ul id="waiting"><li class="li q">Loading.</li></ul></div>
+  <div class="two">
+    <div class="card"><h2>Busy now</h2><ul id="busy"><li class="li q">Loading.</li></ul></div>
+    <div class="card"><h2>Next up</h2><ul id="next"><li class="li q">Loading.</li></ul></div>
+  </div>
+  <div class="card"><h2>Finished lately</h2><ul id="landed"><li class="li q">Loading.</li></ul><p><a href="#diary">Read the whole diary</a></p></div>
+</section>
+
+<section class="page" id="p-what" hidden>
+  <header class="top"><h1>A photo of a pothole becomes a repair you can follow</h1>
+    <p>MunServ gives every problem a place on the map, a person who owns it, and an end that people can see.</p></header>
+  <div class="card"><h2>What happens to one pothole</h2><ol class="way" id="journey"></ol></div>
+  <div class="two">
+    <div class="card"><h2>Who does what, and where</h2><p>Each area sits inside a bigger one. People act only in their own area.</p>
+      <div class="nest"><h3>Pod</h3><small>One community with its own system and its own data</small><div class="who"><span><i class="ic" aria-hidden="true">person</i>Pod chief sets it up</span><span><i class="ic" aria-hidden="true">person</i>Pod admins see everything</span></div>
+        <div class="nest"><h3>Ward</h3><small>A group of sectors</small><div class="who"><span><i class="ic" aria-hidden="true">person</i>Ward chief and ward admins</span></div>
+          <div class="nest"><h3>Sector</h3><small>A few streets. This is where the work happens.</small><div class="who"><span><i class="ic" aria-hidden="true">person</i>Sector chief and sector admins run it</span><span><i class="ic" aria-hidden="true">verified</i>Ground admins go and look</span><span><i class="ic" aria-hidden="true">photo_camera</i>Members report</span></div></div></div></div></div>
+    <div class="card"><h2>Why it's worth building</h2><ul>
+      <li class="li"><div><b>Urgency isn't an opinion</b><small>Ten reports of one pothole push it up the list. Nobody has to argue for it.</small></div></li>
+      <li class="li"><div><b>Someone checks on the street</b><small>A trusted neighbour confirms the problem, and later confirms the repair.</small></div></li>
+      <li class="li"><div><b>A community owns its own data</b><small>Each pod runs apart from the others, so one place's data never mixes with another's.</small></div></li>
+      <li class="li"><div><b>AI helps, people decide</b><small>It will point at a dodgy photo or a likely double. It never rejects, hides or closes anything. Each pod brings its own AI account.</small></div></li></ul>
+      <figure><div class="phones"><img src="phone-home.webp" alt="The new home screen of the phone app, with a large Report an issue button" width="390" height="802"><img src="phone-report.webp" alt="The new report screen, which suggests a pothole from the photo" width="390" height="800"></div><figcaption>How the app will look. The names on the screens are samples.</figcaption></figure></div>
+  </div>
+  <div class="card"><h2>The parts, and how they talk</h2>
+    <figure><div class="scroll"><svg id="parts" viewBox="0 0 960 330" style="min-width:720px;width:100%;display:block" role="img" aria-label="The phone app and the portal talk to one server, which keeps issues in a database and photos in a photo store. Email works today. Push messages and Claude, the AI, come later."></svg></div>
+    <figcaption>Solid parts exist. Dashed parts are still to come.</figcaption></figure></div>
+</section>
+
+<section class="page" id="p-built" hidden>
+  <header class="top"><h1>What works today</h1><p>Everything here is built and part of the real code. Each card says when it arrived.</p></header>
+  <div id="features"><div class="card"><p>Loading.</p></div></div>
+  <div class="card"><h2>Not here yet</h2><p>What's still coming, and roughly when, is on the <a href="#roadmap">roadmap</a>.</p></div>
+</section>
+
+<section class="page" id="p-roadmap" hidden>
+  <header class="top"><h1 id="demo-line">The road to the demo</h1><p>Version 1 has twelve parts. Each bar shows when that part is likely to be finished: early if things go well, late if they don't.</p></header>
+  <div class="card"><h2>What gets built, and when</h2>
+    <div class="row"><span>If the factory may spend</span><span class="row" id="budget"></span><span>a day</span></div>
+    <div><div class="months" aria-hidden="true"><div id="months"></div></div><div id="miles"></div></div>
+    <p class="sm" id="basis"></p></div>
+  <div class="card"><h2>After the demo</h2><ul id="later"></ul></div>
+  <div class="card"><h2>The working plan behind this</h2><p>Every step, what it changes and the exact instruction behind it. You can leave Claude a note on any step.</p><div><a class="btn b" href="#steps">Open the working plan</a></div></div>
+</section>
+
+<section class="page" id="p-proof" hidden>
+  <header class="top"><h1 id="proof-line">51 promises, one lamp each</h1><p>A lamp goes green only when a test on the real code passes, and when that same test has been seen to fail on a planted mistake. Nobody can switch one on by hand.</p></header>
+  <div class="card"><h2>The lamps</h2><div class="sky" id="sky"></div>
+    <div class="row sm"><i class="lamp proven"></i>proven <i class="lamp built"></i>built, not proven yet <i class="lamp"></i>still to come</div><p id="proof-note" class="sm"></p></div>
+  <div class="card"><h2>And eight people must finish their job</h2><p>Before the demo, each of these walks through their own work from start to end, on invented data.</p><ul class="roles" id="roles"></ul></div>
+</section>
+
+<section class="page" id="p-factory" hidden>
+  <header class="top"><h1>How it gets built</h1><p>A small factory of AI agents runs on your laptop. It builds one small piece at a time, and nothing gets in unchecked.</p></header>
+  <div class="card"><h2>From idea to proven</h2><ol class="way" id="line"></ol><p>A piece that is refused goes back to the builder. After three refusals it stops, and a person looks.</p></div>
+  <div class="two">
+    <div class="card"><h2>How the factory is doing</h2><p id="factory-state">Loading.</p><p class="sm">It wakes every two hours from 07:00 to 21:00 and takes up to two pieces each time. It stops for the day when its money is spent.</p></div>
+    <div class="card"><h2>Steer it</h2><p>Each button opens a filled-in form on GitHub. Press Create there, and the next run picks it up.</p>
+      <div class="row"><a class="btn" id="sw-pause" target="_blank" rel="noopener">Pause</a><a class="btn b" id="sw-resume" target="_blank" rel="noopener">Resume</a></div>
+      <div class="row"><label for="story">Issue number</label><input id="story" inputmode="numeric" placeholder="254"><a class="btn b" id="sw-approve" target="_blank" rel="noopener">Approve</a><a class="btn b" id="sw-first" target="_blank" rel="noopener">Put it first</a></div>
+      <p class="sm"><a href="https://github.com/ossewawiel/munserv/issues?q=is%3Aissue+in%3Atitle+%22Switch%3A%22+author%3Aossewawiel" target="_blank" rel="noopener">See every switch and its answer</a></p></div>
+  </div>
+  <div class="card" id="design"></div>
+</section>
+
+<section class="page" id="p-diary" hidden>
+  <header class="top"><h1>The diary</h1><p>What happened, newest first, in plain words.</p></header>
+  <div class="card" id="days"><p>Loading.</p></div>
+  <div class="card"><h2>Older records</h2>
+    <details><summary>The first plan's finished steps</summary><div id="past"></div></details>
+    <details><summary>What you decided along the way</summary><div id="decided"></div></details></div>
+</section>
+
+<section class="page" id="p-library" hidden>
+  <header class="top"><h1>Everything made for MunServ</h1><p>Every page, design and document, in one place. New ones are added here on the day they're made.</p></header>
+  <div id="shelf"><div class="card"><p>Loading.</p></div></div>
+</section>
+
+<section class="page" id="p-steps" hidden>
+  <header class="top"><h1>The working plan</h1><p>Open a step to see what it changes, how we know it's finished, and the instruction behind it. Claude reads your note before it starts on a step.</p></header>
+  <div id="stages"></div>
+</section>
+
+<div class="page" style="padding-top:0"><footer>A Claude session updates this site as work lands. The page can't watch GitHub by itself, so the date on the Overview says how fresh it is. The promises come from <code>specs/requirements/v1.md</code>, and the source of this site is <code>specs/site/</code>.</footer></div>
+</main>
+<script src="plan.js"></script>
+<script src="site.js"></script>
+</body></html>

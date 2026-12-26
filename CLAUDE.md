@@ -42,7 +42,7 @@ Mail, showcase stack, ports and variables: `infrastructure/CLAUDE.md`. Factory t
 - Every message that names a PR ends with its `CI:` line and its `Plan:` line (`CI: watching` while the watcher runs, `Plan: no step` when it has none).
 
 ## The plan
-The Operation V1 page (https://claude.ai/artifact/3y9tTBbG7o2a7NLm8MnVut) says where the work stands and what waits on the user. Load the `operation-plan` skill before you start a plan step, and when a step, an exit or anything the plan says changes. Keep the page current without being asked: a stale step is a defect.
+The Operation V1 site (https://claude.ai/artifact/3y9tTBbG7o2a7NLm8MnVut, source `specs/site/`) shows the user what is built, what comes next and what waits on them. Load the `operation-plan` skill before you start a plan step, after every merge, and when a step, an exit or anything the site says changes. Keep the site current without being asked: a stale page is a defect. Every artifact you create for this project goes into its library in the same turn.
 
 ## Who approves what
 - A story that traces to an exit in `specs/requirements/v1.md` counts as approved. New scope and deleting a feature go to the user.

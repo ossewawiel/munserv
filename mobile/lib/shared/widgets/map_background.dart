@@ -20,6 +20,9 @@ class MapBackground extends StatelessWidget {
   /// The overlay opacity (0.0 to 1.0). Defaults to 0.90 (90%).
   final double overlayOpacity;
 
+  /// A screen with this width to height, or narrower, shows only the middle of the map.
+  static const double _portraitRatio = 3 / 4;
+
   const MapBackground({
     super.key,
     required this.child,
@@ -33,10 +36,17 @@ class MapBackground extends StatelessWidget {
     // Use the theme's surface color for the overlay to maintain consistency
     final overlayColor = colorScheme.surface;
 
+    // A tall screen shows only the middle of the map, so it gets a file with that middle.
+    final isPortrait = MediaQuery.sizeOf(context).aspectRatio <= _portraitRatio;
+
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         image: DecorationImage(
-          image: AssetImage('assets/vintage-map.jpg'),
+          image: AssetImage(
+            isPortrait
+                ? 'assets/vintage-map-portrait.webp'
+                : 'assets/vintage-map-landscape.webp',
+          ),
           fit: BoxFit.cover,
         ),
       ),

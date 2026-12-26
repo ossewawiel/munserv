@@ -3,7 +3,7 @@ issue: 61
 story: TD61
 title: "App reads every issue state and member status, and stops offering road damage"
 platform: mobile
-status: pending
+status: completed
 depends_on: [61-TD61-drop-legacy-enum-values-backend, 61-TD61-issue-states-member-deleted-web]
 touches: [mobile/lib/shared/models, mobile/lib/shared/theme, mobile/lib/features/issues, mobile/test, mobile/widgetbook, infrastructure/mock-api, domain]
 ui: false
@@ -14,8 +14,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-01"
-files_changed: []
-tests_added: []
+files_changed: [mobile/lib/shared/models/issue_state.dart, mobile/lib/shared/models/issue_type.dart, mobile/lib/shared/models/member.dart, mobile/lib/shared/theme/colors.dart, mobile/lib/shared/theme/issue_type_icons.dart, mobile/lib/features/issues/data/issue_api.dart, mobile/lib/features/issues/presentation/widgets/issue_state_badge.dart, mobile/widgetbook/use_cases, infrastructure/mock-api/server.js, domain/language.yaml, domain/member.md, domain/issue-state.md]
+tests_added: [mobile/test/shared/models/issue_state_test.dart, mobile/test/shared/models/member_test.dart, mobile/test/features/issues/domain/state_history_test.dart, mobile/test/features/issues/presentation/widgets/issue_state_badge_test.dart]
 ---
 
 # TD61 · App reads every issue state and member status, and stops offering road damage (Mobile)
