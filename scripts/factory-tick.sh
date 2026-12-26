@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One unattended factory tick, run by the munserv-factory systemd user timer (or by hand).
+# One unattended factory tick, run by a systemd user timer, by a Windows task through factory-tick-wsl.sh, or by hand.
 #
 # On every exit after the pause check (skip, stop or run) the pinned "Waiting on you" issue is refreshed from
 # `python3 -m scripts.console inbox --publish`; it comments, mentioning the owner, only when items arrived.
@@ -54,7 +54,7 @@ STORY_MAX_TURNS="${STORY_MAX_TURNS:-150}"
 SELECT_MODEL="${SELECT_MODEL:-haiku}"
 STORY_MODEL="${STORY_MODEL:-sonnet}"
 REPO_DIR="${REPO_DIR:-$SCRIPT_REPO}"
-# A tick that fires right after the laptop wakes can beat the network; retry the fetch for 2 minutes.
+# A tick that fires right after the machine wakes can beat the network; retry the fetch for 2 minutes.
 FETCH_ATTEMPTS="${FETCH_ATTEMPTS:-6}"
 FETCH_WAIT_SECONDS="${FETCH_WAIT_SECONDS:-20}"
 INBOX_UPDATE="${INBOX_UPDATE:-1}"
