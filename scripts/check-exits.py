@@ -13,12 +13,15 @@ Usage:
       --out FILE   where the results go (default: exits-result.json)
 
 --prove changes source files while it runs and puts them back. It refuses a file with uncommitted
-changes. A run that was killed can leave a fault behind; --lint then fails, because the text the fault
+changes. The suite `scripts` runs Python unittest files, for the scripts that a person uses as part of
+the product, such as the showcase reset; a fault may be planted in those too. A run that was killed can leave a fault behind; --lint then fails, because the text the fault
 replaces is gone.
 """
 from __future__ import annotations
 
 import argparse
+import ast
+import importlib.util
 import json
 import os
 import re
@@ -26,6 +29,8 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
+import unittest
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -38,11 +43,17 @@ EXITS = ROOT / "specs/requirements/exits.yaml"
 V1 = ROOT / "specs/requirements/v1.md"
 
 ROW_KEYS = {"id", "text", "tests", "faults", "waits_on", "missing", "by_hand"}
-SUITES = ("backend", "web", "mobile")
+SUITES = ("backend", "web", "mobile", "scripts")
 FUNDED = "Funded part:"
 RUN_TIMEOUT_SECONDS = 1200
 BACKEND_TESTS = "backend/src/test/kotlin/"
-PRODUCT_CODE = re.compile(r"(backend/src/main|web/src(?!/test/)|mobile/lib)/(?!.*\.(test|stories)\.tsx?$)")
+PRODUCT_CODE = re.compile(r"(backend/src/main|web/src(?!/test/)|mobile/lib)/"
+                          r"(?!.*(\.\./|__tests__/|\.(test|spec|stories)\.tsx?$))"
+                          r"|scripts/(console/)?showcase[a-z_-]*\.py$")
+SCRIPT_TEST = re.compile(r"scripts/test-[a-z-]+\.py")
+# What switches a test off from outside its own text: on its class, its group or the whole file.
+SWITCH = re.compile(r"@(Disabled|Ignore|Skip|EnabledIf|DisabledIf|EnabledOn|DisabledOn)|\bskip:|\.(skip|skipIf|runIf|only|todo)\b"
+                    r"|\bx(describe|it|test)\b")
 # A test that notices a fault fails an assertion. Any other error, such as a database that is down or a
 # Spring context that does not start, says nothing about what the test checks.
 ASSERTION = re.compile(r"Assert|ComparisonFailure|MultipleFailuresError|TestingLibraryElementError")
@@ -90,7 +101,13 @@ def lint_row(row: dict, root: Path) -> list[str]:
         if not path.is_file():
             problems.append(f"no test file {test['file']}")
             continue
-        count = len(re.findall(rf"[`'\"]{re.escape(test['name'])}[`'\"]", path.read_text(encoding="utf-8")))
+        if test.get("suite") == "scripts":
+            if not SCRIPT_TEST.fullmatch(test["file"]):
+                problems.append(f"{test['file']} is not a scripts/test-*.py file")
+            named = rf"^\s*def {re.escape(test['name'])}\("
+        else:
+            named = rf"[`'\"]{re.escape(test['name'])}[`'\"]"
+        count = len(re.findall(named, path.read_text(encoding="utf-8"), re.MULTILINE))
         if count != 1:
             problems.append(f"{test['file']} has {count} tests named '{test['name']}', not one")
     for fault in faults:
@@ -124,6 +141,21 @@ def lint(rows: list[dict], v1: str, root: Path = ROOT) -> list[str]:
     return problems
 
 
+def script_test_text(name: str, code: str) -> str:
+    """The Python test with this name and its decorators, with those of its class and what prepares it."""
+    lines = code.splitlines()
+
+    def source(node: ast.AST) -> str:
+        first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+        return "\n".join(lines[first - 1:node.end_lineno])
+    for group in (node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.ClassDef)):
+        methods = {node.name: node for node in group.body if isinstance(node, ast.FunctionDef)}
+        if name in methods:
+            around = [methods[key] for key in ("setUpClass", "setUp") if key in methods]
+            return "\n".join([*(ast.unparse(d) for d in group.decorator_list), *map(source, [*around, methods[name]])])
+    return ""
+
+
 def test_text(name: str, code: str) -> str:
     """The test with this name, from its annotations to the bracket that closes it; empty when it is gone."""
     lines = code.splitlines()
@@ -137,7 +169,12 @@ def test_text(name: str, code: str) -> str:
     if lines[start].lstrip()[0] in "'\"":  # `test(` stands on an earlier line, and the name on its own
         start = next((i for i in range(start - 1, -1, -1)
                       if lines[i].strip() and indent(lines[i]) < indent(lines[start])), start)
+    if lines[start].lstrip().startswith("@"):  # the name stands in @DisplayName, above the test
+        start = next((i for i in range(start + 1, len(lines)) if not lines[i].lstrip().startswith("@")), start)
     top = above = start
+    if lines[start].lstrip().startswith("]"):  # `])('name'` ends the table of cases of an `it.each([`
+        top = above = next((i for i in range(start - 1, -1, -1)
+                            if lines[i].strip() and indent(lines[i]) <= indent(lines[start])), start)
     while above and lines[above - 1].strip() and indent(lines[above - 1]) >= indent(lines[start]) \
             and lines[above - 1].strip() != "}":
         above -= 1
@@ -153,6 +190,10 @@ def test_text(name: str, code: str) -> str:
     return "\n".join(lines[top:])
 
 
+def switches(code: str) -> list[str]:
+    return [line.strip() for line in code.splitlines() if SWITCH.search(line)]
+
+
 def proof_changes(before: list[dict], after: list[dict], old_file, new_file) -> list[str]:
     """What a branch changes in the proof of the exits: a row, or the text of a test that a row names.
 
@@ -160,6 +201,12 @@ def proof_changes(before: list[dict], after: list[dict], old_file, new_file) -> 
     proves less: put `missing` back on a row, add an open bug to it, or move the text of a fault. The
     tests of a row that still has `missing` are free, because that row proves nothing yet.
     """
+    def differs(test: dict) -> bool:
+        old_code, new_code = old_file(test["file"]), new_file(test["file"])
+        if test["suite"] == "scripts":
+            return script_test_text(test["name"], old_code) != script_test_text(test["name"], new_code)
+        return (test_text(test["name"], old_code) != test_text(test["name"], new_code)
+                or switches(old_code) != switches(new_code))
     old, new = ({row["id"]: row for row in rows} for rows in (before, after))
     changes = []
     for exit_id in sorted(old.keys() | new.keys()):
@@ -169,8 +216,7 @@ def proof_changes(before: list[dict], after: list[dict], old_file, new_file) -> 
         if any(a.get(key) != b.get(key) for key in keys) or set(a.get("waits_on") or []) - set(b.get("waits_on") or []):
             changes.append(exit_id)
         elif not b.get("missing"):
-            changes += [f"{exit_id}: '{t['name']}'" for t in a.get("tests") or []
-                        if test_text(t["name"], old_file(t["file"])) != test_text(t["name"], new_file(t["file"]))]
+            changes += [f"{exit_id}: '{t['name']}'" for t in a.get("tests") or [] if differs(t)]
     return changes
 
 
@@ -237,6 +283,71 @@ def parse_flutter(text: str) -> Results:
     return results
 
 
+class ScriptResult(unittest.TestResult):
+    """The ends of each test method. A test with subtests ends as the worst of them."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.ends: Results = {}
+
+    def _end(self, test: unittest.TestCase, end: str) -> None:
+        self.ends.setdefault(test.id().split(".")[-1], []).append(end)
+
+    def addSuccess(self, test) -> None:
+        self._end(test, PASSED)
+
+    def addFailure(self, test, err) -> None:
+        super().addFailure(test, err)
+        self._end(test, FAILED)
+
+    def addError(self, test, err) -> None:
+        super().addError(test, err)
+        self._end(test, ERROR)
+
+    def addSubTest(self, test, subtest, err) -> None:
+        super().addSubTest(test, subtest, err)
+        if err:
+            self._end(test, FAILED if issubclass(err[0], test.failureException) else ERROR)
+
+    def addSkip(self, test, reason) -> None:
+        self._end(getattr(test, "test_case", test), SKIPPED)  # a subtest that is skipped skips its test
+
+    def addExpectedFailure(self, test, err) -> None:
+        self._end(test, SKIPPED)  # a test that is allowed to fail proves nothing
+
+    def addUnexpectedSuccess(self, test) -> None:
+        self._end(test, FAILED)
+
+
+def run_script_tests(file: Path, out: Path) -> int:
+    """Runs one unittest file in this process and writes how each test ended."""
+    spec = importlib.util.spec_from_file_location("script_tests", file)
+    if spec is None or spec.loader is None:
+        return 1
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["script_tests"] = module
+    sys.path.insert(0, str(file.parent))
+    spec.loader.exec_module(module)
+    result = ScriptResult()
+    unittest.defaultTestLoader.loadTestsFromModule(module).run(result)
+    for _, trace in [*result.failures, *result.errors]:
+        print(trace)
+    out.write_text(json.dumps(result.ends), encoding="utf-8")
+    return 0
+
+
+def _script_results(files: list[str], root: Path) -> dict[str, Results]:
+    """Each file in a process of its own: a module that was imported before a fault would not show it."""
+    results: dict[str, Results] = {}
+    for file in files:
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "ends.json"
+            _run([sys.executable, "-B", str(Path(__file__).resolve()), "--script-tests", str(root / file), "--out", str(report)], root)
+            if report.is_file():
+                results[file] = json.loads(report.read_text(encoding="utf-8"))
+    return results
+
+
 def outcome(name: str, results: Results) -> str:
     """The worst end of all runs of the test. An error outranks a failed assertion."""
     runs = results.get(name, [])
@@ -271,6 +382,8 @@ def run_suite(suite: str, files: list[str], root: Path = ROOT) -> dict[str, Resu
         filters = [arg for name in classes.values() for arg in ("--tests", f"{name}*")]
         _run([str(root / "backend" / gradle), "test", "--continue", *filters], root / "backend")
         return {f: _backend_results(reports, name) for f, name in classes.items()}
+    if suite == "scripts":
+        return _script_results(files, root)
     results: dict[str, Results] = {}
     for file in files:
         report = root / suite / "build" / "exits-report"
@@ -385,8 +498,11 @@ def main() -> int:
     mode.add_argument("--lint", action="store_true")
     mode.add_argument("--separate", metavar="REF")
     mode.add_argument("--prove", nargs="*", metavar="ID")
+    mode.add_argument("--script-tests", type=Path, help=argparse.SUPPRESS)  # --prove calls it for itself
     parser.add_argument("--out", type=Path, default=Path("exits-result.json"))
     args = parser.parse_args()
+    if args.script_tests:
+        return run_script_tests(args.script_tests, args.out)
 
     if args.separate:
         problems = separate(args.separate)
