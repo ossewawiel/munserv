@@ -1,0 +1,187 @@
+{
+  "artboards": [
+    {
+      "file": "PhoneHomeLight.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Home: place, greeting and the map"
+    },
+    {
+      "file": "PhoneHomeDark.dc.html",
+      "x": 0,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "Home: place, greeting and the map, dark"
+    },
+    {
+      "file": "PhoneIssuesLight.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A tab with an action"
+    },
+    {
+      "file": "PhoneIssuesDark.dc.html",
+      "x": 470,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "A tab with an action, dark"
+    },
+    {
+      "file": "PhoneMessagesLight.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Messages, with the number on its tab"
+    },
+    {
+      "file": "PhoneMessagesDark.dc.html",
+      "x": 940,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "Messages, with the number on its tab, dark"
+    },
+    {
+      "file": "PhoneMyReportsLight.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A page with a way back"
+    },
+    {
+      "file": "PhoneMyReportsDark.dc.html",
+      "x": 1410,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "A page with a way back, dark"
+    },
+    {
+      "file": "PhoneLoginLight.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Login, with the logo"
+    },
+    {
+      "file": "PhoneLoginDark.dc.html",
+      "x": 1880,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "Login, with the logo, dark"
+    },
+    {
+      "file": "PhoneStepLight.dc.html",
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A task with steps, 2 of 4"
+    },
+    {
+      "file": "PhoneStepDark.dc.html",
+      "x": 2350,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "A task with steps, 2 of 4, dark"
+    },
+    {
+      "file": "PhoneStepKeyboardLight.dc.html",
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A step with the keyboard open"
+    },
+    {
+      "file": "PhoneStepKeyboardDark.dc.html",
+      "x": 2820,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "A step with the keyboard open, dark"
+    },
+    {
+      "file": "PhoneHeadsLight.dc.html",
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Every other head"
+    },
+    {
+      "file": "PhoneHeadsDark.dc.html",
+      "x": 3290,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "Every other head, dark"
+    },
+    {
+      "file": "PhoneTabsLight.dc.html",
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "The four tabs"
+    },
+    {
+      "file": "PhoneTabsDark.dc.html",
+      "x": 3760,
+      "y": 1000,
+      "w": 390,
+      "h": 844,
+      "title": "The four tabs, dark"
+    },
+    {
+      "file": "PhoneLargeTextHome.dc.html",
+      "x": 0,
+      "y": 2000,
+      "w": 390,
+      "h": 844,
+      "title": "Home, letters at 200%"
+    },
+    {
+      "file": "PhoneLargeTextStep.dc.html",
+      "x": 470,
+      "y": 2000,
+      "w": 390,
+      "h": 844,
+      "title": "A step, letters at 200%"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "brief",
+      "x": 0,
+      "y": -260,
+      "w": 900,
+      "text": "M59 (#642): one green head, four tabs and the frame of a task with steps. Flutter app, 390x844, light above, dark below.\nThe rule is design/direction.md. Judge the head, the tabs, the frame of a step and the bar at the bottom. What lies between them is a stand-in made of the parts of M56 to M58: it belongs to M60 to M65, and M59 does not change it."
+    },
+    {
+      "id": "heads",
+      "x": 1000,
+      "y": -260,
+      "w": 900,
+      "text": "Head: status bar, then 8 above, 48 or more for title and buttons, 16 below. Title Overpass 800 at 30, second line 14, side margin 16 as the cards. Ground primary in light, surfaceContainerLowest in dark. Letters semantic.text.onDark, second line primaryLight in light and onSurface in dark.\nArrow back: 48, icon 24. Action: 48, radius 8, on primaryContainer, with its name as tooltip."
+    },
+    {
+      "id": "steps",
+      "x": 2000,
+      "y": -260,
+      "w": 900,
+      "text": "Step: arrow, a bar of 8 high in secondaryContainer and outlineVariant, \"2 of 4\" at 16, then the question at 30. The arrow goes one step back; on the first step it leaves the task, as the cross does today. Arrow row and button stay; the question scrolls away with the content."
+    }
+  ]
+}

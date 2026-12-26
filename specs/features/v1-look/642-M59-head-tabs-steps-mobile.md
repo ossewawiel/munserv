@@ -11,7 +11,7 @@ user_facing: true
 proves: ""
 eyeball_exempt: [AC5]
 design_canvas: ""
-design_artboards: []
+design_artboards: [PhoneHomeLight, PhoneHomeDark, PhoneIssuesLight, PhoneIssuesDark, PhoneMessagesLight, PhoneMessagesDark, PhoneMyReportsLight, PhoneMyReportsDark, PhoneLoginLight, PhoneLoginDark, PhoneStepLight, PhoneStepDark, PhoneStepKeyboardLight, PhoneStepKeyboardDark, PhoneHeadsLight, PhoneHeadsDark, PhoneTabsLight, PhoneTabsDark, PhoneLargeTextHome, PhoneLargeTextStep]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -36,7 +36,31 @@ A member moves through the app by one head and four tabs.
 - [ ] AC5 `design/registry/mobile.md` and Widgetbook show all of it, the texts stand in `app_en.arb`, and format, analysis, tests, goldens and the debug build pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. `signpost-phone-home` shows the head of home and the look of the tabs, `signpost-phone-report` the frame of a step. The tabs on the reference are others than ours: ours stay. Needed, in light and dark: the head of a tab with an action, the head of a page with a way back, the head of the login pages with the logo, and the tabs with a number on Messages.
+Match the artboards `Phone*` in `design/canvases/v1-look/`, light and dark. Their order is in `PhoneCanvas.json`. `signpost-phone-home` and `signpost-phone-report` stay the reference for the look.
+
+This story builds the head, the tabs, the frame of a step and the bar at the bottom. What lies between them on an artboard is a stand-in from the parts of M56 to M58, and belongs to M60 to M66: a difference there is no finding.
+
+| Artboard, `Light` and `Dark` | Shows |
+|---|---|
+| `PhoneHome` | The head of home: sector, greeting, the map |
+| `PhoneIssues`, `PhoneMessages` | The head of a tab with an action, and the number on Messages |
+| `PhoneMyReports` | The head of a page with a way back |
+| `PhoneLogin` | The head with the logo |
+| `PhoneStep`, `PhoneStepKeyboard` | The frame of a step, without and with the keyboard |
+| `PhoneHeads` | Home without a name, a tab without an action, one issue and while it loads, a way back with an action, the photos, a long title |
+| `PhoneTabs` | Each tab open, no number and two digits, without colour, with the largest letters |
+| `PhoneLargeTextHome`, `PhoneLargeTextStep` (light only) | Letters at 200% |
+
+What the direction leaves open, and what the artboards settle:
+- **Head:** 8 above, 16 below, 16 at the sides, under the status bar. The title wraps and is never cut. The arrow and an action stay in line with its first line. An action is a target of 48 with radius 8 on `primaryContainer`, and its name is the tooltip.
+- **Colours of the head:** the title in `text.onDark` in both themes, because `onPrimary` is dark green in dark. The second line is `primaryLight` in light and `onSurface` in dark.
+- **One issue:** the type is the title and the state stands under it, as both are in the head today and nowhere else on the page. The head is dark in both themes, so `in_progress` takes its dark colour there.
+- **Photos:** the title is "Photo 1 of 3". "1 of 3" alone reads like a step.
+- **Login pages:** the logo at 48, the tagline at 14, then the title of the page. So no text lies on the map.
+- **Open tab:** a pill in `primaryLight` with a border of 2 in `primary`, like a chosen tile, the filled icon, and the word at 600. The others are at 400. The number is `onSecondary` on `secondary` at 14. Nothing shows at zero.
+- **Large letters:** the words of the tabs grow to 130% at most, as `NavigationBar` does by itself. All else follows the phone.
+- **Step:** the arrow goes one step back, and on the first step it leaves the task, as the cross does today. The row with the bar and the main button stay in place. The question scrolls away with the content, so that a keyboard and large letters fit together.
+- **Words:** sentence case, so "My reports", "Map view", "Issue details". The questions of the four steps are samples: M63 (#646) writes them.
 
 The design reviewer looks first at `app_head`, `step_scaffold`, all of `pages/`, and compares them with the artboards.
 
