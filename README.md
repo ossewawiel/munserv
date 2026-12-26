@@ -110,7 +110,7 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 
 ### Factory tick (unattended runs)
 
-A systemd user timer runs `scripts/factory-tick.sh` every 2 hours from 07:00 to 21:00. Each tick:
+`scripts/factory-tick.sh` runs every 2 hours from 07:00 to 21:00. **One machine runs it**: two would build the same story and each spend the day's budget. Today that is the Windows PC, in WSL, where the Windows task "MunServ factory tick" starts it; on Linux a systemd user timer does. Each tick:
 
 1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
@@ -135,28 +135,50 @@ The next tick applies open switches, oldest first, then answers and closes each 
 
 All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. A later move to a server or to GitHub Actions changes that file only.
 
+**On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it pins Node, pnpm and Flutter.
+
+```bash
+# Install, or change the hours: writes tick.env once and registers the Windows task
+scripts/install-factory-tick.sh
+# Install it without starting it on its hours
+scripts/install-factory-tick.sh --disabled
+# Run one tick now
+scripts/factory-tick-wsl.sh
+# Read what the last ticks printed
+tail -n 80 ~/.local/state/munserv-factory/tick.log
+```
+
+The task wakes the PC and keeps it awake until the tick ends (`scripts/factory-tick-windows.ps1`). It needs you logged in, also behind a locked screen, and Docker Desktop running. In PowerShell, `Get-ScheduledTaskInfo 'MunServ factory tick'` shows the last and the next run, and `Disable-ScheduledTask 'MunServ factory tick'` stops it.
+
+**On Linux:**
+
 ```bash
 # Install: writes tick.env once (never overwrites it), installs both units and enables the timer
 scripts/install-factory-tick.sh
 # Keep the timer running after you log out
 loginctl enable-linger "$USER"
-# See the picks without dispatching anything (one Haiku call, about $0.01)
-scripts/factory-tick.sh --dry-run
 # Run one tick now
 systemctl --user start munserv-factory.service
 # Follow a tick's output
 journalctl --user -u munserv-factory -f
+# Stop the timer altogether
+systemctl --user disable --now munserv-factory.timer
+```
+
+**On both:**
+
+```bash
+# See the picks without dispatching anything (one Haiku call, about $0.01)
+scripts/factory-tick.sh --dry-run
 # Pause: every tick reads your switches and then exits while the file exists
 touch ~/.config/munserv-factory/pause
 # Resume
 rm ~/.config/munserv-factory/pause
-# Stop the timer altogether
-systemctl --user disable --now munserv-factory.timer
 # Today's spend in dollars
 jq -nR --arg d "$(date +%F)" '[inputs | fromjson? | select(.date == $d) | .total_cost_usd] | add // 0' ~/.local/state/munserv-factory/ticks.jsonl
 ```
 
-**Budget.** The defaults are $10 a day and $5 per story run (decision D6). The clerk's call costs about $0.01 and counts toward the day. To change the caps, edit `DAILY_BUDGET_USD` and `RUN_BUDGET_USD` in `tick.env`; the next tick reads the new values. To change the hours, edit `TICK_FIRST_HOUR`, `TICK_LAST_HOUR` and `TICK_EVERY_HOURS`, then rerun the installer, which rewrites the timer. A run that hits its cap ends with subtype `error_max_budget_usd` in the ledger. Its PR or branch stays as it was.
+**Budget.** The defaults are $10 a day and $5 per story run (decision D6). The clerk's call costs about $0.01 and counts toward the day. To change the caps, edit `DAILY_BUDGET_USD` and `RUN_BUDGET_USD` in `tick.env`; the next tick reads the new values. To change the hours, edit `TICK_FIRST_HOUR`, `TICK_LAST_HOUR` and `TICK_EVERY_HOURS`, then rerun the installer, which rewrites the timer or the task. A run that hits its cap ends with subtype `error_max_budget_usd` in the ledger. Its PR or branch stays as it was.
 
 ## Documentation
 

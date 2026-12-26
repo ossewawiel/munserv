@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -805,6 +806,41 @@ def case_console_token_stays_out_of_the_log(sb: Sandbox) -> list[str]:
     ] if isinstance(e, str)]
 
 
+def run_in_wsl(sb: Sandbox, docker_exit: int) -> subprocess.CompletedProcess:
+    """Run the WSL starter. It builds its own PATH, so the stubs go where it looks: ~/.local/bin."""
+    home_bin = sb.tmp / "home" / ".local" / "bin"
+    home_bin.mkdir(parents=True)
+    for stub in (sb.tmp / "bin").iterdir():
+        write_exe(home_bin / stub.name, stub.read_text())
+    write_exe(home_bin / "docker", f"#!/bin/sh\nexit {docker_exit}\n")
+    (home_bin / "node").symlink_to(shutil.which("node"))
+    (sb.state / "tick.log").write_text("old line\n" * 6000)
+    env = {**sb.env, "HOME": str(sb.tmp / "home"), "DOCKER_WAIT_SECONDS": "0", "STUB_PICKS": "[12]"}
+    return subprocess.run([str(TICK.with_name("factory-tick-wsl.sh")), "--dry-run"], env=env, capture_output=True,
+                          text=True, timeout=60)
+
+
+def case_wsl_starter_runs_the_tick_and_logs(sb: Sandbox) -> list[str]:
+    r = run_in_wsl(sb, docker_exit=0)
+    log = (sb.state / "tick.log").read_text()
+    errors = [] if r.returncode == 0 else [f"exit {r.returncode}: {r.stdout} {r.stderr}"]
+    if "dry run, dispatching nothing" not in log:
+        errors.append(f"the tick's output is not in tick.log: {log[-300:]}")
+    if log.count("old line") != 5000:
+        errors.append(f"expected 5000 old lines kept, found {log.count('old line')}")
+    return errors
+
+
+def case_wsl_starter_waits_for_docker(sb: Sandbox) -> list[str]:
+    r = run_in_wsl(sb, docker_exit=1)
+    errors = [] if r.returncode == 1 else [f"expected exit 1, got {r.returncode}"]
+    if "Docker did not answer" not in (sb.state / "tick.log").read_text():
+        errors.append("tick.log does not say that Docker is missing")
+    if sb.calls("claude"):
+        errors.append("claude ran without Docker")
+    return errors
+
+
 def spent(amount: float) -> list[dict]:
     return [{"date": TODAY, "kind": "story", "total_cost_usd": amount}, {"date": "2000-01-01", "total_cost_usd": 99}]
 
@@ -852,6 +888,8 @@ CASES = [
     ("claude plugin list printing no JSON stops the tick before any run", case_plugin_list_not_json_stops_the_tick, {}),
     ("no node on PATH stops the tick before any run", case_no_node_stops_the_tick, {}),
     ("BOB_UPDATE=0 pins bob-core", case_bob_update_off_pins_bob_core, {}),
+    ("the WSL starter runs the tick and keeps the end of its log", case_wsl_starter_runs_the_tick_and_logs, {}),
+    ("the WSL starter runs nothing while Docker is down", case_wsl_starter_waits_for_docker, {}),
 ]
 
 
