@@ -5,7 +5,7 @@ title: "The export holds what the photo check found about a member's photos"
 platform: backend
 status: pending
 depends_on: [582, 584, 454, 456]
-touches: [backend/src/main/kotlin/com/munserv/privacy, domain]
+touches: [backend/src/main/kotlin/com/munserv/privacy, backend/src/main/resources/db/migration, domain]
 ui: false
 user_facing: true
 proves: ""

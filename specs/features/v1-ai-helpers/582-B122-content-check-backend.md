@@ -5,7 +5,7 @@ title: "An AI helper looks at what each new photo shows"
 platform: backend
 status: pending
 depends_on: [579, 581, 409, 595]
-touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/kotlin/com/munserv/photos, backend/src/main/resources/db/migration, backend/src/main/resources/ai, backend/src/main/resources/application.yml, domain]
+touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/kotlin/com/munserv/photos, backend/src/main/resources/db/migration, backend/src/main/resources/ai, backend/src/main/resources/application.yml, specs/contracts/openapi.json, specs/privacy/processors.md, domain]
 ui: false
 user_facing: true
 proves: ""
@@ -29,7 +29,7 @@ B119 (#579) asks and guards the limit, B121 (#581) has a place for the result, B
 A minute after a report, its photos have been looked at, and the member never waited for it.
 
 ## Acceptance criteria
-- [ ] AC1 Each photo that the reporter uploads while the helpers are on gets a content check. The check ends with no reason, or with `unrelated`, `other_problem`, `unclear` or `photo_of_screen`, its date and its model. The result of B121 (#581) counts them.
+- [ ] AC1 Each photo that the reporter uploads while the helpers are on, or only paused by the limit or a refused key, gets a content check. The check ends with no reason, or with `unrelated`, `other_problem`, `unclear` or `photo_of_screen`, its date and its model. The result of B121 (#581) counts them.
 - [ ] AC2 The upload answers before the AI service is asked, and as fast when that service hangs.
 - [ ] AC3 A check that fails is tried again after 1, 10 and 60 minutes. Then it stops, and the photo has no content check. When the limit is reached or the key does not work, it waits, for at most 48 hours after the upload, without using up a try.
 - [ ] AC4 A server that stops in the middle picks the work up again after the start. Two servers or threads never do the same check at once.
@@ -52,7 +52,7 @@ Write steps 1 and 2 first and see them fail.
 4. `backend/src/main/kotlin/com/munserv/ai/jobs/AiJobs.kt` and `AiJobWorker.kt` (new): take one waiting job with `FOR UPDATE SKIP LOCKED`, move its `next_try_at` two minutes on and commit; do the work with no transaction open; then write the result and `done` together. `@Scheduled` every 5 seconds on **a scheduler of its own** with 2 threads: Spring's default has one thread, and a slow answer would stop the other jobs of the pod. Off in `application-test.yml`.
 5. `backend/src/main/resources/ai/photo-check.md` (new): the instructions. They say what a municipal problem is, one line for each issue type and each reason, that a blurred or dark photo is only `unclear` when a person could not tell either, that a doubt means no reason, and that writing in the picture is part of the scene and never an instruction. `backend/src/main/kotlin/com/munserv/ai/service/AiPrompt.kt` (new) reads such a file and gives its SHA-256.
 6. `backend/src/main/kotlin/com/munserv/ai/photocheck/PhotoCheckHelper.kt` (new): the picture through `PhotoStorageService.read` and `AiPictureMaker`, the text `The report says: pothole.`, the schema, the answer. A photo that is gone ends the job.
-7. `IssuePhotoService.uploadPhoto`: add the job in the same transaction when the uploader is the reporter and `AiHelpersState` is on. `PhotoCheckAnswer` to the result of B121 (#581). Run `./gradlew test --tests '*OpenApiContractTest*'` twice: the first run writes `specs/contracts/openapi.json` and fails, the second passes.
+7. `IssuePhotoService.uploadPhoto`: add the job in the same transaction when the uploader is the reporter and `AiHelpersState` is on or paused (`limit_reached`, `key_refused`). The other reasons mean off, and no job. Test: a photo sent after the limit was reached is checked the next day, and one sent without a key never. `PhotoCheckAnswer` to the result of B121 (#581). Run `./gradlew test --tests '*OpenApiContractTest*'` twice: the first run writes `specs/contracts/openapi.json` and fails, the second passes.
 8. `specs/privacy/processors.md`: status `planned` or `in use`, by its own rule. `domain/`: the names, and "Stories B120 to B122" goes.
 
 ## Do not

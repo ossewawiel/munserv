@@ -60,8 +60,9 @@ Write step 1 first and see it fail.
 ## Done when
 ```bash
 # every command must exit 0 before you finish; run this block once at the end, not after every step
-cd web && pnpm lint && pnpm typecheck && pnpm test:run && pnpm build
-pnpm test:visual
+cd mobile && dart run build_runner build --delete-conflicting-outputs
+dart format --set-exit-if-changed lib test widgetbook && flutter analyze --fatal-infos && flutter test
+flutter build apk --debug
 cd .. && python3 scripts/validate-domain-language.py
 ```
 Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`) and end with a summary of changes. If you cannot finish, set `status: blocked` and end your message with `BLOCKED: <reason>`.

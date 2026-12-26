@@ -5,7 +5,7 @@ title: "The pod chief looks after the AI key in Pod Settings"
 platform: web
 status: pending
 depends_on: [587]
-touches: [web/src/features/pod-settings, web/src/locales, design/registry/web.md]
+touches: [web/src/features/pod-settings, web/src/locales, design/registry/web.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true
 proves: ""

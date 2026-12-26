@@ -5,7 +5,7 @@ title: "No call to the AI service passes the pod's daily limit"
 platform: backend
 status: pending
 depends_on: [578, 448]
-touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/resources/db/migration, backend/src/main/resources/application.yml, specs/contracts/openapi.json, domain]
+touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/resources/db/migration, backend/src/main/resources/application.yml, specs/contracts/openapi.json, backend/src/main/kotlin/com/munserv/audit, infrastructure/ai.md, domain]
 ui: false
 user_facing: true
 proves: ""
@@ -34,7 +34,7 @@ There is one way to the AI service, and it stops at the limit.
 - [ ] AC3 A day begins at midnight in the pod's time zone. The account shows what today has cost.
 - [ ] AC4 `AiCalls` sends nothing and says why when: there is no key, the key is unreadable or was refused, the privacy notice does not name Anthropic in every language, or the limit is reached. The account shows the same reason.
 - [ ] AC5 The pod chief can test the key. The answer says whether it works, was refused, has no credit, or whether the service or the limit stands in the way. Each test writes an audit row.
-- [ ] AC6 When the service refuses the key during a call, the account says `refused`, and no helper asks again until a test works or a new key is saved.
+- [ ] AC6 When the service refuses the key during a call, the account says `refused`, and no helper asks again until a test works or a new key is saved. The test itself always goes out while a key can be read and the limit has room.
 
 ## Contract
 - `POST /api/v1/pod/ai/key/test` (`testAiKey`), pod chief, `200`: `{"result": "works"}`, or `no_key`, `key_unreadable`, `refused`, `no_credit`, `limit_reached`, `unreachable`.
@@ -51,8 +51,8 @@ Write step 1 first and see it fail.
 2. A migration, `V0NN__create_ai_calls.sql`: `id`, `pod_id`, `helper`, `model`, `day DATE`, `reserved_nano_usd BIGINT NOT NULL`, `cost_nano_usd BIGINT NULL`, `input_tokens`, `output_tokens`, `result`, the two dates, and an index on `(pod_id, day)`. Money is whole nano-dollars: one Haiku token costs 100. The table names no member, issue or photo.
 3. `backend/src/main/kotlin/com/munserv/ai/service/AiPrice.kt` (new, pure): the cost of a usage, and the highest cost of a question: `ceil(w/28) * ceil(h/28)` for each picture, one token for each byte of instructions, text and schema, 1,000 more for what the service adds, and all of `maxAnswerTokens`. Test: `AiPriceTest`, with both models and numbers worked out by hand.
 4. `backend/src/main/kotlin/com/munserv/ai/service/AiCalls.kt` (new). Set aside in a transaction of its own: lock the row of `ai_accounts` with `FOR UPDATE`, add up today's `COALESCE(cost_nano_usd, reserved_nano_usd)`, insert or refuse. Then ask, with no transaction open. Then settle in a second transaction. A row that was never settled, because the server stopped, keeps its full amount for that day.
-5. `backend/src/main/kotlin/com/munserv/ai/service/AiHelpersState.kt` (new): on, or the first reason. "Names Anthropic" is a search in the text of all languages of the notice.
-6. The test of a key asks for one word with a tiny `maxAnswerTokens` through the same way, also when the notice does not name Anthropic, because it holds no data. It uses the text `Say yes.` and no picture. Any `200` of the service means `works`.
+5. `backend/src/main/kotlin/com/munserv/ai/service/AiHelpersState.kt` (new): on, paused (`limit_reached`, `key_refused`), or off (the other reasons), with the first reason. "Names Anthropic" is a search in the text of all languages of the notice.
+6. The test of a key asks for one word with a tiny `maxAnswerTokens` through the same way, also after the key was refused and when the notice does not name Anthropic, because it holds no data. The limit holds for it too. It uses the text `Say yes.` and no picture. Any `200` of the service means `works`.
 7. The route, the two fields, and the audit row `AI_KEY_TESTED` with the result. Run `./gradlew test --tests '*OpenApiContractTest*'` twice: the first run writes `specs/contracts/openapi.json` and fails, the second passes. `infrastructure/ai.md`: `AI_INVENTED_DATA_ONLY`. `domain/ai-helper.md` and `audit.md`: the names.
 8. A test that reads the source files under `backend/src/main/kotlin`: only `AiCalls` names `AiAdvisor`, apart from the adapter and its own file.
 

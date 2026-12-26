@@ -39,7 +39,7 @@ None changes. Routes under `/api/v1/pod/ai`, as in `openapi.json`.
 ## Steps
 What the tests must show; how is yours to decide.
 1. **The way through** (portal): the page with a server that remembers what it got. Type the key, and look at what the page, the storages of the browser and the query cache hold afterwards.
-2. **The search** (server): a key with a rare text. Log everything at `TRACE`, also the SDK and the HTTP client. Go through success, a refused key, a timeout, a wrong format and a missing secret. Then search the log, the answers, the errors and all tables for each run of five characters of the rare part.
+2. **The search** (server): a key with a rare text. Send the requests over a real port, not MockMvc, so that Tomcat takes part. Set the root logger to `TRACE`, also for the SDK and the HTTP client, and leave the levels that `application.yml` pins. Go through success, a refused key, a timeout, a wrong format and a missing secret. Then search the log, the answers, the errors and all tables for each run of five characters of the rare part.
 3. **The money** (server): Use a fake server of your own on the address in `munserv.ai.base-url`, not `FakeClaude` of the building stories. It answers slowly with known token counts. The number of questions that arrive times their cost stays within the limit, and the next call after midnight in the pod's time zone goes out.
 4. **Roles** (server): each other role and a support grant, on every route under `/pod/ai`.
 5. **Faults**, at least one per test: the key in the text of the request class, the last eight characters for the last four, no audit row for the limit, the sum read without the lock, the day in UTC, the cipher left out.

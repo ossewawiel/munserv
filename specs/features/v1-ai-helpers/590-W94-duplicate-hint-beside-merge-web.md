@@ -5,7 +5,7 @@ title: "The issue page points to a likely duplicate beside the merge button"
 platform: web
 status: pending
 depends_on: [587, 542]
-touches: [web/src/features/issues, web/src/locales, design/registry/web.md]
+touches: [web/src/features/issues, web/src/locales, design/registry/web.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true
 proves: ""

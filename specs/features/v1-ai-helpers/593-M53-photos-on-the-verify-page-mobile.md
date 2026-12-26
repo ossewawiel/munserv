@@ -5,7 +5,7 @@ title: "A ground admin sees the report's photos and what needs a look"
 platform: mobile
 status: pending
 depends_on: [582]
-touches: [mobile/lib/features/verification, mobile/lib/features/issues, mobile/lib/l10n, mobile/test, mobile/widgetbook, design/registry/mobile.md, domain/language.yaml]
+touches: [mobile/lib/shared/models, mobile/lib/features/verification, mobile/lib/features/issues, mobile/lib/l10n, mobile/test, mobile/widgetbook, design/registry/mobile.md, domain/language.yaml]
 ui: true
 user_facing: true
 proves: ""
@@ -64,8 +64,9 @@ Write each test before its code.
 ## Done when
 ```bash
 # every command must exit 0 before you finish; run this block once at the end, not after every step
-cd web && pnpm lint && pnpm typecheck && pnpm test:run && pnpm build
-pnpm test:visual
+cd mobile && dart run build_runner build --delete-conflicting-outputs
+dart format --set-exit-if-changed lib test widgetbook && flutter analyze --fatal-infos && flutter test
+flutter build apk --debug
 cd .. && python3 scripts/validate-domain-language.py
 ```
 Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`) and end with a summary of changes. If you cannot finish, set `status: blocked` and end your message with `BLOCKED: <reason>`.
@@ -81,6 +82,7 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
     - "`python3 scripts/fake-ai.py --background --photo-check unclear`"
     - 'As John Doe, send {"type": "pothole", "sectorId": "550e8400-e29b-41d4-a716-446655440001", "latitude": -26.1381, "longitude": 27.9846} at http://localhost:8080/swagger-ui/index.html#/Issues/createIssue.'
     - Upload a picture to it at http://localhost:8080/swagger-ui/index.html#/Photos/uploadPhoto and wait ten seconds.
+    - As the sector admin, ask for a verification of that issue at http://localhost:8080/swagger-ui/index.html#/Verifications/requestVerification, with the ground admin as the person.
     - Log in to the app as the ground admin and open that verification.
     - Tap the photo, go back, and confirm the issue.
   expect: The photo says that it needs a look because it is unclear, opens in full size, and confirming works.

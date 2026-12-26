@@ -7,7 +7,7 @@ Plan steps: S66, S67, S68. Read `spec.md` in this folder for the decisions.
 |---|---|---|---|
 | 0 | B117 (#577) and I31 (#594). They wait for nothing | `backend-implementer`; main session with a separate agent | merged |
 | 1 | B118 (#578), then B119 (#579) after #448, then I32 (#595). Beside them B120 (#580) and B121 (#581), after the photo stories of M1 and M2 | `backend-implementer`; main session for I32 | merged |
-| 2 | B122 (#582), then B124 (#584), then B125 (#585) and B126 (#586). B123 (#583) beside them | `backend-implementer` | merged |
+| 2 | B122 (#582), then B124 (#584), then B125 (#585) and B126 (#586). B123 (#583) beside B122, and before B126. B122 and B123 both write `openapi.json`, so one of them merges master and runs `OpenApiContractTest` again | `backend-implementer` | merged |
 | 3 | W91 (#587), M51 (#591) | `web-implementer`, `mobile-implementer` | merged |
 | 4 | W92 (#588), W93 (#589), W94 (#590), M52 (#592), M53 (#593) | `designer`, then the implementers | the owner's look, an approved canvas, merged |
 | 5 | I33 (#596) | main session | **the owner's API key**; a verdict inside the marks |
@@ -33,7 +33,7 @@ I31 (#594), I32 (#595) and I33 (#596) belong to the main session. The agent that
 | B123 (#583) | B119 (#579), #397, #398, I32 (#595) | The one way to the service; the counter per hour; the format check; the fake service |
 | B124 (#584) | B122 (#582), #532, #533 | The table of jobs; the merge and its rules |
 | B125 (#585) | B122 (#582), B124 (#584), #454, #456 | The tables; export, erasure and retention |
-| B126 (#586) | B122 (#582), B124 (#584), I31 (#594) | The questions to measure; the photos |
+| B126 (#586) | B122 (#582), B123 (#583), B124 (#584), I31 (#594) | The questions to measure; the photos |
 | W91 (#587) | B119 (#579), B124 (#584) | The routes |
 | W92 (#588) | W91 (#587) | The hooks |
 | W93 (#589) | #402, B122 (#582) | The photo check on the page; the reasons |

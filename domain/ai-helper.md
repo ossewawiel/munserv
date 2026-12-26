@@ -19,6 +19,8 @@ Each pod uses its own account at the AI provider. The pod chief manages it in Po
 
 The helpers are **on** when the pod has a working AI key and its [privacy notice](privacy-notice.md) names the AI provider in every language. A pod with invented data only, such as the demo, has a server setting that takes the place of the second condition. There is no other switch: removing the key turns them off.
 
+They are **paused** while the daily AI limit is used up or the provider refuses the key. Nothing new shows then. A photo check or a duplicate hint for a photo that arrives in a pause waits for at most 48 hours; a report suggestion does not wait.
+
 ## Code names
 None yet. Stories B117 to B124 add the package `com.munserv.ai`, and the names here and in `language.yaml`.
 

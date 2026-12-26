@@ -42,7 +42,7 @@ Three quiet helpers: a photo that needs a look says so, a member gets a proposal
 | Processor | Anthropic, `api.anthropic.com`, the row in `specs/privacy/processors.md`, status `off` until a pod uses it | B117 (#577) writes it, #468 checks hosts |
 | Proof of the numbers | A run by hand writes `results.json`. An ordinary test compares it with the instructions, the model and the manifest | No cost at night, and no old verdict for new instructions |
 | Pass marks for the pairs | 8 in 10 of the same fault, at most 1 in 20 of different ones | v1 gives no number. A wrong hint costs trust, a missing one costs a minute |
-| Size of the photo set | About 270 photos, and 75 pairs that partly use them; at least 100 honest and 30 unrelated in the part kept back | 150 in two parts would leave about 60 honest ones, where one photo is 1.7 in 100 |
+| Size of the photo set | About 270 photos, and 88 pairs that partly use them; at least 100 honest and 30 unrelated in the part kept back | 150 in two parts would leave about 60 honest ones, where one photo is 1.7 in 100 |
 
 ## What it costs
 A photo check on Haiku is about 2,000 tokens in and 200 out: $0.0003. $1 a day is some 3,000 checks, less while many wait at once. Sonnet costs about twenty times that.

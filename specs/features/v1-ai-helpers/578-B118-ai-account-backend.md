@@ -5,7 +5,7 @@ title: "The pod chief saves, limits and removes the pod's AI key"
 platform: backend
 status: pending
 depends_on: [577]
-touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/kotlin/com/munserv/audit, backend/src/main/resources/db/migration, backend/src/main/resources/application.yml, specs/contracts/openapi.json, domain]
+touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/kotlin/com/munserv/audit, backend/src/main/resources/db/migration, backend/src/main/resources/application.yml, specs/contracts/openapi.json, infrastructure/ai.md, domain]
 ui: false
 user_facing: true
 proves: ""
@@ -31,7 +31,7 @@ The pod has an AI account that only the pod chief can touch, and nobody can read
 ## Acceptance criteria
 - [ ] AC1 The pod chief can save a key, replace it, remove it, and set a daily limit from $0.10 to $100.00. Without a choice the limit is $1.00. Other roles get `403`, and a support grant too.
 - [ ] AC2 The key stands in the database only as AES-256-GCM, with a new nonce each time. A copy of the table without `AI_KEY_SECRET` gives nothing.
-- [ ] AC3 No answer, no log line at any level and no audit row holds more of the key than its last four characters.
+- [ ] AC3 No answer and no log line at any level holds more of the key than its last four characters. An audit row holds none of it.
 - [ ] AC4 Without `AI_KEY_SECRET` the backend starts, and saving a key answers `409` with the reason `secret_missing`. A secret that is not 32 bytes in Base64 stops the start with a clear message.
 - [ ] AC5 After the secret was replaced, the account says that the key is `unreadable`. Saving the key again mends it; nothing else is needed.
 - [ ] AC6 Saving, replacing or removing the key and changing the limit each write one audit row with the pod chief as actor. A refused call writes none.
@@ -46,7 +46,7 @@ Setting: `munserv.ai.key-secret: ${AI_KEY_SECRET:}`.
 
 ## Steps
 Write step 1 first and see it fail.
-1. `backend/src/test/kotlin/com/munserv/ai/api/AiAccountTest.kt` (new; class annotations of `AdminManagementWardScopeTest`): one test per criterion. For AC3, put a Logback appender on the root logger at `TRACE`, save a key with a rare text, and search the log, every answer and every column of the database for it.
+1. `backend/src/test/kotlin/com/munserv/ai/api/AiAccountTest.kt` (new; class annotations of `AdminManagementWardScopeTest`): one test per criterion. For AC3, put a Logback appender on the root logger at `TRACE`, save a key with a rare text, and search the log, every answer and every column of the database for it. MockMvc never reaches Tomcat, whose `org.apache.coyote` logs the raw bytes of a request at `TRACE`. So one more test saves a key over a real port (`RANDOM_PORT`) and searches the log, and `application.yml` pins `org.apache.coyote: INFO`.
 2. A migration with the next free number, `V0NN__create_ai_accounts.sql`: `ai_accounts` with `pod_id` as primary key and reference to `pods`, `key_ciphertext BYTEA`, `key_nonce BYTEA`, `key_last_four VARCHAR(4)`, `key_saved_at`, `key_refused_at`, all null without a key, `daily_limit_nano_usd BIGINT NOT NULL DEFAULT 1000000000`, and the two dates every table has. A check says that the first four are all there or all null. A second migration file adds the audit actions with `ALTER TYPE … ADD VALUE`, because a new value cannot be used in the transaction that adds it.
 3. `backend/src/main/kotlin/com/munserv/ai/service/KeyCipher.kt` (new, `javax.crypto`): `encrypt(key, podId)` and `decrypt(…)`, sealed results `NoSecret` and `Unreadable`. The pod id is the additional data. Test: `KeyCipherTest`: round trip, two nonces for one key, another secret, another pod, one changed byte.
 4. `backend/src/main/kotlin/com/munserv/ai/domain/AiAccount.kt`, `ai/repository/AiAccountRepository.kt` (`NamedParameterJdbcTemplate`, never a raw key as a parameter), `ai/service/AiAccountService.kt` (`@Transactional`, with the audit row in the same transaction).
