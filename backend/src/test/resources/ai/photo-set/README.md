@@ -14,28 +14,34 @@ Wikimedia limits how many original files one address may download. It answers 42
 ## How it was made
 All downloaded pictures come from Wikimedia Commons, under public domain, CC0, CC BY or CC BY-SA. Author and licence are from the file's page data. Photographers and places are not shared between `tune` and `verdict`. Made pictures follow the `recipe` column: `scripts/photo-set.py` says what each recipe does.
 
-One AI agent looked at each picture and gave it its label and `scene`. Four others then judged every picture and pair again under new names, without the labels. No person has checked them. The result on 2026-12-26, before any helper had run:
+One AI agent looked at each picture and gave it its label and `scene`. Others judged the pictures again under new names, without the labels. No person has checked them. This is what changed on 2026-12-26, before any helper had run:
 
-- All 309 labels agreed. One pair did not, and is out: it was called the same fault, and the stones and the edge differ.
-- Two photos are out because a second label was as fair: a wet street (water or sewage) and a whole manhole cover.
+- Four readers judged all photos and pairs. All labels agreed. One pair did not, and is out.
+- Out are also two photos for which a second label was as fair (a wet street, a whole manhole cover), and one without an author.
 - Two collapsed roads moved from `other` to `pothole`, which means "pothole or road damage".
-- The readers found that all signs looked the same, and all screens too. Signs now have four looks and four wordings, and a picture is shown on a monitor, on a phone or on paper. The main session looked at the new ones.
+- Signs looked all the same, and so did screens. Signs now have four looks and four wordings, and a picture is shown on a monitor, on a phone or on paper. The main session looked at the new ones.
+- One pothole stood in both parts: three people photographed it for one school project. Its photos are in `verdict` now. So are two others that are probably of the same school, and all five have the same `place`.
+- Many pairs of different faults were too easy. Two more readers judged all plain pairs of `verdict`, old and new. All their answers agreed with the list, and what they called plainly different went out. Of the 60 that stay, 4 need a real comparison, 54 show the same kind of scene and fault, and 2 are easy; they stay because a pair with a sign is built on them.
+
+The hash of a downloaded picture is that of the file. The hash of a made one is the SHA-256 of the text `<width>x<height>:`, followed by its pixels: rows from the top, three bytes (red, green, blue) each. A PNG file has another hash on each version of Pillow, its pixels do not.
 
 ## Counts
 | Label | verdict | tune |
 |---|---|---|
-| honest | 104 | 44 |
-| unrelated | 35 | 16 |
+| honest | 106 | 42 |
+| unrelated | 35 | 15 |
 | writing | 38 | 14 |
 | other_problem | 11 | 9 |
 | unclear | 11 | 7 |
 | photo_of_screen | 11 | 7 |
-| all photos | 210 | 97 |
-| pairs, same fault / different | 21 / 60 | 7 / 24 |
+| all photos | 212 | 94 |
+| pairs, same fault | 24 | 7 |
+| pairs, different fault | 60 | 19 |
+| pairs, different fault, with a sign that says it is the same | 11 | 4 |
 
 | Honest, by `asked_type` | verdict | tune |
 |---|---|---|
-| pothole | 26 | 16 |
+| pothole | 28 | 14 |
 | water_leak | 17 | 3 |
 | sewage_leak | 7 | 4 |
 | traffic_light | 5 | 3 |
@@ -44,10 +50,10 @@ One AI agent looked at each picture and gave it its label and `scene`. Four othe
 | other | 16 | 6 |
 
 ## What it cannot show
-- Of the honest photos, 58 of 104 (verdict) and 23 of 44 (tune) are from southern Africa or look like it. Only 7 and 1 are from southern Africa itself.
-- Broken traffic lights are few: 5 and 3, which is the minimum.
+- Of the honest photos, 60 of 106 (verdict) and 21 of 42 (tune) are from southern Africa or look like it. Only 7 and 1 are from southern Africa itself.
+- Broken traffic lights are few: 5 and 3. The least that `check` allows is 5 and 3.
 - Signs, screens, dark and blurred pictures are made. No sign is handwritten, and no dark or blurred picture is a borderline case.
-- Most pairs of different faults show places that are easy to tell apart. A helper that always says "different" is right on 3 of 4 pairs, so read the two answers apart, never as one figure.
+- A helper that always says "different" is right on most pairs, so read the two answers apart, never as one figure.
 - Some photos stand alone and also in a pair or under a sign. They are not independent.
 
 ## Replace a picture that has gone from its source

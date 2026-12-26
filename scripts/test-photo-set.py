@@ -14,7 +14,7 @@ import unittest
 import urllib.error
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 SCRIPT = Path(__file__).resolve().parent / "photo-set.py"
 spec = importlib.util.spec_from_file_location("photo_set", SCRIPT)
@@ -123,6 +123,31 @@ class RuleTests(unittest.TestCase):
         self._one_error("a claim needs different faults")
         self.pairs = [{**p, "second": "verdict-w0"} if p["id"] == "verdict-p-claim3" else p for p in whole]
         self._one_error("writing stands on the second picture")
+
+    def test_too_few_honest_photos_of_a_type_is_an_error(self) -> None:
+        lights = [p["id"] for p in self.photos if p["part"] == "tune" and p["label"] == "honest"
+                  and p["asked_type"] == "traffic_light"]
+        for name in lights[2:]:
+            self._change(name, asked_type="pothole")
+        self._one_error("tune has 2 honest photos of traffic_light, and needs 3")
+
+    def test_honest_photos_cover_light_ground_distance_and_focus(self) -> None:
+        for word, other in (("dusk", "day"), ("wet", "dry"), ("far", "near"), ("soft", "sharp")):
+            with self.subTest(word=word):
+                self.photos = [{**p, "scene": p["scene"].replace(word, other)} for p in whole_set()[0]]
+                self._one_error(f"has no honest photo that is {word}")
+
+    def test_a_photo_names_its_author_its_place_and_an_https_source(self) -> None:
+        for key in ("author", "place"):
+            with self.subTest(key=key):
+                self.photos, _ = whole_set()
+                self._change("verdict-h1", **{key: " "})
+                self._one_error("author and place are needed")
+        for key in ("source_page", "file_url"):
+            with self.subTest(key=key):
+                self.photos, _ = whole_set()
+                self._change("verdict-h1", **{key: "http://x.example/a"})
+                self._one_error("must be https links")
 
     def test_claimed_pairs_do_not_count_as_plain_ones(self) -> None:
         self.pairs = [p for p in self.pairs if p["id"] != "verdict-p-no39"]
@@ -279,6 +304,38 @@ class PictureTests(unittest.TestCase):
     def test_a_file_that_is_gone_does_not_stop_the_others(self) -> None:
         failed, _, _ = self._fetch_all([photo_set.PhotoSetError("HTTP 404"), b"p2", b"p3"])
         self.assertEqual(failed, {"p1": "HTTP 404"})
+
+    def test_a_download_that_breaks_off_is_tried_again(self) -> None:
+        def answer(data: bytes) -> MagicMock:
+            response = MagicMock(headers={"Content-Length": "5"})
+            response.__enter__.return_value = response
+            response.read.return_value = data
+            return response
+
+        with patch.object(photo_set.urllib.request, "urlopen", side_effect=[answer(b"abc"), answer(b"abcde")]):
+            self.assertEqual(photo_set.download("https://x.example/a.jpg"), b"abcde")
+        with patch.object(photo_set.urllib.request, "urlopen", side_effect=lambda *_, **__: answer(b"abc")), \
+                self.assertRaisesRegex(photo_set.PhotoSetError, "broke off after 3 of 5"):
+            photo_set.download("https://x.example/a.jpg")
+
+    def test_a_made_picture_that_was_cut_short_is_made_again(self) -> None:
+        row = made("b", "a", "dark:8", sha256=self._make("dark:8"))
+        self.assertEqual(photo_set.make_all([self.source, row], self.folder), {})
+        whole = (self.folder / "b.png").read_bytes()
+        for size in (0, 10, len(whole) // 2):
+            with self.subTest(size=size):
+                (self.folder / "b.png").write_bytes(whole[:size])
+                self.assertEqual(photo_set.make_all([self.source, row], self.folder), {})
+                self.assertEqual((self.folder / "b.png").read_bytes(), whole)
+        self.assertEqual(list(self.folder.glob("*.part")), [])
+
+    def test_a_replaced_source_takes_its_made_pictures_with_it(self) -> None:
+        row = made("b", "a", "dark:8", sha256=self._make("dark:8"))
+        photo_set.make_all([self.source, row], self.folder)
+        photo_set.drop_outdated([self.source, row], self.folder)
+        self.assertTrue((self.folder / "b.png").is_file())
+        photo_set.drop_outdated([{**self.source, "sha256": sha("another file")}, row], self.folder)
+        self.assertFalse((self.folder / "b.png").exists())
 
     def test_an_unknown_recipe_is_refused(self) -> None:
         for recipe in ("", "dark", "dark:-1", "dark:x", "paint:3"):

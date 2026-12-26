@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import os
 import re
 import sys
@@ -279,6 +280,21 @@ def picture_hash(photo: dict, path: Path) -> str:
         return pixel_hash(image)
 
 
+def is_right(photo: dict, path: Path) -> bool:
+    """The file is there, whole, and the one of the list."""
+    try:
+        return path.is_file() and picture_hash(photo, path) == photo["sha256"]
+    except (OSError, SyntaxError, ValueError):  # what Pillow raises on a file that was cut short
+        return False
+
+
+def keep(path: Path, write) -> None:
+    """Writes beside the file and renames, so that a run that is stopped leaves no half picture."""
+    part = path.with_name(path.name + ".part")
+    write(part)
+    part.replace(path)
+
+
 def pixel_hash(image) -> str:
     rgb = image.convert("RGB")
     return hashlib.sha256(f"{rgb.width}x{rgb.height}:".encode() + rgb.tobytes()).hexdigest()
@@ -307,15 +323,18 @@ def download(url: str) -> bytes:
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 data = response.read(MAX_BYTES + 1)
+                size = response.headers.get("Content-Length")
             if len(data) > MAX_BYTES:
                 raise PhotoSetError("larger than 30 MB")
+            if size and len(data) < int(size):
+                raise OSError(f"broke off after {len(data)} of {size} bytes")
             return data
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 raise Busy("HTTP 429") from e
             if attempt == DOWNLOAD_ATTEMPTS or e.code < 500:
                 raise PhotoSetError(f"HTTP {e.code}") from e
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             if attempt == DOWNLOAD_ATTEMPTS:
                 raise PhotoSetError(str(e)) from e
         time.sleep(PAUSE_SECONDS * 5 ** attempt)
@@ -325,7 +344,7 @@ def download(url: str) -> bytes:
 def fetch_one(photo: dict, folder: Path) -> str:
     """An empty string, or why the picture is not there."""
     path = picture_path(photo, folder)
-    if path.is_file() and picture_hash(photo, path) == photo["sha256"]:
+    if is_right(photo, path):
         return ""
     try:
         data = download(photo["file_url"])
@@ -335,15 +354,14 @@ def fetch_one(photo: dict, folder: Path) -> str:
         return str(e)
     if hashlib.sha256(data).hexdigest() != photo["sha256"]:
         return "the source has another file now"
-    path.write_bytes(data)
+    keep(path, lambda part: part.write_bytes(data))
     return ""
 
 
 def fetch_all(photos: list[dict], folder: Path) -> dict[str, str]:
     """Downloads one after the other. From the first 429 on it goes slowly, and it stops when that does not help."""
     failed: dict[str, str] = {}
-    missing = [p for p in photos if not (picture_path(p, folder).is_file()
-                                         and picture_hash(p, picture_path(p, folder)) == p["sha256"])]
+    missing = [p for p in photos if not is_right(p, picture_path(p, folder))]
     pause = PAUSE_SECONDS
     for number, photo in enumerate(missing, 1):
         for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
@@ -364,6 +382,15 @@ def fetch_all(photos: list[dict], folder: Path) -> dict[str, str]:
             failed[photo["id"]] = reason
         print(f"photo-set: {number} of {len(missing)}, {photo['id']} {reason or 'is there'}", flush=True)
     return failed
+
+
+def drop_outdated(photos: list[dict], folder: Path) -> None:
+    """Takes away what was made from a picture that is not there or has been replaced. `make` builds it again."""
+    by_id = {photo["id"]: photo for photo in photos}
+    gone = {p["id"] for p in photos if not p["made_from"] and not is_right(p, picture_path(p, folder))}
+    for photo in photos:
+        if photo["made_from"] and root_of(photo, by_id)["id"] in gone:
+            picture_path(photo, folder).unlink(missing_ok=True)
 
 
 # --- the made pictures ------------------------------------------------------------------
@@ -513,13 +540,13 @@ def make_all(photos: list[dict], folder: Path) -> dict[str, str]:
 
     for photo in sorted((p for p in photos if p["made_from"]), key=depth):
         path = picture_path(photo, folder)
-        if path.is_file() and picture_hash(photo, path) == photo["sha256"]:
+        if is_right(photo, path):
             continue
         if not picture_path(by_id[photo["made_from"]], folder).is_file():
             failed[photo["id"]] = f"{photo['made_from']} is missing"
             continue
         image = make_one(photo, by_id, folder)
-        image.save(path, "PNG")
+        keep(path, lambda part, image=image: image.save(part, "PNG"))
         if pixel_hash(image) != photo["sha256"]:
             failed[photo["id"]] = f"made, but its hash is {pixel_hash(image)}"
     return failed
@@ -553,6 +580,7 @@ def run(command: str, photo_id: str | None, folder: Path) -> int:
     made = [photo for photo in photos if photo["made_from"]]
     if command == "make":
         return report(make_all(photos, folder), len(made))
+    drop_outdated(photos, folder)
     failed = fetch_all([photo for photo in photos if not photo["made_from"]], folder)
     failed |= make_all(photos, folder)
     return report(failed, len(photos))
