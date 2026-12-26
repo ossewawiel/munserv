@@ -10,9 +10,9 @@ ui: true
 user_facing: true
 proves: ""
 eyeball_exempt: [AC5]
-design_canvas: ""
+design_canvas: "https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi"
 design_artboards: [PhoneHomeLight, PhoneHomeDark, PhoneIssuesLight, PhoneIssuesDark, PhoneMessagesLight, PhoneMessagesDark, PhoneMyReportsLight, PhoneMyReportsDark, PhoneLoginLight, PhoneLoginDark, PhoneLoginKeyboardLight, PhoneLoginKeyboardDark, PhoneStepLight, PhoneStepDark, PhoneStepKeyboardLight, PhoneStepKeyboardDark, PhoneHeadsLight, PhoneHeadsDark, PhoneTabsLight, PhoneTabsDark, PhoneLargeTextHome, PhoneLargeTextLongName, PhoneLargeTextStep]
-design_approved: false
+design_approved: true
 created_by: feature-planner
 created_at: "2026-12-26"
 files_changed: []
