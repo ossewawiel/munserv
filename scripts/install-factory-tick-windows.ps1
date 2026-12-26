@@ -6,9 +6,9 @@
 param(
     [Parameter(Mandatory)][string]$Distro,
     [Parameter(Mandatory)][string]$Repo,
-    [Parameter(Mandatory)][int]$FirstHour,
-    [Parameter(Mandatory)][int]$LastHour,
-    [Parameter(Mandatory)][int]$EveryHours,
+    [Parameter(Mandatory)][ValidateRange(0, 23)][int]$FirstHour,
+    [Parameter(Mandatory)][ValidateRange(0, 23)][int]$LastHour,
+    [Parameter(Mandatory)][ValidateRange(1, 24)][int]$EveryHours,
     [switch]$Disabled
 )
 $ErrorActionPreference = 'Stop'

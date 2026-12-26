@@ -133,7 +133,7 @@ The next tick applies open switches, oldest first, then answers and closes each 
 
 **Weekly retro.** On Mondays (`RETRO_WEEKDAY`), the day's first tick runs `claude -p "/factory-retro"` on Opus before the clerk, capped at `RETRO_BUDGET_USD` ($5). It runs once a day: a `retro` line in today's ledger or a `specs/metrics/last-retro` of today skips it, and a failed retro never stops the tick. The skill (`.claude/skills/factory-retro/SKILL.md`) reads the evidence since `last-retro` through `scripts/retro-gather.py`. The evidence is reviewer and design-reviewer verdicts on merged PRs, `source:eyeball`, `source:review` and `source:smoke` issues, red CI logs, `BLOCKED:` reasons, the ledger and the cost meter. It clusters the findings and names the earliest check that missed each cluster. It lands one fix per cluster, choosing in this order: hook or lint rule, skill line, card line, accept. It writes `specs/metrics/retro-<date>.md` with card and skill sizes and opens one PR. Unattended runs cannot write under `.claude/`, so a skill, agent or hook fix arrives as a proposal in the PR body for you to land. Run it by hand with `/factory-retro` in a session, or preview the evidence with `python3 scripts/retro-gather.py`.
 
-All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. A later move to a server or to GitHub Actions changes that file only.
+All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. A later move to a server or to GitHub Actions needs its own copy of that file and something that starts the tick.
 
 **On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm and Flutter and names the Android SDK and the JDK.
 
@@ -142,13 +142,13 @@ All settings live in `~/.config/munserv-factory/tick.env`. The template is `infr
 scripts/install-factory-tick.sh
 # Install it without starting it on its hours
 scripts/install-factory-tick.sh --disabled
-# Run one tick now
+# Run one tick now; it prints its output when it ends
 scripts/factory-tick-wsl.sh
-# Read what the last ticks printed
+# Read what the last ticks printed; add -f to follow one that runs
 tail -n 80 ~/.local/state/munserv-factory/tick.log
 ```
 
-The task wakes the PC and keeps it awake until the tick ends (`scripts/factory-tick-windows.ps1`). It needs you logged in, also behind a locked screen, and Docker Desktop running. In PowerShell, `Get-ScheduledTaskInfo 'MunServ factory tick'` shows the last and the next run, and `Disable-ScheduledTask 'MunServ factory tick'` stops it.
+The task wakes the PC and keeps it awake until the tick ends (`scripts/factory-tick-windows.ps1`). It needs you logged in, also behind a locked screen, and Docker Desktop running: without Docker the tick waits 3 minutes, then stops and says so in the Factory log issue. A tick that runs longer than 345 minutes is ended. In PowerShell, `Get-ScheduledTaskInfo 'MunServ factory tick'` shows the last and the next run (its result is always 0; the exit code of each run is in `%LOCALAPPDATA%\munserv-factory\starts.log`), and `Disable-ScheduledTask 'MunServ factory tick'` stops it.
 
 **On Linux:**
 

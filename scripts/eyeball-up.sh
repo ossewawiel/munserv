@@ -14,6 +14,12 @@ if [[ $# -ne 1 || ! "$1" =~ ^[0-9]+$ ]]; then
 fi
 PR="$1"
 
+# The factory's PC runs no services: the console and its firewall rule live on the laptop.
+if [[ -n "${WSL_DISTRO_NAME:-}" ]]; then
+  echo "$0: not in WSL. Run it on the laptop: scripts/eyeball-up.sh $PR" >&2
+  exit 2
+fi
+
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${CONSOLE_PORT:-3999}"
 UNIT="${CONSOLE_UNIT:-munserv-console}"

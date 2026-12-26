@@ -4,7 +4,8 @@
 #
 # Copies infrastructure/systemd/tick.env.example to ~/.config/munserv-factory/tick.env when that
 # file does not exist yet, then writes the units or the task from their templates. Rerun it after changing
-# the hours in tick.env, after the checkout moves, or after the toolchain PATH changes.
+# the hours in tick.env, after the checkout moves, after the toolchain PATH changes, or after
+# factory-tick-windows.ps1 changes: the Windows task runs a copy of it.
 #
 # Usage: scripts/install-factory-tick.sh [--disabled]
 #        --disabled (WSL only) registers the task without starting it on its hours.
