@@ -36,7 +36,7 @@ A pod chief can finish the step on the pod's outline in the portal.
 - [ ] AC5 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. It waits for the owner's pick of a look (`design/direction.md`). States needed in Pod Settings: no outline yet, an outline that is drawn, drawing, unsaved changes, a refusal with names, loading, and the error state.
+Match artboard: to be produced by designer, in `design/canvases/v1-wards-sectors/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed in Pod Settings: no outline yet, an outline that is drawn, drawing, unsaved changes, a refusal with names, loading, and the error state.
 
 ## Contract
 Through W45: `useBoundaries` reads the outline, and `useSavePodBoundary` sends `PUT /pod/boundary`, pod chief only. A refusal is a `SaveProblem`; `excludes` carries the names of the wards and sectors that would fall outside.

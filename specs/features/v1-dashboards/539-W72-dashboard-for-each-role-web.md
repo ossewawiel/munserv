@@ -38,7 +38,7 @@ All six roles see a filled page after login.
 - [ ] AC7 Loading, an error with Retry, and an area without issues each have their own state. The texts exist in English, Afrikaans and isiZulu, and lint, typecheck, tests, build, the budgets and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the dashboard of a pod, a ward and a sector, each full, loading, with an error, and for an area without issues; no fix in 90 days; the pod chief's extra numbers and the set-up banners. Fixed this month stands on top. Leave room for the lists and the map of W73 (#540). Show it at desktop, tablet and phone width.
+Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the dashboard of a pod, a ward and a sector, each full, loading, with an error, and for an area without issues; no fix in 90 days; the pod chief's extra numbers and the set-up banners. Fixed this month stands on top. Leave room for the lists and the map of W73 (#540). Show it at desktop, tablet and phone width.
 
 ## Contract
 Through `useAreaDashboard()` of W70 (#537). The five numbers for the pod chief come from `usePodDashboard`, which only a pod chief may call (#114).

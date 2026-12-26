@@ -19,6 +19,7 @@ from pathlib import Path
 MILESTONES = {
     "M1": "v1-security", "M2": "v1-photos", "M3": "v1-performance", "M4": "v1-wards-sectors", "M5": "v1-demo-stack",
     "M6": "v1-privacy", "M8": "v1-notifications", "M9": "v1-dashboards", "M10": "v1-reports", "M11": "v1-ai-helpers",
+    "LOOK": "v1-look",
 }
 BUILDING = {"status:in-progress", "status:review"}
 

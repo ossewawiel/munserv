@@ -47,7 +47,7 @@ PROOF-M4-2 waits for no screen. Both proofs need PR #393 on master.
 | B47, `AdminController` | FIX379B (#379); M3 may rewrite the heat query | `depends_on` for #379, `touches` for M3. B47 adds a check before the query and does not change the query |
 | B44, the sector of a dashboard count | M9 | B44 changes only what counts as a ward or sector |
 | `openapi.json` | Every story that writes it | `touches`. After a merge from master, run `OpenApiContractTest` again; do not merge the JSON by hand |
-| W48, W49, `translation.json` and `design/registry/web.md` | W34 (#401), W35 (#402), the new look (S63 to S65) | `touches`; all wait for the same pick |
+| W48, W49, `translation.json` and `design/registry/web.md` | W34 (#401), W35 (#402), the new look (S63 to S65) | `touches`; the page of the look comes first (`depends_on`) |
 | B40, start commands in the cards | B16 (#395) | `depends_on` |
 
 ## After the merge

@@ -36,7 +36,7 @@ The ground admin knows what the reporter saw, and what the pod noticed.
 - [ ] AC5 When the photos or the checks do not load, the ground admin can still verify.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`, at 390x844. It waits for the owner's pick of a look (`design/direction.md`). States needed on the verify page: one photo that needs a look with one reason and with three; a photo that looks right; no result; three photos with different results; photos that did not load.
+Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`, at 390x844. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed on the verify page: one photo that needs a look with one reason and with three; a photo that looks right; no result; three photos with different results; photos that did not load.
 
 ## Contract
 From B121 (#581), `GET /issues/{issueId}/photos`, for a ground admin who may verify:

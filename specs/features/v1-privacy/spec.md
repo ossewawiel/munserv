@@ -97,7 +97,7 @@ New: `privacy-notice.md`, `consent.md`, `personal-data.md` (export, erasure, ret
 Found in the code: location services of Google on Android and of the browser, Google's Android backup, Cloudflare (the tunnel of M5, and R2 in code until #409). From the plan: the photo store, the backup storage, the alert service, and GitHub. I23 gives each a row.
 
 ## Design
-Four stories change a screen: W53, W54, M39 and M40. They wait for the owner's pick of a look, `design/direction.md`, and an approved canvas in `design/canvases/v1-privacy/`. Everything without a screen can be built before that.
+Four stories change a screen: W53, W54, M39 and M40. They follow `design/direction.md` and wait for an approved canvas in `design/canvases/v1-privacy/`. Everything without a screen can be built before that.
 
 ## Known limits
 - A nickname, or a name in a text that is not linked to the member, is not found.

@@ -36,7 +36,7 @@ The third tab shows where the time goes.
 - [ ] AC5 Loading and an error with Retry have their own state. A short sentence says what a median is, in three languages. No other tab's request goes out, and lint, typecheck, tests, build, the budgets and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Wait for the owner's pick of a look (`design/direction.md`). `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: both medians, one missing, both missing; the comparison with one, two and eight sectors, one without any issue; a sector without the table; loading; an error. Show it at desktop, tablet and phone width.
+Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Draw it by `design/direction.md`. The build waits for an approved canvas. `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: both medians, one missing, both missing; the comparison with one, two and eight sectors, one without any issue; a sector without the table; loading; an error. Show it at desktop, tablet and phone width.
 
 ## Contract
 `useReportPerformance(target)` of W86 (#559). `medianDays` and `sectors` can be missing.

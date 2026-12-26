@@ -77,7 +77,7 @@ New: `GET /issues/map` (B33). No other route changes its shape.
 `domain/issue.md` gains the **map area**. No new enum value.
 
 ## Design
-No story of this feature waits for the look: M28 (#480) went to `v1-look`. I17 keeps the picture and changes its files; its PR shows both, with the difference in numbers. By calculation no visual baseline moves. If one does, the owner's `design-approved` label is needed, once, on that PR.
+No story of this feature waits for a canvas: M28 (#480) went to `v1-look`. I17 keeps the picture and changes its files; its PR shows both, with the difference in numbers. By calculation no visual baseline moves. If one does, the owner's `design-approved` label is needed, once, on that PR.
 
 W37 shows an existing error message where a white page was. W39 and M27 load other issues on the same map. None of them adds a look, so none needs a canvas.
 

@@ -36,7 +36,7 @@ A member can always find the notice, and a member who has not accepted the curre
 - [ ] AC5 The texts around the notice stand in the `.arb` files. Widgetbook shows the states, and analyze, tests and goldens pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the notice from Profile in each language, loading, and without signal; the same notice when it asks to be accepted, while it sends, when it changed meanwhile, and when sending fails; the entry on Profile.
+Match artboard: to be produced by designer, in `design/canvases/v1-privacy/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the notice from Profile in each language, loading, and without signal; the same notice when it asks to be accepted, while it sends, when it changed meanwhile, and when sending fails; the entry on Profile.
 
 ## Contract
 Through M38 (#462): `privacyNotice(NoticeLanguage)`, `noticeToAccept` and `PrivacyActions.accept`. An empty line in a section's `text` separates paragraphs. No other API.

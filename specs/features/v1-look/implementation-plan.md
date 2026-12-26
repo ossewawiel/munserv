@@ -18,7 +18,7 @@ A tick of the factory never starts the designer. A session with `/factory run` d
 ## Dependencies
 | Story | Waits for | Reason |
 |---|---|---|
-| W95 (#615) | nothing | The first on the web |
+| W95 (#615) | #558 | The first on the web. W85 adds a picture, so it goes before |
 | W96 (#616) | W95 (#615) | The typefaces: otherwise all new pictures change again |
 | W97 (#617) | W96 (#616) | The frame for pictures of pages |
 | W98 (#618) | W97 (#617) | Pictures of all pages, which show what a kit story changes |
@@ -65,7 +65,7 @@ A tick of the factory never starts the designer. A session with `/factory run` d
 4. The design reviewer looks first at the pictures that the handoff names, then at one page of each kind.
 5. `design-approved`, code review, merge. Only then does the next kit story start.
 
-While a kit story is in review, no other story that changes the same platform's pictures should merge. W85 (#558) is ready today and adds one picture: let it merge before W95 (#615). W48 (#437), W74 (#541) and W90 (#563) add entries to the menu later: that changes the picture of every page for those roles, so let each run alone.
+While a kit story is in review, no other story that changes the same platform's pictures should merge. W85 (#558) adds one picture, so W95 (#615) waits for it. W48 (#437), W74 (#541) and W90 (#563) add entries to the menu later: that changes the picture of every page for those roles, so let each run alone.
 
 ## Estimate
 37 stories: 22 on the web and 15 on the phone. One tick takes up to two, and the chains let it take one of each platform. That gives 19 ticks if each story passes the first time. The kit stories change much, so plan with 24 to 26 ticks. At 1 to 3 dollars a story and 10 dollars a day, that is about 8 to 12 days. The designer and the reviewer of canvases come on top, for 12 stories.
@@ -91,4 +91,3 @@ Handoffs that say "it waits for the owner's pick of a look" now wait for a canva
 - After M56 (#639), the main session updates the skill `mobile-design-system`: its rule for a card shows a border and `surface`. An implementer cannot edit `.claude/`.
 - After M60 (#643), `QuickActionCard` has no user: open a tech-debt issue to delete it.
 - After the last page story, a search for `border: 1`, `variant="caption"` and hex colours in `web/src/features`, and for `Colors.` in `mobile/lib/features`, finds only what W72 to W74 and W87 to W90 replace.
-- #69 and #91 have `status:ready` and no handoff. Take that label off, so that no session plans them a second time.

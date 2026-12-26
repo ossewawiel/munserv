@@ -63,7 +63,7 @@ A pod is safe to hold a real person's data. Nobody guesses a way in, no log or d
 `domain/photo.md` holds the new words: photo facts, and photo check with `matches`, `differs` and `unknown`. B20 adds the code names.
 
 ## Design
-W34 and W35 have no canvas yet. Both wait for the owner's pick of a look (`design/direction.md`). M10 only takes a choice away, so it needs none.
+W34 and W35 have no canvas yet. Both follow `design/direction.md` and wait for an approved canvas. M10 only takes a choice away, so it needs none.
 
 ## Known limits
 - **The offline queue (M2).** A photo that waits more than a day in the queue would read as `differs`. The M2 plan must send the time of the report, and compare with that.

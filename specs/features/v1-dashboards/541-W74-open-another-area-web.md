@@ -36,7 +36,7 @@ A row in the table of areas opens the same dashboard that the people of that are
 - [ ] AC5 The texts exist in English, Afrikaans and isiZulu, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the dashboard of a ward and of a sector as somebody from above sees it, with the path back; the page for an area that is not yours; the page for an area that does not exist. The panels are those of W72 (#539) and W73 (#540).
+Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the dashboard of a ward and of a sector as somebody from above sees it, with the path back; the page for an area that is not yours; the page for an area that does not exist. The panels are those of W72 (#539) and W73 (#540).
 
 ## Contract
 Through `useAreaDashboard({ wardId })` and `useAreaDashboard({ sectorId })` of W70 (#537). The problems are `not_your_area` (`403`), `not_found` (`404`) and `unknown`.

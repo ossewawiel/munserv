@@ -36,7 +36,7 @@ One quiet word per photo, and the reasons for whoever wants them.
 - [ ] AC5 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`. It waits for the owner's pick of a look (`design/direction.md`). States needed on the issue page: needs a look with one reason of each kind and with three; looks right; no result; several photos with different results. It continues the canvas of W35 (#402).
+Match artboard: to be produced by designer, in `design/canvases/v1-ai-helpers/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed on the issue page: needs a look with one reason of each kind and with three; looks right; no result; several photos with different results. It continues the canvas of W35 (#402).
 
 ## Contract
 From B121 (#581) and B122 (#582), on each entry of `GET /issues/{issueId}/photos`:

@@ -35,7 +35,7 @@ A member without a password gets back in with the phone alone.
 - [ ] AC4 The texts stand in the `.arb` files. Widgetbook shows the states, and analyze, tests and goldens pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the way in from both logins; the page empty, filled in, with a text that is no address, while it works, sent, without signal, and after too many tries.
+Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the way in from both logins; the page empty, filled in, with a text that is no address, while it works, sent, without signal, and after too many tries.
 
 ## Contract
 Through M48 (#511): `Sent`, `TooManyTries` or `Failed(AppError)`. After the reset, the PIN login fails once and leads to the email login by itself (M48).

@@ -36,7 +36,7 @@ Each of the six roles finds a filled report in the menu.
 - [ ] AC5 The texts exist in three languages, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Wait for the owner's pick of a look (`design/direction.md`). `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: the menu of a sector and of a ward role with Reports open, and the page of a sector as its own administrator sees it.
+Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Draw it by `design/direction.md`. The build waits for an approved canvas. `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: the menu of a sector and of a ward role with Reports open, and the page of a sector as its own administrator sees it.
 
 ## Contract
 None new. `/reports/general` sends no parameter, so the server answers for the caller's own area.

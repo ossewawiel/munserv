@@ -92,7 +92,7 @@ New: `GET /pod/boundaries`, `PUT /pod/boundary`, `POST /pod/wards`, `PUT /pod/wa
 New: `domain/boundary.md`. Changed: `ward.md` and `sector.md` (archiving), `pod.md` (when each setup step is done), `issue.md` (the sector of an issue is the member's).
 
 ## Design
-Four stories change a screen: W47, W48, W49 and W50. They wait for the owner's pick of a look, `design/direction.md`, and an approved canvas in `design/canvases/v1-wards-sectors/`. Everything without a screen can be built before that.
+Four stories change a screen: W47, W48, W49 and W50. They follow `design/direction.md` and wait for an approved canvas in `design/canvases/v1-wards-sectors/`. Everything without a screen can be built before that.
 
 ## Known limits
 - The app shows no boundaries, and needs no change. `GET /sectors/{id}` still answers for an archived sector, so its members can log in.

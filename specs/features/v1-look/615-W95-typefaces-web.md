@@ -4,7 +4,7 @@ story: W95
 title: "The portal and its picture tests use the two typefaces of the look"
 platform: web
 status: pending
-depends_on: []
+depends_on: [558]
 touches: [web/package.json, web/pnpm-lock.yaml, web/src/theme, web/src/components, web/e2e/visual, web/playwright.visual.config.ts, design/tokens, mobile/lib/shared/theme/generated, specs/Web_Theming_Guide.md]
 ui: true
 user_facing: true

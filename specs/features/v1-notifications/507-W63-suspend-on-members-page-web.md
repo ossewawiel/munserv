@@ -36,7 +36,7 @@ A sector administrator stops a member or lets them back in a few clicks.
 - [ ] AC5 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the actions for an active member, a ground admin and a suspended member; the suspend dialog, empty, with a reason, for a ground admin, while it works, and with each refusal; the reinstate dialog. W54 (#460) adds two more actions to the same column, so one artboard should hold all of them.
+Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the actions for an active member, a ground admin and a suspended member; the suspend dialog, empty, with a reason, for a ground admin, while it works, and with each refusal; the reinstate dialog. W54 (#460) adds two more actions to the same column, so one artboard should hold all of them.
 
 ## Contract
 Through W60 (#504). The reason has 1 to 500 characters. A `409` means that somebody else was faster: say so, and load the list again.

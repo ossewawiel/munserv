@@ -36,7 +36,7 @@ A member who wants quiet gets it with one tap.
 - [ ] AC5 The texts stand in the `.arb` files. Widgetbook shows the states, and analyze, tests and goldens pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: on, off, while it loads, while it saves, a failed read, a failed change, blocked by Android, and a phone without push.
+Match artboard: to be produced by designer, in `design/canvases/v1-notifications/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: on, off, while it loads, while it saves, a failed read, a failed change, blocked by Android, and a phone without push.
 
 ## Contract
 Through M48 (#511): `pushEnabled`, with a failure as a failure. Two things decide whether a push shows: this switch, on the server, and the permission of Android, on the phone. The page tells them apart.

@@ -37,7 +37,7 @@ The first tab answers the question: do we keep up?
 - [ ] AC6 Opening the page asks for the open tab only. Its code is not in the download of the login page or the dashboard, no package is added, and the budgets hold for the report page too. Lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Wait for the owner's pick of a look (`design/direction.md`). `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: twelve full months; members blank for the first ten; a new pod with one month; an area without issues; loading; an error; not your area; does not exist. Show it at desktop, tablet and phone width, in light and dark. No chart that needs a package.
+Match artboard: to be produced by designer, in `design/canvases/v1-reports/`. Draw it by `design/direction.md`. The build waits for an approved canvas. `design/canvases/pod-chief-mvp/ReportsMenuGeneral.dc.html` and `ReportsWardScope.dc.html` show the empty page of today, not the target. States needed: twelve full months; members blank for the first ten; a new pod with one month; an area without issues; loading; an error; not your area; does not exist. Show it at desktop, tablet and phone width, in light and dark. No chart that needs a package.
 
 ## Contract
 `useReportSummary(target)` of W86 (#559). The problems are `not_your_area`, `not_found` and `unknown`.

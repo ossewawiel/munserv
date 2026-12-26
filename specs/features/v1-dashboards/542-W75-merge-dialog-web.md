@@ -38,7 +38,7 @@ A duplicate is gone in three clicks, and the main issue is hotter.
 - [ ] AC7 The texts exist in English, Afrikaans and isiZulu. Storybook shows the states, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. It waits for the owner's pick of a look (`design/direction.md`). States needed: the issue page with the button; the dialog with several candidates, with none, with a choice (both issues side by side), while it works, and with each refusal; the main issue with one and with six merged reports; the notice after the address of a merged report. Leave a place beside the button for the duplicate hint of M11.
+Match artboard: to be produced by designer, in `design/canvases/v1-dashboards/`. Draw it by `design/direction.md`. The build waits for an approved canvas. States needed: the issue page with the button; the dialog with several candidates, with none, with a choice (both issues side by side), while it works, and with each refusal; the main issue with one and with six merged reports; the notice after the address of a merged report. Leave a place beside the button for the duplicate hint of M11.
 
 ## Contract
 Through W71 (#538). The problems are `already_merged`, `main_is_merged`, `other_sector`, `not_open`, `not_allowed`, `not_found` and `unknown`. `GET /issues/{id}` of a merged report answers with the main issue, so the `id` in the answer differs from the one in the address.
