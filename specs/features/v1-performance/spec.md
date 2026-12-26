@@ -24,7 +24,7 @@ The portal opens quickly on a phone with a middling connection, lists stay quick
 | `GET /admin/members`, 2,000 members, page of 20 | 0.1 to 0.17 s, 22 statements, all members read | B32 |
 | The portal's map | The 100 hottest issues of the pod, never more | B33, W39 |
 | The app's map | The 20 issues of the last list page | B33, M27 |
-| The app's typeface | Downloaded from Google at the first start | M28 |
+| The app's typeface | Downloaded from Google at the first start | M28 (#480), which moved to `specs/features/v1-look/` when the look was picked |
 
 The times come from the planner's Windows machine, with a throwaway database. Only the ratio between before and after counts. Lighthouse ran three times on each page, with gzip and with a stub in place of the backend. The build with both parts done was a trial, not finished code:
 
@@ -65,7 +65,6 @@ The times come from the planner's Windows machine, with a throwaway database. On
 | I16 CI checks the speed budgets on every PR | #477 | infra | M3-1 |
 | W39 The portal's issue map loads the part that is on the screen | #478 | web | scope only |
 | M27 The app's issue map loads the part that is on the screen | #479 | mobile | scope only |
-| M28 The app brings its own fonts | #480 | mobile, screen | scope only |
 | PROOF-M3-1 Prove exit M3-1: a page over its speed budget fails the build | #481 | web tests | M3-1 |
 | PROOF-M3-2 Prove exit M3-2: issue and member lists page in SQL | #482 | backend tests | M3-2 |
 
@@ -78,7 +77,7 @@ New: `GET /issues/map` (B33). No other route changes its shape.
 `domain/issue.md` gains the **map area**. No new enum value.
 
 ## Design
-Only M28 waits for the owner's pick (`design/direction.md`). I17 keeps the picture and changes its files; its PR shows both, with the difference in numbers. By calculation no visual baseline moves. If one does, the owner's `design-approved` label is needed, once, on that PR.
+No story of this feature waits for the look: M28 (#480) went to `v1-look`. I17 keeps the picture and changes its files; its PR shows both, with the difference in numbers. By calculation no visual baseline moves. If one does, the owner's `design-approved` label is needed, once, on that PR.
 
 W37 shows an existing error message where a white page was. W39 and M27 load other issues on the same map. None of them adds a look, so none needs a canvas.
 

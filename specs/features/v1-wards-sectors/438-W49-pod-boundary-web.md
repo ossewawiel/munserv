@@ -4,7 +4,7 @@ story: W49
 title: "The pod chief draws the pod's outline in Pod Settings"
 platform: web
 status: pending
-depends_on: [428, TD338W, 434, 436, 437]
+depends_on: [428, TD338W, 434, 436, 437, 636]
 touches: [web/src/features/pod-settings, web/src/features/wards-sectors, web/src/locales, design/registry]
 ui: true
 user_facing: true

@@ -4,7 +4,7 @@ story: M40
 title: "A member gets or erases their data on Profile"
 platform: mobile
 status: pending
-depends_on: [453, 455, 462]
+depends_on: [453, 455, 462, 649]
 touches: [mobile/lib/features/privacy, mobile/lib/features/profile, mobile/lib/routing, mobile/lib/l10n, mobile/pubspec.yaml, mobile/widgetbook, design/registry/mobile.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true

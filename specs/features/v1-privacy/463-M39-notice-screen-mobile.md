@@ -4,7 +4,7 @@ story: M39
 title: "The app shows the privacy notice, and asks when it is new"
 platform: mobile
 status: pending
-depends_on: [450, 462]
+depends_on: [450, 462, 649]
 touches: [mobile/lib/features/privacy, mobile/lib/features/profile, mobile/lib/routing, mobile/lib/app.dart, mobile/lib/l10n, mobile/widgetbook, design/registry/mobile.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true

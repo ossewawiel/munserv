@@ -4,7 +4,7 @@ story: W61
 title: "The portal no longer shows a temporary password"
 platform: web
 status: pending
-depends_on: [493]
+depends_on: [493, 626, 632, 633]
 touches: [web/src/features/admin-management, web/src/features/pod-chief, web/src/features/bootstrap, web/src/locales, design/registry/web.md]
 ui: true
 user_facing: true

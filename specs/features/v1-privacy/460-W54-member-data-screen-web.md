@@ -4,7 +4,7 @@ story: W54
 title: "Administrators export or erase a member on the members page"
 platform: web
 status: pending
-depends_on: [453, 455, 457]
+depends_on: [453, 455, 457, 630]
 touches: [web/src/features/members, web/src/features/privacy, web/src/locales, design/registry/web.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true

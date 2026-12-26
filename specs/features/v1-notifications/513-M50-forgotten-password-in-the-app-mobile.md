@@ -4,7 +4,7 @@ story: M50
 title: "A member who forgot the password asks for a new one in the app"
 platform: mobile
 status: pending
-depends_on: [497, 511, 506]
+depends_on: [497, 511, 506, 647]
 touches: [mobile/lib/features/auth, mobile/lib/routing, mobile/lib/l10n, design/registry/mobile.md]
 ui: true
 user_facing: true

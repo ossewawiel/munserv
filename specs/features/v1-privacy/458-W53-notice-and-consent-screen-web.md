@@ -4,7 +4,7 @@ story: W53
 title: "People read and accept the privacy notice when they register"
 platform: web
 status: pending
-depends_on: [449, 457]
+depends_on: [449, 457, 625]
 touches: [web/src/features/privacy, web/src/features/auth, web/src/components/molecules, web/src/App.tsx, web/src/locales, web/e2e, design/registry/web.md, scripts/console/smoke.yaml]
 ui: true
 user_facing: true

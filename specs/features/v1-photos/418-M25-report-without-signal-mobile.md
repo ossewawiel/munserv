@@ -4,7 +4,7 @@ story: M25
 title: "A report without signal waits on the phone and shows in My Reports"
 platform: mobile
 status: pending
-depends_on: [400, 415, 416]
+depends_on: [400, 415, 416, 644, 646]
 touches: [mobile/lib/features/issues, mobile/lib/features/report_queue, mobile/lib/shared/widgets, mobile/lib/l10n, mobile/test, mobile/widgetbook, design/registry/mobile.md]
 ui: true
 user_facing: true

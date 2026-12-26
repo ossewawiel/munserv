@@ -4,7 +4,7 @@ story: W75
 title: "A sector admin merges a duplicate on the issue page"
 platform: web
 status: pending
-depends_on: [543, 538]
+depends_on: [543, 538, 628]
 touches: [web/src/features/issues, web/src/locales, design/registry/web.md]
 ui: true
 user_facing: true

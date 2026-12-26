@@ -4,7 +4,7 @@ story: W47
 title: "A map on which a boundary can be drawn"
 platform: web
 status: pending
-depends_on: [435]
+depends_on: [435, 624]
 touches: [web/src/components/molecules, web/src/locales, design/registry]
 ui: true
 user_facing: true

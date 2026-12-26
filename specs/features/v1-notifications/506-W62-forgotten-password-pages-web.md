@@ -4,7 +4,7 @@ story: W62
 title: "A forgotten password can be reset in the portal"
 platform: web
 status: pending
-depends_on: [497, 504]
+depends_on: [497, 504, 625]
 touches: [web/src/features/auth, web/src/App.tsx, web/src/components/molecules, web/src/locales, design/registry/web.md]
 ui: true
 user_facing: true

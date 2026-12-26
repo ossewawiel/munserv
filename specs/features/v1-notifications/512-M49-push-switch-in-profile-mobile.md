@@ -4,7 +4,7 @@ story: M49
 title: "A member turns push on or off in Profile"
 platform: mobile
 status: pending
-depends_on: [500, 509, 511]
+depends_on: [500, 509, 511, 649]
 touches: [mobile/lib/features/profile, mobile/lib/features/push, mobile/lib/l10n, design/registry/mobile.md]
 ui: true
 user_facing: true

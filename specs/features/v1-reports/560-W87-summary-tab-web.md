@@ -4,7 +4,7 @@ story: W87
 title: "The Summary tab shows twelve months of issues and members"
 platform: web
 status: pending
-depends_on: [559, 473, 474]
+depends_on: [559, 473, 474, 624]
 touches: [web/src/features/reports, web/src/locales, web/perf, design/registry/web.md]
 ui: true
 user_facing: true

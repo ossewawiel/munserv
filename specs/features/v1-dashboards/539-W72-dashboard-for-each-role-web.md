@@ -4,7 +4,7 @@ story: W72
 title: "Every administrator lands on a dashboard of their own area"
 platform: web
 status: pending
-depends_on: [537]
+depends_on: [537, 624]
 touches: [web/src/features/dashboard, web/src/features/pod-chief, web/src/locales, design/registry/web.md]
 ui: true
 user_facing: true

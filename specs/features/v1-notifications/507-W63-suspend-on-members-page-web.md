@@ -4,7 +4,7 @@ story: W63
 title: "Administrators suspend and reinstate a member on the members page"
 platform: web
 status: pending
-depends_on: [499, 503, 504]
+depends_on: [499, 503, 504, 630]
 touches: [web/src/features/members, web/src/locales, design/registry/web.md]
 ui: true
 user_facing: true
