@@ -23,7 +23,7 @@ tests_added: []
 
 Read `web/CLAUDE.md`, `design/direction.md` and `design/registry/web.md` first. This handoff is complete on its own.
 
-This is the second reference screen. W35 (#402), W75 (#542), W93 (#589) and W94 (#590) add the photo check, the merge, its reasons and the hint after this story. Their parts on the reference are not built here.
+This is the second reference screen. W35 (#402), W75 (#542), W93 (#589) and W94 (#590) add the photo check, the merge, its reasons and the hint after this story, and W117 (#676) adds the checks on site. Their parts on the reference are not built here.
 
 ## Outcome
 The page of an issue looks like the reference screen.

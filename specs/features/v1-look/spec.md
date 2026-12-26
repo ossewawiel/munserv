@@ -62,7 +62,7 @@ Each kit story changes hundreds of pictures. These rules keep two stories from f
 | Reports | the kit only | W87 to W90 (#560 to #563) | W87 waits for W104 (#624) |
 | Wards and sectors, boundaries, banners of the set-up | the kit only | W47 to W50 (#436 to #439), W72 | W47 waits for W104 (#624), W49 for W116 (#636) |
 | Login, register | W105 (#625) | W34 (#401), W53 (#458), W62 (#506) add to them | they wait for W105 |
-| One issue | W108 (#628) | W35 (#402), W75 (#542), W93 (#589), W94 (#590) add to it | they wait for W108 |
+| One issue | W108 (#628) | W35 (#402), W75 (#542), W93 (#589), W94 (#590), W117 (#676) add to it | they wait for W108 |
 | Members | W110 (#630) | W54 (#460), W63 (#507) add actions | they wait for W110 |
 | Page of the first pod chief; administrators of a sector and of the pod | W106 (#626), W112 (#632), W113 (#633) | W61 (#505) takes the password off | it waits for all three |
 | Pod Settings | W116 (#636) | W49 (#438), W92 (#588) add cards | they wait for W116 |
@@ -72,7 +72,7 @@ Each kit story changes hundreds of pictures. These rules keep two stories from f
 | Check on site | M67 (#650) | M53 (#593) adds photos | it waits for M67 |
 
 `depends_on` of these handoffs says the same.
-The folder `verification` of the portal has two components and no page, so it has no story.
+The folder `verification` of the portal has two components and no page, so it has no story here. W117 (#676, `specs/features/v1-checks/`) writes them anew and puts them on the page of one issue.
 
 ## Canvas or none
 The stories below have `design_approved: true` from the start, because the direction and its reference screens settle what they draw. That is the owner's pick, not a new approval. The design reviewer still judges the pictures of each PR against `design/direction.md`. All other stories wait for a canvas in `design/canvases/v1-look/`.

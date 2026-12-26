@@ -59,7 +59,7 @@ Push is a way to deliver a message that is already stored. It is not a second ki
 - `monthly_report` counts the issues in the chief's area that went to `fixed` in one calendar month, in the pod's time zone. An issue counts once, also when it was fixed twice.
 
 ## Relationships
-- Produced by [ground admin](ground-admin.md) and [verification](verification.md) flows, by a new [issue](issue.md) and each change of its state, by member registration, by a new administrator, and once a month.
+- Produced by [ground admin](ground-admin.md) and [verification](verification.md) flows (a verification mostly starts by itself, story B128), by a new [issue](issue.md) and each change of its state, by member registration, by a new administrator, and once a month.
 
 ## Say / do not say
 - Say **message** for the record. Say **notification** or **push** only for the delivery to a phone.
