@@ -31,7 +31,7 @@ A pod chief can invite somebody who was deleted before. That person starts afres
 ## Acceptance criteria
 - [ ] AC1 After an administrator is deleted, `POST /pod/administrators` and `POST /admins` with the same address answer `201` and create an administrator with a new id.
 - [ ] AC2 The deleted row stays as it was, in every column.
-- [ ] AC3 Nothing of the old access returns. The old password gets `401`. The old login's token still gets `403` on `GET /admins`. The new administrator has only the role and the area of the new invitation, an empty profile, and one message, the welcome.
+- [ ] AC3 Nothing of the old access returns. The old password gets `401`. The old login's token is still refused on `GET /admins`: `403`, or `401` once B53 (#451) is on master. The new administrator has only the role and the area of the new invitation, an empty profile, and one message, the welcome.
 - [ ] AC4 While an administrator who is not deleted has the address, both routes answer `409` `email_exists`. This holds after the second invitation too.
 - [ ] AC5 The database itself refuses a second row that is not deleted with the same address, and accepts any number of deleted ones.
 
@@ -42,7 +42,7 @@ None. Both routes keep their requests and answers, and `openapi.json` does not c
 Write step 1 first. Without the migration all its tests fail, because the second invitation answers `500`.
 1. `backend/src/test/kotlin/com/munserv/admin/api/InviteDeletedAdminTest.kt` (new; class annotations of `AdminManagementWardScopeTest`). **Never `@Transactional`**, on the class or on a test: the constraint is checked at the commit, so such a test passes without the fix. Delete the test's messages and administrators in `@AfterEach`, by email. Act as the pod chief `550e8400-e29b-41d4-a716-446655440031`; the pod admin `…0032` gets `403`. Delete through `DELETE /pod/administrators/{id}`.
    - `` `should create a new administrator and keep the old row when the address was deleted` ``, parameterized over `/api/v1/pod/administrators` and `/api/v1/admins?sectorId=…0001`. Compare the whole old row (`SELECT *` through `queryForMap`) before and after the second invitation.
-   - `` `should give none of the old access back when the address is invited again` ``: invite as `sector_chief`, set `known_as`, `contact_phone` and `address` with JDBC, and see `GET /admins` answer `200` with a token of that id. Delete, and invite as `sector_admin`. Then check all of AC3; `GET /admins` answers `403` to the old id and to the new one.
+   - `` `should give none of the old access back when the address is invited again` ``: invite as `sector_chief`, set `known_as`, `contact_phone` and `address` with JDBC, and see `GET /admins` answer `200` with a token of that id. Delete, and invite as `sector_admin`. Then check all of AC3; `GET /admins` answers `403` to the new id, and `403` to the old one (`401` when `AccountStatusFilter` of #451 is on master).
    - `` `should answer 409 when an administrator who is not deleted has the address` ``: before the deletion, and again after the second invitation.
 2. `backend/src/main/resources/db/migration/V0NN__admin_email_unique_among_live_admins.sql`, with the next free number after the highest on master, and the header that V038 has:
    ```sql

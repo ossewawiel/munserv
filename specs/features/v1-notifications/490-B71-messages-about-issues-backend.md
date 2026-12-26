@@ -4,7 +4,7 @@ story: B71
 title: "A new issue and each change of its state leave a message"
 platform: backend
 status: pending
-depends_on: [489, 255, 257, 258, 411]
+depends_on: [489, 255, 257, 258, 411, 667]
 touches: [backend/src/main/kotlin/com/munserv/issues, backend/src/main/kotlin/com/munserv/messages]
 ui: false
 user_facing: true
@@ -42,7 +42,7 @@ No route changes. Two messages, both with `action_type` `acknowledge`, `related_
 | `issue_state_changed` | the reporter, `member` | `Your issue was updated` | `Your pothole report is now in progress.` | `{"state": "in_progress"}` |
 | `issue_reported` | each admin of the sector, `admin` | `New issue in your sector` | `A new pothole was reported at 12 Main Street.` | none |
 
-Type and state stand in the text as their wire value with spaces in place of `_`. Without a street address, the body ends with `in <sector name>.` B83 (#502) reads `metadata.state`, so its name and its wire value matter.
+The state stands in the text as its wire value with spaces in place of `_`. The type is the `wordInText` that #667 made in `MessageFactory`: small letters, and "issue" for `other`. Without a street address, the body ends with `in <sector name>.` B83 (#502) reads `metadata.state`, so its name and its wire value matter.
 
 ## Steps
 Write step 1 first and see it fail.

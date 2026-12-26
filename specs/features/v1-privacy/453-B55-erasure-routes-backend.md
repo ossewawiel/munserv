@@ -23,7 +23,7 @@ tests_added: []
 
 Read `domain/README.md`, `domain/personal-data.md` and `domain/audit.md` first. This handoff is complete on its own.
 
-It uses `ErasureService` of B54 (#452), `DeletedMemberFilter` of B53 (#451), and `AdminActor`, `toAdminActor()` and `SectorScopeService.mayActIn` of #254 and #379.
+It uses `ErasureService` of B54 (#452), `AccountStatusFilter` of B53 (#451), and `AdminActor`, `toAdminActor()` and `SectorScopeService.mayActIn` of #254 and #379.
 
 ## Outcome
 Erasure can be asked for, by the right people only, and the audit log shows that it happened without saying whose name it was.

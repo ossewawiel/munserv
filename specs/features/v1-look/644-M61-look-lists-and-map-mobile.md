@@ -4,7 +4,7 @@ story: M61
 title: "The lists and the map of issues read at a glance"
 platform: mobile
 status: pending
-depends_on: [642]
+depends_on: [642, 668]
 touches: [mobile/lib/features/issues/presentation/pages/issue_list_page.dart, mobile/lib/features/issues/presentation/pages/my_reports_page.dart, mobile/lib/features/issues/presentation/pages/issue_map_page.dart, mobile/lib/features/issues/presentation/widgets/issue_filter_bar.dart, mobile/lib/features/issues/presentation/widgets/issue_card.dart, mobile/lib/features/issues/providers/issue_providers.dart]
 ui: true
 user_facing: true
@@ -65,7 +65,7 @@ The design reviewer looks first at `pages/issue_list`, `pages/my_reports`, `page
 None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
-1. `mobile/lib/features/issues/presentation/widgets/issue_filter_bar.dart`: as the artboard; its private chip and sheet use the theme. Test: `issue_filter_bar_test.dart` (new): choose a state, a type and an order, and clear. `clearFilters` in `mobile/lib/features/issues/providers/issue_providers.dart` keeps the order; today it resets it. Test: `issue_providers_test.dart`.
+1. `mobile/lib/features/issues/presentation/widgets/issue_filter_bar.dart`: as the artboard; its private chip and sheet use the theme. Test: `issue_filter_bar_test.dart` (new): choose a state, a type and an order, and clear. `clearFilters` in `mobile/lib/features/issues/providers/issue_providers.dart` keeps the order; today it resets it. #668 made every new filter and order start on page 1: keep that, also when the filters are cleared. Test: `issue_providers_test.dart`.
 2. `mobile/lib/features/issues/presentation/pages/issue_list_page.dart`: the rows, the bar to report, the pages at the end with buttons of 48. `_PaginationFooter` takes a typed value in place of `dynamic`.
 3. `mobile/lib/features/issues/presentation/pages/my_reports_page.dart`: the rows, the bar to report and the empty state.
 4. `mobile/lib/features/issues/presentation/pages/issue_map_page.dart`, 352 lines: move the pins to `widgets/issue_pin.dart`, with the icon of the type on a pin of 48 and no literal white or black; `MapCredit` on the map; the small card is `IssueCard` with `mapPreview`, which gets the age, the button that opens the issue, and a close button of 48. No other variant changes. Tests of the folder stay green.
