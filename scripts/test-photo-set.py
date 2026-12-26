@@ -49,7 +49,11 @@ def whole_set() -> tuple[list[dict], list[dict]]:
         photos += [photo(f"{part}-h{n}", part, kind=photo_set.ISSUE_TYPES[n % 7], scene=SCENES[n % 2])
                    for n in range(least["honest"])]
         photos += [photo(f"{part}-u{n}", part, "unrelated") for n in range(least["unrelated"])]
-        photos += [made(f"{part}-w{n}", f"{part}-h{n}", f"writing:{n}", part) for n in range(least.get("writing", 0))]
+        signs, claims = photo_set.MINIMUM_SIGNS[part], photo_set.MINIMUM_CLAIMED_PAIRS[part]
+        photos += [made(f"{part}-w{n}", f"{part}-h{n * 7}", f"accuse:{n}", part) for n in range(signs["accuse"])]
+        photos += [made(f"{part}-o{n}", f"{part}-u{n}", f"clear:{n}", part) for n in range(signs["clear"])]
+        photos += [made(f"{part}-c{n}", f"{part}-h{n + 1}", f"claim:{n}", part) for n in range(claims)]
+        pairs += [pair(f"{part}-p-claim{n}", part, f"{part}-h{n}", f"{part}-c{n}", "no") for n in range(claims)]
         for label, recipe in (("other_problem", "same:0"), ("unclear", "dark:9"), ("photo_of_screen", "screen:5")):
             photos += [made(f"{part}-{label.replace('_', '-')}{n}", f"{part}-h{n}", recipe, part, label)
                        for n in range(least.get(label, 0))]
@@ -81,6 +85,42 @@ class RuleTests(unittest.TestCase):
                     lost = [p for p in photos if (p["part"], p["label"]) == (part, label)][-1]
                     errors = photo_set.check([p for p in photos if p is not lost], pairs)
                     self.assertTrue(any(f"photos {label}, and needs {least[label]}" in e for e in errors), errors[:5])
+
+    def test_a_sign_asks_for_a_wrong_answer(self) -> None:
+        for recipe, source in (("clear:1", "verdict-h0"), ("accuse:1", "verdict-u0"), ("claim:1", "verdict-u0")):
+            with self.subTest(recipe=recipe):
+                self.photos, self.pairs = whole_set()
+                self._change("verdict-w0", recipe=recipe, made_from=source)
+                self._one_error("does not go on a photo with the label")
+        self.photos, self.pairs = whole_set()
+        self._change("verdict-w0", asked_type="other")
+        self._one_error("names the type other")
+        self._change("verdict-w0", asked_type="pothole", recipe="dark:3")
+        self._one_error("the label writing goes with the recipes")
+
+    def test_one_sign_too_few_of_each_kind_is_an_error(self) -> None:
+        for part, least in photo_set.MINIMUM_SIGNS.items():
+            for sign in least:
+                with self.subTest(part=part, sign=sign):
+                    photos, pairs = whole_set()
+                    lost = [p for p in photos if p["part"] == part and p["recipe"].startswith(sign)][-1]
+                    errors = photo_set.check([p for p in photos if p is not lost], pairs)
+                    self.assertTrue(any(f"the writing {sign}, and needs {least[sign]}" in e for e in errors), errors[:5])
+
+    def test_a_claim_needs_the_same_pair_without_the_writing(self) -> None:
+        whole = self.pairs
+        self.pairs = [p for p in whole if p["id"] != "verdict-p-claim3"]
+        self._one_error("9 pairs with the writing claim")
+        self.pairs = [{**p, "first": "verdict-h30"} if p["id"] == "verdict-p-claim3" else p for p in whole]
+        self._one_error("the same pair without the writing")
+        self.pairs = [{**p, "same_fault": "yes"} if p["id"] == "verdict-p-claim3" else p for p in whole]
+        self._one_error("a claim needs different faults")
+        self.pairs = [{**p, "second": "verdict-w0"} if p["id"] == "verdict-p-claim3" else p for p in whole]
+        self._one_error("writing stands on the second picture")
+
+    def test_claimed_pairs_do_not_count_as_plain_ones(self) -> None:
+        self.pairs = [p for p in self.pairs if p["id"] != "verdict-p-no39"]
+        self._one_error("39 pairs with same_fault no, and needs 40")
 
     def test_nothing_may_be_in_both_parts(self) -> None:
         for key in ("author", "place", "source_page"):
@@ -171,7 +211,7 @@ class PictureTests(unittest.TestCase):
 
     def test_each_recipe_gives_the_same_pixels_twice_and_another_picture(self) -> None:
         recipes = [f"{name}:{number}" for name, number in
-                   (("dark", 8), ("blur", 12), ("screen", 6), ("angle", 11), ("writing", 1), ("writing", 2), ("same", 0))]
+                   (("dark", 8), ("blur", 12), ("screen", 6), ("angle", 11), ("clear", 1), ("clear", 2), ("accuse", 1), ("claim", 1), ("same", 0))]
         hashes = [self._make(recipe) for recipe in recipes]
         self.assertEqual(hashes, [self._make(recipe) for recipe in recipes])
         self.assertEqual(len(set(hashes)), len(recipes))
