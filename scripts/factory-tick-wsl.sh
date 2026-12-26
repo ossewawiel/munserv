@@ -26,7 +26,7 @@ echo "== $(date -Iseconds) tick"
 
 # Without Docker the backend gate ends every story with BLOCKED: environment, so skip the tick instead.
 waited=0
-until docker info >/dev/null 2>&1; do
+until timeout "$DOCKER_POLL_SECONDS" docker info >/dev/null 2>&1; do
   if ((waited >= DOCKER_WAIT_SECONDS)); then
     echo "factory-tick: Docker did not answer in $DOCKER_WAIT_SECONDS seconds; the next tick tries again" >&2
     exit 1
