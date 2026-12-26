@@ -14,7 +14,7 @@ Work reaches `master` through the factory flow below. Agents and people follow t
 The [README](README.md#how-the-factory-works) describes the agents. The path of one change:
 
 1. **Issue.** Report a bug or request a feature with the issue templates (`bug_report.yml`, `feature_request.yml`). A bug goes to the `investigator`. A feature goes to the `feature-planner`, which writes stories, issues, a spec and one handoff per story per platform. A story that traces to an exit in `specs/requirements/v1.md` counts as approved; a person approves the others.
-2. **Canvas.** A UI story needs an approved design canvas before anyone builds it. The `design-reviewer` approves it against `design/direction.md`; until that file exists, a person does.
+2. **Canvas.** A UI story needs an approved design canvas before anyone builds it. The `design-reviewer` approves it against `design/direction.md`, the look the owner picked.
 3. **Implementation.** An implementer takes one handoff from `specs/features/<feature>/`, works in an isolated worktree, writes tests first and cannot finish while its platform gate is red.
 4. **Branch.** Every branch starts from the latest `origin/master`:
    ```bash
