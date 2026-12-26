@@ -94,7 +94,7 @@ exits:
         replace: 'domain != known or'
       - file: scripts/console/showcase_reset.py
         find: 'DROP DATABASE IF EXISTS {settings[''database'']} WITH'
-        replace: 'DROP DATABASE IF EXISTS munserv_dev WITH'
+        replace: 'DROP DATABASE IF EXISTS munserv_proof_dev WITH'
       - file: scripts/console/showcase_reset.py
         find: '("example.com", "munserv.local", "pending-migration.local")'
         replace: '("example.com", "munserv.local")'

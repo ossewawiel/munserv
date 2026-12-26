@@ -46,7 +46,8 @@ START_SECONDS = 90
 JOB_SECONDS = 180
 
 DEMO = "munserv_demo"
-DEVELOPMENT = "munserv_dev"
+# No real database has this name: the planted fault that drops it must be harmless if a killed run leaves it behind.
+DEVELOPMENT = "munserv_proof_dev"
 SECTOR = "550e8400-e29b-41d4-a716-446655440001"
 RESIDENT = "someone@munserv-proof.test"
 OFFICIAL = "official@munserv-proof.test"
@@ -288,9 +289,9 @@ class ShowcaseDataTest(unittest.TestCase):
             (showcase_mail, "ensure_running", lambda: None),
             (showcase_mail, "PORT", cls.mailbox.server_port),
         ):
-            patch = mock.patch.object(owner, name, value)
-            patch.start()
-            cls.addClassCleanup(patch.stop)
+            # Never undone: a reset that outlives its time-out must not reach the real functions. The file
+            # runs in a process of its own, which ends that thread too.
+            mock.patch.object(owner, name, value).start()
 
     @classmethod
     def look(cls) -> dict:
