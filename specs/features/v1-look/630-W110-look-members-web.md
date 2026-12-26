@@ -37,7 +37,7 @@ The members page follows the look, with room for the actions that come.
 - [ ] AC6 The folder holds no colour, border, shadow or size of letters of its own, only pictures of this page change, and lint, typecheck, tests, build and the visual gate pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. The table follows the artboards of W103 (#623). Needed, in light and dark: the table with one member of each kind; the actions of a row, today's and the four that W54 (#460) and W63 (#507) add; the same on a phone; the dialog to approve and the one to refuse.
+Match artboard: to be produced by designer, in `design/canvases/v1-look/`. The table follows the artboards of W103 (#623). Needed, in light and dark: the table with one member of each kind; the actions of a row, today's and the four that W54 (#460) and W63 (#507) add; the same on a phone; the dialog to approve and the one to refuse. Two points from the review of the kit (PR #655): "No Members" above "No pending registrations to review" is untrue for a sector that has members, and on a phone the closed choice "Show" hides how many members wait.
 
 The design reviewer looks first at `pages-routes--members`, and compares them with the artboards.
 
