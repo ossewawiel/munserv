@@ -1,7 +1,8 @@
 # The north star: one row per unfunded exit of v1.md, in its order.
 #
 #   text      the exit, word for word from v1.md
-#   tests     the tests that prove it: suite (backend, web or mobile), file, and the test's name
+#   tests     the tests that prove it: suite (backend, web, mobile, or scripts for a Python unittest),
+#             file, and the test's name
 #   faults    changes to the code that must make those tests fail: file, and the text to find and replace
 #   missing   what a test must still show; a row that has this is not proven, whatever tests it lists
 #   waits_on  open bugs that make the exit untrue; it cannot be proven before they close
