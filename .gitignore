@@ -109,3 +109,6 @@ __pycache__/
 
 # Claude Code telemetry written by the otel-collector (docker compose --profile telemetry)
 infrastructure/telemetry/data/*.jsonl
+
+# Tool versions of one machine (README.md, "Factory tick")
+mise.local.toml

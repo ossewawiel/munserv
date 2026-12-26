@@ -18,6 +18,7 @@ The pinned issue lives in a public repo, so `render_markdown` never carries the 
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from datetime import datetime
@@ -146,8 +147,9 @@ def waiting_canvases(root: Path) -> list[dict]:
 
 
 def eyeball_links(console_port: int) -> dict[str, str]:
-    """The web, Swagger and console links `scripts/eyeball-up.sh` prints, without the access token."""
-    return remote.urls(console_port)
+    """The web, Swagger and console links `scripts/eyeball-up.sh` prints, without the access token.
+    None in WSL: the factory runs there, but the services and the console run on the laptop."""
+    return {} if os.environ.get("WSL_DISTRO_NAME") else remote.urls(console_port)
 
 
 def collect(slug: str, prs: list[dict], root: Path, console_port: int, now: float | None = None) -> list[dict]:
@@ -183,8 +185,9 @@ def render_markdown(items: list[dict]) -> str:
             lines.append(f"  - {it['detail']}")
         if it["kind"] == "eyeball":
             lines.append(f"  - `{it['command']}` prints the tokenised console link")
-            links = it.get("links") or {}
-            lines.append("  - " + " · ".join(f"[{name}]({url})" for name, url in links.items() if url))
+            links = " · ".join(f"[{name}]({url})" for name, url in (it.get("links") or {}).items() if url)
+            if links:
+                lines.append(f"  - {links}")
     lines += ["", state_comment(items)]
     return "\n".join(lines) + "\n"
 
