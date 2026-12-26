@@ -1,5 +1,5 @@
 """Put the showcase back to invented data: stop it, empty its mail, drop its database, empty
-its photo bucket, start it, seed it through the API, and then look whether every email address in it is an invented one.
+its photo bucket and its logs, start it, seed it through the API, and then look whether every email address in it is an invented one.
 
 The guard comes first and works by an allow list: only a database that ends in `_demo`, and a bucket
 and a linked worktree that end in `-demo`, can be emptied, so a wrong setting cannot reach the
@@ -153,6 +153,12 @@ def _empty_mail() -> None:
     showcase_mail.empty()
 
 
+def _empty_logs(main: Path) -> None:
+    """A log can quote what a visitor typed. The files stay, because the console shows them."""
+    for name in showcase.SERVICES:
+        services.log_path(main, name).write_text("", encoding="utf-8")
+
+
 def _forget_seed() -> None:
     showcase.state_file("seeded").unlink(missing_ok=True)
 
@@ -174,6 +180,8 @@ def reset_steps(main: Path, settings: dict, logf: TextIO) -> list[tuple[str, Cal
         ("empty the database", lambda: _empty_database(settings, logf)),
         ("empty the photo bucket", lambda: _run(refill_bucket_command(settings), logf, BUCKET_TIMEOUT_SECONDS)),
         ("empty the photos on disk", lambda: _run(clean_uploads_command(directory), logf, BUCKET_TIMEOUT_SECONDS)),
+        # Last before the start, so that nothing the old backend still wrote on its way out is left.
+        ("empty the logs", lambda: _empty_logs(main)),
         ("start the showcase", lambda: showcase.start(main, seed=False)),
         ("wait for the site", lambda: _wait_for_port(settings["web_port"], True, "the showcase site did not start")),
         ("seed it", lambda: _seed(main)),
