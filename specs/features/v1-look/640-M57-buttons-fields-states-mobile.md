@@ -34,7 +34,7 @@ Everything a member presses or fills in has the new look, on every page.
 - [ ] AC3 A field has a border of `outline`, radius 8, a label that stays readable, and its mistake under it in words with an icon.
 - [ ] AC4 What has the focus of a keyboard shows a ring of 3 in `secondaryContainer`, 2 away.
 - [ ] AC5 A dialog is one card with one question as title and the main button last. The sheet from below has the same look.
-- [ ] AC6 Empty has an icon on its square, one sentence and one action. Loading shows grey rows in the shape of a card. A failure says what went wrong, with a button to try again.
+- [ ] AC6 Empty has an icon on its square, one sentence and one action. Loading shows grey rows in the shape of a card. A failure says what went wrong, with a button to try again. Above a form it has none, because the button of the form does that.
 - [ ] AC7 `design/registry/mobile.md` and Widgetbook show all of it, the texts of the shared widgets come from `app_en.arb`, and format, analysis, tests, goldens and the debug build pass.
 
 ## Visual (ui stories only)
@@ -46,10 +46,14 @@ The design reviewer looks first at `step_action_bar`, `empty_state`, `form_error
 None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
-1. `mobile/lib/shared/theme/app_theme.dart`: `FilledButton` is the main button; `ElevatedButton`, `OutlinedButton` and `TextButton` are the other kind; radius 8, 48 high, `labelLarge`. `FloatingActionButton` as the main button. `IconButton`, `Switch`, `Checkbox` and `ListTile`: 48 or more. A ring for focus through `side` or `overlayColor` with `WidgetState.focused`. `InputDecorationTheme`: radius 8, `outline`, ground of the card. `DialogThemeData`, `BottomSheetThemeData`, `SnackBarThemeData`: radius 12, solid. Sizes come from `TokensTarget`. Test: `mobile/test/shared/theme/app_theme_test.dart` (new).
-2. `mobile/lib/shared/widgets/step_action_bar.dart` (new): a bar at the bottom, above the safe area, with one main button of 60 in the full width, `isLoading`, and an optional second button above it. Row in the registry, use case, golden.
-3. `mobile/lib/features/auth/presentation/widgets/loading_button.dart`: the theme gives size and colour; busy keeps the words beside the spinner. `pin_input_field.dart`, `email_input_field.dart`, `password_input_field.dart`: from the theme. Tests of the folder stay green.
-4. `mobile/lib/shared/widgets/empty_state.dart`, `error_display.dart` and `form_error_banner.dart`: the square of 44 in `tertiaryContainer` with the icon, the sentence, one button. Their English texts move to `mobile/lib/l10n/app_en.arb`; the factories stay and read them from the context. Tests: `empty_state_test.dart`, `form_error_banner_test.dart`.
+1. `mobile/lib/shared/theme/app_theme.dart`: `FilledButton` is the main button; `ElevatedButton`, `OutlinedButton` and `TextButton` are the other kind; radius 8, 48 high, `labelLarge`. `FloatingActionButton` as the main button. A button of any kind that is off, also an `IconButton` with a ground, is `onSurfaceVariant` on `surfaceContainerHighest`. `IconButton`, `Switch`, `Checkbox` and `ListTile`: 48 or more. A ring for focus through `side` or `overlayColor` with `WidgetState.focused`. `InputDecorationTheme`: radius 8, `outline`, ground of the card. `DialogThemeData`, `BottomSheetThemeData`, `SnackBarThemeData`: radius 12, solid. Sizes come from `TokensTarget`. Test: `mobile/test/shared/theme/app_theme_test.dart` (new), with the two colours of a button that is off, in light and dark.
+2. `mobile/lib/shared/widgets/step_action_bar.dart` (new): a bar at the bottom, above the safe area, with one main button of 60 in the full width, `isLoading`, and an optional second button above it. A busy button takes no taps, but keeps its own colours and not those of a button that is off. Row in the registry, use case, golden.
+3. `mobile/lib/features/auth/presentation/widgets/loading_button.dart`: the theme gives size and colour; busy as in step 2, with the words beside the spinner. `pin_input_field.dart`, `email_input_field.dart`, `password_input_field.dart`: from the theme. Tests of the folder stay green.
+4. Three widgets in `mobile/lib/shared/widgets/`. Their English texts move to `mobile/lib/l10n/app_en.arb`; the factories stay and read them from the context.
+   - `empty_state.dart`: the square of 44 in `tertiaryContainer` with the icon, the title, the sentence, one button. The button of `EmptyState.custom` is the light kind.
+   - `error_display.dart`: the same shape, with an optional `icon` and `title` for a page that knows what went wrong.
+   - `form_error_banner.dart`: a card with the square in `errorContainer` and its icon in `onErrorContainer`, an optional `title`, the sentence, and no button to try again. `onDismiss` stays optional, because the login page uses it. Its cross gets a target of 48.
+   Tests: `empty_state_test.dart`, `form_error_banner_test.dart`, and `error_display_test.dart` (new): with and without the optional parts.
 5. `mobile/lib/shared/widgets/loading_rows.dart` (new): grey rows in a card, still when the device asks for less motion. `LoadingSpinner` stays for a small place. Row, use case, golden.
 6. `mobile/test/goldens/kit_guidelines_test.dart`: buttons, fields, bar, dialog, empty, failure. Registry and Widgetbook.
 7. Make the pictures anew with `flutter test test/goldens --update-goldens`, and look at each one before you commit it.
