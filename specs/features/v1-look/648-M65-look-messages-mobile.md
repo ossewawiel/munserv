@@ -54,7 +54,8 @@ What the direction leaves open, and what the artboards settle:
 - **Filter:** the action in the head opens a sheet with "All messages", "Unread" and "Answered", in the look of M57, over the tabs. When one is set, a button above the rows says it: "Only unread" or "Only answered". One tap on it brings all messages back. With all of them there is no such button. It scrolls away with the rows.
 - **Nothing there:** "No messages" as drawn. With a filter set, the sentence is "No message fits this filter."
 - **Open message:** the subject from the server is the title. Then one card with the icon, the kind ("Invitation"), date and time, and the text. When the message is about an issue, a second card leads to it.
-- **Actions:** a `StepActionBar`: the main button lowest, the second above it. The head and the bar stay, the cards scroll. A message without an action has no bar.
+- **Actions:** a `StepActionBar`: the main button lowest, the second above it. The head and the bar stay, the cards scroll. When there is no button to show, there is no bar: a monthly report comes with the action `view`, for which the app has none.
+- **Sending and failure:** as in M67 (#650). The main button keeps its colours and says "Sending your answer" beside the ring, and the second one is off. A failure stands in `FormErrorBanner` above the cards: "Your answer was not sent", and why.
 - **Answered:** the bar is gone, and a card below the text says "Your answer" and "Accepted".
 - **Words of the server:** subjects and texts show as the server sends them, with its capitals. A word that is wider than its row breaks.
 
@@ -66,7 +67,7 @@ None. This story changes how things look. It asks the server for nothing new.
 ## Steps
 1. `mobile/lib/features/messages/presentation/widgets/message_visuals.dart` (new): one `switch` with the icon and the name for each `MessageType`, without colours, as listed above, in place of the two in `message_list_tile.dart` and `message_detail_page.dart`. Names from `app_en.arb`. Test: every type has both.
 2. `message_list_tile.dart`: the row of AC1, with the word for unread in its `Semantics`. `messages_page.dart`: one card with rows; the filter as the artboard.
-3. `message_detail_page.dart`, 277 lines: the text on a card; the actions in a `StepActionBar`. The server sends the answer as `accept`, `decline`, `approve`, `reject`, `confirm`, `cannot_verify`, `dismiss` or `acknowledge`, and the page knows only `accepted` and the like: give each a word, and test it. `message_action_buttons.dart`: exactly one main button. Test: `message_action_buttons_test.dart` (new): each button sends what it sent before.
+3. `message_detail_page.dart`, 277 lines: the text on a card; the actions in a `StepActionBar`. The server sends the answer as `accept`, `decline`, `approve`, `reject`, `confirm`, `cannot_verify`, `dismiss` or `acknowledge`, and the page knows only `accepted` and the like: give each a word, and test it. `message_action_buttons.dart`: exactly one main button. Test: `message_action_buttons_test.dart` (new): each button sends what it sent before, there is no bar for `view`, and a failure shows the banner and keeps the answers.
 4. `mobile/lib/l10n/app_en.arb`: every English text of these files.
 5. Make the pictures of these pages anew with `flutter test test/goldens/pages --update-goldens`, and look at each one. Only `messages_*` and `message_detail_*` may differ. When another picture differs, a shared widget changed: take that out.
 

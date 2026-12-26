@@ -95,6 +95,8 @@
     .big { flex: 1; min-height: 0; }
     .at { position: absolute; transform: translate(-50%, -100%); color: var(--primaryContainer); }
     .exp { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid var(--outlineVariant); border-radius: 12px; background: var(--card); color: var(--primary); font-weight: 600; }
+    .cred { position: absolute; padding: 4px 8px; border-radius: 4px; background: var(--card); color: var(--onSurfaceVariant); font-size: calc(14px * var(--t)); line-height: 1.3; }
+    .soft, .soft * { color: var(--onSurfaceVariant) !important; }
     .fact { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--outlineVariant); }
     .fact.f0 { border-top: 0; }
     .heat { display: flex; align-items: center; gap: 12px; }
@@ -187,7 +189,7 @@
 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
 <path d="M12 6.5c1.38 0 2.5 1.12 2.5 2.5 0 .74-.33 1.39-.83 1.85l3.63 3.63c.98-1.86 1.7-3.8 1.7-5.48 0-3.87-3.13-7-7-7-1.98 0-3.76.83-5.04 2.15l3.19 3.19c.46-.52 1.11-.84 1.85-.84m4.37 9.6-4.63-4.63-.11-.11L3.27 3 2 4.27l3.18 3.18C5.07 7.95 5 8.47 5 9c0 5.25 7 13 7 13s1.67-1.85 3.38-4.35L18.73 21 20 19.73z"></path>
 </svg></span>
-<h2>The app may not see where you are</h2>
+<h2>The app is not allowed to see where you are</h2>
 <p>Allow the location in the settings of your phone. Then try again.</p>
 <span class="btn" role="button">Try again</span>
 </div>

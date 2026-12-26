@@ -51,10 +51,10 @@ What the direction leaves open, and what the artboards settle:
 - **Order:** type, name and state stand in the head and nowhere else, so there is no card for them. Three cards follow: "What has happened" with the road, "Photos", and "Place and details" with the small map, the heat, "Reported 4 times" or "Reported once", and the description. Without a description its part is gone.
 - **Scrolling:** the head stays. All the cards scroll away under it.
 - **Road:** state, date and time, and the note when there is one. It names no person: `changedBy` holds an id, not a name, and today the page prints that id.
-- **Photos:** a row of 120 that moves sideways to the edge of its card. Without a photo the card says "This issue has no photo."
-- **Small map:** `IssueLocationMap` as it is. It brings its own margin of 16, so its part of the card has none. Its pin and its words belong to `shared`: a difference there is no finding.
+- **Photos:** `PhotoThumbnailCarousel`, a row of 120 that moves sideways to the edge of its card. Its corners are 4 and the drawn ones 8: they belong to `shared`, so that is no finding. Without a photo the card says "This issue has no photo."
+- **Small map:** `IssueLocationMap` as M58 (#641) leaves it, with its pin and the credit. It brings its own margin of 16, so its part of the card has none. A difference inside it is no finding.
 - **Large photo:** nothing lies on the photo. The arrow and "Photo 1 of 3" are in the head, and the ground around it is the colour of a card. A photo that does not load says "This photo did not load" there.
-- **Large map:** the pin is `primaryContainer` in both themes, because the street map stays light in both. Each zoom button is 48, radius 8, `primaryLight` with its icon and a border of 2 in `primary`. They stand 16 above the card with the address. Without an address there is no card, and the buttons stand 24 above the edge.
+- **Large map:** the pin is `primaryContainer` in both themes, because the street map stays light in both. Its tip stands on the place. `MapCredit` of M58 stands in the upper left corner, 16 from the edges. Each zoom button is 48, radius 8, `primaryLight` with its icon and a border of 2 in `primary`. They stand 16 above the card with the address. Without an address there is no card, and the buttons stand 24 above the edge.
 - **Loading and failure:** the title "Issue details", with `LoadingRows` or `ErrorDisplay` below it.
 
 The design reviewer looks first at `pages/issue_detail`, `pages/photo_gallery`, `pages/fullscreen_map`, and compares them with the artboards.
@@ -65,7 +65,7 @@ None. This story changes how things look. It asks the server for nothing new.
 ## Steps
 1. `mobile/lib/features/issues/presentation/pages/issue_detail_page.dart`, 371 lines: move the facts to `widgets/issue_facts_card.dart`. The head already shows type, name and state. `_StatCard`, `_InfoSection`, `_FallbackTimeline` and `_TimelineEntry` go: without a history, `IssueWay` gets one entry `reported` with `createdAt`, and one with the state of today and `updatedAt` when it differs. The page hands the road no `changedBy`.
 2. Same page: `LoadingRows` while it loads. Test: `mobile/test/features/issues/presentation/pages/issue_detail_page_test.dart` (new): with a history, without one, without a photo, without a description.
-3. `photo_gallery_page.dart` and `fullscreen_map_page.dart`: the head of M59 (#642), buttons and address as the artboards, no literal white or black.
+3. `photo_gallery_page.dart` and `fullscreen_map_page.dart`: the head of M59 (#642), buttons, address and `MapCredit` as the artboards, no literal white or black. The marker of the large map puts the tip of the pin on the place; today the middle of the icon is there.
 4. `mobile/lib/l10n/app_en.arb`: every English text of these files, such as "Status History", which is wrong too: an issue has a state.
 5. Make the pictures of these pages anew with `flutter test test/goldens/pages --update-goldens`, and look at each one. Only `issue_detail_*`, `fullscreen_map_*` and `photo_gallery_*` may differ. When another picture differs, a shared widget changed: take that out.
 

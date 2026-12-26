@@ -31,7 +31,7 @@ The page for a check on site follows the look.
 ## Acceptance criteria
 - [ ] AC1 The page opens with one question that says what to check: is the issue there, or is the fix good.
 - [ ] AC2 Below it lie the type, the place with its map, and what was reported. Then come the photo and the note, which stay optional.
-- [ ] AC3 Yes is the main button and no the second one, both at the bottom and as wide as the screen. Saying no asks for the reason, as today.
+- [ ] AC3 Yes is the main button and no the second one, both at the bottom and as wide as the screen whenever the keyboard is closed. Saying no asks for the reason, as today.
 - [ ] AC4 Everything a member can do and read here today is still there.
 - [ ] AC5 The folder holds no colour, border or size of letters of its own, its texts come from `app_en.arb`, only pictures of these pages change, and format, analysis, tests, goldens and the debug build pass.
 
@@ -49,9 +49,10 @@ Match the artboards below in `design/canvases/v1-look/`, light and dark. Their o
 
 What the direction leaves open, and what the artboards settle:
 - **Question:** it is the title in the head: "Is the issue there?", or "Is the fix good?".
-- **Answers:** a `StepActionBar` with "Yes, it is there" or "Yes, it is fixed" lowest, and "No, or I can't check" above it. The second one says both, because each reason of today, such as "I am busy right now", goes out as `cannot_verify`.
-- **Scrolling:** the head and the two answers stay, also above the keyboard. The cards scroll. The field scrolls above the keyboard with its name.
-- **First card:** the type on its square as card title, then `IssueLocationMap`, which brings its own margin of 16, the address or else the coordinates, and "What was reported" with the description. A tap on the map opens the large one, so the button "View on map" goes. Without a description that part is gone. The pin and the words on the map belong to `shared`: a difference there is no finding.
+- **Answers:** a `StepActionBar` with "Yes, it is there" or "Yes, it is fixed" lowest, and "No, or I can't check" above it. The second one says both, because each reason of today, such as "I am busy right now", goes out as `cannot_verify`. So a "no" does not reopen an issue yet. #663 adds "It is not fixed" later, with its own artboard: build what is drawn here.
+- **Scrolling:** the head and the two answers stay, and the cards scroll.
+- **Keyboard:** while it is open, the bar with the answers is gone, because a small phone has no room for both. The field stands above the keyboard with its name. The key with the check or a tap beside the field closes the keyboard, and the bar comes back.
+- **First card:** the type on its square as card title, then `IssueLocationMap`, which brings its own margin of 16, the address or else the coordinates, and "What was reported" with the description. A tap on the map opens the large one, so the button "View on map" goes. Without a description that part is gone. The map comes from M58 (#641): a difference inside it is no finding.
 - **Second card:** "Your photo and note", and "Both are optional. They help the municipality." Camera and Gallery stand beside each other, or below each other when their words do not fit. A photo is 200 high, with a button of 48 to remove it, `primaryLight` with a border of 2 in `primary`.
 - **Room for M53 (#593):** the photos of the report get a card of their own between these two. Leave no empty place for it.
 - **Reason:** a dialog with the question "What is the reason?", the five reasons as rows of 56, then "Cancel" and "Send the reason" below each other, the main one last. The chosen row is `primaryLight`. Until a reason is chosen, the main button is `onSurfaceVariant` on `surfaceContainerHighest`. With large letters the rows scroll, and the title and the buttons stay.
@@ -66,9 +67,9 @@ None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
 1. `mobile/lib/features/verification/presentation/pages/verify_issue_page.dart`, 404 lines: move the facts to `widgets/verification_subject_card.dart`, the photo and the note to `widgets/verification_evidence_card.dart`, and the dialog for the reason to `widgets/cannot_verify_dialog.dart`. The page keeps the data and the sending.
-2. The two answers in a `StepActionBar`: the main button, and the second one above it. Busy keeps the words.
+2. The two answers in a `StepActionBar`: the main button, and the second one above it. Busy keeps the words. The bar is gone while `MediaQuery.viewInsetsOf(context).bottom` is above 0. The field gets `TextInputAction.done`, because a field of three lines has no key that closes the keyboard.
 3. `ErrorDisplay` in place of the text `Error: …`, `LoadingRows` while it loads, and `FormErrorBanner` in place of the message after a failed answer.
-4. Test: `mobile/test/features/verification/presentation/pages/verify_issue_page_test.dart` (new): yes, no with a reason, no without one, a failure that keeps the note; for a new issue and for a fix.
+4. Test: `mobile/test/features/verification/presentation/pages/verify_issue_page_test.dart` (new): yes, no with a reason, no without one, a failure that keeps the note, and the bar that goes with the keyboard and comes back; for a new issue and for a fix.
 5. `mobile/lib/l10n/app_en.arb`: English texts that are left in these files.
 6. Make the pictures of these pages anew with `flutter test test/goldens/pages --update-goldens`, and look at each one. Only `verify_issue_*` may differ. When another picture differs, a shared widget changed: take that out.
 
@@ -110,6 +111,6 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
   steps:
     - Take a photo and type a note.
     - Scroll up and down.
-  expect: Both show on their card, and the two buttons stay in reach.
+  expect: Both show on their card. The two buttons go while the keyboard is open, and come back when it closes.
   covers: [AC2]
 ```
