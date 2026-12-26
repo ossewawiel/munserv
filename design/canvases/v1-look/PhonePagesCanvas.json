@@ -551,6 +551,126 @@
       "w": 390,
       "h": 844,
       "title": "It waits for an answer, letters at 200%"
+    },
+    {
+      "file": "PhoneCheckNewLight.dc.html",
+      "x": 0,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a new issue"
+    },
+    {
+      "file": "PhoneCheckNewDark.dc.html",
+      "x": 0,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a new issue, dark"
+    },
+    {
+      "file": "PhoneCheckFixLight.dc.html",
+      "x": 470,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a fix"
+    },
+    {
+      "file": "PhoneCheckFixDark.dc.html",
+      "x": 470,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "A check of a fix, dark"
+    },
+    {
+      "file": "PhoneCheckFilledLight.dc.html",
+      "x": 940,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A photo and a note, scrolled to the end"
+    },
+    {
+      "file": "PhoneCheckFilledDark.dc.html",
+      "x": 940,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "A photo and a note, scrolled to the end, dark"
+    },
+    {
+      "file": "PhoneCheckKeyboardLight.dc.html",
+      "x": 1410,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "With the keyboard open"
+    },
+    {
+      "file": "PhoneCheckKeyboardDark.dc.html",
+      "x": 1410,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "With the keyboard open, dark"
+    },
+    {
+      "file": "PhoneCheckReasonLight.dc.html",
+      "x": 1880,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "The reason after a no"
+    },
+    {
+      "file": "PhoneCheckReasonDark.dc.html",
+      "x": 1880,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "The reason after a no, dark"
+    },
+    {
+      "file": "PhoneCheckSendingLight.dc.html",
+      "x": 2350,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "While the answer is sent"
+    },
+    {
+      "file": "PhoneCheckSendingDark.dc.html",
+      "x": 2350,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "While the answer is sent, dark"
+    },
+    {
+      "file": "PhoneCheckFailedLight.dc.html",
+      "x": 2820,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "The answer was not sent"
+    },
+    {
+      "file": "PhoneCheckFailedDark.dc.html",
+      "x": 2820,
+      "y": 10600,
+      "w": 390,
+      "h": 844,
+      "title": "The answer was not sent, dark"
+    },
+    {
+      "file": "PhoneCheckLargeText.dc.html",
+      "x": 3290,
+      "y": 9600,
+      "w": 390,
+      "h": 844,
+      "title": "A new issue, letters at 200%"
     }
   ],
   "annotations": [
@@ -581,6 +701,13 @@
       "y": 6900,
       "w": 1330,
       "text": "M65 (#648): messages. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nOne row per message. Unread is a word, not only a colour. The answers stand in the bar at the bottom, the main one last."
+    },
+    {
+      "id": "g650",
+      "x": 0,
+      "y": 9300,
+      "w": 1330,
+      "text": "M67 (#650): a check on site. Flutter app, 390x844, light above, dark below, letters at 200% at the end.\nOne question, two answers. Head and bar stay, the cards scroll. The photos of the report that M53 (#593) adds get a card of their own between the two cards."
     }
   ]
 }

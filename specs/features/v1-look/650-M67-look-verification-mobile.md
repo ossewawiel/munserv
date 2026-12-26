@@ -11,7 +11,7 @@ user_facing: true
 proves: ""
 eyeball_exempt: [AC5]
 design_canvas: ""
-design_artboards: []
+design_artboards: [PhoneCheckNewLight, PhoneCheckNewDark, PhoneCheckFixLight, PhoneCheckFixDark, PhoneCheckFilledLight, PhoneCheckFilledDark, PhoneCheckKeyboardLight, PhoneCheckKeyboardDark, PhoneCheckReasonLight, PhoneCheckReasonDark, PhoneCheckSendingLight, PhoneCheckSendingDark, PhoneCheckFailedLight, PhoneCheckFailedDark, PhoneCheckLargeText]
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-26"
@@ -36,7 +36,28 @@ The page for a check on site follows the look.
 - [ ] AC5 The folder holds no colour, border or size of letters of its own, its texts come from `app_en.arb`, only pictures of these pages change, and format, analysis, tests, goldens and the debug build pass.
 
 ## Visual (ui stories only)
-Match artboard: to be produced by designer, in `design/canvases/v1-look/`. No reference screen shows a check. Needed, in light and dark: a check of a new issue, a check of a fix, with a photo and a note filled in, the reason after a no, and a failure. Leave room for the photos of M53 (#593).
+Match the artboards below in `design/canvases/v1-look/`, light and dark. Their order is in `PhonePagesCanvas.json`, in the group M67.
+
+| Artboard, `Light` and `Dark` | Shows |
+|---|---|
+| `PhoneCheckNew` | A check of a new issue, with a known address |
+| `PhoneCheckFix` | A check of a fix, with coordinates only |
+| `PhoneCheckFilled`, `PhoneCheckKeyboard` | A photo and a note, scrolled to the end, and with the keyboard open |
+| `PhoneCheckReason` | The reason after a no |
+| `PhoneCheckSending`, `PhoneCheckFailed` | While the answer is sent, and when that failed |
+| `PhoneCheckLargeText` (light only) | Letters at 200% |
+
+What the direction leaves open, and what the artboards settle:
+- **Question:** it is the title in the head: "Is the issue there?", or "Is the fix good?".
+- **Answers:** a `StepActionBar` with "Yes, it is there" or "Yes, it is fixed" lowest, and "No, or I can't check" above it. The second one says both, because each reason of today, such as "I am busy right now", goes out as `cannot_verify`.
+- **Scrolling:** the head and the two answers stay, also above the keyboard. The cards scroll. The field scrolls above the keyboard with its name.
+- **First card:** the type on its square as card title, then `IssueLocationMap`, which brings its own margin of 16, the address or else the coordinates, and "What was reported" with the description. A tap on the map opens the large one, so the button "View on map" goes. Without a description that part is gone. The pin and the words on the map belong to `shared`: a difference there is no finding.
+- **Second card:** "Your photo and note", and "Both are optional. They help the municipality." Camera and Gallery stand beside each other, or below each other when their words do not fit. A photo is 200 high, with a button of 48 to remove it, `primaryLight` with a border of 2 in `primary`.
+- **Room for M53 (#593):** the photos of the report get a card of their own between these two. Leave no empty place for it.
+- **Reason:** a dialog with the question "What is the reason?", the five reasons as rows of 56, then "Cancel" and "Send the reason" below each other, the main one last. The chosen row is `primaryLight`. Until a reason is chosen, the main button is `onSurfaceVariant` on `surfaceContainerHighest`. With large letters the rows scroll, and the title and the buttons stay.
+- **Sending:** the main button keeps its colours and says "Sending your answer" beside the ring. The second one is off.
+- **Failure:** `FormErrorBanner` above the cards, and the page scrolls up to it. It says what went wrong and that photo and note are still there, and stays until the next try. It has no button, because the answers are there. When the check itself is not found, it says so in the same place.
+- **Loading, and an issue that does not load:** the same head, `LoadingRows` or `ErrorDisplay`, and no bar.
 
 The design reviewer looks first at `pages/verify_issue_*`, and compares them with the artboards.
 
@@ -45,8 +66,8 @@ None. This story changes how things look. It asks the server for nothing new.
 
 ## Steps
 1. `mobile/lib/features/verification/presentation/pages/verify_issue_page.dart`, 404 lines: move the facts to `widgets/verification_subject_card.dart`, the photo and the note to `widgets/verification_evidence_card.dart`, and the dialog for the reason to `widgets/cannot_verify_dialog.dart`. The page keeps the data and the sending.
-2. The two answers in a `StepActionBar`: the main button and the second one above or below it, as the artboard shows. Busy keeps the words.
-3. `ErrorDisplay` in place of the text `Error: …`, and `LoadingRows` while it loads.
+2. The two answers in a `StepActionBar`: the main button, and the second one above it. Busy keeps the words.
+3. `ErrorDisplay` in place of the text `Error: …`, `LoadingRows` while it loads, and `FormErrorBanner` in place of the message after a failed answer.
 4. Test: `mobile/test/features/verification/presentation/pages/verify_issue_page_test.dart` (new): yes, no with a reason, no without one, a failure that keeps the note; for a new issue and for a fix.
 5. `mobile/lib/l10n/app_en.arb`: English texts that are left in these files.
 6. Make the pictures of these pages anew with `flutter test test/goldens/pages --update-goldens`, and look at each one. Only `verify_issue_*` may differ. When another picture differs, a shared widget changed: take that out.

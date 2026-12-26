@@ -52,7 +52,7 @@ What the direction leaves open, and what the artboards settle:
 - **Scrolling:** the head stays. All the cards scroll away under it.
 - **Road:** state, date and time, and the note when there is one. It names no person: `changedBy` holds an id, not a name, and today the page prints that id.
 - **Photos:** a row of 120 that moves sideways to the edge of its card. Without a photo the card says "This issue has no photo."
-- **Small map:** `IssueLocationMap` as it is. Its pin and its words belong to `shared`: a difference there is no finding.
+- **Small map:** `IssueLocationMap` as it is. It brings its own margin of 16, so its part of the card has none. Its pin and its words belong to `shared`: a difference there is no finding.
 - **Large photo:** nothing lies on the photo. The arrow and "Photo 1 of 3" are in the head, and the ground around it is the colour of a card. A photo that does not load says "This photo did not load" there.
 - **Large map:** the pin is `primaryContainer` in both themes, because the street map stays light in both. Each zoom button is 48, radius 8, `primaryLight` with its icon and a border of 2 in `primary`. They stand 16 above the card with the address. Without an address there is no card, and the buttons stand 24 above the edge.
 - **Loading and failure:** the title "Issue details", with `LoadingRows` or `ErrorDisplay` below it.
