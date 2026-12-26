@@ -308,6 +308,26 @@ concepts:
     relationships: { belongs_to: [member] }
     synonyms_avoid: ["anonymise (say erase)", "archive (that is a ward or a sector)"]
 
+  photo-check:
+    definition: A quiet look at each new photo of a report that says "looks right" or "needs a look". It never blocks anything.
+    file: photo-check.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [photo] }
+    synonyms_avoid: ["fake", "fraud", "verified", "AI score", "verification (that is a ground admin on site)"]
+
+  ai-helper:
+    definition: A part of MunServ that asks an AI service for advice; the photo check, the report suggestion and the duplicate hint.
+    file: ai-helper.md
+    code:
+      kotlin: []
+      typescript: []
+      dart: []
+    relationships: { belongs_to: [pod] }
+    synonyms_avoid: ["bot", "assistant", "the AI decided"]
+
   processor:
     definition: A company or service outside the pod that gets personal data of members or administrators while MunServ runs.
     file: processor.md

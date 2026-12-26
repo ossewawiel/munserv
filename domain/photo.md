@@ -15,10 +15,12 @@ A report without a photo is an opinion. Photos carry the location and time of th
 | Dart | photo URLs on `Issue`; gallery and camera pages |
 
 ## Photo facts and the photo check
+This section covers the time and place. [photo-check](photo-check.md) has the whole check.
+
 The camera writes the time and place of a picture into the file, out of sight (EXIF). MunServ reads both once, on upload, and then drops everything the file hides.
 
 - **Photo facts** are that time and place, kept beside the photo. Either can be missing: many phones leave out the place.
-- **The photo check** compares the photo facts with the report that the photo came with. It has a place result and a time result:
+- **The photo check** first compares the photo facts with the report that the photo came with. That gives a place result and a time result:
 
 | Result | Place | Time |
 |---|---|---|
@@ -36,11 +38,11 @@ The photo check is a hint and never proof, because a sender can change what a fi
 - The first bytes of the file say what it is. The name and type that the sender gives play no part.
 - The server decodes each photo and writes it again as a JPEG, upright, longest edge at most 2048 px, under a name it makes itself. The sender's file is never stored, and no stored file holds EXIF.
 - Each photo has a JPEG thumbnail, longest edge 320 px, written next to it on upload.
-- The photo check is for administrators. No member sees it, not the reporter and not a ground admin. The API gives distances and times, never the place a photo was taken.
+- The time and place results, with the distance and the minutes, are for administrators. A ground admin who verifies the issue sees only the result and the reasons of the [photo check](photo-check.md). No other member sees anything of it, not even the reporter. The API never gives the place a photo was taken.
 - Storage is local disk for now (`storage.type: local`); Cloudflare R2 is the planned production store.
 
 ## Relationships
-- Belongs to an [issue](issue.md).
+- Belongs to an [issue](issue.md). Has at most one [photo check](photo-check.md).
 
 ## Say / do not say
 - Say **photo**. Do not say "image", "attachment" or "upload".
