@@ -69,6 +69,9 @@ exits:
         name: test_a_reset_empties_the_mailbox
       - suite: scripts
         file: scripts/test-showcase-data.py
+        name: test_a_reset_empties_the_logs_of_the_showcase_and_no_other_log
+      - suite: scripts
+        file: scripts/test-showcase-data.py
         name: test_the_people_check_fails_before_the_reset_and_passes_after_it
       - suite: scripts
         file: scripts/test-showcase-data.py
@@ -88,6 +91,9 @@ exits:
         replace: '"clean", "-fdq"'
       - file: scripts/console/showcase_reset.py
         find: '("empty the mail", _empty_mail),'
+        replace: ''
+      - file: scripts/console/showcase_reset.py
+        find: '("empty the logs", lambda: _empty_logs(main)),'
         replace: ''
       - file: scripts/console/showcase_reset.py
         find: 'domain == known or'

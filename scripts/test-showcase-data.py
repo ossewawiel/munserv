@@ -3,7 +3,7 @@
 
 The reset runs once, with its own functions, against a PostGIS container that this file starts and
 removes. Before it, a member and an administrator with an address outside the invented domains are in
-the showcase, with an issue, its photos and an email, and beside it stands a copy of that database.
+the showcase, with an issue, its photos, an email and lines in the logs, and beside it stands a copy of that database.
 
 What stands in for the running showcase: `psql` runs inside the container, because a machine may have
 none; the folders of the photo store are in that container too; Mailpit is a small web server; and the
@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import json
 import re
 import socket
 import subprocess
@@ -32,7 +33,7 @@ from unittest import mock
 
 import yaml
 
-from console import showcase, showcase_mail, showcase_reset
+from console import services, showcase, showcase_mail, showcase_reset
 from console.config import CONFIG
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,6 +66,9 @@ VALUES ('{RESIDENT_ID}', '{SECTOR}', '{RESIDENT_ID}', 'pothole',
 INSERT INTO issue_photos (id, issue_id, url, thumbnail_url)
 VALUES ('{RESIDENT_ID}', '{RESIDENT_ID}', '/{RESIDENT_PHOTO}', '/{RESIDENT_PHOTO}');
 """
+RESIDENT_LINE = f"binding parameter: [Some One], [1 Proof Street], [{RESIDENT}]\n"
+SHOWCASE_LOGS = ("demo-backend", "demo-web")
+DEVELOPMENT_LOG = "backend"
 RESIDENT_TABLES = ("members", "admins", "issues", "issue_photos")
 
 ADDRESS = re.compile(r"[\w.%+-]*@[\w-]+(?:\.[\w-]+)+")
@@ -102,14 +106,16 @@ def migrate() -> None:
 # --- what the seed registers --------------------------------------------------------
 
 class SeedBackend:
-    """Answers scripts/dev-seed.py like a backend on which every step works, and keeps each address
-    that the seed registers."""
+    """Answers scripts/dev-seed.py like a backend on which every step works. It keeps each member that
+    the seed registers, and every address in any call, so that an account made in another way counts too."""
     registered: list[str] = []
+    addresses: list[str] = []
 
     def __init__(self, *_: str) -> None:
-        SeedBackend.registered = []
+        SeedBackend.registered, SeedBackend.addresses = [], []
 
     def call(self, _method: str, path: str, body: dict | None = None, token: str | None = None) -> tuple[int, dict]:
+        self.addresses.extend(ADDRESS.findall(json.dumps(body)))
         if path == "/auth/register/web":
             self.registered.append(body["email"])
             return 201, {"memberId": "new"}
@@ -122,7 +128,7 @@ class SeedBackend:
         return self.call(method, path, body, token)[1]
 
 
-def seeded_addresses() -> list[str]:
+def run_seed() -> type[SeedBackend]:
     spec = importlib.util.spec_from_file_location("dev_seed", ROOT / "scripts/dev-seed.py")
     seed = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(seed)
@@ -130,7 +136,7 @@ def seeded_addresses() -> list[str]:
             contextlib.redirect_stdout(io.StringIO()):
         if seed.main() != 0:
             raise RuntimeError("dev-seed.py did not finish")
-    return list(SeedBackend.registered)
+    return SeedBackend
 
 
 # --- the parts of a showcase that are not under test ----------------------------------
@@ -173,7 +179,7 @@ class Site:
 
 
 def seed_members(_main: Path) -> bool:
-    for number, address in enumerate(seeded_addresses()):
+    for number, address in enumerate(run_seed().registered):
         psql(DEMO, "-c", "INSERT INTO members (sector_id, email, email_hash, first_name, surname, address,"
                          f" registration_location) SELECT id, '{address}', 'seed-{number}', 'Seed', 'Member', 'Seed',"
                          f" center FROM sectors WHERE id = '{SECTOR}'")
@@ -231,8 +237,10 @@ class ShowcaseDataTest(unittest.TestCase):
         cls.start_container()
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.addClassCleanup(folder.cleanup)
-        main = Path(folder.name) / "main"
+        main = cls.main = Path(folder.name) / "main"
         main.mkdir()
+        for name in (*SHOWCASE_LOGS, DEVELOPMENT_LOG):
+            services.log_path(main, name).write_text(RESIDENT_LINE, encoding="utf-8")
         cls.worktree = make_worktree(Path(folder.name))
         cls.mailbox = Mailbox()
         cls.addClassCleanup(cls.mailbox.server_close)
@@ -296,6 +304,7 @@ class ShowcaseDataTest(unittest.TestCase):
     @classmethod
     def look(cls) -> dict:
         return {"rows": resident_rows(), "bucket": bucket("munserv-demo"), "mail": list(cls.mailbox.messages),
+                "logs": {path.stem: path.read_text(encoding="utf-8") for path in services.log_dir(cls.main).iterdir()},
                 "disk": sorted(path.name for path in (cls.worktree / UPLOADS).iterdir()),
                 "development rows": every_row(DEVELOPMENT), "development bucket": bucket("munserv-dev")}
 
@@ -315,6 +324,14 @@ class ShowcaseDataTest(unittest.TestCase):
         self.assertEqual(self.before["mail"], [f"Welcome, {RESIDENT}"])
         self.assertEqual(self.after["mail"], [])
 
+    def test_a_reset_empties_the_logs_of_the_showcase_and_no_other_log(self) -> None:
+        for name in SHOWCASE_LOGS:
+            self.assertEqual(self.before["logs"][name], RESIDENT_LINE)
+        others = {name: text for name, text in self.after["logs"].items() if name != DEVELOPMENT_LOG}
+        for trace in ("Some One", "1 Proof Street", RESIDENT):
+            self.assertEqual([name for name, text in others.items() if trace in text], [])
+        self.assertEqual(self.after["logs"][DEVELOPMENT_LOG], RESIDENT_LINE)
+
     def test_the_people_check_fails_before_the_reset_and_passes_after_it(self) -> None:
         self.assertEqual(self.check_before["status"], "failed", self.check_before["message"])
         self.assertRegex(self.check_before["message"], r"2 of \d+ email addresses may belong to a real person")
@@ -331,7 +348,7 @@ class ShowcaseDataTest(unittest.TestCase):
     def test_every_address_in_the_accounts_the_migrations_and_the_seed_is_invented(self) -> None:
         migrations = "\n".join(path.read_text(encoding="utf-8") for path in MIGRATIONS.glob("V*.sql"))
         sources = {"accounts.yaml": ADDRESS.findall(ACCOUNTS.read_text(encoding="utf-8")),
-                   "the migrations": ADDRESS.findall(migrations), "dev-seed.py": seeded_addresses()}
+                   "the migrations": ADDRESS.findall(migrations), "dev-seed.py": run_seed().addresses}
         for source, addresses in sources.items():
             with self.subTest(source):
                 self.assertTrue(addresses)
