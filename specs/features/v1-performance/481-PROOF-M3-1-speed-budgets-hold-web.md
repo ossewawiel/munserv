@@ -38,8 +38,8 @@ None changes. `web/perf/measure.ts` exports `buildPortal()` and `measurePortal(f
 What the tests must show; how is yours to decide.
 1. Build the portal from the source as it stands and measure it in Chrome. Write the three limits of the exit in the test itself: 200,000 bytes, 2,500 ms and 0.1. A test that reads them from `budgets.ts` still passes after somebody raises a limit there.
 2. Start the command itself, as CI does, on a portal that is over a budget. It exits 1, and the table names the row with `fail`. Give the tests a time limit of 5 minutes, and `// @vitest-environment node`.
-3. **Faults**, at least one per test, each a mistake a person could make, all in `web/src` and not in `web/src/test`. For example: `App.tsx` imports the map page directly again; the dashboard waits for a timer before it draws; a banner pushes the dashboard down after it has drawn. Each fault must fail an assertion, not the build.
-4. In the row `M3-1`, name the tests and faults and remove `missing`.
+3. **Faults**, at least one per test that the row names, each a mistake a person could make, all in `web/src` and not in `web/src/test`. For example: `App.tsx` imports the map page directly again; the dashboard waits for a timer before it draws; a banner pushes the dashboard down after it has drawn. Each fault must fail an assertion, not the build.
+4. In the row `M3-1`, name the tests and faults and remove `missing`. The test of step 2 may catch no fault in the app, because its portal is over budget already. Then leave it out of the row; it still runs in the gate.
 5. That CI runs the command on every PR is not a matter of product code. Open the job `Speed budgets` of your own PR, which changes no page, and link its table in your summary.
 
 ## Do not

@@ -27,7 +27,7 @@ The handoff the task names (acceptance criteria, steps, do-not list); `domain/RE
    rewrites them to the public host for remote eyeball. Missing coverage of an AC is a finding like any
    other; `REQUEST CHANGES` if the block is absent or does not cover every criterion.
 
-7. **Proof of an exit** (the PR changes `specs/requirements/exits.yaml` or a test it names): the tests show everything the exit's text says, and each fault is one a real mistake could make. A row that asks for less than its text is a finding.
+7. **Proof of an exit** (the PR changes `specs/requirements/exits.yaml` or a test it names): the tests show everything the exit's text says, and each fault is one a real mistake could make. When a building branch moved a fault, it still breaks the same rule in the same place. A row that asks for less than its text is a finding.
 8. **Code the gate runs**: `CI edit guard` covers workflow files only. Read with extra care any change to `scripts/`, `.claude/hooks/tests/`, `backend/build.gradle.kts` or `web/package.json`: it can weaken CI without the owner seeing it.
 
 ## Decision

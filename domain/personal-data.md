@@ -35,6 +35,7 @@ A person whose registration is still waiting is rejected, not erased. That delet
 | Free text about those issues, and the member's own notes | Stays, with the member's name, email and phone replaced by `[removed]` | The text belongs to the history of the issue |
 | [Merged reports](issue.md) of the member | Stay with the main issue, like any issue. The main issue's texts are scrubbed of the member's name too | The administrator may have written about the member there |
 | Photos of issues | Stay until their retention period ends | They are the evidence |
+| Results of the [content check and of reuse](photo-check.md) | Stay with the photo until it goes. An export lists those of the member's own photos | They are about the picture |
 | Photo facts (time and place of the picture) | Gone | They can show where the member lives |
 | Verifications the member did | Stay, without a name. Pending ones expire | The outcome is part of the issue's history |
 | Ground admin applications and role | Gone | They are only about the person |
@@ -52,7 +53,7 @@ The email address is free again: the same person can register anew, as a new mem
 
 ## Retention periods
 Settings of the pod. The defaults are a proposal, and the responsible party decides:
-- Photos: 12 months after the issue became `fixed`, `closed` or `rejected`.
+- Photos, with the results of their photo check: 12 months after the issue became `fixed`, `closed` or `rejected`.
 - The issue itself, with its state history, verifications and messages: 36 months after the same day.
 - A row of the member status history: 13 months after that status ended, because the reports look back 12 months (story B113). The row of the status that a member has now stays. A row whose registration was rejected has no link to a person from that moment.
 - A reopened issue starts again. An open issue is never deleted, however old it is.

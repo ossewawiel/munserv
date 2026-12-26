@@ -41,7 +41,7 @@ What the tests must show; how is yours to decide.
 2. **No way around**: only `EmailService` uses `JavaMailSender` or any other class of `org.springframework.mail` that sends.
 3. **Every function has its row**: each public function of `EmailService` that sends is in the list, and each entry in the list is still true.
 4. Do one act that is no account event, for example a report, a change of state, a verification and the monthly job, and see that the mail server of the test kept nothing.
-5. **Faults**: a call of `EmailService` in `MessageService`, a second class with a `JavaMailSender`, and an email for a changed issue.
+5. **Faults**: a call of `EmailService` in `MessageService`, a second class with a `JavaMailSender`, and an email for a changed issue. Do not add a parameter to a constructor that tests call: they would stop compiling, and that proves nothing. Put the first fault in a small class of its own at the end of an existing file.
 6. In the row `M8-10` of `specs/requirements/exits.yaml`, name the tests and faults and remove `missing`.
 
 ## Do not

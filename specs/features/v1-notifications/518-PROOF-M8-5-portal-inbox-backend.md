@@ -27,9 +27,9 @@ Read `domain/README.md`, `domain/message.md` and `domain/admin-role.md` first. W
 Exit M8-5 is proven on master: "Admin rows land in the portal inbox, and no message type sends admin email."
 
 ## Acceptance criteria
-- [ ] AC1 Each of the nine types for administrators (m02 and m09 to m15) is in the answer that the portal's inbox asks for.
+- [ ] AC1 Each of the eight types for administrators (m02 and m09 to m15) is in the answer that the portal's inbox asks for.
 - [ ] AC2 None of the acts behind them sends an email to an administrator, apart from the one that brings a new administrator the first password.
-- [ ] AC3 None of the nine leaves the server by push.
+- [ ] AC3 None of the eight leaves the server by push.
 - [ ] AC4 `python3 scripts/check-exits.py --prove M8-5` says `proven`.
 
 ## Contract
@@ -37,10 +37,10 @@ None changes.
 
 ## Steps
 What the tests must show; how is yours to decide.
-1. **The inbox**: do the act for each of the nine types through the API, and the job for the monthly report. Log in as the recipient the way the portal does, and ask `GET /api/v1/messages` with the parameters that `web/src/features/messages/api.ts` sends. The message is there, unread, and the unread count rises by one.
-2. **No email**: put a mail server in the test that keeps every email (the mocked `JavaMailSender` is enough), and give each administrator an address of their own. Over all nine acts, the only email to an administrator is the one with the first password. An email to a member, for example after an approval, is allowed.
+1. **The inbox**: do the act for each of the eight types through the API, and the job for the monthly report. Log in as the recipient the way the portal does, and ask `GET /api/v1/messages` with the parameters that `web/src/features/messages/api.ts` sends. The message is there, unread, and the unread count rises by one.
+2. **No email**: put a mail server in the test that keeps every email (the mocked `JavaMailSender` is enough), and give each administrator an address of their own. Over all eight acts, the only email to an administrator is the one with the first password. An email to a member, for example after an approval, is allowed.
 3. **No push**: a small HTTP server in the place of Google gets no request, also when an administrator's id stands in a device registration by mistake.
-4. **Faults**, at least one per test: the monthly report is addressed to a member, an email goes out beside the message, one of the nine is pushed.
+4. **Faults**, at least one per test: the monthly report is addressed to a member, an email goes out beside the message, one of the eight is pushed.
 5. In the row `M8-5` of `specs/requirements/exits.yaml`, name the tests and faults and remove `missing`.
 
 ## Do not

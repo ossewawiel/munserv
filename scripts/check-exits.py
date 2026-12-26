@@ -125,7 +125,7 @@ def lint(rows: list[dict], v1: str, root: Path = ROOT) -> list[str]:
 
 
 def test_text(name: str, code: str) -> str:
-    """The test with this name, from its declaration to the bracket that closes it; empty when it is gone."""
+    """The test with this name, from its annotations to the bracket that closes it; empty when it is gone."""
     lines = code.splitlines()
     quoted = re.compile(rf"[`'\"]{re.escape(name)}[`'\"]")
     start = next((i for i, line in enumerate(lines) if quoted.search(line)), None)
@@ -134,21 +134,31 @@ def test_text(name: str, code: str) -> str:
 
     def indent(line: str) -> int:
         return len(line) - len(line.lstrip())
+    if lines[start].lstrip()[0] in "'\"":  # `test(` stands on an earlier line, and the name on its own
+        start = next((i for i in range(start - 1, -1, -1)
+                      if lines[i].strip() and indent(lines[i]) < indent(lines[start])), start)
+    top = above = start
+    while above and lines[above - 1].strip() and indent(lines[above - 1]) >= indent(lines[start]) \
+            and lines[above - 1].strip() != "}":
+        above -= 1
+        if lines[above].lstrip().startswith("@"):
+            top = above
     for end in range(start + 1, len(lines)):
         line = lines[end]
         if line.strip() and indent(line) <= indent(lines[start]):
             closes = line.lstrip()[0] in "})"
             if closes and line.rstrip().endswith("{"):
                 continue  # `) {` ends a list of parameters, not the test
-            return "\n".join(lines[start:end + closes])
-    return "\n".join(lines[start:])
+            return "\n".join(lines[top:end + closes])
+    return "\n".join(lines[top:])
 
 
 def proof_changes(before: list[dict], after: list[dict], old_file, new_file) -> list[str]:
     """What a branch changes in the proof of the exits: a row, or the text of a test that a row names.
 
     `old_file` and `new_file` give a file's text on each side. A branch that builds may still do what
-    proves less: put `missing` back on a row, add an open bug to it, or move the text of a fault.
+    proves less: put `missing` back on a row, add an open bug to it, or move the text of a fault. The
+    tests of a row that still has `missing` are free, because that row proves nothing yet.
     """
     old, new = ({row["id"]: row for row in rows} for rows in (before, after))
     changes = []
@@ -158,7 +168,7 @@ def proof_changes(before: list[dict], after: list[dict], old_file, new_file) -> 
         keys = ("text",) if reopened else ("text", "tests", "missing", "by_hand")
         if any(a.get(key) != b.get(key) for key in keys) or set(a.get("waits_on") or []) - set(b.get("waits_on") or []):
             changes.append(exit_id)
-        elif not reopened:
+        elif not b.get("missing"):
             changes += [f"{exit_id}: '{t['name']}'" for t in a.get("tests") or []
                         if test_text(t["name"], old_file(t["file"])) != test_text(t["name"], new_file(t["file"]))]
     return changes

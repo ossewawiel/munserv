@@ -71,7 +71,7 @@ Each kit story changes hundreds of pictures. These rules keep two stories from f
 | Logins of the app | M64 (#647) | M50 (#513) adds a link and a page | it waits for M64 |
 | Check on site | M67 (#650) | M53 (#593) adds photos | it waits for M67 |
 
-`depends_on` of these handoffs says the same. The stories of the AI plan stand on another branch: `implementation-plan.md` names the two lines to change there.
+`depends_on` of these handoffs says the same.
 The folder `verification` of the portal has two components and no page, so it has no story.
 
 ## Canvas or none

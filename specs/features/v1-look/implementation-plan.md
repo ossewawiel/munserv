@@ -5,7 +5,7 @@ Plan steps: S61, S64, S65. Read `spec.md` in this folder for the decisions.
 ## Phases
 | Phase | Stories | Who | Gate to the next phase |
 |---|---|---|---|
-| 0 | `docs/design-direction` and this plan | main session | on master |
+| 0 | This plan; the design rule is there (#614) | main session | on master |
 | 1, S61 | W95 (#615), W96 (#616), W97 (#617). M28 (#480), M54 (#637), M55 (#638) | `web-implementer`, `mobile-implementer` | merged, with the planted faults shown red |
 | 2, S64 without canvas | W98 (#618), W99 (#619), W100 (#620), W101 (#621). M56 (#639), M57 (#640), M58 (#641) | the same | merged |
 | 2, canvas | W102, W103, W104 and M59 | `designer`, then `design-reviewer` | `APPROVE`, best during phase 1 |
@@ -83,8 +83,8 @@ While a kit story is in review, no other story that changes the same platform's 
 | W102 | W48 (#437), W74 (#541), W90 (#563) | They come after the kit |
 
 ## Handoffs of other features that this plan changed
-`depends_on` got these lines: W34 (#401) + #625; W53 (#458) + #625; W62 (#506) + #625; W35 (#402) + #628; W75 (#542) + #628; W47 (#436) + #624; W49 (#438) + #636; W54 (#460) + #630; W63 (#507) + #630; W61 (#505) + #626, #632, #633; W72 (#539) + #624; W87 (#560) + #624; M25 (#418) + #644, #646; M39 (#463) + #649; M40 (#464) + #649; M49 (#512) + #649; M50 (#513) + #647.
-On the branch `docs/m11-plan` two more are needed: `588-W92-ai-settings-web.md` adds #636, and `593-M53-photos-on-the-verify-page-mobile.md` adds #650. W93, W94 and M52 wait already, through W35, W75 and M25.
+`depends_on` got these lines: W34 (#401) + #625; W53 (#458) + #625; W62 (#506) + #625; W35 (#402) + #628; W75 (#542) + #628; W47 (#436) + #624; W49 (#438) + #636; W54 (#460) + #630; W63 (#507) + #630; W61 (#505) + #626, #632, #633; W72 (#539) + #624; W87 (#560) + #624; M25 (#418) + #644, #646; M39 (#463) + #649; M40 (#464) + #649; M49 (#512) + #649; M50 (#513) + #647; W92 (#588) + #636; M53 (#593) + #650.
+W93 (#589), W94 (#590) and M52 (#592) wait already, through W35, W75 and M25.
 Handoffs that say "it waits for the owner's pick of a look" now wait for a canvas only: the pick is made.
 
 ## After the merge
