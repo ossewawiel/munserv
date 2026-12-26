@@ -52,6 +52,9 @@ DEVELOPMENT = "munserv_proof_dev"
 SECTOR = "550e8400-e29b-41d4-a716-446655440001"
 RESIDENT = "someone@munserv-proof.test"
 OFFICIAL = "official@munserv-proof.test"
+TWICE_IN_DEMO = "twice-in-demo@munserv-proof.test"
+TWICE_IN_DEVELOPMENT = "twice-in-development@munserv-proof.test"
+TWICE_AFTER = "twice-after@munserv-proof.test"
 RESIDENT_PHOTO = "resident-photo.jpg"
 RESIDENT_ID = "aaaaaaaa-0000-4000-8000-000000000001"
 RESIDENT_ROWS = f"""
@@ -71,6 +74,9 @@ SHOWCASE_LOGS = ("demo-backend", "demo-web")
 DEVELOPMENT_LOG = "backend"
 RESIDENT_TABLES = ("members", "admins", "issues", "issue_photos")
 
+# An address that is taken: the server quotes it in the error, and by default also in its own log.
+TWICE = "INSERT INTO admins (email, password_hash, display_name, role) VALUES ('{0}', 'x', 'Twice', 'sector_admin');" * 2
+
 ADDRESS = re.compile(r"[\w.%+-]*@[\w-]+(?:\.[\w-]+)+")
 
 
@@ -87,6 +93,18 @@ def in_container(*command: str, check: bool = True) -> str:
 
 def psql(database: str, *arguments: str) -> str:
     return in_container("psql", "-U", "munserv", "-d", database, "-v", "ON_ERROR_STOP=1", "-q", "-tA", *arguments)
+
+
+def refuse_twice(database: str, address: str) -> None:
+    result = subprocess.run(["docker", "exec", CONTAINER, "psql", "-U", "munserv", "-d", database, "-c",
+                             TWICE.format(address)], capture_output=True, text=True, encoding="utf-8")
+    if address not in result.stderr:
+        raise RuntimeError(f"{database} did not refuse an address that is taken: {result.stderr.strip()}")
+
+
+def server_log() -> str:
+    result = subprocess.run(["docker", "logs", CONTAINER], capture_output=True, text=True, encoding="utf-8")
+    return result.stdout + result.stderr
 
 
 def free_port() -> int:
@@ -255,10 +273,15 @@ class ShowcaseDataTest(unittest.TestCase):
         psql(DEMO, "-c", RESIDENT_ROWS)
         psql("postgres", "-c", f"CREATE DATABASE {DEVELOPMENT} TEMPLATE {DEMO}")
 
+        refuse_twice(DEMO, TWICE_IN_DEMO)
+        refuse_twice(DEVELOPMENT, TWICE_IN_DEVELOPMENT)
+
         cls.before = cls.look()
         cls.check_before = finished(showcase_reset.start_check(main))
         cls.reset = finished(showcase_reset.start_reset(main))
         cls.after = cls.look()
+        refuse_twice(DEMO, TWICE_AFTER)
+        cls.server_log = server_log()
         cls.check_after = finished(showcase_reset.start_check(main))
 
     @classmethod
@@ -331,6 +354,11 @@ class ShowcaseDataTest(unittest.TestCase):
         for trace in ("Some One", "1 Proof Street", RESIDENT):
             self.assertEqual([name for name, text in others.items() if trace in text], [])
         self.assertEqual(self.after["logs"][DEVELOPMENT_LOG], RESIDENT_LINE)
+
+    def test_the_log_of_the_database_server_quotes_no_row_of_the_showcase(self) -> None:
+        self.assertIn(TWICE_IN_DEVELOPMENT, self.server_log)
+        self.assertNotIn(TWICE_IN_DEMO, self.server_log)
+        self.assertNotIn(TWICE_AFTER, self.server_log)
 
     def test_the_people_check_fails_before_the_reset_and_passes_after_it(self) -> None:
         self.assertEqual(self.check_before["status"], "failed", self.check_before["message"])
