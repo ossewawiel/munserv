@@ -43,7 +43,7 @@ A ground admin hears about a new issue, and about a repair that is said to be do
 | Order with W108 (#628) | W108 first, then W117 in one story | The page is drawn anew once, and W117 adds to it. The canvas of W117 can be drawn meanwhile |
 
 ## Questions for the owner
-1. **May one "I am busy" or "I am away" end the check for everybody?** Default: no. When everybody was asked, the check stays open for the others and ends when the last one has no time. An answer about the place, such as a wrong pin, ends it at once. A person who was chosen by an administrator ends it with any answer. B129 (#674) builds this default and waits for the word. It replaces the default "as today" in the record of #663.
+1. **May one "I am busy" or "I am away" end the check for everybody?** Answered by the owner on 2026-12-27: no. When everybody was asked, the check stays open for the others and ends when the last one has no time. An answer about the place, such as a wrong pin, ends it at once. A person who was chosen by an administrator ends it with any answer. B129 (#674) builds this. It replaces the default "as today" in the record of #663.
 2. **May one ground admin reject a report alone?** Asked in the record of #663. It weighs more now, because every report gets a check, and `rejected` has no way back. Default: yes, as the server does it.
 3. **May a neighbour see who checked an issue?** Asked in the record of #379. Default: no names, no reason and no note (B130, #675).
 
@@ -52,7 +52,7 @@ A ground admin hears about a new issue, and about a repair that is said to be do
 |---|---|---|---|
 | B127 Only people who can answer a check are asked, and it ends when the issue moves on | #672 | backend | m03, m04, M8-2 |
 | B128 A new report and a finished repair ask for a check by themselves | #673 | backend | m03, m04, M8-4, the journey of the ground admin |
-| B129 One ground admin who is busy does not end the check for the others | #674 | backend, waits for question 1 | the journey of the ground admin |
+| B129 One ground admin who is busy does not end the check for the others | #674 | backend | the journey of the ground admin |
 | B130 An administrator reads each check, and whom they can ask next | #675 | backend | the journeys of the administrators |
 | W117 An administrator asks for a check on the page of the issue, and reads the answers | #676 | web, [canvas approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w117), in `design/canvases/v1-checks/` | the journeys of the administrators, d06 |
 

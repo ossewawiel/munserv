@@ -7,7 +7,7 @@ Read `spec.md` in this folder for the decisions.
 |---|---|---|---|
 | 0 | #257, #255, #258, #256, #270, then the backend half of #664 (`FIX664B`), one after the other: they edit the same two services. #411 beside them | `backend-implementer` | merged |
 | 1 | B127 (#672), then B128 (#673) | `backend-implementer` | merged. From here on checks start by themselves |
-| 2 | B130 (#675). B129 (#674) after the owner's word on question 1 | `backend-implementer` | merged |
+| 2 | B130 (#675) and B129 (#674), one at a time | `backend-implementer` | merged |
 | 2, canvas | W117, on the page of W108 (#628) | `designer`, then `design-reviewer` | `APPROVE` |
 | 3 | W117 (#676), after W108 (#628) | `web-implementer` | merged |
 
