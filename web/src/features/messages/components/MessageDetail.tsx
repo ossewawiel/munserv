@@ -23,7 +23,12 @@ import ArchiveIcon from '@mui/icons-material/Archive';
 import InboxIcon from '@mui/icons-material/Inbox';
 
 import type { Message } from '@/shared/types/message';
-import { MESSAGE_ACTION_TYPES, getWelcomeTasks } from '@/shared/types/message';
+import {
+  MESSAGE_ACTION_TYPES,
+  NEGATIVE_ACTIONS,
+  getWelcomeTasks,
+  hasNegativeAction,
+} from '@/shared/types/message';
 import { formatDateTime } from '@/shared/utils/formatters';
 
 interface MessageDetailProps {
@@ -89,10 +94,11 @@ export const MessageDetail: FC<MessageDetailProps> = ({
   }, []);
 
   const handleDeclineConfirm = useCallback(() => {
-    onAction('decline', declineReason);
+    if (!hasNegativeAction(message.actionType)) return;
+    onAction(NEGATIVE_ACTIONS[message.actionType], declineReason);
     setDeclineDialogOpen(false);
     setDeclineReason('');
-  }, [onAction, declineReason]);
+  }, [message.actionType, onAction, declineReason]);
 
   const handleDeclineCancel = useCallback(() => {
     setDeclineDialogOpen(false);

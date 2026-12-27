@@ -95,6 +95,24 @@ export const MESSAGE_ACTION_TYPES = {
 } as const;
 
 /**
+ * The negative action the backend accepts for each answerable action type
+ */
+export const NEGATIVE_ACTIONS = {
+  [MESSAGE_ACTION_TYPES.ACCEPT_DECLINE]: 'decline',
+  [MESSAGE_ACTION_TYPES.APPROVE_REJECT]: 'reject',
+  [MESSAGE_ACTION_TYPES.CONFIRM_VERIFY]: 'cannot_verify',
+} as const;
+
+/**
+ * Type guard for the action types that have a negative action.
+ */
+export function hasNegativeAction(
+  actionType: string | undefined
+): actionType is keyof typeof NEGATIVE_ACTIONS {
+  return actionType !== undefined && Object.hasOwn(NEGATIVE_ACTIONS, actionType);
+}
+
+/**
  * Map message types to their i18n label keys
  */
 export const MESSAGE_TYPE_LABELS: Record<MessageType, string> = {
