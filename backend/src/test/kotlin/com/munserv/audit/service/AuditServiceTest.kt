@@ -348,4 +348,36 @@ class AuditServiceTest {
             slot.captured.userAgent shouldBe "Support/2.0"
         }
     }
+
+    @Nested
+    inner class LogSupportAccessActivity {
+        @Test
+        fun `should log support access activity with method, path and status`() {
+            // Arrange
+            val grantId = UUID.randomUUID()
+            val slot = slot<AuditLog>()
+            every { repository.save(capture(slot)) } answers { slot.captured }
+
+            // Act
+            service.logSupportAccessActivity(
+                superUserEmail = "support@example.com",
+                grantId = grantId,
+                podId = testPodId,
+                method = "PATCH",
+                path = "/api/v1/issues/1/state",
+                status = 403,
+            )
+
+            // Assert
+            slot.captured.action shouldBe AuditAction.SUPPORT_ACCESS_ACTIVITY
+            slot.captured.actorEmail shouldBe "support@example.com"
+            slot.captured.actorType shouldBe AuditActorType.SUPER_USER
+            slot.captured.podId shouldBe testPodId
+            slot.captured.targetType shouldBe "SUPPORT_GRANT"
+            slot.captured.targetId shouldBe grantId
+            slot.captured.details shouldBe
+                mapOf("method" to "PATCH", "path" to "/api/v1/issues/1/state", "status" to 403)
+            slot.captured.createdAt shouldBe fixedInstant
+        }
+    }
 }

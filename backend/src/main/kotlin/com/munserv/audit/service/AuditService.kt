@@ -236,4 +236,45 @@ class AuditService(
 
         repository.save(log)
     }
+
+    /**
+     * Log one change request made under a support grant.
+     *
+     * @param superUserEmail Email of the super user acting under the grant
+     * @param grantId ID of the support access grant being used
+     * @param podId The pod being accessed
+     * @param method HTTP method of the request
+     * @param path Request path, without the query string (it can hold personal data)
+     * @param status HTTP status the request was answered with
+     */
+    fun logSupportAccessActivity(
+        superUserEmail: String,
+        grantId: UUID,
+        podId: PodId,
+        method: String,
+        path: String,
+        status: Int,
+    ) {
+        val log =
+            AuditLog(
+                id = UUID.randomUUID(),
+                podId = podId,
+                action = AuditAction.SUPPORT_ACCESS_ACTIVITY,
+                actorEmail = superUserEmail,
+                actorType = AuditActorType.SUPER_USER,
+                targetType = "SUPPORT_GRANT",
+                targetId = grantId,
+                details =
+                    mapOf(
+                        "method" to method,
+                        "path" to path,
+                        "status" to status,
+                    ),
+                ipAddress = null,
+                userAgent = null,
+                createdAt = Instant.now(clock),
+            )
+
+        repository.save(log)
+    }
 }
