@@ -11,11 +11,13 @@ import com.munserv.support.SeedPodGrantLock
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.ResourceLock
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -224,6 +226,98 @@ class GroundAdminMessageFlowTest {
         messageStatus(messageId) shouldBe "unread"
     }
 
+    @Test
+    fun `should approve the application when an admin approves the message`() {
+        val member = newMember()
+        apply(member)
+        val messageId = applicationMessageOf(sectorAdminId, member)
+
+        act(sectorAdminId, "admin", messageId, "approve").andExpect { status { isOk() } }
+
+        applicationRow(member)["status"] shouldBe "approved"
+        applicationRow(member)["processed_by"] shouldBe sectorAdminId
+        groundAdminRow(member)["is_ground_admin"] shouldBe true
+        groundAdminRow(member)["status"] shouldBe "active"
+        messagesTo(member).map { it["type"] } shouldBe listOf("ground_admin_approved")
+        messageStatus(messageId) shouldBe "actioned"
+    }
+
+    @Test
+    fun `should decline the application with the note as reason when an admin rejects the message`() {
+        val member = newMember()
+        apply(member)
+        val messageId = applicationMessageOf(sectorAdminId, member)
+
+        act(sectorAdminId, "admin", messageId, "reject", "Too few reports").andExpect { status { isOk() } }
+
+        applicationRow(member)["status"] shouldBe "declined"
+        groundAdminRow(member)["is_ground_admin"] shouldBe false
+        val sent = messagesTo(member).single()
+        sent["type"] shouldBe "ground_admin_declined"
+        sent["body"].toString() shouldContain "Too few reports"
+        messageStatus(messageId) shouldBe "actioned"
+        apply(member)
+    }
+
+    @Test
+    fun `should answer 409 and change nothing when another admin has decided`() {
+        val member = newMember()
+        apply(member)
+        val first = applicationMessageOf(sectorAdminId, member)
+        val second = applicationMessageOf(sectorChiefId, member)
+        act(sectorAdminId, "admin", first, "approve").andExpect { status { isOk() } }
+        val before = applicationState(member)
+
+        listOf("approve", "reject").forEach { action ->
+            act(sectorChiefId, "admin", second, action, "Too late").andExpect {
+                status { isConflict() }
+                jsonPath("$.error.code") { value("CONFLICT") }
+            }
+        }
+
+        applicationState(member) shouldBe before
+        messageStatus(second) shouldBe "unread"
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = ["   "])
+    fun `should answer 400 and keep the application pending when the reject has no reason`(note: String?) {
+        val member = newMember()
+        apply(member)
+        val messageId = applicationMessageOf(sectorAdminId, member)
+        val before = applicationState(member)
+
+        act(sectorAdminId, "admin", messageId, "reject", note).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.error.code") { value("VALIDATION_ERROR") }
+        }
+
+        applicationState(member) shouldBe before
+        applicationRow(member)["status"] shouldBe "pending"
+        messageStatus(messageId) shouldBe "unread"
+    }
+
+    @Test
+    fun `should answer 403 when the admin's area no longer holds the sector`() {
+        val member = newMember()
+        apply(member)
+        val outsider = newAdmin(otherSectorUuid)
+        val messageId = applicationMessageOf(sectorAdminId, member)
+        jdbc.update("UPDATE messages SET recipient_id = ? WHERE id = ?", outsider, messageId)
+        val before = applicationState(member)
+
+        listOf("approve", "reject").forEach { action ->
+            act(outsider, "admin", messageId, action, "Not mine").andExpect {
+                status { isForbidden() }
+                jsonPath("$.error.code") { value("FORBIDDEN") }
+            }
+        }
+
+        applicationState(member) shouldBe before
+        messageStatus(messageId) shouldBe "unread"
+    }
+
     // ---------- requests ----------
 
     private fun act(
@@ -231,23 +325,47 @@ class GroundAdminMessageFlowTest {
         role: String,
         messageId: UUID,
         action: String,
+        note: String? = null,
     ) = mockMvc.post("/api/v1/messages/$messageId/action") {
         header("Authorization", bearer(id, role))
         contentType = MediaType.APPLICATION_JSON
-        content = """{"action": "$action"}"""
+        content = objectMapper.writeValueAsString(mapOf("action" to action, "note" to note))
     }
 
     private fun stepDownMessageOf(
         adminId: UUID,
         memberId: UUID,
+    ): UUID = adminMessageOf(adminId, memberId, "ground_admin_stepdown_request")
+
+    private fun applicationMessageOf(
+        adminId: UUID,
+        memberId: UUID,
+    ): UUID = adminMessageOf(adminId, memberId, "ground_admin_application")
+
+    private fun adminMessageOf(
+        adminId: UUID,
+        memberId: UUID,
+        type: String,
     ): UUID {
         val message =
-            inboxOf(adminId, "admin", "ground_admin_stepdown_request")
+            inboxOf(adminId, "admin", type)
                 .get("items")
                 .values()
                 .single { it.get("senderId").asString() == memberId.toString() }
         return UUID.fromString(message.get("id").asString())
     }
+
+    private fun applicationRow(memberId: UUID): Map<String, Any?> =
+        jdbc.queryForMap(
+            "SELECT status::text AS status, processed_by FROM ground_admin_applications WHERE member_id = ?",
+            memberId,
+        )
+
+    private fun messagesTo(memberId: UUID): List<Map<String, Any?>> =
+        jdbc.queryForList("SELECT type::text AS type, body FROM messages WHERE recipient_id = ?", memberId)
+
+    /** Every row a decision writes: the application, the member and the messages to the member. */
+    private fun applicationState(memberId: UUID) = Triple(applicationRow(memberId), groundAdminRow(memberId), messagesTo(memberId))
 
     private fun groundAdminRow(memberId: UUID): Map<String, Any?> =
         jdbc.queryForMap(

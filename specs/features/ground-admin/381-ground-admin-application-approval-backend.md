@@ -3,7 +3,7 @@ issue: 381
 story: FIX381
 title: "Answering a ground admin application in the inbox decides the application"
 platform: backend
-status: pending
+status: completed
 depends_on: [267, FIX379]
 touches: [backend/src/main/kotlin/com/munserv/messages, specs/contracts/openapi.json, domain/message.md]
 ui: false
@@ -14,8 +14,27 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/messages/api/MessageController.kt
+  - backend/src/main/kotlin/com/munserv/messages/service/MessageService.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminMessageFlowTest.kt
+  - backend/src/test/kotlin/com/munserv/messages/service/MessageServiceTest.kt
+  - domain/message.md
+  - specs/contracts/openapi.json
+tests_added:
+  - "GroundAdminMessageFlowTest: should approve the application when an admin approves the message"
+  - "GroundAdminMessageFlowTest: should decline the application with the note as reason when an admin rejects the message"
+  - "GroundAdminMessageFlowTest: should answer 409 and change nothing when another admin has decided"
+  - "GroundAdminMessageFlowTest: should answer 400 and keep the application pending when the reject has no reason"
+  - "GroundAdminMessageFlowTest: should answer 403 when the admin's area no longer holds the sector"
+  - "MessageServiceTest: should approve the application and mark the message when an admin approves"
+  - "MessageServiceTest: should decline the application with the note when an admin rejects"
+  - "MessageServiceTest: should refuse a rejection of an application without a reason"
+  - "MessageServiceTest: should refuse an answer when the application message names no application"
+  - "MessageServiceTest: should refuse an answer when the application message names no applicant"
+  - "MessageServiceTest: should leave the message unsaved when the application is already decided"
+  - "MessageServiceTest: should return Forbidden when the admin's area does not hold the application"
+  - "MessageServiceTest: should return Forbidden when a member holds an application message"
 ---
 
 # #381 · Answering a ground admin application in the inbox decides the application (Backend)

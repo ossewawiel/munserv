@@ -274,7 +274,7 @@ class MessageController(
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
             ApiResponse(
                 responseCode = "403",
-                description = "Only an admin can answer this message",
+                description = "Only an admin can answer this message, or it is outside the admin's area",
                 content = [Content(schema = Schema(implementation = ErrorResponse::class))],
             ),
             ApiResponse(responseCode = "404", description = "Message not found"),
