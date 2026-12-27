@@ -32,7 +32,7 @@ Home looks like the reference screen, with what the app has today.
 - [ ] AC1 "Report an issue" is the largest thing on the page: at least 124 high, radius 16, in the colour of the main button, with an icon, the words and one short second line.
 - [ ] AC2 Below it lie the way to My Reports and a card with the newest issues, as rows, with a way to all of them.
 - [ ] AC3 Loading, empty and a failure show inside the card of the issues, and the button to report works in all three.
-- [ ] AC4 Everything a member can do and read here today is still there.
+- [ ] AC4 Everything a member can do and read here today is still there, except the heat and the coordinates in the rows, which M58 (#641) takes out.
 - [ ] AC5 The folder holds no colour, border or size of letters of its own, its texts come from `app_en.arb`, only pictures of these pages change, and format, analysis, tests, goldens and the debug build pass.
 
 ## Visual (ui stories only)

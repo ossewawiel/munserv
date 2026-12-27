@@ -3,7 +3,7 @@ issue: 574
 story: PROOF-M5-2
 title: "Prove exit M5-2: a reset leaves only invented people"
 platform: infra
-status: pending
+status: completed
 depends_on: [I40]
 touches: [specs/requirements/exits.yaml, scripts]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [scripts/test-showcase-data.py, specs/requirements/exits.yaml]
+tests_added: [scripts/test-showcase-data.py]
 ---
 
 # PROOF-M5-2 · Prove exit M5-2: a reset leaves only invented people (Infra)

@@ -58,13 +58,15 @@ A member hears that something happened without opening the app. An administrator
 | Order for the passwords | Email first, then the dialogs, then the field goes | The dialogs show a success only when the field is there |
 
 ## Questions for the project owner
-1. **Should a password reset log out all other phones and browsers?** This plan says no. Somebody who has a stolen session keeps it for up to 90 days.
+1. **Should a password reset log out all other phones and browsers?** This plan says no. Somebody who has a stolen session keeps it for up to 7 days.
 2. **What if a mail server is down and a member must be suspended now?** This plan refuses the suspension and says why. The other way is to suspend and tell the administrator that no email went out.
 
 ## Left out, because no exit asks for it
-- **Asking for a verification by itself.** `VerificationService.triggerAutoVerification` has no caller, so an issue is only checked when an administrator asks. m03 and m04 go out for those.
 - A stand-in for a sector without an administrator, and messages to ward and pod roles about issues.
 - Push in the portal, a switch for each type, iOS.
+
+## Built in another folder
+A new report and a finished repair ask for a verification by themselves, by the mode of the sector: the owner decided so on 2026-12-26. `specs/features/v1-checks/` plans it (B127 to B130 and W117). m03 and m04 go out for those, and for each request of an administrator.
 
 ## Mail for a fresh pod
 The first pod chief of a new pod gets the password by email only once B76 (#495) is merged. So a pod without a working mail server cannot be set up. M8 makes that visible: creating the pod chief answers `EMAIL_NOT_SENT`, stores nothing, and works on the next try. **A mail server that works is the job of M5** ("account email leaves through the production path"), and on the laptop Mailpit does it.

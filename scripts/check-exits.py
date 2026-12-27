@@ -50,7 +50,8 @@ BACKEND_TESTS = "backend/src/test/kotlin/"
 PRODUCT_CODE = re.compile(r"(backend/src/main|web/src(?!/test/)|mobile/lib)/"
                           r"(?!.*(\.\./|__tests__/|\.(test|spec|stories)\.tsx?$))"
                           r"|scripts/(console/)?showcase[a-z_-]*\.py$")
-SCRIPT_TEST = re.compile(r"scripts/test-[a-z-]+\.py")
+# infra-review-guard.yml holds a change to these files until it has a review.
+SCRIPT_TEST = re.compile(r"scripts/test-showcase[a-z-]*\.py")
 # What switches a test off from outside its own text: on its class, its group or the whole file.
 SWITCH = re.compile(r"@(Disabled|Ignore|Skip|EnabledIf|DisabledIf|EnabledOn|DisabledOn)|\bskip:|\.(skip|skipIf|runIf|only|todo)\b"
                     r"|\bx(describe|it|test)\b")
@@ -103,7 +104,7 @@ def lint_row(row: dict, root: Path) -> list[str]:
             continue
         if test.get("suite") == "scripts":
             if not SCRIPT_TEST.fullmatch(test["file"]):
-                problems.append(f"{test['file']} is not a scripts/test-*.py file")
+                problems.append(f"{test['file']} is not a scripts/test-showcase*.py file")
             named = rf"^\s*def {re.escape(test['name'])}\("
         else:
             named = rf"[`'\"]{re.escape(test['name'])}[`'\"]"

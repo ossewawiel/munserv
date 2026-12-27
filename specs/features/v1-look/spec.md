@@ -62,7 +62,7 @@ Each kit story changes hundreds of pictures. These rules keep two stories from f
 | Reports | the kit only | W87 to W90 (#560 to #563) | W87 waits for W104 (#624) |
 | Wards and sectors, boundaries, banners of the set-up | the kit only | W47 to W50 (#436 to #439), W72 | W47 waits for W104 (#624), W49 for W116 (#636) |
 | Login, register | W105 (#625) | W34 (#401), W53 (#458), W62 (#506) add to them | they wait for W105 |
-| One issue | W108 (#628) | W35 (#402), W75 (#542), W93 (#589), W94 (#590) add to it | they wait for W108 |
+| One issue | W108 (#628) | W35 (#402), W75 (#542), W93 (#589), W94 (#590), W117 (#676) add to it | they wait for W108 |
 | Members | W110 (#630) | W54 (#460), W63 (#507) add actions | they wait for W110 |
 | Page of the first pod chief; administrators of a sector and of the pod | W106 (#626), W112 (#632), W113 (#633) | W61 (#505) takes the password off | it waits for all three |
 | Pod Settings | W116 (#636) | W49 (#438), W92 (#588) add cards | they wait for W116 |
@@ -72,7 +72,7 @@ Each kit story changes hundreds of pictures. These rules keep two stories from f
 | Check on site | M67 (#650) | M53 (#593) adds photos | it waits for M67 |
 
 `depends_on` of these handoffs says the same.
-The folder `verification` of the portal has two components and no page, so it has no story.
+The folder `verification` of the portal has two components and no page, so it has no story here. W117 (#676, `specs/features/v1-checks/`) writes them anew and puts them on the page of one issue.
 
 ## Canvas or none
 The stories below have `design_approved: true` from the start, because the direction and its reference screens settle what they draw. That is the owner's pick, not a new approval. The design reviewer still judges the pictures of each PR against `design/direction.md`. All other stories wait for a canvas in `design/canvases/v1-look/`.
@@ -86,9 +86,9 @@ The stories below have `design_approved: true` from the start, because the direc
 
 | Waits for a canvas | What the direction leaves open |
 |---|---|
-| W102 | Lists below an entry of the rail, small screens, menus of the bar |
-| W103 | Filters, tabs, pages and a table on a phone |
-| W104 | Long forms in a dialog, messages after an action, loading |
+| W102 | Lists below an entry of the rail, small screens, menus of the bar. Drawn and approved |
+| W103 | Filters, tabs, pages and a table on a phone. Drawn and approved |
+| W104 | Long forms in a dialog, messages after an action, loading. Drawn and approved |
 | W107, M61 | Filters, a map with pins |
 | W110 | A long row of actions, today's and four that come |
 | W114, M65 | A list beside an open message, twelve types |
@@ -126,19 +126,19 @@ None traces to an exit of `specs/requirements/v1.md`: they carry out the owner's
 | W99 Buttons and fields are large, clear and easy to hit | #619 | web | S64 | none |
 | W100 States, types and heat are marks you can read without colour | #620 | web | S64 | none |
 | W101 The way of an issue is a road, and figures are large | #621 | web | S64 | none |
-| W102 A green rail and a quiet bar lead through the portal | #622 | web | S64 | needed |
-| W103 Tables are calm on a wide screen and lists on a narrow one | #623 | web | S64 | needed |
-| W104 Dialogs ask one question, and a page always says how it stands | #624 | web | S64 | needed |
+| W102 A green rail and a quiet bar lead through the portal | #622 | web | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w102) |
+| W103 Tables are calm on a wide screen and lists on a narrow one | #623 | web | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w103) |
+| W104 Dialogs ask one question, and a page always says how it stands | #624 | web | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w104) |
 | W105 Login and register are one clear card each | #625 | web | S65 | none |
 | W106 The first steps of a new administrator are one question at a time | #626 | web | S65 | none |
-| W107 The list and the map of issues read at a glance | #627 | web | S65 | needed |
+| W107 The list and the map of issues read at a glance | #627 | web | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w107) |
 | W108 The page of one issue is the page of the direction | #628 | web | S65 | none |
 | W109 The heat report leads with the hottest issue | #629 | web | S65 | none |
-| W110 The members page shows who waits first | #630 | web | S65 | needed |
+| W110 The members page shows who waits first | #630 | web | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w110) |
 | W111 The ground admins page shows how each one does | #631 | web | S65 | none |
 | W112 The page of the administrators of a sector is one calm list | #632 | web | S65 | none |
 | W113 The page of the pod's administrators is one calm list | #633 | web | S65 | none |
-| W114 Messages say what they want from you | #634 | web | S65 | needed |
+| W114 Messages say what they want from you | #634 | web | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-w114) |
 | W115 The settings of a sector say what each one does | #635 | web | S65 | none |
 | W116 Pod Settings are three clear cards | #636 | web | S65 | none |
 | M28 The app brings the two typefaces of the look | #480 | mobile | S61 | none |
@@ -149,13 +149,13 @@ None traces to an exit of `specs/requirements/v1.md`: they carry out the owner's
 | M58 An issue on the phone is a clear row, and its way is a road | #641 | mobile | S64 | none |
 | M59 One green head, four tabs, and a frame for every task with steps | #642 | mobile | S64 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m59) |
 | M60 Home opens on the one thing a member comes for | #643 | mobile | S65 | none |
-| M61 The lists and the map of issues read at a glance | #644 | mobile | S65 | needed |
-| M62 The page of one issue shows its way first | #645 | mobile | S65 | needed |
-| M63 A report asks one question at a time | #646 | mobile | S65 | needed |
+| M61 The lists and the map of issues read at a glance | #644 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m61) |
+| M62 The page of one issue shows its way first | #645 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m62) |
+| M63 A report asks one question at a time | #646 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m63) |
 | M64 Getting into the app takes one field at a time | #647 | mobile | S65 | none |
-| M65 A message on the phone says what it wants | #648 | mobile | S65 | needed |
+| M65 A message on the phone says what it wants | #648 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m65) |
 | M66 Profile and becoming a ground admin are calm cards | #649 | mobile | S65 | none |
-| M67 A check on site is one question with two answers | #650 | mobile | S65 | needed |
+| M67 A check on site is one question with two answers | #650 | mobile | S65 | [approved](https://claude.ai/artifact/AMTdfv7X7dgrrHX6SSVDDi#page-m67) |
 
 ## Contract and domain
 No route, type or term changes. The words for states, types and heat come from `domain/`.

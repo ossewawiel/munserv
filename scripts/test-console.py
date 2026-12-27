@@ -2333,7 +2333,8 @@ class ShowcaseTests(unittest.TestCase):
         self.assertIn("datname = 'munserv_demo'", probe[-1])
         self.assertEqual(create[-1], "CREATE DATABASE munserv_demo")
         self.assertIn("munserv_demo", extensions)
-        self.assertIn("postgis", extensions[-1])
+        self.assertIn("postgis", " ".join(extensions))
+        self.assertEqual(extensions[-1], "ALTER DATABASE munserv_demo SET log_min_messages = fatal")
 
     def test_database_name_is_validated_before_it_reaches_sql(self):
         with self.assertRaises(gitops.ApiError):
@@ -2651,6 +2652,18 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(item["links"], self.LINKS)
         self.assertEqual(item["command"], "scripts/eyeball-up.sh 12")
         self.assertNotIn("token=", inbox.render_markdown([item]))
+
+    def test_no_links_in_wsl_where_no_services_run(self):
+        with patch.dict(os.environ, {"WSL_DISTRO_NAME": "Ubuntu"}):
+            self.assertEqual(inbox.eyeball_links(3999), {})
+        with patch.dict(os.environ):
+            os.environ.pop("WSL_DISTRO_NAME", None)
+            self.assertIn(":3000", inbox.eyeball_links(3999)["web"])
+        [item] = self.build(prs=[{"number": 12, "title": "e", "url": "u", "stage": "awaiting_eyeball", "since": self.NOW}])
+        body = inbox.render_markdown([{**item, "links": {}}])
+        self.assertIn("scripts/eyeball-up.sh 12", body)
+        self.assertNotIn("http://", body)
+        self.assertNotIn("  - \n", body)
 
     def test_blocked_item_names_its_reason_and_falls_back_when_there_is_none(self):
         items = self.build(blocked_issues=[{"number": 2, "title": "b", "url": "u", "since": 1, "reason": "CI red twice"},

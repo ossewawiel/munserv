@@ -1,0 +1,1230 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-26T09:22:36Z"
+ },
+ "title": "MunServ look: the web kit",
+ "launch": {
+  "view": "canvas",
+  "page": "w102"
+ },
+ "pages": [
+  {
+   "id": "w102",
+   "name": "W102 Rail and bar"
+  },
+  {
+   "id": "w103",
+   "name": "W103 Tables"
+  },
+  {
+   "id": "w104",
+   "name": "W104 Dialogs and states"
+  }
+ ],
+ "boards": {
+  "WebRail.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Rail · sector chief, eight entries, Members open",
+   "page": "w102"
+  },
+  "WebRailPodChief.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 800,
+   "title": "Rail · pod chief at 800 high, Pod Settings open",
+   "page": "w102"
+  },
+  "WebRailWards.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Rail · list of wards, North Ward open",
+   "page": "w102"
+  },
+  "WebRailSectors.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Rail · list of sectors, with the keyboard on Hillcrest",
+   "page": "w102"
+  },
+  "WebRailReports.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 800,
+   "title": "Rail · list of reports opened from another page, at 800 high",
+   "page": "w102"
+  },
+  "WebRailReportsOver.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1024,
+   "h": 768,
+   "title": "Rail · below 1200 the list lies over the page",
+   "page": "w102"
+  },
+  "WebRailDark.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Rail · sector chief, eight entries, Members open · dark",
+   "page": "w102"
+  },
+  "WebRailPodChiefDark.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 800,
+   "title": "Rail · pod chief at 800 high, Pod Settings open · dark",
+   "page": "w102"
+  },
+  "WebRailWardsDark.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Rail · list of wards, North Ward open · dark",
+   "page": "w102"
+  },
+  "WebRailSectorsDark.dc.html": {
+   "x": 4560,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Rail · list of sectors, with the keyboard on Hillcrest · dark",
+   "page": "w102"
+  },
+  "WebRailReportsDark.dc.html": {
+   "x": 6080,
+   "y": 1020,
+   "w": 1440,
+   "h": 800,
+   "title": "Rail · list of reports opened from another page, at 800 high · dark",
+   "page": "w102"
+  },
+  "WebRailReportsOverDark.dc.html": {
+   "x": 7600,
+   "y": 1020,
+   "w": 1024,
+   "h": 768,
+   "title": "Rail · below 1200 the list lies over the page · dark",
+   "page": "w102"
+  },
+  "WebBarPerson.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · menu of the person",
+   "page": "w102"
+  },
+  "WebBarLanguage.dc.html": {
+   "x": 1520,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · choice of language, from the menu of the person",
+   "page": "w102"
+  },
+  "WebBarMessages.dc.html": {
+   "x": 3040,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · list of messages",
+   "page": "w102"
+  },
+  "WebBarMessagesEmpty.dc.html": {
+   "x": 4560,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · no unread messages",
+   "page": "w102"
+  },
+  "WebBarSupport.dc.html": {
+   "x": 6080,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · support access runs",
+   "page": "w102"
+  },
+  "WebBarSupportEnding.dc.html": {
+   "x": 7600,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · support access, last five minutes",
+   "page": "w102"
+  },
+  "WebBarPersonDark.dc.html": {
+   "x": 0,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · menu of the person · dark",
+   "page": "w102"
+  },
+  "WebBarLanguageDark.dc.html": {
+   "x": 1520,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · choice of language, from the menu of the person · dark",
+   "page": "w102"
+  },
+  "WebBarMessagesDark.dc.html": {
+   "x": 3040,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · list of messages · dark",
+   "page": "w102"
+  },
+  "WebBarMessagesEmptyDark.dc.html": {
+   "x": 4560,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · no unread messages · dark",
+   "page": "w102"
+  },
+  "WebBarSupportDark.dc.html": {
+   "x": 6080,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · support access runs · dark",
+   "page": "w102"
+  },
+  "WebBarSupportEndingDark.dc.html": {
+   "x": 7600,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Bar · support access, last five minutes · dark",
+   "page": "w102"
+  },
+  "WebTablet.dc.html": {
+   "x": 0,
+   "y": 4800,
+   "w": 820,
+   "h": 1180,
+   "title": "Tablet · the rail makes room",
+   "page": "w102"
+  },
+  "WebTabletMenu.dc.html": {
+   "x": 900,
+   "y": 4800,
+   "w": 820,
+   "h": 1180,
+   "title": "Tablet · menu open",
+   "page": "w102"
+  },
+  "WebNarrow.dc.html": {
+   "x": 1800,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the page has the whole width",
+   "page": "w102"
+  },
+  "WebNarrowMenu.dc.html": {
+   "x": 2270,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · menu open on another page",
+   "page": "w102"
+  },
+  "WebNarrowMenuList.dc.html": {
+   "x": 2740,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · menu open with the list of wards",
+   "page": "w102"
+  },
+  "WebTabletDark.dc.html": {
+   "x": 0,
+   "y": 6100,
+   "w": 820,
+   "h": 1180,
+   "title": "Tablet · the rail makes room · dark",
+   "page": "w102"
+  },
+  "WebTabletMenuDark.dc.html": {
+   "x": 900,
+   "y": 6100,
+   "w": 820,
+   "h": 1180,
+   "title": "Tablet · menu open · dark",
+   "page": "w102"
+  },
+  "WebNarrowDark.dc.html": {
+   "x": 1800,
+   "y": 6100,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the page has the whole width · dark",
+   "page": "w102"
+  },
+  "WebNarrowMenuDark.dc.html": {
+   "x": 2270,
+   "y": 6100,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · menu open on another page · dark",
+   "page": "w102"
+  },
+  "WebNarrowMenuListDark.dc.html": {
+   "x": 2740,
+   "y": 6100,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · menu open with the list of wards · dark",
+   "page": "w102"
+  },
+  "WebNarrowPerson.dc.html": {
+   "x": 0,
+   "y": 7760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · menu of the person",
+   "page": "w102"
+  },
+  "WebNarrowMessages.dc.html": {
+   "x": 470,
+   "y": 7760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · list of messages",
+   "page": "w102"
+  },
+  "WebNarrowPodName.dc.html": {
+   "x": 940,
+   "y": 7760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · a long pod name and the logo of the pod",
+   "page": "w102"
+  },
+  "WebNarrowSupport.dc.html": {
+   "x": 1410,
+   "y": 7760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · support access runs",
+   "page": "w102"
+  },
+  "WebNarrowPersonDark.dc.html": {
+   "x": 0,
+   "y": 8724,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · menu of the person · dark",
+   "page": "w102"
+  },
+  "WebNarrowMessagesDark.dc.html": {
+   "x": 470,
+   "y": 8724,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · list of messages · dark",
+   "page": "w102"
+  },
+  "WebNarrowPodNameDark.dc.html": {
+   "x": 940,
+   "y": 8724,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · a long pod name and the logo of the pod · dark",
+   "page": "w102"
+  },
+  "WebNarrowSupportDark.dc.html": {
+   "x": 1410,
+   "y": 8724,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · support access runs · dark",
+   "page": "w102"
+  },
+  "WebTableAll.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 800,
+   "title": "Table · every part of the card at once (story, not a page)",
+   "page": "w103"
+  },
+  "WebTableMembers.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · tabs, rows with their actions, pages",
+   "page": "w103"
+  },
+  "WebTableSearch.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · search, filters, sorting; the keyboard on an action",
+   "page": "w103"
+  },
+  "WebTableFilters.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · panel of filters, nothing set",
+   "page": "w103"
+  },
+  "WebTableFiltersSet.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · panel of filters, two set",
+   "page": "w103"
+  },
+  "WebTableNoMatch.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · no match",
+   "page": "w103"
+  },
+  "WebTableEmpty.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · empty",
+   "page": "w103"
+  },
+  "WebTableLoading.dc.html": {
+   "x": 10640,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · loading",
+   "page": "w103"
+  },
+  "WebTableMedium.dc.html": {
+   "x": 12160,
+   "y": 0,
+   "w": 1024,
+   "h": 1200,
+   "title": "Table · in a card below 960 it is a list, at 1024",
+   "page": "w103"
+  },
+  "WebTableError.dc.html": {
+   "x": 13264,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · failed",
+   "page": "w103"
+  },
+  "WebTableAllDark.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 1440,
+   "h": 800,
+   "title": "Table · every part of the card at once (story, not a page) · dark",
+   "page": "w103"
+  },
+  "WebTableMembersDark.dc.html": {
+   "x": 1520,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · tabs, rows with their actions, pages · dark",
+   "page": "w103"
+  },
+  "WebTableSearchDark.dc.html": {
+   "x": 3040,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · search, filters, sorting; the keyboard on an action · dark",
+   "page": "w103"
+  },
+  "WebTableFiltersDark.dc.html": {
+   "x": 4560,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · panel of filters, nothing set · dark",
+   "page": "w103"
+  },
+  "WebTableFiltersSetDark.dc.html": {
+   "x": 6080,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · panel of filters, two set · dark",
+   "page": "w103"
+  },
+  "WebTableNoMatchDark.dc.html": {
+   "x": 7600,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · no match · dark",
+   "page": "w103"
+  },
+  "WebTableEmptyDark.dc.html": {
+   "x": 9120,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · empty · dark",
+   "page": "w103"
+  },
+  "WebTableLoadingDark.dc.html": {
+   "x": 10640,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · loading · dark",
+   "page": "w103"
+  },
+  "WebTableMediumDark.dc.html": {
+   "x": 12160,
+   "y": 1320,
+   "w": 1024,
+   "h": 1200,
+   "title": "Table · in a card below 960 it is a list, at 1024 · dark",
+   "page": "w103"
+  },
+  "WebTableErrorDark.dc.html": {
+   "x": 13264,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Table · failed · dark",
+   "page": "w103"
+  },
+  "WebNarrowTable.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 390,
+   "h": 1480,
+   "title": "Phone · members as a list, whole page",
+   "page": "w103"
+  },
+  "WebNarrowTableTools.dc.html": {
+   "x": 470,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · search, one filter set, sorting, actions of a row",
+   "page": "w103"
+  },
+  "WebNarrowTableTabs.dc.html": {
+   "x": 940,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the tabs as one choice, open",
+   "page": "w103"
+  },
+  "WebNarrowTableFilters.dc.html": {
+   "x": 1410,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · panel of filters, two set",
+   "page": "w103"
+  },
+  "WebNarrowTableNoMatch.dc.html": {
+   "x": 1880,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · no match",
+   "page": "w103"
+  },
+  "WebNarrowTableEmpty.dc.html": {
+   "x": 2350,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · empty",
+   "page": "w103"
+  },
+  "WebNarrowTableLoading.dc.html": {
+   "x": 2820,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · loading",
+   "page": "w103"
+  },
+  "WebNarrowTableError.dc.html": {
+   "x": 3290,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · failed",
+   "page": "w103"
+  },
+  "WebNarrowTableDark.dc.html": {
+   "x": 0,
+   "y": 4600,
+   "w": 390,
+   "h": 1480,
+   "title": "Phone · members as a list, whole page · dark",
+   "page": "w103"
+  },
+  "WebNarrowTableToolsDark.dc.html": {
+   "x": 470,
+   "y": 4600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · search, one filter set, sorting, actions of a row · dark",
+   "page": "w103"
+  },
+  "WebNarrowTableTabsDark.dc.html": {
+   "x": 940,
+   "y": 4600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the tabs as one choice, open · dark",
+   "page": "w103"
+  },
+  "WebNarrowTableFiltersDark.dc.html": {
+   "x": 1410,
+   "y": 4600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · panel of filters, two set · dark",
+   "page": "w103"
+  },
+  "WebNarrowTableNoMatchDark.dc.html": {
+   "x": 1880,
+   "y": 4600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · no match · dark",
+   "page": "w103"
+  },
+  "WebNarrowTableEmptyDark.dc.html": {
+   "x": 2350,
+   "y": 4600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · empty · dark",
+   "page": "w103"
+  },
+  "WebNarrowTableLoadingDark.dc.html": {
+   "x": 2820,
+   "y": 4600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · loading · dark",
+   "page": "w103"
+  },
+  "WebNarrowTableErrorDark.dc.html": {
+   "x": 3290,
+   "y": 4600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · failed · dark",
+   "page": "w103"
+  },
+  "WebDialogAsk.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · asks",
+   "page": "w104"
+  },
+  "WebDialogDelete.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · deletes, and says what is lost",
+   "page": "w104"
+  },
+  "WebDialogBusy.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · busy, the words stay",
+   "page": "w104"
+  },
+  "WebDialogForm.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · long form, with mistakes",
+   "page": "w104"
+  },
+  "WebDialogFormLow.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 600,
+   "title": "Dialog · long form in a low window, scrolled",
+   "page": "w104"
+  },
+  "WebDialogAskDark.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · asks · dark",
+   "page": "w104"
+  },
+  "WebDialogDeleteDark.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · deletes, and says what is lost · dark",
+   "page": "w104"
+  },
+  "WebDialogBusyDark.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · busy, the words stay · dark",
+   "page": "w104"
+  },
+  "WebDialogFormDark.dc.html": {
+   "x": 4560,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Dialog · long form, with mistakes · dark",
+   "page": "w104"
+  },
+  "WebDialogFormLowDark.dc.html": {
+   "x": 6080,
+   "y": 1020,
+   "w": 1440,
+   "h": 600,
+   "title": "Dialog · long form in a low window, scrolled · dark",
+   "page": "w104"
+  },
+  "WebStateEmpty.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "State · empty card",
+   "page": "w104"
+  },
+  "WebStateLoading.dc.html": {
+   "x": 1520,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "State · loading cards",
+   "page": "w104"
+  },
+  "WebStateError.dc.html": {
+   "x": 3040,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "State · one card failed",
+   "page": "w104"
+  },
+  "WebMessageSuccess.dc.html": {
+   "x": 4560,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Message · it worked",
+   "page": "w104"
+  },
+  "WebMessageError.dc.html": {
+   "x": 6080,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Message · it failed",
+   "page": "w104"
+  },
+  "WebMessageSession.dc.html": {
+   "x": 7600,
+   "y": 2400,
+   "w": 1440,
+   "h": 900,
+   "title": "Message · the session has expired",
+   "page": "w104"
+  },
+  "WebStateEmptyDark.dc.html": {
+   "x": 0,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "State · empty card · dark",
+   "page": "w104"
+  },
+  "WebStateLoadingDark.dc.html": {
+   "x": 1520,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "State · loading cards · dark",
+   "page": "w104"
+  },
+  "WebStateErrorDark.dc.html": {
+   "x": 3040,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "State · one card failed · dark",
+   "page": "w104"
+  },
+  "WebMessageSuccessDark.dc.html": {
+   "x": 4560,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Message · it worked · dark",
+   "page": "w104"
+  },
+  "WebMessageErrorDark.dc.html": {
+   "x": 6080,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Message · it failed · dark",
+   "page": "w104"
+  },
+  "WebMessageSessionDark.dc.html": {
+   "x": 7600,
+   "y": 3420,
+   "w": 1440,
+   "h": 900,
+   "title": "Message · the session has expired · dark",
+   "page": "w104"
+  },
+  "WebNarrowDialogAsk.dc.html": {
+   "x": 0,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · dialog that asks",
+   "page": "w104"
+  },
+  "WebNarrowDialogDelete.dc.html": {
+   "x": 470,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · dialog that deletes",
+   "page": "w104"
+  },
+  "WebNarrowDialogForm.dc.html": {
+   "x": 940,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · long form, whole screen",
+   "page": "w104"
+  },
+  "WebNarrowStateEmpty.dc.html": {
+   "x": 1410,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · empty card",
+   "page": "w104"
+  },
+  "WebNarrowStateLoading.dc.html": {
+   "x": 1880,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · loading cards",
+   "page": "w104"
+  },
+  "WebNarrowStateError.dc.html": {
+   "x": 2350,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · one card failed",
+   "page": "w104"
+  },
+  "WebNarrowMessageSuccess.dc.html": {
+   "x": 2820,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · it worked",
+   "page": "w104"
+  },
+  "WebNarrowMessageError.dc.html": {
+   "x": 3290,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · it failed",
+   "page": "w104"
+  },
+  "WebNarrowDialogAskDark.dc.html": {
+   "x": 0,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · dialog that asks · dark",
+   "page": "w104"
+  },
+  "WebNarrowDialogDeleteDark.dc.html": {
+   "x": 470,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · dialog that deletes · dark",
+   "page": "w104"
+  },
+  "WebNarrowDialogFormDark.dc.html": {
+   "x": 940,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · long form, whole screen · dark",
+   "page": "w104"
+  },
+  "WebNarrowStateEmptyDark.dc.html": {
+   "x": 1410,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · empty card · dark",
+   "page": "w104"
+  },
+  "WebNarrowStateLoadingDark.dc.html": {
+   "x": 1880,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · loading cards · dark",
+   "page": "w104"
+  },
+  "WebNarrowStateErrorDark.dc.html": {
+   "x": 2350,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · one card failed · dark",
+   "page": "w104"
+  },
+  "WebNarrowMessageSuccessDark.dc.html": {
+   "x": 2820,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · it worked · dark",
+   "page": "w104"
+  },
+  "WebNarrowMessageErrorDark.dc.html": {
+   "x": 3290,
+   "y": 5764,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · it failed · dark",
+   "page": "w104"
+  }
+ },
+ "order": [
+  "WebRail.dc.html",
+  "WebRailPodChief.dc.html",
+  "WebRailWards.dc.html",
+  "WebRailSectors.dc.html",
+  "WebRailReports.dc.html",
+  "WebRailReportsOver.dc.html",
+  "WebRailDark.dc.html",
+  "WebRailPodChiefDark.dc.html",
+  "WebRailWardsDark.dc.html",
+  "WebRailSectorsDark.dc.html",
+  "WebRailReportsDark.dc.html",
+  "WebRailReportsOverDark.dc.html",
+  "WebBarPerson.dc.html",
+  "WebBarLanguage.dc.html",
+  "WebBarMessages.dc.html",
+  "WebBarMessagesEmpty.dc.html",
+  "WebBarSupport.dc.html",
+  "WebBarSupportEnding.dc.html",
+  "WebBarPersonDark.dc.html",
+  "WebBarLanguageDark.dc.html",
+  "WebBarMessagesDark.dc.html",
+  "WebBarMessagesEmptyDark.dc.html",
+  "WebBarSupportDark.dc.html",
+  "WebBarSupportEndingDark.dc.html",
+  "WebTablet.dc.html",
+  "WebTabletMenu.dc.html",
+  "WebNarrow.dc.html",
+  "WebNarrowMenu.dc.html",
+  "WebNarrowMenuList.dc.html",
+  "WebTabletDark.dc.html",
+  "WebTabletMenuDark.dc.html",
+  "WebNarrowDark.dc.html",
+  "WebNarrowMenuDark.dc.html",
+  "WebNarrowMenuListDark.dc.html",
+  "WebNarrowPerson.dc.html",
+  "WebNarrowMessages.dc.html",
+  "WebNarrowPodName.dc.html",
+  "WebNarrowSupport.dc.html",
+  "WebNarrowPersonDark.dc.html",
+  "WebNarrowMessagesDark.dc.html",
+  "WebNarrowPodNameDark.dc.html",
+  "WebNarrowSupportDark.dc.html",
+  "WebTableAll.dc.html",
+  "WebTableMembers.dc.html",
+  "WebTableSearch.dc.html",
+  "WebTableFilters.dc.html",
+  "WebTableFiltersSet.dc.html",
+  "WebTableNoMatch.dc.html",
+  "WebTableEmpty.dc.html",
+  "WebTableLoading.dc.html",
+  "WebTableMedium.dc.html",
+  "WebTableError.dc.html",
+  "WebTableAllDark.dc.html",
+  "WebTableMembersDark.dc.html",
+  "WebTableSearchDark.dc.html",
+  "WebTableFiltersDark.dc.html",
+  "WebTableFiltersSetDark.dc.html",
+  "WebTableNoMatchDark.dc.html",
+  "WebTableEmptyDark.dc.html",
+  "WebTableLoadingDark.dc.html",
+  "WebTableMediumDark.dc.html",
+  "WebTableErrorDark.dc.html",
+  "WebNarrowTable.dc.html",
+  "WebNarrowTableTools.dc.html",
+  "WebNarrowTableTabs.dc.html",
+  "WebNarrowTableFilters.dc.html",
+  "WebNarrowTableNoMatch.dc.html",
+  "WebNarrowTableEmpty.dc.html",
+  "WebNarrowTableLoading.dc.html",
+  "WebNarrowTableError.dc.html",
+  "WebNarrowTableDark.dc.html",
+  "WebNarrowTableToolsDark.dc.html",
+  "WebNarrowTableTabsDark.dc.html",
+  "WebNarrowTableFiltersDark.dc.html",
+  "WebNarrowTableNoMatchDark.dc.html",
+  "WebNarrowTableEmptyDark.dc.html",
+  "WebNarrowTableLoadingDark.dc.html",
+  "WebNarrowTableErrorDark.dc.html",
+  "WebDialogAsk.dc.html",
+  "WebDialogDelete.dc.html",
+  "WebDialogBusy.dc.html",
+  "WebDialogForm.dc.html",
+  "WebDialogFormLow.dc.html",
+  "WebDialogAskDark.dc.html",
+  "WebDialogDeleteDark.dc.html",
+  "WebDialogBusyDark.dc.html",
+  "WebDialogFormDark.dc.html",
+  "WebDialogFormLowDark.dc.html",
+  "WebStateEmpty.dc.html",
+  "WebStateLoading.dc.html",
+  "WebStateError.dc.html",
+  "WebMessageSuccess.dc.html",
+  "WebMessageError.dc.html",
+  "WebMessageSession.dc.html",
+  "WebStateEmptyDark.dc.html",
+  "WebStateLoadingDark.dc.html",
+  "WebStateErrorDark.dc.html",
+  "WebMessageSuccessDark.dc.html",
+  "WebMessageErrorDark.dc.html",
+  "WebMessageSessionDark.dc.html",
+  "WebNarrowDialogAsk.dc.html",
+  "WebNarrowDialogDelete.dc.html",
+  "WebNarrowDialogForm.dc.html",
+  "WebNarrowStateEmpty.dc.html",
+  "WebNarrowStateLoading.dc.html",
+  "WebNarrowStateError.dc.html",
+  "WebNarrowMessageSuccess.dc.html",
+  "WebNarrowMessageError.dc.html",
+  "WebNarrowDialogAskDark.dc.html",
+  "WebNarrowDialogDeleteDark.dc.html",
+  "WebNarrowDialogFormDark.dc.html",
+  "WebNarrowStateEmptyDark.dc.html",
+  "WebNarrowStateLoadingDark.dc.html",
+  "WebNarrowStateErrorDark.dc.html",
+  "WebNarrowMessageSuccessDark.dc.html",
+  "WebNarrowMessageErrorDark.dc.html"
+ ],
+ "notes": {
+  "t_rail": {
+   "x": 0,
+   "y": -240,
+   "text": "The rail",
+   "kind": "title1",
+   "maxW": 8624,
+   "page": "w102"
+  },
+  "n_rail": {
+   "x": -640,
+   "y": 0,
+   "w": 520,
+   "text": "The rail is 104 wide and keeps every entry, with its word. An entry with a list has a small arrow.\n\nFrom 1200 a list opens beside the rail, 240 wide, and pushes the page aside. Below 1200 it lies over the page and has a close button. One list is open at a time: closing a new one brings back the list of the open page.\n\nA white tile is the open page. A darker green tile is a list you opened from another page.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w102"
+  },
+  "t_bar": {
+   "x": 0,
+   "y": 2160,
+   "text": "The bar and its menus",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "w102"
+  },
+  "n_bar": {
+   "x": -640,
+   "y": 2400,
+   "w": 520,
+   "text": "The bar is 72 high. A pod chief sees the name of the pod, everyone else the logo. There is no search field: no page searches everything.\n\nSupport access changes colour in the last five minutes, and always says so in words.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w102"
+  },
+  "t_railn": {
+   "x": 0,
+   "y": 4560,
+   "text": "The rail on a tablet and a phone",
+   "kind": "title1",
+   "maxW": 3130,
+   "page": "w102"
+  },
+  "n_railn": {
+   "x": -640,
+   "y": 4800,
+   "w": 520,
+   "text": "Below 900 the rail makes room. One button opens the same rail and the same list over the page. The list has a close button of 48. Both close by the page beside them, by Escape, and by a choice.\n\nOn a phone the head leaves out the last step of the way, because the title says it. A screen reader still gets it.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w102"
+  },
+  "t_barn": {
+   "x": 0,
+   "y": 7520,
+   "text": "The bar on a phone",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "w102"
+  },
+  "n_barn": {
+   "x": -640,
+   "y": 7760,
+   "w": 520,
+   "text": "Support access has a line of its own below the bar. The words do not fit in the bar.\n\nA name of a pod takes two lines at most. The full name is a hint.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w102"
+  },
+  "t_table": {
+   "x": 0,
+   "y": -240,
+   "text": "The table",
+   "kind": "title1",
+   "maxW": 14704,
+   "page": "w103"
+  },
+  "n_table": {
+   "x": -640,
+   "y": 0,
+   "w": 520,
+   "text": "The width of the card chooses the form. From 960 it holds a table, below it the same list as on a phone.\n\nRows are 65 high. The name is bold, the rest is 14. Every action is 48 by 48, with its name in a hint.\n\nThe first frame shows every part of the card at once. It is a story in Storybook, not a page.\n\nOpen: story W113 wants the set filters in words. The place for them is one line of 14 below the search field.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w103"
+  },
+  "t_tablen": {
+   "x": 0,
+   "y": 2760,
+   "text": "The table on a phone, as a list",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "w103"
+  },
+  "n_tablen": {
+   "x": -640,
+   "y": 3000,
+   "w": 520,
+   "text": "Tabs become one choice. Each row is a block: name, second lines, then its mark on the left and its actions on the right. A bare number or date gets the name of its column.\n\nSorting has a line of its own: a choice and a button for the direction, because the head of the table is gone.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w103"
+  },
+  "t_dialog": {
+   "x": 0,
+   "y": -240,
+   "text": "Dialogs",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "w104"
+  },
+  "n_dialog": {
+   "x": -640,
+   "y": 0,
+   "w": 520,
+   "text": "600 wide, no coloured head. The title asks. The button names the act.\n\nA deletion says what is lost. Its button has the colour of every main button, as the spec decided.\n\nIn a low window only the middle scrolls. The place dialog of a sector settings page follows the same shape.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w104"
+  },
+  "t_states": {
+   "x": 0,
+   "y": 2160,
+   "text": "Page states and messages",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "w104"
+  },
+  "n_states": {
+   "x": -640,
+   "y": 2400,
+   "w": 520,
+   "text": "An empty or failed card keeps its title and offers one next step. The other cards stay.\n\nA message sits 24 above the bottom, in the middle, for 4 seconds. The expired session has the same look, at the top.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w104"
+  },
+  "t_narrow104": {
+   "x": 0,
+   "y": 4560,
+   "text": "Dialogs, states and messages on a phone",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "w104"
+  },
+  "n_narrow104": {
+   "x": -640,
+   "y": 4800,
+   "w": 520,
+   "text": "A short dialog comes from the bottom edge, over the whole width. A long form takes the whole screen. The main button is lowest, near the thumb.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w104"
+  }
+ },
+ "designSystems": []
+}

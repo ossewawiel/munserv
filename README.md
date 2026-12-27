@@ -110,7 +110,7 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 
 ### Factory tick (unattended runs)
 
-A systemd user timer runs `scripts/factory-tick.sh` every 2 hours from 07:00 to 21:00. Each tick:
+`scripts/factory-tick.sh` runs every 2 hours from 07:00 to 21:00. **One machine runs it**: two would build the same story and each spend the day's budget. Today that is the Windows PC, in WSL, where the Windows task "MunServ factory tick" starts it; on Linux a systemd user timer does. Each tick:
 
 1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
@@ -133,30 +133,52 @@ The next tick applies open switches, oldest first, then answers and closes each 
 
 **Weekly retro.** On Mondays (`RETRO_WEEKDAY`), the day's first tick runs `claude -p "/factory-retro"` on Opus before the clerk, capped at `RETRO_BUDGET_USD` ($5). It runs once a day: a `retro` line in today's ledger or a `specs/metrics/last-retro` of today skips it, and a failed retro never stops the tick. The skill (`.claude/skills/factory-retro/SKILL.md`) reads the evidence since `last-retro` through `scripts/retro-gather.py`. The evidence is reviewer and design-reviewer verdicts on merged PRs, `source:eyeball`, `source:review` and `source:smoke` issues, red CI logs, `BLOCKED:` reasons, the ledger and the cost meter. It clusters the findings and names the earliest check that missed each cluster. It lands one fix per cluster, choosing in this order: hook or lint rule, skill line, card line, accept. It writes `specs/metrics/retro-<date>.md` with card and skill sizes and opens one PR. Unattended runs cannot write under `.claude/`, so a skill, agent or hook fix arrives as a proposal in the PR body for you to land. Run it by hand with `/factory-retro` in a session, or preview the evidence with `python3 scripts/retro-gather.py`.
 
-All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. A later move to a server or to GitHub Actions changes that file only.
+All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. A later move to a server or to GitHub Actions needs its own copy of that file and something that starts the tick.
+
+**On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm, Flutter and the GitHub CLI (the one of Ubuntu 24.04 is too old for `gh pr edit`), and names the Android SDK and the JDK.
+
+```bash
+# Install, or change the hours: writes tick.env once and registers the Windows task
+scripts/install-factory-tick.sh
+# Install it without starting it on its hours
+scripts/install-factory-tick.sh --disabled
+# Run one tick now; it prints its output when it ends
+scripts/factory-tick-wsl.sh
+# Read what the last ticks printed; add -f to follow one that runs
+tail -n 80 ~/.local/state/munserv-factory/tick.log
+```
+
+The task wakes the PC and keeps it awake until the tick ends (`scripts/factory-tick-windows.ps1`). It needs you logged in, also behind a locked screen, and Docker Desktop running: without Docker the tick waits 3 minutes, then stops and says so in the Factory log issue. A tick that runs longer than 345 minutes is ended. In PowerShell, `Get-ScheduledTaskInfo 'MunServ factory tick'` shows the last and the next run (its result is always 0; the exit code of each run is in `%LOCALAPPDATA%\munserv-factory\starts.log`), and `Disable-ScheduledTask 'MunServ factory tick'` stops it.
+
+**On Linux:**
 
 ```bash
 # Install: writes tick.env once (never overwrites it), installs both units and enables the timer
 scripts/install-factory-tick.sh
 # Keep the timer running after you log out
 loginctl enable-linger "$USER"
-# See the picks without dispatching anything (one Haiku call, about $0.01)
-scripts/factory-tick.sh --dry-run
 # Run one tick now
 systemctl --user start munserv-factory.service
 # Follow a tick's output
 journalctl --user -u munserv-factory -f
+# Stop the timer altogether
+systemctl --user disable --now munserv-factory.timer
+```
+
+**On both:**
+
+```bash
+# See the picks without dispatching anything (one Haiku call, about $0.01)
+scripts/factory-tick.sh --dry-run
 # Pause: every tick reads your switches and then exits while the file exists
 touch ~/.config/munserv-factory/pause
 # Resume
 rm ~/.config/munserv-factory/pause
-# Stop the timer altogether
-systemctl --user disable --now munserv-factory.timer
 # Today's spend in dollars
 jq -nR --arg d "$(date +%F)" '[inputs | fromjson? | select(.date == $d) | .total_cost_usd] | add // 0' ~/.local/state/munserv-factory/ticks.jsonl
 ```
 
-**Budget.** The defaults are $10 a day and $5 per story run (decision D6). The clerk's call costs about $0.01 and counts toward the day. To change the caps, edit `DAILY_BUDGET_USD` and `RUN_BUDGET_USD` in `tick.env`; the next tick reads the new values. To change the hours, edit `TICK_FIRST_HOUR`, `TICK_LAST_HOUR` and `TICK_EVERY_HOURS`, then rerun the installer, which rewrites the timer. A run that hits its cap ends with subtype `error_max_budget_usd` in the ledger. Its PR or branch stays as it was.
+**Budget.** The defaults are $10 a day and $5 per story run (decision D6). The clerk's call costs about $0.01 and counts toward the day. To change the caps, edit `DAILY_BUDGET_USD` and `RUN_BUDGET_USD` in `tick.env`; the next tick reads the new values. To change the hours, edit `TICK_FIRST_HOUR`, `TICK_LAST_HOUR` and `TICK_EVERY_HOURS`, then rerun the installer, which rewrites the timer or the task. A run that hits its cap ends with subtype `error_max_budget_usd` in the ledger. Its PR or branch stays as it was.
 
 ## Documentation
 

@@ -1,0 +1,747 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-26T10:02:04Z"
+ },
+ "title": "MunServ look: issues, members and messages in the portal",
+ "launch": {
+  "view": "canvas",
+  "page": "w107"
+ },
+ "pages": [
+  {
+   "id": "w107",
+   "name": "W107 Issues"
+  },
+  {
+   "id": "w110",
+   "name": "W110 Members"
+  },
+  {
+   "id": "w114",
+   "name": "W114 Messages"
+  }
+ ],
+ "boards": {
+  "WebIssues.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Issues · the list; the mouse on a row, the keyboard on a name",
+   "page": "w107"
+  },
+  "WebIssuesFilters.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Issues · two filters set",
+   "page": "w107"
+  },
+  "WebIssuesNoMatch.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Issues · filters set, no match",
+   "page": "w107"
+  },
+  "WebIssuesPhone.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 390,
+   "h": 1740,
+   "title": "Phone · the list",
+   "page": "w107"
+  },
+  "WebIssuesPhoneFilters.dc.html": {
+   "x": 5030,
+   "y": 0,
+   "w": 390,
+   "h": 1180,
+   "title": "Phone · two filters set",
+   "page": "w107"
+  },
+  "WebIssuesTablet.dc.html": {
+   "x": 5500,
+   "y": 0,
+   "w": 820,
+   "h": 1400,
+   "title": "Tablet · in a card below 960 it is a list, filters on one line",
+   "page": "w107"
+  },
+  "WebIssuesDark.dc.html": {
+   "x": 0,
+   "y": 1860,
+   "w": 1440,
+   "h": 1000,
+   "title": "Issues · the list; the mouse on a row, the keyboard on a name · dark",
+   "page": "w107"
+  },
+  "WebIssuesFiltersDark.dc.html": {
+   "x": 1520,
+   "y": 1860,
+   "w": 1440,
+   "h": 900,
+   "title": "Issues · two filters set · dark",
+   "page": "w107"
+  },
+  "WebIssuesNoMatchDark.dc.html": {
+   "x": 3040,
+   "y": 1860,
+   "w": 1440,
+   "h": 900,
+   "title": "Issues · filters set, no match · dark",
+   "page": "w107"
+  },
+  "WebIssuesPhoneDark.dc.html": {
+   "x": 4560,
+   "y": 1860,
+   "w": 390,
+   "h": 1740,
+   "title": "Phone · the list · dark",
+   "page": "w107"
+  },
+  "WebIssuesPhoneFiltersDark.dc.html": {
+   "x": 5030,
+   "y": 1860,
+   "w": 390,
+   "h": 1180,
+   "title": "Phone · two filters set · dark",
+   "page": "w107"
+  },
+  "WebIssuesTabletDark.dc.html": {
+   "x": 5500,
+   "y": 1860,
+   "w": 820,
+   "h": 1400,
+   "title": "Tablet · in a card below 960 it is a list, filters on one line · dark",
+   "page": "w107"
+  },
+  "WebIssueMap.dc.html": {
+   "x": 0,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Map · every type on, the keyboard on a pin",
+   "page": "w107"
+  },
+  "WebIssueMapPin.dc.html": {
+   "x": 1520,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Map · one pin chosen, with its card; two types off",
+   "page": "w107"
+  },
+  "WebIssueMapPhone.dc.html": {
+   "x": 3040,
+   "y": 4080,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the map",
+   "page": "w107"
+  },
+  "WebIssueMapPhonePin.dc.html": {
+   "x": 3510,
+   "y": 4080,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · one pin chosen",
+   "page": "w107"
+  },
+  "WebIssueMapDark.dc.html": {
+   "x": 0,
+   "y": 5100,
+   "w": 1440,
+   "h": 900,
+   "title": "Map · every type on, the keyboard on a pin · dark",
+   "page": "w107"
+  },
+  "WebIssueMapPinDark.dc.html": {
+   "x": 1520,
+   "y": 5100,
+   "w": 1440,
+   "h": 900,
+   "title": "Map · one pin chosen, with its card; two types off · dark",
+   "page": "w107"
+  },
+  "WebIssueMapPhoneDark.dc.html": {
+   "x": 3040,
+   "y": 5100,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the map · dark",
+   "page": "w107"
+  },
+  "WebIssueMapPhonePinDark.dc.html": {
+   "x": 3510,
+   "y": 5100,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · one pin chosen · dark",
+   "page": "w107"
+  },
+  "WebMembers.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · one member of each kind, the actions of today",
+   "page": "w110"
+  },
+  "WebMembersActionsLater.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · with the four actions of W54 and W63 (not built in W110)",
+   "page": "w110"
+  },
+  "WebMembersNoneWaiting.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Members · nobody waits: one true sentence",
+   "page": "w110"
+  },
+  "WebMembersApprove.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · the question to approve",
+   "page": "w110"
+  },
+  "WebMembersReject.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · the question to refuse",
+   "page": "w110"
+  },
+  "WebMembersTablet.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 820,
+   "h": 1500,
+   "title": "Tablet · in a card below 960 it is a list",
+   "page": "w110"
+  },
+  "WebMembersDark.dc.html": {
+   "x": 0,
+   "y": 1620,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · one member of each kind, the actions of today · dark",
+   "page": "w110"
+  },
+  "WebMembersActionsLaterDark.dc.html": {
+   "x": 1520,
+   "y": 1620,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · with the four actions of W54 and W63 (not built in W110) · dark",
+   "page": "w110"
+  },
+  "WebMembersNoneWaitingDark.dc.html": {
+   "x": 3040,
+   "y": 1620,
+   "w": 1440,
+   "h": 900,
+   "title": "Members · nobody waits: one true sentence · dark",
+   "page": "w110"
+  },
+  "WebMembersApproveDark.dc.html": {
+   "x": 4560,
+   "y": 1620,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · the question to approve · dark",
+   "page": "w110"
+  },
+  "WebMembersRejectDark.dc.html": {
+   "x": 6080,
+   "y": 1620,
+   "w": 1440,
+   "h": 1000,
+   "title": "Members · the question to refuse · dark",
+   "page": "w110"
+  },
+  "WebMembersTabletDark.dc.html": {
+   "x": 7600,
+   "y": 1620,
+   "w": 820,
+   "h": 1500,
+   "title": "Tablet · in a card below 960 it is a list · dark",
+   "page": "w110"
+  },
+  "WebMembersPhone.dc.html": {
+   "x": 0,
+   "y": 3600,
+   "w": 390,
+   "h": 1720,
+   "title": "Phone · one member of each kind",
+   "page": "w110"
+  },
+  "WebMembersPhoneActionsLater.dc.html": {
+   "x": 470,
+   "y": 3600,
+   "w": 390,
+   "h": 1780,
+   "title": "Phone · with the four actions of W54 and W63 (not built in W110)",
+   "page": "w110"
+  },
+  "WebMembersPhoneNoneWaiting.dc.html": {
+   "x": 940,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · nobody waits",
+   "page": "w110"
+  },
+  "WebMembersPhoneApprove.dc.html": {
+   "x": 1410,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the question to approve",
+   "page": "w110"
+  },
+  "WebMembersPhoneReject.dc.html": {
+   "x": 1880,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the question to refuse",
+   "page": "w110"
+  },
+  "WebMembersPhoneDark.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 390,
+   "h": 1720,
+   "title": "Phone · one member of each kind · dark",
+   "page": "w110"
+  },
+  "WebMembersPhoneActionsLaterDark.dc.html": {
+   "x": 470,
+   "y": 5500,
+   "w": 390,
+   "h": 1780,
+   "title": "Phone · with the four actions of W54 and W63 (not built in W110) · dark",
+   "page": "w110"
+  },
+  "WebMembersPhoneNoneWaitingDark.dc.html": {
+   "x": 940,
+   "y": 5500,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · nobody waits · dark",
+   "page": "w110"
+  },
+  "WebMembersPhoneApproveDark.dc.html": {
+   "x": 1410,
+   "y": 5500,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the question to approve · dark",
+   "page": "w110"
+  },
+  "WebMembersPhoneRejectDark.dc.html": {
+   "x": 1880,
+   "y": 5500,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the question to refuse · dark",
+   "page": "w110"
+  },
+  "WebMessagesWaiting.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · one waits for an answer",
+   "page": "w114"
+  },
+  "WebMessagesAnswered.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · one was answered",
+   "page": "w114"
+  },
+  "WebMessagesWelcome.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · tasks, information and one button",
+   "page": "w114"
+  },
+  "WebMessagesNoneChosen.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · nothing chosen; the keyboard on a message",
+   "page": "w114"
+  },
+  "WebMessagesEmpty.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · no messages: one card",
+   "page": "w114"
+  },
+  "WebMessagesLoading.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · loading",
+   "page": "w114"
+  },
+  "WebMessagesError.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · the list did not load: one card",
+   "page": "w114"
+  },
+  "WebMessagesReason.dc.html": {
+   "x": 10640,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · the reason, after Reject",
+   "page": "w114"
+  },
+  "WebMessagesWaitingDark.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · one waits for an answer · dark",
+   "page": "w114"
+  },
+  "WebMessagesAnsweredDark.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · one was answered · dark",
+   "page": "w114"
+  },
+  "WebMessagesWelcomeDark.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · tasks, information and one button · dark",
+   "page": "w114"
+  },
+  "WebMessagesNoneChosenDark.dc.html": {
+   "x": 4560,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · nothing chosen; the keyboard on a message · dark",
+   "page": "w114"
+  },
+  "WebMessagesEmptyDark.dc.html": {
+   "x": 6080,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · no messages: one card · dark",
+   "page": "w114"
+  },
+  "WebMessagesLoadingDark.dc.html": {
+   "x": 7600,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · loading · dark",
+   "page": "w114"
+  },
+  "WebMessagesErrorDark.dc.html": {
+   "x": 9120,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · the list did not load: one card · dark",
+   "page": "w114"
+  },
+  "WebMessagesReasonDark.dc.html": {
+   "x": 10640,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Messages · the reason, after Reject · dark",
+   "page": "w114"
+  },
+  "WebMessagesPhone.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the list, the first page",
+   "page": "w114"
+  },
+  "WebMessagesPhoneWaiting.dc.html": {
+   "x": 470,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the open message, the second page",
+   "page": "w114"
+  },
+  "WebMessagesPhoneAnswered.dc.html": {
+   "x": 940,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · one was answered",
+   "page": "w114"
+  },
+  "WebMessagesPhoneReason.dc.html": {
+   "x": 1410,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the reason, after Reject",
+   "page": "w114"
+  },
+  "WebMessagesPhoneEmpty.dc.html": {
+   "x": 1880,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · no messages",
+   "page": "w114"
+  },
+  "WebMessagesPhoneDark.dc.html": {
+   "x": 0,
+   "y": 3364,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the list, the first page · dark",
+   "page": "w114"
+  },
+  "WebMessagesPhoneWaitingDark.dc.html": {
+   "x": 470,
+   "y": 3364,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the open message, the second page · dark",
+   "page": "w114"
+  },
+  "WebMessagesPhoneAnsweredDark.dc.html": {
+   "x": 940,
+   "y": 3364,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · one was answered · dark",
+   "page": "w114"
+  },
+  "WebMessagesPhoneReasonDark.dc.html": {
+   "x": 1410,
+   "y": 3364,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · the reason, after Reject · dark",
+   "page": "w114"
+  },
+  "WebMessagesPhoneEmptyDark.dc.html": {
+   "x": 1880,
+   "y": 3364,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · no messages · dark",
+   "page": "w114"
+  }
+ },
+ "order": [
+  "WebIssues.dc.html",
+  "WebIssuesFilters.dc.html",
+  "WebIssuesNoMatch.dc.html",
+  "WebIssuesPhone.dc.html",
+  "WebIssuesPhoneFilters.dc.html",
+  "WebIssuesTablet.dc.html",
+  "WebIssuesDark.dc.html",
+  "WebIssuesFiltersDark.dc.html",
+  "WebIssuesNoMatchDark.dc.html",
+  "WebIssuesPhoneDark.dc.html",
+  "WebIssuesPhoneFiltersDark.dc.html",
+  "WebIssuesTabletDark.dc.html",
+  "WebIssueMap.dc.html",
+  "WebIssueMapPin.dc.html",
+  "WebIssueMapPhone.dc.html",
+  "WebIssueMapPhonePin.dc.html",
+  "WebIssueMapDark.dc.html",
+  "WebIssueMapPinDark.dc.html",
+  "WebIssueMapPhoneDark.dc.html",
+  "WebIssueMapPhonePinDark.dc.html",
+  "WebMembers.dc.html",
+  "WebMembersActionsLater.dc.html",
+  "WebMembersNoneWaiting.dc.html",
+  "WebMembersApprove.dc.html",
+  "WebMembersReject.dc.html",
+  "WebMembersTablet.dc.html",
+  "WebMembersDark.dc.html",
+  "WebMembersActionsLaterDark.dc.html",
+  "WebMembersNoneWaitingDark.dc.html",
+  "WebMembersApproveDark.dc.html",
+  "WebMembersRejectDark.dc.html",
+  "WebMembersTabletDark.dc.html",
+  "WebMembersPhone.dc.html",
+  "WebMembersPhoneActionsLater.dc.html",
+  "WebMembersPhoneNoneWaiting.dc.html",
+  "WebMembersPhoneApprove.dc.html",
+  "WebMembersPhoneReject.dc.html",
+  "WebMembersPhoneDark.dc.html",
+  "WebMembersPhoneActionsLaterDark.dc.html",
+  "WebMembersPhoneNoneWaitingDark.dc.html",
+  "WebMembersPhoneApproveDark.dc.html",
+  "WebMembersPhoneRejectDark.dc.html",
+  "WebMessagesWaiting.dc.html",
+  "WebMessagesAnswered.dc.html",
+  "WebMessagesWelcome.dc.html",
+  "WebMessagesNoneChosen.dc.html",
+  "WebMessagesEmpty.dc.html",
+  "WebMessagesLoading.dc.html",
+  "WebMessagesError.dc.html",
+  "WebMessagesReason.dc.html",
+  "WebMessagesWaitingDark.dc.html",
+  "WebMessagesAnsweredDark.dc.html",
+  "WebMessagesWelcomeDark.dc.html",
+  "WebMessagesNoneChosenDark.dc.html",
+  "WebMessagesEmptyDark.dc.html",
+  "WebMessagesLoadingDark.dc.html",
+  "WebMessagesErrorDark.dc.html",
+  "WebMessagesReasonDark.dc.html",
+  "WebMessagesPhone.dc.html",
+  "WebMessagesPhoneWaiting.dc.html",
+  "WebMessagesPhoneAnswered.dc.html",
+  "WebMessagesPhoneReason.dc.html",
+  "WebMessagesPhoneEmpty.dc.html",
+  "WebMessagesPhoneDark.dc.html",
+  "WebMessagesPhoneWaitingDark.dc.html",
+  "WebMessagesPhoneAnsweredDark.dc.html",
+  "WebMessagesPhoneReasonDark.dc.html",
+  "WebMessagesPhoneEmptyDark.dc.html"
+ ],
+ "notes": {
+  "t_issues": {
+   "x": 0,
+   "y": -240,
+   "text": "The list of issues",
+   "kind": "title1",
+   "maxW": 6320,
+   "page": "w107"
+  },
+  "n_issues": {
+   "x": -640,
+   "y": 0,
+   "w": 520,
+   "text": "The name of the type is the way to the issue, for the mouse and the keyboard. The age stands first, the date below it.\n\nThe filters say in one line what is set. One button takes them all away.\n\nOpen: the server gives no address for the rows. The place would be a second line under the name.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w107"
+  },
+  "t_issuemap": {
+   "x": 0,
+   "y": 3840,
+   "text": "The map of issues",
+   "kind": "title1",
+   "maxW": 3900,
+   "page": "w107"
+  },
+  "n_issuemap": {
+   "x": -640,
+   "y": 4080,
+   "w": 520,
+   "text": "A pin is told apart by its icon. A press or Enter opens its card. On a phone the card lies at the bottom, and the buttons for the types come back when it closes.\n\nThe streets are a drawing that stands for the map of today.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w107"
+  },
+  "t_members": {
+   "x": 0,
+   "y": -240,
+   "text": "Members",
+   "kind": "title1",
+   "maxW": 8420,
+   "page": "w110"
+  },
+  "n_members": {
+   "x": -640,
+   "y": 0,
+   "w": 520,
+   "text": "The head says how many members wait. It says nothing when nobody waits.\n\nOne frame shows the four actions of W54 and W63. W110 leaves the room and does not build them.\n\nOpen: the server gives no email for a member.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w110"
+  },
+  "t_membersn": {
+   "x": 0,
+   "y": 3360,
+   "text": "Members on a phone",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "w110"
+  },
+  "n_membersn": {
+   "x": -640,
+   "y": 3600,
+   "w": 520,
+   "text": "Each member is a block. When the actions do not fit beside the marks, they take a line of their own.\n\nThe sentence in the head tells who waits, because the closed choice cannot.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w110"
+  },
+  "t_messages": {
+   "x": 0,
+   "y": -240,
+   "text": "Messages",
+   "kind": "title1",
+   "maxW": 12080,
+   "page": "w114"
+  },
+  "n_messages": {
+   "x": -640,
+   "y": 0,
+   "w": 520,
+   "text": "The list is a third of the width, never below 320. An unread message has a dot and the word.\n\nThe actions stand at the end, with the main button last. An answer takes their place, with its date.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w114"
+  },
+  "t_messagesn": {
+   "x": 0,
+   "y": 2160,
+   "text": "Messages on a phone",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "w114"
+  },
+  "n_messagesn": {
+   "x": -640,
+   "y": 2400,
+   "w": 520,
+   "text": "The list and the open message are two pages. Back is the first button on the card.",
+   "size": "m",
+   "fill": "gray",
+   "page": "w114"
+  }
+ },
+ "designSystems": []
+}

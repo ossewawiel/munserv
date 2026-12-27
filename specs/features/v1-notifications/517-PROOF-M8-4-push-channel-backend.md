@@ -4,7 +4,7 @@ story: PROOF-M8-4
 title: "Prove exit M8-4: verification requests and ground admin messages arrive by push"
 platform: backend
 status: pending
-depends_on: [502, 510, 425]
+depends_on: [502, 510, 425, 673]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv, mobile/test]
 ui: false
 user_facing: false
@@ -39,7 +39,7 @@ None changes. What is sent stands in `domain/message.md`, Push.
 ## Steps
 What the tests must show; how is yours to decide.
 No test here reaches Google or a real phone, so the halves meet in what is sent. A person checks the real phone for exit M8-3.
-1. **Leaving** (server, with a small HTTP server in the place of Google, and a key that the test makes): two ground admins and two members, each with a phone that is registered through the API. Do the act for each of the six types through the API. Compare which installation ids got a request.
+1. **Leaving** (server, with a small HTTP server in the place of Google, and a key that the test makes): two ground admins and two members, each with a phone that is registered through the API. Do the act for each of the six types through the API; a report and a move to `fixed` ask for the verifications by themselves (B128, #673). Compare which installation ids got a request.
 2. **What is in it**: give the people, the issue and the notes rare values, and search the whole request for them, and for the type, a title and a member's id. Keep the six bodies as text in the test, word for word.
 3. **Arriving** (app): give the same six bodies to the code that handles a push in the background and in the open app, with a fake in place of Android's notifications. There is one notification for each, in the language of the app, and the tap leads to Messages.
 4. **Off**: turn push off through the route, do the six acts again, and count no request. The messages are in the inbox.

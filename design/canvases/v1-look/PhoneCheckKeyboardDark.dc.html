@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Overpass:wght@800&display=swap">
+  <style>
+    body { margin: 0; }
+    .s, .s * { box-sizing: border-box; }
+    .s { position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: var(--card); color: var(--onSurface); font: 400 calc(16px * var(--t))/1.4 'Atkinson Hyperlegible Next', sans-serif; }
+    .s svg { display: block; flex: none; }
+    .s h1, .s h2 { margin: 0; font-family: Overpass, sans-serif; font-weight: 800; line-height: 1.1; }
+    .s h1 { font-size: calc(30px * var(--t)); }
+    .s h2 { font-size: calc(19px * var(--t)); color: var(--heading); }
+    .s small { display: block; font-size: calc(14px * var(--t)); line-height: 1.3; color: var(--onSurfaceVariant); }
+    .s b { font-weight: 700; }
+    .g { flex: 1; min-width: 0; }
+    .bar { flex: none; height: 44px; padding: 14px 24px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; line-height: 18px; }
+    .bar span { display: flex; gap: 4px; }
+    .head { flex: none; background: var(--head); color: var(--onHead); }
+    .head small { color: var(--onHead2); }
+    .hr { display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px 16px; }
+    .hr.back { padding-left: 4px; gap: 4px; }
+    .hr .tt { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .hr .one { justify-content: flex-start; padding-top: 8px; }
+    .tap { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 8px; }
+    .act { background: var(--primaryLight); color: var(--primary); }
+    .hr .sq { margin: 2px 4px 0 0; }
+    .fit { font-size: 54px !important; }
+    .brand { padding: 8px 16px 16px; }
+    .brand img { display: block; height: 48px; margin-bottom: 8px; }
+    .brand h1 { margin-top: 24px; }
+    .page { flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(var(--veil), var(--veil)), url(PhoneMap.webp) center / cover; }
+    .card { flex: none; background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.13); }
+    .rows { padding: 0 16px; }
+    .row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--outlineVariant); min-height: 56px; }
+    .row:first-child { border-top: 0; }
+    .row b { display: block; line-height: 1.25; }
+    .sq { flex: none; width: 44px; height: 44px; border-radius: 8px; background: var(--tertiaryContainer); color: var(--onType); display: grid; place-items: center; }
+    .st { display: flex; align-items: center; gap: 4px; font-size: calc(14px * var(--t)); font-weight: 600; line-height: 1.3; }
+    .ct { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; min-height: 56px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 8px; font-weight: 600; background: var(--primaryLight); color: var(--primary); }
+    .main { background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+    .rep { flex: none; display: flex; align-items: center; gap: 16px; min-height: 124px; padding: 16px 24px; border-radius: 16px; background: var(--secondaryContainer); color: var(--onSecondaryContainer); }
+    .rep b { display: block; font: 800 calc(25px * var(--t))/1.1 Overpass, sans-serif; }
+    .rep span span { display: block; margin-top: 4px; }
+    .tabs { flex: none; display: flex; background: var(--card); border-top: 1px solid var(--outlineVariant); padding-bottom: 16px; }
+    .tabs div { flex: 1; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: calc(13px * min(var(--t), 1.3)); line-height: 1.4; color: var(--onSurfaceVariant); }
+    .tabs i { position: relative; width: 64px; height: 32px; border-radius: 999px; display: grid; place-items: center; }
+    .tabs .on { font-weight: 600; color: var(--primary); }
+    .tabs .on i { background: var(--primaryLight); box-shadow: inset 0 0 0 2px var(--primary); }
+    .tabs u { position: absolute; left: 34px; top: -4px; min-width: 20px; padding: 0 4px; border-radius: 999px; background: var(--secondary); color: var(--onSecondary); font: 600 calc(14px * min(var(--t), 1.3))/calc(20px * min(var(--t), 1.3)) 'Atkinson Hyperlegible Next', sans-serif; text-align: center; text-decoration: none; }
+    .step { flex: none; background: var(--card); }
+    .sr { display: flex; align-items: center; gap: 4px; padding: 4px 16px 4px 4px; font-weight: 600; }
+    .sr p { flex: 1; min-width: 0; margin: 0 12px 0 0; display: flex; gap: 4px; }
+    .sr p i { flex: 1; height: 8px; border-radius: 999px; background: var(--outlineVariant); }
+    .sr p .d { background: var(--secondaryContainer); }
+    .q { padding: 8px 16px 16px; color: var(--heading); }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .tile { min-height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; border: 2px solid var(--outlineVariant); border-radius: 12px; background: var(--card); font-weight: 700; text-align: center; }
+    .tile.on { border-color: var(--primary); background: var(--primaryLight); color: var(--primary); }
+    .foot { flex: none; padding: 16px 16px 24px; background: var(--card); border-top: 1px solid var(--outlineVariant); }
+    .foot .btn { width: 100%; min-height: 60px; padding: 8px 16px; font: 800 calc(19px * var(--t))/1.1 Overpass, sans-serif; text-align: center; }
+    .lab { display: block; font-size: calc(14px * var(--t)); font-weight: 600; margin-bottom: 4px; }
+    .field { display: flex; align-items: center; min-height: 56px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 8px; }
+    .field.focus { outline: 3px solid var(--secondaryContainer); outline-offset: 2px; }
+    .kb { flex: none; height: 264px; padding: 8px 4px 24px; background: var(--surfaceContainer); display: grid; grid-template-rows: repeat(4, 1fr); gap: 8px; }
+    .kb div { display: flex; gap: 4px; justify-content: center; }
+    .kb span { flex: 1; max-width: 36px; border-radius: 4px; background: var(--card); display: grid; place-items: center; font-size: 20px; }
+    .kb .w { max-width: 56px; background: var(--surfaceContainerHighest); font-size: 16px; }
+    .kb .sp { max-width: 192px; }
+    .sheet { padding: 16px 0; gap: 8px; background: var(--surfaceContainer); }
+    .sheet > small { padding: 0 16px; margin-bottom: -4px; color: var(--onSurface); font-weight: 600; }
+    .sheet .tabs { padding-bottom: 0; border-bottom: 1px solid var(--outlineVariant); margin-bottom: 16px; }
+    .ph { display: block; width: 100%; height: 100%; }
+    .way { display: grid; gap: 0; margin-top: 16px; }
+    .way div { position: relative; display: flex; gap: 16px; min-height: 64px; padding-bottom: 16px; }
+    .way div:last-child { min-height: 0; padding-bottom: 0; }
+    .way div:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 17px; bottom: -17px; width: 8px; background: var(--outlineVariant); }
+    .way .dn:not(:last-child)::before { background: var(--way); }
+    .way .dn.lst:not(:last-child)::before { background: var(--outlineVariant); }
+    .way i { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 5px solid var(--outlineVariant); background: var(--card); display: grid; place-items: center; }
+    .way .dn i { background: var(--way); border-color: var(--way); color: var(--onWay); }
+    .way span { flex: 1; min-width: 0; padding-top: 5px; }
+    .way p { margin: 4px 0 0; }
+    .phs { display: flex; gap: 8px; margin: 12px -16px 0; padding: 0 16px; overflow: hidden; }
+    .phs span { flex: none; width: 120px; height: 120px; border-radius: 8px; overflow: hidden; }
+    .map { position: relative; overflow: hidden; }
+    .map > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .mini { aspect-ratio: 16/10; border: 1px solid var(--outlineVariant); border-radius: 12px; }
+    .big { flex: 1; min-height: 0; }
+    .at { position: absolute; transform: translate(-50%, -100%); color: var(--primaryContainer); }
+    .exp { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid var(--outlineVariant); border-radius: 12px; background: var(--card); color: var(--primary); font-weight: 600; }
+    .cred { position: absolute; padding: 4px 8px; border-radius: 4px; background: var(--card); color: var(--onSurfaceVariant); font-size: calc(14px * var(--t)); line-height: 1.3; }
+    .soft, .soft * { color: var(--onSurfaceVariant) !important; }
+    .fact { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--outlineVariant); }
+    .fact.f0 { border-top: 0; }
+    .heat { display: flex; align-items: center; gap: 12px; }
+    .heat i { flex: 1; height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--secondaryContainer) var(--h), var(--outlineVariant) var(--h)); }
+    .onm { position: absolute; border: 2px solid var(--primary); background: var(--primaryLight); color: var(--primary); }
+    .bub { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--onHead); background: var(--primaryContainer); color: var(--onHead); transform: translate(-50%, -50%); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+    .bub.sel { width: 60px; height: 60px; background: var(--secondaryContainer); color: var(--onSecondaryContainer); border-color: var(--primaryContainer); }
+    .dot { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: var(--primaryContainer); border: 4px solid var(--onHead); box-shadow: 0 0 0 8px rgba(35,61,54,0.25); }
+    .off { background: var(--surfaceContainerHighest) !important; color: var(--onSurfaceVariant) !important; }
+    .foot .btn.two { min-height: 48px; margin-bottom: 8px; font: 600 calc(16px * var(--t))/1.3 'Atkinson Hyperlegible Next', sans-serif; }
+    .foot.nav { padding-bottom: 16px; }
+    .flt { display: flex; flex-wrap: wrap; gap: 8px; }
+    .flt .btn, .flt .tg { font-size: calc(16px * var(--t)); }
+    .tg { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px 0 16px; border: 1px solid var(--outline); border-radius: 8px; background: var(--card); font-weight: 600; }
+    .tg.on { border: 2px solid var(--primary); background: var(--primaryLight); color: var(--primary); }
+    .scrim { position: absolute; inset: 0; background: rgba(0,0,0,0.54); display: flex; flex-direction: column; }
+    .low { margin-top: auto; max-height: 800px; border-radius: 12px 12px 0 0; background: var(--card); overflow: hidden; }
+    .low h2 { padding: 24px 16px 8px; }
+    .opt { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 4px 16px; border-top: 1px solid var(--outlineVariant); }
+    .opt.on { background: var(--primaryLight); color: var(--primary); font-weight: 700; }
+    .dlg { margin: auto 16px; max-height: 772px; border-radius: 12px; background: var(--card); overflow: hidden; display: flex; flex-direction: column; }
+    .dlg h2 { padding: 24px 16px 12px; }
+    .dlg .btn { width: 100%; }
+    .dlg .act2 { flex: none; padding: 16px; display: grid; gap: 8px; border-top: 1px solid var(--outlineVariant); }
+    .dlg .mid { min-height: 0; overflow: hidden; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .cell { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+    .cell .onm { top: 8px; right: 8px; }
+    .addp { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; background: var(--primaryLight); color: var(--primary); font-weight: 600; text-align: center; }
+    .es { display: grid; justify-items: start; gap: 12px; }
+    .es p { margin: 0; }
+    .err { display: flex; gap: 16px; align-items: flex-start; }
+    .err .sq { background: var(--errorContainer); color: var(--onErrorContainer); }
+    .wr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--outlineVariant); }
+    .wr.f0 { border-top: 0; padding-top: 0; }
+    .wr > .g { flex: 1 1 calc(130px * var(--t)); }
+    .wr b { display: block; line-height: 1.25; }
+    .wr .btn { min-height: 48px; }
+    .ths { display: flex; gap: 8px; margin-top: 4px; }
+    .ths span { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; }
+    .area { min-height: calc(24px + 67.2px * var(--t)); align-items: flex-start; padding: 12px 16px; }
+    .cnt { text-align: right; margin-top: 4px; }
+    .hint { color: var(--onSurfaceVariant); }
+    .cur { display: inline-block; width: 2px; height: 20px; margin-left: 1px; vertical-align: -4px; background: var(--onSurface); }
+    .spin { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; }
+    .new { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--secondary); color: var(--onSecondary); font-weight: 600; }
+    .mr { align-items: flex-start; }
+    .mr small.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0; }
+    .mr .wh { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+    .body p { margin: 12px 0 0; }
+    .phot { position: relative; height: 200px; border-radius: 12px; overflow: hidden; margin-top: 4px; }
+    .phot .onm { top: 8px; right: 8px; }
+    .one1 { grid-template-columns: 1fr; }
+    .flow { display: flex; flex-direction: column; gap: 16px; }
+    .page > .flow { flex: none; }
+    .two2 { display: flex; flex-wrap: wrap; gap: 8px; }
+    .two2 .btn { flex: 1 1 calc(130px * var(--t)); }
+    .big h2 { color: inherit; }
+  </style>
+</helmet>
+<div class="s" style="--t:1;--primary:#B0CDC3;--onPrimary:#1B352E;--primaryContainer:#233D36;--primaryLight:#1E3830;--secondary:#FFB5A0;--onSecondary:#601400;--secondaryContainer:#E76C49;--onSecondaryContainer:#400A00;--tertiaryContainer:#E7E3D0;--onSurface:#D5E0DC;--onSurfaceVariant:#BDC9C4;--outline:#87938E;--outlineVariant:#3A4742;--surfaceContainerLowest:#091210;--surfaceContainerLow:#141D1A;--surfaceContainer:#1F2926;--surfaceContainerHighest:#354240;--error:#FFB4AB;--errorContainer:#93000A;--onErrorContainer:#FFDAD6;--card:var(--surfaceContainerLow);--head:var(--surfaceContainerLowest);--onHead:#FFFFFF;--onHead2:#D5E0DC;--heading:var(--onSurface);--onType:var(--onPrimary);--veil:rgba(14,24,22,0.85);--reported:#FF9800;--confirmed:#2196F3;--fixed:#4CAF50;--reopened:#F44336;--rejected:#9E9E9E;--closed:#607D8B;--in_progress:#D07BE0;--in_progress_head:#D07BE0;--way:var(--primary);--onWay:var(--onPrimary)">
+<div class="head">
+<div class="bar">
+<span>9:41</span>
+<span>
+<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+<path d="M17 4h3v16h-3zM5 14h3v6H5zm6-5h3v11h-3z"></path>
+</svg>
+<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+<path d="M17 5v16c0 .55-.45 1-1 1H8c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1h2V2h4v2h2c.55 0 1 .45 1 1m-2 1H9v4h6z"></path>
+</svg></span>
+</div>
+<div class="hr back">
+<span class="tap" role="button" aria-label="Back">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"></path>
+</svg></span>
+<div class="tt one">
+<h1>Is the issue there?</h1>
+</div>
+</div>
+</div>
+<div class="page" style="justify-content:flex-end">
+<div class="card">
+<div style="display:flex;gap:16px;align-items:center">
+<span class="sq">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"></path>
+</svg></span>
+<h2 class="g">Pothole</h2>
+</div>
+<div style="margin:12px 0">
+<div class="map mini" role="button" aria-label="Open the map large">
+<svg viewBox="0 0 390 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<path fill="#f2efe9" d="M0 0h390v640H0z"/>
+<path fill="#c8e6bf" d="M232 30h130v120H232zM24 452h96v110H24z"/>
+<path fill="#aad3df" d="M0 610c80-40 160-10 230-34s110-60 160-52v116H0z"/>
+<g fill="#d9d0c9">
+<path d="M20 40h40v26H20zM74 40h30v40H74zM20 86h32v30H20zM140 44h44v34h-44zM140 96h28v34h-28zM20 214h44v32H20zM80 214h28v50H80zM24 330h50v30H24zM20 384h30v38H20zM150 212h36v26h-36zM206 212h30v44h-30zM150 262h28v36h-28zM262 214h42v30h-42zM322 210h40v44h-40zM262 270h30v28h-30zM150 340h40v30h-40zM210 336h26v44h-26zM150 392h32v32h-32zM262 340h44v26h-44zM326 338h34v40h-34zM262 392h34v32h-34zM150 460h40v34h-40zM210 462h28v30h-28zM264 458h40v36h-40zM326 456h32v30h-32z"/>
+</g>
+<g fill="none" stroke-linecap="round">
+<g stroke="#cfcac2">
+<path stroke-width="13" d="M0 176h390M0 310h390M0 436h390M126 0v640M250 176v400M0 530l126 20 264-30"/>
+</g>
+<g stroke="#fff">
+<path stroke-width="10" d="M0 310h390M0 436h390M126 0v640M250 176v400M0 530l126 20 264-30"/>
+</g>
+<path stroke="#e8c37a" stroke-width="16" d="M0 176h390"/>
+<path stroke="#fcd6a4" stroke-width="13" d="M0 176h390"/>
+</g>
+</svg>
+<span class="at" style="left:50%;top:50%">
+<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor" aria-hidden="true">
+<path d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84.95 1.54 2.2 2.86 3.16 4.4.47.75.81 1.45 1.17 2.26.26.55.47 1.5 1.26 1.5s1-.95 1.25-1.5c.37-.81.7-1.51 1.17-2.26.96-1.53 2.21-2.85 3.16-4.4C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7m0 9.75c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5"></path>
+</svg></span>
+<span class="cred" style="left:8px;top:8px">© OpenStreetMap</span>
+<span class="exp">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z"></path>
+</svg>Tap to expand</span>
+</div>
+<div style="display:flex;gap:8px;margin-top:8px">
+<span style="color:var(--primary)">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7m0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5"></path>
+</svg></span>
+<span class="g">14 Kerk Street, Riverside</span>
+</div>
+</div>
+<div style="border-top:1px solid var(--outlineVariant);padding-top:12px">
+<small>What was reported</small>Deep hole in the left lane, right after the clinic. Taxis swerve around it.</div>
+</div>
+<div class="card">
+<h2>Your photo and note</h2>
+<div style="margin:4px 0 16px">Both are optional. They help the municipality.</div>
+<span class="lab">Photo</span>
+<div class="phot">
+<svg class="ph" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Sample photo: pothole">
+<defs>
+<linearGradient id="g6" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#c9d6d8"/>
+<stop offset="1" stop-color="#e9e4d6"/>
+</linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#g6)"/>
+<path d="M0 92l60-18 50 12 70-26 90 22 60-14 70 20v30H0z" fill="#8d9a86"/>
+<path d="M0 108h400v26H0z" fill="#b9ab8d"/>
+<path d="M0 134h400v166H0z" fill="#6c6f70"/>
+<path d="M0 134h400v9H0z" fill="#cfc9ba"/>
+<path d="M52 176h52l-10 9H40zM186 176h52l2 9h-56zM322 176h50l14 9h-56z" fill="#e6e1cf"/>
+<path d="M96 236c14-26 62-34 112-32 52 2 96 12 100 34 3 22-46 40-104 40-62 0-120-14-108-42z" fill="#8f8f8b"/>
+<path d="M112 238c14-20 54-26 96-25 46 1 82 10 84 26 2 17-40 29-88 29-52 0-102-9-92-30z" fill="#2b2d2e"/>
+<path d="M130 250c30 12 112 14 146-4-8 14-40 22-76 22-34 0-62-6-70-18z" fill="#4c5458"/>
+<path d="M84 262l18 6-10 8zM318 220l16-4 2 9zM300 268l18 2-8 8z" fill="#9b9a95"/>
+</svg>
+<span class="tap onm" role="button" aria-label="Remove photo" style="">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path>
+</svg></span>
+</div>
+<span class="lab" style="margin-top:16px">Note</span>
+<div class="field area focus">
+<div>It is as wide as the lane and full of water.<span class="cur"></span>
+</div>
+</div>
+</div>
+</div>
+<div class="kb" aria-hidden="true">
+<div>
+<span>q</span>
+<span>w</span>
+<span>e</span>
+<span>r</span>
+<span>t</span>
+<span>y</span>
+<span>u</span>
+<span>i</span>
+<span>o</span>
+<span>p</span>
+</div>
+<div>
+<span>a</span>
+<span>s</span>
+<span>d</span>
+<span>f</span>
+<span>g</span>
+<span>h</span>
+<span>j</span>
+<span>k</span>
+<span>l</span>
+</div>
+<div>
+<span class="w">
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+<path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path>
+</svg></span>
+<span>z</span>
+<span>x</span>
+<span>c</span>
+<span>v</span>
+<span>b</span>
+<span>n</span>
+<span>m</span>
+<span class="w">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12z"></path>
+</svg></span>
+</div>
+<div>
+<span class="w">123</span>
+<span>,</span>
+<span class="sp"></span>
+<span>.</span>
+<span class="w" style="background:var(--primary);color:var(--card)">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path>
+</svg></span>
+</div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -25,6 +25,24 @@ Administrators cannot visit every report. Trusted members on the ground turn a `
 ## Verification mode (per sector)
 How a request reaches ground admins is a [sector](sector.md) setting: `all_notified`, `admin_assigns`, `nearest_auto`, `first_come`.
 
+## When one starts
+A new [issue](issue.md) starts one of the type `existence`, and each change to `fixed` one of the type `fix` (story B128). An administrator can also ask by hand while the issue is `reported` or `fixed`. The mode says who is asked by itself:
+
+| Mode | What happens |
+|---|---|
+| `all_notified`, `first_come` | Every ground admin who can be asked gets a message, and the first answer counts |
+| `nearest_auto` | The same in v1. The pod does not know where a ground admin is |
+| `admin_assigns` | Nothing, until an administrator chooses one person |
+
+- A person **can be asked** when they are an active ground admin of the issue's sector and did not report the issue (story B127). When nobody can, no verification starts.
+- One issue has at most one pending verification of each type. A new request by an administrator takes the place of a pending one, which expires (story B127).
+- When the issue leaves the state that a verification asks about, the pending one expires (story B127).
+- When everybody was asked, the answer `cannot_verify` with the reason `busy` or `away` counts for that person only. The verification ends when nobody is left (story B129).
+- A report or a change of state never fails because its verification could not start.
+
+## Who reads one
+An administrator of the area reads everything. A ground admin reads their own answers. Everybody else reads the type, result and times, without a name, a reason or a note (story B130).
+
 ## Invariants
 - A `confirmed` existence outcome moves the issue to `confirmed`; a `not_fixed` fix outcome moves it to `reopened`.
 - When an issue is [merged](issue.md) into another one, its pending verifications expire. A merged report takes no new ones.
@@ -37,7 +55,7 @@ How a request reaches ground admins is a [sector](sector.md) setting: `all_notif
 - Creates [messages](message.md) of type `verify_new_issue` and `verify_fix`.
 
 ## Say / do not say
-- Say **verification**. Do not say "inspection" or "review". "Audit" is the security log.
+- Say **verification** in code and specs. On a screen say **check on site**. Do not say "inspection" or "review". "Audit" is the security log.
 
 ## Decided by
 Ground admin messaging feature spec; V021.

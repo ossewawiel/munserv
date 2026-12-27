@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
-# Installs the factory tick as a systemd user timer (no sudo) and enables it.
+# Installs the factory tick and enables it: a systemd user timer on Linux (no sudo), a Windows scheduled
+# task in WSL, because WSL stops when nothing runs in it and a timer inside it would stop too.
 #
 # Copies infrastructure/systemd/tick.env.example to ~/.config/munserv-factory/tick.env when that
-# file does not exist yet, then writes the two units from their templates. Rerun it after changing
-# the hours in tick.env, after the checkout moves, or after the toolchain PATH changes.
+# file does not exist yet, then writes the units or the task from their templates. Rerun it after changing
+# the hours in tick.env, after the checkout moves, after the toolchain PATH changes, or after
+# factory-tick-windows.ps1 changes: the Windows task runs a copy of it.
 #
-# Usage: scripts/install-factory-tick.sh
+# Usage: scripts/install-factory-tick.sh [--disabled]
+#        --disabled (WSL only) registers the task without starting it on its hours.
 set -euo pipefail
+
+DISABLED=0
+case "${1:-}" in
+  "") ;;
+  --disabled) DISABLED=1 ;;
+  *) echo "usage: $0 [--disabled]" >&2; exit 2 ;;
+esac
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_DIR="${MUNSERV_FACTORY_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/munserv-factory}"
@@ -24,6 +34,20 @@ source "$CONFIG_DIR/tick.env"
 FIRST="${TICK_FIRST_HOUR:-7}"
 LAST="${TICK_LAST_HOUR:-21}"
 EVERY="${TICK_EVERY_HOURS:-2}"
+
+if [[ -n "${WSL_DISTRO_NAME:-}" ]]; then
+  windows_args=(-Distro "$WSL_DISTRO_NAME" -Repo "$DIR" -FirstHour "$FIRST" -LastHour "$LAST" -EveryHours "$EVERY")
+  ((DISABLED)) && windows_args+=(-Disabled)
+  /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+    -File "$(wslpath -w "$DIR/scripts/install-factory-tick-windows.ps1")" "${windows_args[@]}"
+  echo "Output: ${XDG_STATE_HOME:-$HOME/.local/state}/munserv-factory/tick.log"
+  exit 0
+fi
+if ((DISABLED)); then
+  echo "--disabled works in WSL only; on Linux: systemctl --user disable --now munserv-factory.timer" >&2
+  exit 2
+fi
+
 ON_CALENDAR="$(printf '*-*-* %02d..%02d/%d:00:00' "$FIRST" "$LAST" "$EVERY")"
 systemd-analyze calendar "$ON_CALENDAR" >/dev/null
 

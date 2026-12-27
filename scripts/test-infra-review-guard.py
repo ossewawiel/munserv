@@ -107,7 +107,7 @@ class Paths(unittest.TestCase):
                      "backend/src/main/kotlin/com/munserv/A.kt", "backend/src/main/resources/db/migration/V9__a.sql",
                      "web/src/App.tsx", "mobile/lib/main.dart", "backend/src/test/kotlin/ATest.kt",
                      "mobile/test/a_test.dart", "mobile/android/build.gradle.kts", "web/package.json", "specs/requirements/exits.yaml",
-                     "scripts/check-exits.py"):
+                     "scripts/check-exits.py", "scripts/test-showcase-data.py"):
             with self.subTest(path):
                 code, out, _ = run_guard([(path, "")])
                 self.assertEqual(code, 1, out)

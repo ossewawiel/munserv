@@ -368,7 +368,7 @@ class ScriptSuiteTest(unittest.TestCase):
             return " ".join(exits.lint_row(row, self.root))
         self.assertEqual(problems(), "")
         self.assertIn("has 0 tests named", problems(name="test_adds"))
-        self.assertIn("is not a scripts/test-*.py file", problems(file=SCRIPT))
+        self.assertIn("is not a scripts/test-showcase*.py file", problems(file=SCRIPT))
 
     def ends_of(self, code):
         (self.root / SCRIPT_TESTS).write_text(code, encoding="utf-8")
