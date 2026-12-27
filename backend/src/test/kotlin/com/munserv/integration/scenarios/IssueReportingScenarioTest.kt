@@ -168,7 +168,7 @@ class IssueReportingScenarioTest {
                 jsonPath("$.state") { value("reported") }
                 jsonPath("$.description") { value("Large pothole on Main Road") }
                 jsonPath("$.sectorId") { isNotEmpty() }
-                jsonPath("$.reporterId") { isNotEmpty() }
+                jsonPath("$.reporterId") { doesNotExist() }
                 jsonPath("$.reportCount") { value(1) }
             }
     }

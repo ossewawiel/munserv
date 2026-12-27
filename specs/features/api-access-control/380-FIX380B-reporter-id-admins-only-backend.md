@@ -3,7 +3,7 @@ issue: 380
 story: FIX380B
 title: "Only admins receive the reporter's id"
 platform: backend
-status: pending
+status: completed
 depends_on: [254, 701]
 touches: [backend/src/main/kotlin/com/munserv/issues, backend/src/main/kotlin/com/munserv/photos, backend/src/main/kotlin/com/munserv/shared/security, specs/contracts/openapi.json, specs/contracts/types.md, domain/issue.md]
 ui: false
@@ -14,8 +14,19 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/issues/api/IssueController.kt
+  - backend/src/main/kotlin/com/munserv/issues/api/IssueResponse.kt
+  - backend/src/main/kotlin/com/munserv/photos/api/PhotoController.kt
+  - backend/src/main/kotlin/com/munserv/shared/security/AdminActor.kt
+  - backend/src/test/kotlin/com/munserv/issues/api/IssueReporterVisibilityTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/api/IssuesApiContractTest.kt
+  - backend/src/test/kotlin/com/munserv/integration/scenarios/IssueReportingScenarioTest.kt
+  - specs/contracts/openapi.json
+  - specs/contracts/types.md
+  - domain/issue.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/issues/api/IssueReporterVisibilityTest.kt
 ---
 
 # #380 · Only admins receive the reporter's id (Backend)

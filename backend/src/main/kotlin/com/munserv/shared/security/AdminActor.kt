@@ -18,6 +18,13 @@ sealed interface AdminActor {
     ) : AdminActor
 }
 
+private val ADMIN_AUTHORITIES = setOf("ROLE_ADMIN", JwtAuthenticationFilter.SUPPORT_GRANT_AUTHORITY)
+
+/**
+ * True for an administrator of any role and for a support grant.
+ */
+fun Authentication?.isAdmin(): Boolean = this?.authorities?.any { it.authority in ADMIN_AUTHORITIES } == true
+
 /**
  * Map the request's authentication to an admin actor; null when unauthenticated or the subject is not a UUID.
  */
