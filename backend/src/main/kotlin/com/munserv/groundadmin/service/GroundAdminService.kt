@@ -165,7 +165,7 @@ class GroundAdminService(
                     title = "Ground Admin Invitation Declined",
                     body = "${member.fullName} has declined your Ground Admin invitation${reason?.let { ": $it" } ?: "."}",
                     recipientId = inviterId.value,
-                    recipientType = "member",
+                    recipientType = "admin",
                     senderId = memberId.value,
                     senderType = "member",
                     actionType = "acknowledge",
@@ -193,7 +193,7 @@ class GroundAdminService(
         }
 
         // Notify sector admins
-        val admins = memberRepository.findAdminsBySectorId(member.sectorId)
+        val admins = adminRepository.findBySectorId(member.sectorId)
         admins.forEach { admin ->
             val message =
                 MessageEntity(
@@ -201,7 +201,7 @@ class GroundAdminService(
                     title = "Ground Admin Step Down Request",
                     body = "${member.fullName} has requested to step down as Ground Admin${reason?.let { ": $it" } ?: "."}",
                     recipientId = admin.id.value,
-                    recipientType = "member",
+                    recipientType = "admin",
                     senderId = memberId.value,
                     senderType = "member",
                     relatedEntityId = memberId.value,
@@ -532,7 +532,7 @@ class GroundAdminService(
         applicantName: String,
         applicationId: GroundAdminApplicationId,
     ) {
-        val admins = memberRepository.findAdminsBySectorId(sectorId)
+        val admins = adminRepository.findBySectorId(sectorId)
         admins.forEach { admin ->
             val message =
                 MessageEntity(
@@ -540,7 +540,7 @@ class GroundAdminService(
                     title = "New Ground Admin Application",
                     body = "$applicantName has applied to become a Ground Admin.",
                     recipientId = admin.id.value,
-                    recipientType = "member",
+                    recipientType = "admin",
                     senderId = applicantId.value,
                     senderType = "member",
                     relatedEntityId = applicationId.value,

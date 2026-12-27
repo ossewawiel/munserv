@@ -1,0 +1,219 @@
+package com.munserv.groundadmin.api
+
+import com.munserv.TestContainersConfig
+import com.munserv.auth.domain.Member
+import com.munserv.auth.repository.MemberRepository
+import com.munserv.auth.service.JwtService
+import com.munserv.shared.types.GeoPoint
+import com.munserv.shared.types.MemberId
+import com.munserv.shared.types.SectorId
+import com.munserv.support.SeedPodGrantLock
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Import
+import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import java.sql.Timestamp
+import java.time.Instant
+import java.util.UUID
+
+/** Not @Transactional on purpose: the messages must be committed before the inbox is read. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestContainersConfig::class)
+@ResourceLock(SeedPodGrantLock.KEY)
+class GroundAdminMessageFlowTest {
+    @Autowired
+    private lateinit var mockMvc: MockMvc
+
+    @Autowired
+    private lateinit var jdbc: JdbcTemplate
+
+    @Autowired
+    private lateinit var jwtService: JwtService
+
+    @Autowired
+    private lateinit var objectMapper: ObjectMapper
+
+    @Autowired
+    private lateinit var memberRepository: MemberRepository
+
+    private val sectorUuid = UUID.fromString("550e8400-e29b-41d4-a716-446655440001")
+    private val otherSectorUuid = UUID.fromString("550e8400-e29b-41d4-a716-446655440002")
+    private val sectorAdminId = UUID.fromString("550e8400-e29b-41d4-a716-446655440020")
+    private val sectorChiefId = UUID.fromString("550e8400-e29b-41d4-a716-446655440021")
+
+    private val members = mutableListOf<UUID>()
+    private val admins = mutableListOf<UUID>()
+    private lateinit var startedAt: Instant
+
+    @BeforeEach
+    fun markStart() {
+        startedAt = Instant.now()
+    }
+
+    @AfterEach
+    fun cleanUp() {
+        jdbc.update("DELETE FROM messages WHERE created_at >= ?", Timestamp.from(startedAt))
+        members.forEach { id ->
+            jdbc.update("DELETE FROM ground_admin_applications WHERE member_id = ?", id)
+            memberRepository.delete(MemberId(id))
+        }
+        members.clear()
+        admins.forEach { jdbc.update("DELETE FROM admins WHERE id = ?", it) }
+        admins.clear()
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["ground_admin_application", "ground_admin_stepdown_request"])
+    fun `should message only the live admins of the sector when a member applies or steps down`(type: String) {
+        val neighbour = newMember()
+        val acting = newMember()
+        val extraAdmin = newAdmin(sectorUuid)
+        newAdmin(sectorUuid, deleted = true)
+        newAdmin(otherSectorUuid)
+
+        if (type == "ground_admin_application") apply(acting) else stepDown(acting)
+
+        val recipients =
+            jdbc.queryForList(
+                "SELECT recipient_type || ':' || recipient_id FROM messages WHERE type::text = ? AND sender_id = ?",
+                String::class.java,
+                type,
+                acting,
+            )
+        recipients shouldContainExactlyInAnyOrder listOf(sectorAdminId, sectorChiefId, extraAdmin).map { "admin:$it" }
+
+        val inbox = inboxOf(sectorAdminId, "admin", type)
+        inbox.get("items").values().map { it.get("senderId").asString() } shouldContain acting.toString()
+        inboxOf(neighbour, "member", type).get("total").asLong() shouldBe 0L
+    }
+
+    @Test
+    fun `should put a declined invitation in the inviting admin's inbox`() {
+        val member = newMember()
+        val invitation =
+            mockMvc
+                .post("/api/v1/members/$member/ground-admin/invite") {
+                    header("Authorization", bearer(sectorAdminId, "admin"))
+                    contentType = MediaType.APPLICATION_JSON
+                    content = "{}"
+                }.andExpect { status { isOk() } }
+                .andReturn()
+        val applicationId = objectMapper.readTree(invitation.response.contentAsString).get("applicationId").asString()
+
+        mockMvc
+            .post("/api/v1/members/me/ground-admin/decline") {
+                header("Authorization", bearer(member, "member"))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"applicationId": "$applicationId"}"""
+            }.andExpect { status { isOk() } }
+
+        jdbc.queryForList(
+            "SELECT recipient_type || ':' || recipient_id FROM messages " +
+                "WHERE type::text = 'ground_admin_invitation_declined' AND sender_id = ?",
+            String::class.java,
+            member,
+        ) shouldBe listOf("admin:$sectorAdminId")
+    }
+
+    // ---------- requests ----------
+
+    private fun bearer(
+        id: UUID,
+        role: String,
+    ) = "Bearer ${jwtService.generateAccessToken(MemberId(id), role)}"
+
+    private fun apply(memberId: UUID) {
+        mockMvc
+            .post("/api/v1/members/me/ground-admin/apply") {
+                header("Authorization", bearer(memberId, "member"))
+            }.andExpect { status { isOk() } }
+    }
+
+    private fun stepDown(memberId: UUID) {
+        jdbc.update(
+            "UPDATE members SET is_ground_admin = true, ground_admin_status = 'active'::ground_admin_status, " +
+                "ground_admin_since = now() WHERE id = ?",
+            memberId,
+        )
+        mockMvc
+            .post("/api/v1/members/me/ground-admin/stepdown") {
+                header("Authorization", bearer(memberId, "member"))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"reason": "Moving away"}"""
+            }.andExpect { status { isOk() } }
+    }
+
+    private fun inboxOf(
+        id: UUID,
+        role: String,
+        type: String,
+    ): JsonNode {
+        val result =
+            mockMvc
+                .get("/api/v1/messages?type=$type") {
+                    header("Authorization", bearer(id, role))
+                }.andExpect { status { isOk() } }
+                .andReturn()
+        return objectMapper.readTree(result.response.contentAsString)
+    }
+
+    // ---------- set-up ----------
+
+    private fun newMember(): UUID {
+        val id = UUID.randomUUID()
+        memberRepository.save(
+            Member(
+                id = MemberId(id),
+                sectorId = SectorId(sectorUuid),
+                email = "ga-flow-$id@test.example.com",
+                emailHash = "hash-$id",
+                passwordHash = "hash",
+                phoneHash = null,
+                pinHash = null,
+                phone = "+27821234567",
+                firstName = "Flow",
+                surname = "Member",
+                address = "1 Test Street",
+                registrationLocation = GeoPoint(27.9833, -26.1367),
+            ),
+        )
+        members.add(id)
+        return id
+    }
+
+    private fun newAdmin(
+        sectorId: UUID,
+        deleted: Boolean = false,
+    ): UUID {
+        val id = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO admins (id, sector_id, email, password_hash, display_name, role, deleted_at) " +
+                "VALUES (?, ?, ?, 'hash', 'Flow Admin', 'sector_admin'::admin_role, ?)",
+            id,
+            sectorId,
+            "ga-flow-$id@test.example.com",
+            if (deleted) Timestamp.from(startedAt) else null,
+        )
+        admins.add(id)
+        return id
+    }
+}
