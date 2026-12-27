@@ -262,6 +262,7 @@ class IssueController(
             ),
             ApiResponse(responseCode = "400", description = "Validation error"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
+            ApiResponse(responseCode = "403", description = "The sector is not the member's own"),
         ],
     )
     @PostMapping
@@ -324,10 +325,15 @@ class IssueController(
                     .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, result.errors.joinToString(", "))))
             }
 
+            is IssueResult.Unauthorized -> {
+                ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(forbiddenError(result.reason))
+            }
+
             // Exhaustive handling - these should never occur for create()
             is IssueResult.NotFound,
             is IssueResult.InvalidTransition,
-            is IssueResult.Unauthorized,
             -> {
                 throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
             }
