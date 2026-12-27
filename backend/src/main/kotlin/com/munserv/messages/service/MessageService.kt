@@ -31,6 +31,9 @@ class MessageService(
 ) {
     companion object {
         private const val MESSAGE_NOT_FOUND = "Message not found"
+        private const val RECIPIENT_TYPE_ADMIN = "admin"
+        private val ADMIN_ONLY_TYPES =
+            setOf(MessageType.GROUND_ADMIN_APPLICATION, MessageType.GROUND_ADMIN_STEPDOWN_REQUEST)
     }
 
     /**
@@ -178,6 +181,11 @@ class MessageService(
             return MessageResult.ValidationError(listOf("Invalid action: ${request.action}"))
         }
 
+        // Members still hold rows of these types from before they went to admins
+        if (message.type in ADMIN_ONLY_TYPES && message.recipientType != RECIPIENT_TYPE_ADMIN) {
+            return MessageResult.Forbidden("Only an admin can answer this message")
+        }
+
         // Handle Ground Admin invitation actions
         if (message.type == MessageType.GROUND_ADMIN_INVITATION) {
             val applicationId =
@@ -206,16 +214,15 @@ class MessageService(
                     }
                 }
 
-            // Map GroundAdminResult to MessageResult if failed
-            if (gaResult !is GroundAdminResult.Success) {
-                return when (gaResult) {
-                    is GroundAdminResult.NotFound -> MessageResult.NotFound(gaResult.message)
-                    is GroundAdminResult.Conflict -> MessageResult.Conflict(gaResult.message)
-                    is GroundAdminResult.ValidationError -> MessageResult.ValidationError(gaResult.errors)
-                    is GroundAdminResult.Forbidden -> MessageResult.ValidationError(listOf(gaResult.message))
-                    else -> MessageResult.ValidationError(listOf("Failed to process invitation"))
-                }
-            }
+            gaResult.toFailure()?.let { return it }
+        }
+
+        if (message.type == MessageType.GROUND_ADMIN_STEPDOWN_REQUEST && request.action == "approve") {
+            val memberId =
+                message.relatedEntityId
+                    ?: return MessageResult.ValidationError(listOf("Missing member ID"))
+
+            groundAdminService.approveStepDown(MemberId(memberId), message.createdAt).toFailure()?.let { return it }
         }
 
         message.markAsActioned(request.action)
@@ -223,6 +230,15 @@ class MessageService(
 
         return MessageResult.Success(MessageResponse.from(saved))
     }
+
+    private fun GroundAdminResult.toFailure(): MessageResult? =
+        when (this) {
+            is GroundAdminResult.Success -> null
+            is GroundAdminResult.NotFound -> MessageResult.NotFound(message)
+            is GroundAdminResult.Conflict -> MessageResult.Conflict(message)
+            is GroundAdminResult.ValidationError -> MessageResult.ValidationError(errors)
+            is GroundAdminResult.Forbidden -> MessageResult.ValidationError(listOf(message))
+        }
 
     /**
      * Creates and saves a new message.

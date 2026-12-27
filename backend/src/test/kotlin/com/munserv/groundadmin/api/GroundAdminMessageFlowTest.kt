@@ -134,7 +134,156 @@ class GroundAdminMessageFlowTest {
         ) shouldBe listOf("admin:$sectorAdminId")
     }
 
+    @Test
+    fun `should end the role with status inactive when an admin approves the step-down`() {
+        val member = newMember()
+        stepDown(member)
+        val since = groundAdminRow(member)["ground_admin_since"]
+
+        act(sectorAdminId, "admin", stepDownMessageOf(sectorAdminId, member), "approve")
+            .andExpect { status { isOk() } }
+
+        val row = groundAdminRow(member)
+        row["is_ground_admin"] shouldBe true
+        row["ground_admin_since"] shouldBe since
+        row["status"] shouldBe "inactive"
+        mockMvc
+            .get("/api/v1/members/me/ground-admin") {
+                header("Authorization", bearer(member, "member"))
+            }.andExpect {
+                status { isOk() }
+                content { string("") }
+            }
+    }
+
+    @Test
+    fun `should keep the role when an admin rejects the step-down`() {
+        val member = newMember()
+        stepDown(member)
+        val before = groundAdminRow(member)
+        val messageId = stepDownMessageOf(sectorAdminId, member)
+
+        act(sectorAdminId, "admin", messageId, "reject").andExpect { status { isOk() } }
+
+        groundAdminRow(member) shouldBe before
+        messageStatus(messageId) shouldBe "actioned"
+    }
+
+    @Test
+    fun `should answer 409 when another admin approves after the role ended`() {
+        val member = newMember()
+        stepDown(member)
+        val first = stepDownMessageOf(sectorAdminId, member)
+        val second = stepDownMessageOf(sectorChiefId, member)
+        act(sectorAdminId, "admin", first, "approve").andExpect { status { isOk() } }
+        val before = groundAdminRow(member)
+
+        act(sectorChiefId, "admin", second, "approve").andExpect {
+            status { isConflict() }
+            jsonPath("$.error.code") { value("CONFLICT") }
+        }
+
+        groundAdminRow(member) shouldBe before
+        messageStatus(second) shouldBe "unread"
+        act(sectorChiefId, "admin", second, "reject").andExpect { status { isOk() } }
+        groundAdminRow(member) shouldBe before
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["ground_admin_application", "ground_admin_stepdown_request"])
+    fun `should answer 403 and change nothing when a member holds the message`(type: String) {
+        val neighbour = newMember()
+        val acting = newMember()
+        makeGroundAdmin(acting)
+        val messageId = insertMemberMessage(type, neighbour, acting)
+        val before = groundAdminRow(acting)
+
+        listOf("approve", "reject").forEach { action ->
+            act(neighbour, "member", messageId, action).andExpect {
+                status { isForbidden() }
+                jsonPath("$.error.code") { value("FORBIDDEN") }
+            }
+        }
+
+        groundAdminRow(acting) shouldBe before
+        messageStatus(messageId) shouldBe "unread"
+    }
+
+    @Test
+    fun `should answer 409 and keep the new term when the request is older than the role`() {
+        val member = newMember()
+        stepDown(member)
+        val messageId = stepDownMessageOf(sectorAdminId, member)
+        jdbc.update("UPDATE members SET ground_admin_since = now() + interval '1 second' WHERE id = ?", member)
+        val before = groundAdminRow(member)
+
+        act(sectorAdminId, "admin", messageId, "approve").andExpect { status { isConflict() } }
+
+        groundAdminRow(member) shouldBe before
+        before["status"] shouldBe "active"
+        messageStatus(messageId) shouldBe "unread"
+    }
+
     // ---------- requests ----------
+
+    private fun act(
+        id: UUID,
+        role: String,
+        messageId: UUID,
+        action: String,
+    ) = mockMvc.post("/api/v1/messages/$messageId/action") {
+        header("Authorization", bearer(id, role))
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"action": "$action"}"""
+    }
+
+    private fun stepDownMessageOf(
+        adminId: UUID,
+        memberId: UUID,
+    ): UUID {
+        val message =
+            inboxOf(adminId, "admin", "ground_admin_stepdown_request")
+                .get("items")
+                .values()
+                .single { it.get("senderId").asString() == memberId.toString() }
+        return UUID.fromString(message.get("id").asString())
+    }
+
+    private fun groundAdminRow(memberId: UUID): Map<String, Any?> =
+        jdbc.queryForMap(
+            "SELECT is_ground_admin, ground_admin_status::text AS status, ground_admin_since FROM members WHERE id = ?",
+            memberId,
+        )
+
+    private fun messageStatus(messageId: UUID): String? =
+        jdbc.queryForObject("SELECT status::text FROM messages WHERE id = ?", String::class.java, messageId)
+
+    private fun makeGroundAdmin(memberId: UUID) {
+        jdbc.update(
+            "UPDATE members SET is_ground_admin = true, ground_admin_status = 'active'::ground_admin_status, " +
+                "ground_admin_since = now() WHERE id = ?",
+            memberId,
+        )
+    }
+
+    private fun insertMemberMessage(
+        type: String,
+        recipientId: UUID,
+        actingId: UUID,
+    ): UUID {
+        val id = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO messages (id, type, title, body, recipient_id, recipient_type, sender_id, sender_type, " +
+                "related_entity_id, related_entity_type, action_type) " +
+                "VALUES (?, ?::message_type, 'Old', 'Old row', ?, 'member', ?, 'member', ?, 'member', 'approve_reject')",
+            id,
+            type,
+            recipientId,
+            actingId,
+            actingId,
+        )
+        return id
+    }
 
     private fun bearer(
         id: UUID,
@@ -149,11 +298,7 @@ class GroundAdminMessageFlowTest {
     }
 
     private fun stepDown(memberId: UUID) {
-        jdbc.update(
-            "UPDATE members SET is_ground_admin = true, ground_admin_status = 'active'::ground_admin_status, " +
-                "ground_admin_since = now() WHERE id = ?",
-            memberId,
-        )
+        makeGroundAdmin(memberId)
         mockMvc
             .post("/api/v1/members/me/ground-admin/stepdown") {
                 header("Authorization", bearer(memberId, "member"))

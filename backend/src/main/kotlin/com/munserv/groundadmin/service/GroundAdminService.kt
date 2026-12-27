@@ -1,6 +1,7 @@
 package com.munserv.groundadmin.service
 
 import com.munserv.admin.repository.AdminRepository
+import com.munserv.auth.domain.Member
 import com.munserv.auth.repository.MemberRepository
 import com.munserv.groundadmin.api.GroundAdminInfoResponse
 import com.munserv.groundadmin.api.GroundAdminListResponse
@@ -20,6 +21,7 @@ import com.munserv.verification.domain.SectorPendingCounts
 import com.munserv.verification.service.VerificationService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 
 /**
  * Service for Ground Admin lifecycle management.
@@ -44,6 +46,7 @@ class GroundAdminService(
     companion object {
         private const val ERROR_APPLICATION_NOT_FOUND = "Application not found"
         private const val ERROR_MEMBER_NOT_FOUND = "Member not found"
+        private const val ERROR_NOT_GROUND_ADMIN = "Member is not a Ground Admin"
         private const val SUPPORT_SENDER_NAME = "MunServ support"
         private const val SENDER_TYPE_ADMIN = "admin"
         private const val SENDER_TYPE_SYSTEM = "system"
@@ -212,6 +215,31 @@ class GroundAdminService(
         }
 
         return GroundAdminResult.Success(mapOf("status" to "pending_approval"))
+    }
+
+    /**
+     * Ends the role after a sector admin approved a step-down request made at [requestedAt].
+     */
+    @Transactional
+    fun approveStepDown(
+        memberId: MemberId,
+        requestedAt: Instant,
+    ): GroundAdminResult {
+        val member =
+            memberRepository.findById(memberId)
+                ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
+
+        if (!member.isCurrentGroundAdmin) {
+            return GroundAdminResult.Conflict(ERROR_NOT_GROUND_ADMIN)
+        }
+
+        if (member.groundAdminSince?.isAfter(requestedAt) == true) {
+            return GroundAdminResult.Conflict("Step-down request is from an earlier term")
+        }
+
+        endRole(member)
+
+        return GroundAdminResult.Success(mapOf("status" to GroundAdminStatus.INACTIVE.toApiString()))
     }
 
     /**
@@ -435,12 +463,10 @@ class GroundAdminService(
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
 
         if (!member.isCurrentGroundAdmin) {
-            return GroundAdminResult.Conflict("Member is not a Ground Admin")
+            return GroundAdminResult.Conflict(ERROR_NOT_GROUND_ADMIN)
         }
 
-        // Demote
-        val demoted = member.demoteFromGroundAdmin()
-        memberRepository.save(demoted)
+        endRole(member)
 
         // Notify member
         val message =
@@ -477,7 +503,7 @@ class GroundAdminService(
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
 
         if (!member.isCurrentGroundAdmin) {
-            return GroundAdminResult.Conflict("Member is not a Ground Admin")
+            return GroundAdminResult.Conflict(ERROR_NOT_GROUND_ADMIN)
         }
 
         val updated = if (status == GroundAdminStatus.ACTIVE) member.reactivateGroundAdmin() else member.setGroundAdminOnHold()
@@ -523,6 +549,10 @@ class GroundAdminService(
     }
 
     // ==================== Helpers ====================
+
+    private fun endRole(member: Member) {
+        memberRepository.save(member.demoteFromGroundAdmin())
+    }
 
     private fun senderTypeOf(adminId: MemberId?): String = if (adminId == null) SENDER_TYPE_SYSTEM else SENDER_TYPE_ADMIN
 

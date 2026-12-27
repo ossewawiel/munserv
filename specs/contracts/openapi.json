@@ -593,6 +593,29 @@
         },
         "type" : "object"
       },
+      "ErrorBody" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "details" : {
+            "additionalProperties" : { },
+            "type" : [ "null", "object" ]
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ErrorResponse" : {
+        "properties" : {
+          "error" : {
+            "$ref" : "#/components/schemas/ErrorBody"
+          }
+        },
+        "type" : "object"
+      },
       "GeoPointResponse" : {
         "description" : "Geographic coordinates",
         "properties" : {
@@ -5542,6 +5565,16 @@
               }
             },
             "description" : "Unauthorized - invalid or missing token"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Only an admin can answer this message"
           },
           "404" : {
             "content" : {

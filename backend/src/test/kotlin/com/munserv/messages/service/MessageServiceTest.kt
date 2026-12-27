@@ -46,13 +46,14 @@ class MessageServiceTest {
         actionType: String? = "accept_decline",
         type: MessageType = MessageType.GROUND_ADMIN_INVITATION,
         relatedEntityId: UUID? = null,
+        holder: String = recipientType,
     ) = MessageEntity(
         id = id,
         type = type,
         title = "Test Title",
         body = "Test Body",
         recipientId = recipientId,
-        recipientType = recipientType,
+        recipientType = holder,
         senderId = UUID.randomUUID(),
         senderType = "admin",
         status = status,
@@ -355,6 +356,7 @@ class MessageServiceTest {
                 createTestMessage(
                     type = MessageType.GROUND_ADMIN_APPLICATION,
                     actionType = "approve_reject",
+                    holder = "admin",
                 )
 
             every { repository.findById(message.id) } returns Optional.of(message)
@@ -364,7 +366,7 @@ class MessageServiceTest {
                 service.performAction(
                     message.id,
                     recipientId,
-                    recipientType,
+                    "admin",
                     MessageActionRequest("approve"),
                 )
 
@@ -621,6 +623,78 @@ class MessageServiceTest {
             result.shouldBeInstanceOf<MessageResult.Success>()
             verify(exactly = 0) { groundAdminService.acceptInvitation(any(), any()) }
             verify(exactly = 0) { groundAdminService.declineInvitation(any(), any(), any()) }
+        }
+
+        private fun givenStepDownRequest(
+            relatedEntityId: UUID? = UUID.randomUUID(),
+            holder: String = "admin",
+        ): MessageEntity {
+            val message =
+                createTestMessage(
+                    type = MessageType.GROUND_ADMIN_STEPDOWN_REQUEST,
+                    actionType = "approve_reject",
+                    relatedEntityId = relatedEntityId,
+                    holder = holder,
+                )
+            every { repository.findById(message.id) } returns Optional.of(message)
+            every { repository.save(any()) } answers { firstArg() }
+            return message
+        }
+
+        @Test
+        fun `should end the role and mark the message when a step-down is approved`() {
+            val memberId = UUID.randomUUID()
+            val message = givenStepDownRequest(memberId)
+            every { groundAdminService.approveStepDown(MemberId(memberId), message.createdAt) } returns
+                GroundAdminResult.Success()
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result.shouldBeInstanceOf<MessageResult.Success>()
+            verify { groundAdminService.approveStepDown(MemberId(memberId), message.createdAt) }
+            verify { repository.save(match { it.status == MessageStatus.ACTIONED }) }
+        }
+
+        @Test
+        fun `should leave the message unsaved when ending the role conflicts`() {
+            val message = givenStepDownRequest()
+            every { groundAdminService.approveStepDown(any(), any()) } returns
+                GroundAdminResult.Conflict("Member is not a Ground Admin")
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result shouldBe MessageResult.Conflict("Member is not a Ground Admin")
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should not end the role when a step-down is rejected`() {
+            val message = givenStepDownRequest()
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("reject"))
+
+            result.shouldBeInstanceOf<MessageResult.Success>()
+            verify(exactly = 0) { groundAdminService.approveStepDown(any(), any()) }
+        }
+
+        @Test
+        fun `should refuse an approval when the step-down request names no member`() {
+            val message = givenStepDownRequest(relatedEntityId = null)
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result.shouldBeInstanceOf<MessageResult.ValidationError>()
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should return Forbidden when a member holds a step-down request`() {
+            val message = givenStepDownRequest(holder = recipientType)
+
+            val result = service.performAction(message.id, recipientId, recipientType, MessageActionRequest("approve"))
+
+            result.shouldBeInstanceOf<MessageResult.Forbidden>()
+            verify(exactly = 0) { repository.save(any()) }
         }
     }
 
