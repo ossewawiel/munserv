@@ -45,6 +45,7 @@ An administrator of the area reads everything. A ground admin reads their own an
 
 ## Invariants
 - A `confirmed` existence outcome moves the issue to `confirmed`; a `not_fixed` fix outcome moves it to `reopened`.
+- An outcome that changes the issue's state writes an `issue_state_history` row that names the ground admin. When the issue has already moved on and the change is not legal, the answer is kept and the state stays.
 - When an issue is [merged](issue.md) into another one, its pending verifications expire. A merged report takes no new ones.
 - A verification done by a member who was [erased](personal-data.md) keeps its outcome, reason and time, and shows no name.
 - A ground admin's response rate is derived from verifications answered versus requested.

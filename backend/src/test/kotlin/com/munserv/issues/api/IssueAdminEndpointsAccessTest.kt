@@ -184,6 +184,13 @@ class IssueAdminEndpointsAccessTest {
             UUID.fromString(issueId),
         )
 
+    private fun confirmedGrantId(issueId: String): UUID? =
+        jdbc.queryForObject(
+            "SELECT changed_by_grant_id FROM issue_state_history WHERE issue_id = ? AND state = 'confirmed'::issue_state",
+            UUID::class.java,
+            UUID.fromString(issueId),
+        )
+
     /**
      * Puts a pending verification on a fresh issue, calls the endpoint with the given token and checks the answer is 403
      * and that the issue state, the history rows and the verification rows are exactly as before the call.
@@ -270,6 +277,7 @@ class IssueAdminEndpointsAccessTest {
 
         stateOf(issueId) shouldBe "confirmed"
         confirmedChangedBy(issueId) shouldBe null
+        confirmedGrantId(issueId) shouldBe createdGrantId?.value
     }
 
     @Test

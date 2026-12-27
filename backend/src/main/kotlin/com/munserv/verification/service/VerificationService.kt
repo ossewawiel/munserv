@@ -5,6 +5,7 @@ import com.munserv.issues.domain.Issue
 import com.munserv.issues.domain.IssueId
 import com.munserv.issues.domain.IssueState
 import com.munserv.issues.repository.IssueRepository
+import com.munserv.issues.service.IssueService
 import com.munserv.messages.service.MessageFactory
 import com.munserv.messages.service.MessageService
 import com.munserv.sectors.service.SectorSettingsResult
@@ -48,6 +49,7 @@ class VerificationService(
     private val sectorSettingsService: SectorSettingsService,
     private val messageService: MessageService,
     private val sectorScopeService: SectorScopeService,
+    private val issueService: IssueService,
 ) {
     private companion object {
         const val OUTSIDE_AREA = "Issue is outside your area"
@@ -203,7 +205,7 @@ class VerificationService(
             )
         verificationRepository.save(completed)
 
-        updateIssueState(completed)
+        updateIssueState(completed, verifiedBy)
 
         return VerificationResult.Success(IssueVerificationResponse.from(completed, member.fullName))
     }
@@ -386,26 +388,30 @@ class VerificationService(
         )
     }
 
-    private fun updateIssueState(verification: IssueVerification) {
-        val issue = issueRepository.findById(verification.issueId) ?: return
+    private fun updateIssueState(
+        verification: IssueVerification,
+        verifiedBy: MemberId,
+    ) {
+        val newState =
+            when {
+                verification.isExistenceVerification && verification.outcome == VerificationOutcome.CONFIRMED -> {
+                    IssueState.Confirmed
+                }
 
-        when {
-            verification.isExistenceVerification && verification.outcome == VerificationOutcome.CONFIRMED -> {
-                val updated = issue.withState(IssueState.Confirmed)
-                issueRepository.save(updated)
-            }
+                verification.isExistenceVerification && verification.outcome == VerificationOutcome.NOT_FOUND -> {
+                    IssueState.Rejected
+                }
 
-            verification.isExistenceVerification && verification.outcome == VerificationOutcome.NOT_FOUND -> {
-                val updated = issue.withState(IssueState.Rejected)
-                issueRepository.save(updated)
-            }
+                verification.isFixVerification && verification.outcome == VerificationOutcome.NOT_FIXED -> {
+                    IssueState.Reopened
+                }
 
-            verification.isFixVerification && verification.outcome == VerificationOutcome.NOT_FIXED -> {
-                val updated = issue.withState(IssueState.Reopened)
-                issueRepository.save(updated)
+                // A confirmed fix stays fixed, and cannot_verify changes nothing.
+                else -> {
+                    return
+                }
             }
-            // RESULT_CONFIRMED for fix verification: stay in FIXED, will auto-close later
-            // RESULT_CANNOT_VERIFY: no state change, may need to reassign
-        }
+        // The answer stays stored when the issue has moved on and the move is no longer legal.
+        issueService.applyVerificationOutcome(verification.issueId, newState, verifiedBy)
     }
 }

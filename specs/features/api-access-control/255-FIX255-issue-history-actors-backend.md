@@ -3,7 +3,7 @@ issue: 255
 story: FIX255
 title: "Verification outcomes and support grants are named in the issue's state history"
 platform: backend
-status: pending
+status: completed
 depends_on: [254, 257, FIX255B]
 touches: [backend/src/main/kotlin/com/munserv/issues, backend/src/main/kotlin/com/munserv/verification, backend/src/main/resources/db/migration, domain/issue.md, domain/verification.md]
 ui: false
@@ -14,8 +14,23 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/issues/domain/IssueStateHistoryEntry.kt
+  - backend/src/main/kotlin/com/munserv/issues/repository/IssueStateHistoryEntity.kt
+  - backend/src/main/kotlin/com/munserv/issues/service/IssueService.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/main/resources/db/migration/V041__add_history_actor_columns.sql
+  - backend/src/test/kotlin/com/munserv/issues/api/IssueAdminEndpointsAccessTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/repository/IssueStateHistoryRepositoryTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/service/IssueServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/api/VerificationHistoryTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/service/VerificationServiceTest.kt
+  - domain/issue.md
+  - domain/verification.md
+tests_added:
+  - VerificationHistoryTest
+  - IssueStateHistoryRepositoryTest.SaveActor
+  - IssueServiceTest.ApplyVerificationOutcome
 ---
 
 # #255 · Verification outcomes and support grants in the state history (Backend)
