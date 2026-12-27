@@ -52,6 +52,7 @@ An administrator of the area reads everything. A ground admin reads their own an
 - A verification done by a member who was [erased](personal-data.md) keeps its outcome, reason and time, and shows no name.
 - A ground admin's response rate is derived from verifications answered versus requested.
 - A ground admin's pending count is the pending verifications in their sector assigned to them or unassigned; an ended role has none.
+- Only an active ground admin of the issue's sector can be assigned a verification or answer one.
 
 ## Relationships
 - Belongs to an [issue](issue.md) and is assigned to a [ground admin](ground-admin.md).

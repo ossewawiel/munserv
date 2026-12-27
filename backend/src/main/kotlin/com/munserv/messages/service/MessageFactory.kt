@@ -179,6 +179,9 @@ object MessageFactory {
 
     // ============ Verification Messages ============
 
+    private fun administratorText(adminMessage: String?): String =
+        if (adminMessage.isNullOrBlank()) "" else "\n\nMessage from your administrator: $adminMessage"
+
     /**
      * Creates a message requesting verification of a new issue.
      */
@@ -188,6 +191,7 @@ object MessageFactory {
         issueType: String,
         issueDescription: String?,
         verificationId: UUID,
+        adminMessage: String? = null,
     ) = MessageEntity(
         type = MessageType.VERIFY_NEW_ISSUE,
         title = "Verify Issue: $issueType",
@@ -196,6 +200,7 @@ object MessageFactory {
                 append("A new $issueType has been reported and needs verification.")
                 issueDescription?.let { append("\n\nDescription: $it") }
                 append("\n\nPlease visit the location to confirm this issue exists.")
+                append(administratorText(adminMessage))
             },
         recipientId = recipientId,
         recipientType = "member",
@@ -220,10 +225,13 @@ object MessageFactory {
         issueId: UUID,
         issueType: String,
         verificationId: UUID,
+        adminMessage: String? = null,
     ) = MessageEntity(
         type = MessageType.VERIFY_FIX,
         title = "Verify Fix: $issueType",
-        body = "A $issueType has been marked as fixed. Please visit the location to verify the fix is complete.",
+        body =
+            "A $issueType has been marked as fixed. Please visit the location to verify the fix is complete." +
+                administratorText(adminMessage),
         recipientId = recipientId,
         recipientType = "member",
         senderType = "system",

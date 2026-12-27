@@ -337,4 +337,34 @@ class MessageFactoryTest {
             metadata.get("role").asString() shouldBe "pod_admin"
         }
     }
+
+    @Nested
+    inner class AdministratorText {
+        private val suffix = "\n\nMessage from your administrator: The gate code is 1234"
+
+        private fun newIssue(adminMessage: String?) =
+            MessageFactory.verifyNewIssue(recipientId, issueId, "pothole", "Deep", verificationId, adminMessage)
+
+        private fun fix(adminMessage: String?) = MessageFactory.verifyFix(recipientId, issueId, "pothole", verificationId, adminMessage)
+
+        @Test
+        fun `should end the new issue body with the text when there is one`() {
+            newIssue("The gate code is 1234").body shouldBe newIssue(null).body + suffix
+        }
+
+        @Test
+        fun `should leave the new issue body unchanged when the text is blank`() {
+            newIssue("  ").body shouldBe newIssue(null).body
+        }
+
+        @Test
+        fun `should end the fix body with the text when there is one`() {
+            fix("The gate code is 1234").body shouldBe fix(null).body + suffix
+        }
+
+        @Test
+        fun `should leave the fix body unchanged when the text is blank`() {
+            fix("  ").body shouldBe fix(null).body
+        }
+    }
 }

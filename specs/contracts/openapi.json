@@ -4340,6 +4340,16 @@
             },
             "description" : "Verification requested"
           },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Invalid type, wrong issue state, or assignTo is not an active ground admin in the issue's sector"
+          },
           "401" : {
             "content" : {
               "*/*" : {
