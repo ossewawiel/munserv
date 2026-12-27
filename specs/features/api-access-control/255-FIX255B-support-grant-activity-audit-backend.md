@@ -3,7 +3,7 @@ issue: 255
 story: FIX255B
 title: "Every change made under a support grant leaves an audit entry"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/support, backend/src/main/kotlin/com/munserv/audit, domain/audit.md, domain/support-grant.md]
 ui: false
@@ -14,8 +14,23 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/audit/service/AuditService.kt
+  - backend/src/main/kotlin/com/munserv/support/service/SupportAccessService.kt
+  - backend/src/main/kotlin/com/munserv/support/api/SupportGrantActivityFilter.kt
+  - backend/src/test/kotlin/com/munserv/support/api/SupportGrantActivityAuditTest.kt
+  - backend/src/test/kotlin/com/munserv/audit/service/AuditServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/support/service/SupportAccessServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/support/api/SupportGrantActivityFilterTest.kt
+  - domain/audit.md
+  - domain/support-grant.md
+tests_added:
+  - SupportGrantActivityAuditTest (5 cases)
+  - AuditServiceTest.should log support access activity with method, path and status
+  - SupportAccessServiceTest.should audit activity under the configured super user email
+  - SupportGrantActivityFilterTest.should audit after the chain when an active grant sends a change
+  - SupportGrantActivityFilterTest.should not audit when the grant only reads
+  - SupportGrantActivityFilterTest.should not audit when the grant is no longer active
 ---
 
 # #255 · Support grant activity reaches the audit log (Backend)
