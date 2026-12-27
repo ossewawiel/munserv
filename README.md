@@ -115,9 +115,10 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
 3. Sums today's `total_cost_usd` in `~/.local/state/munserv-factory/ticks.jsonl`. It exits when the sum reaches `DAILY_BUDGET_USD`.
-4. Asks the clerk on Haiku, with structured output, for up to `STORIES_PER_TICK` stories it can dispatch now. A story qualifies only when it waits on no person: it is ready, has a pending handoff, its dependencies are closed, and a UI story has its design approved.
-5. Runs `claude -p "/factory story <n>"` on Sonnet for each pick, with `--max-turns 150` and `--permission-mode acceptEdits`. The budget is the smaller of `RUN_BUDGET_USD` and what is left today. `OTEL_RESOURCE_ATTRIBUTES=story.id=<n>` joins the run to the cost meter. `acceptEdits` accepts edits anywhere in the worktree except under `.claude/`, so `Edit` rules do not limit a tick. Shell commands outside the allow list are denied. The ledger's `permission_denials` joins the result's list with the denials in the run's subagent transcripts, because a background implementer's denials never reach the result. Permissions are never bypassed.
-6. Appends one ledger line per Claude run, with the report's `CI:` and `Plan:` lines as its summary and any denied commands. It keeps the raw result in `~/.local/state/munserv-factory/runs/<tick>-<n>.json`, sends one `notify-send` line and comments on the pinned **Factory log** issue (#239). The comment carries each run's full report, so commands the run hands to a person reach your phone.
+4. Checks the Claude plan (`scripts/usage_gate.py`): its 5-hour window and its week. When one is used too fast, it waits for room, or leaves the work to a later tick. It looks again before every story. See "Room in the Claude plan" below.
+5. Asks the clerk on Haiku, with structured output, for up to `STORIES_PER_TICK` stories it can dispatch now. A story qualifies only when it waits on no person: it is ready, has a pending handoff, its dependencies are closed, and a UI story has its design approved.
+6. Runs `claude -p "/factory story <n>"` on Sonnet for each pick, with `--max-turns 150` and `--permission-mode acceptEdits`. The budget is the smaller of `RUN_BUDGET_USD` and what is left today. `OTEL_RESOURCE_ATTRIBUTES=story.id=<n>` joins the run to the cost meter. `acceptEdits` accepts edits anywhere in the worktree except under `.claude/`, so `Edit` rules do not limit a tick. Shell commands outside the allow list are denied. The ledger's `permission_denials` joins the result's list with the denials in the run's subagent transcripts, because a background implementer's denials never reach the result. Permissions are never bypassed.
+7. Appends one ledger line per Claude run, with the report's `CI:` and `Plan:` lines as its summary and any denied commands. It keeps the raw result in `~/.local/state/munserv-factory/runs/<tick>-<n>.json`, sends one `notify-send` line and comments on the pinned **Factory log** issue (#239). The comment carries each run's full report, so commands the run hands to a person reach your phone.
 
 **Switches.** You steer the factory from any browser by opening an issue with one of these titles. The Factory page of the Operation V1 site has a button for each, which opens the form filled in.
 
@@ -176,6 +177,23 @@ touch ~/.config/munserv-factory/pause
 rm ~/.config/munserv-factory/pause
 # Today's spend in dollars
 jq -nR --arg d "$(date +%F)" '[inputs | fromjson? | select(.date == $d) | .total_cost_usd] | add // 0' ~/.local/state/munserv-factory/ticks.jsonl
+```
+
+**Room in the Claude plan.** All Claude sessions of the account share one 5-hour window and one weekly limit, and the factory must not use them up. Each has a line, in percent of the limit, that rises evenly while the window runs. The factory starts a run only when the use is at or below the line.
+
+| Limit | When the window opens | When it resets | Settings in `tick.env` |
+|---|---|---|---|
+| 5 hours | 50% | 80% | `USAGE_5H_START`, `USAGE_5H_STOP` |
+| Week | 20% | 90% | `USAGE_WEEK_START`, `USAGE_WEEK_STOP` |
+
+- **Too fast:** the tick waits up to `USAGE_MAX_WAIT_MINUTES` (45) for the line to catch up. When that takes longer, it ends, writes a `throttle` line in the ledger and says so once a day in the Factory log. A later tick goes on.
+- **Your own work comes first.** It counts too, so the factory slows down when you work a lot, and the part above the line stays free for you.
+- **A run that meets a limit half-way** waits up to `USAGE_RUN_WAIT_MINUTES` (180) for the reset and then goes on, with Claude Code's own `CLAUDE_CODE_RETRY_WATCHDOG`. After that it ends, and its story stays `status:in-progress`.
+- **When the usage cannot be read**, the tick stops and says so. `USAGE_CHECK=0` turns the check off.
+
+```bash
+# How much is used now, and is there room? Costs about $0.0002
+python3 scripts/usage_gate.py
 ```
 
 **Budget.** The defaults are $10 a day and $5 per story run (decision D6). The clerk's call costs about $0.01 and counts toward the day. To change the caps, edit `DAILY_BUDGET_USD` and `RUN_BUDGET_USD` in `tick.env`; the next tick reads the new values. To change the hours, edit `TICK_FIRST_HOUR`, `TICK_LAST_HOUR` and `TICK_EVERY_HOURS`, then rerun the installer, which rewrites the timer or the task. A run that hits its cap ends with subtype `error_max_budget_usd` in the ledger. Its PR or branch stays as it was.

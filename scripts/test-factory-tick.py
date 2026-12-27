@@ -17,6 +17,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import usage_gate as gate
+
 ROOT = Path(__file__).resolve().parent.parent
 TICK = ROOT / "scripts" / "factory-tick.sh"
 WORKERS = 4
@@ -38,8 +40,27 @@ if sys.argv[1:2] == ["plugin"]:
         print(os.environ["STUB_PLUGINS"])
         sys.exit(int(os.environ.get("STUB_PLUGINS_EXIT", "0")))
     sys.exit(0)
+# The question of scripts/usage_gate.py: STUB_USAGE lists its answers in order, and the last one stays. An answer is
+# [5 hours used, share of it passed, week used, share of it passed] or a string to print as it is.
+if "stream-json" in sys.argv:
+    import time
+    asked = sum('"claude-usage"' in line for line in open(log)) if os.path.exists(log) else 0
+    with open(log, "a") as f:
+        f.write(json.dumps({"tool": "claude-usage", "watchdog": os.environ.get("CLAUDE_CODE_RETRY_WATCHDOG", "")}) + "\n")
+    answers = json.loads(os.environ.get("STUB_USAGE", "[[4, 0.1, 21, 0.5]]"))
+    answer = answers[min(asked, len(answers) - 1)]
+    if isinstance(answer, str):
+        print(answer)
+        sys.exit(0)
+    h, h_passed, w, w_passed = answer
+    window = lambda used, passed, length: {"utilization": used / 100, "resetsAt": time.time() + length * (1 - passed), "status": "allowed"}
+    print(json.dumps({"type": "system", "subtype": "init"}))
+    print(json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "rateLimitType": "five_hour", "unifiedWindows": {
+        "five_hour": window(h, h_passed, 5 * 3600), "seven_day": window(w, w_passed, 7 * 86400)}}}))
+    sys.exit(0)
 with open(log, "a") as f:
-    f.write(json.dumps({"tool": "claude", "argv": sys.argv[1:], "otel": os.environ.get("OTEL_RESOURCE_ATTRIBUTES", ""),
+    f.write(json.dumps({"tool": "claude", "watchdog": os.environ.get("CLAUDE_CODE_RETRY_WATCHDOG", ""),
+                        "watchdog_wait": os.environ.get("CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS", ""), "argv": sys.argv[1:], "otel": os.environ.get("OTEL_RESOURCE_ATTRIBUTES", ""),
                         "bob_gate_log": os.environ.get("BOB_GATE_LOG", "")}) + "\n")
 if "--json-schema" in sys.argv:
     print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": 0.04,
@@ -351,6 +372,124 @@ def case_retro_not_in_dry_run(sb: Sandbox) -> list[str]:
     return [e for e in [
         any("/factory-retro" in c["argv"] for c in sb.calls("claude")) and "dry run ran the retro",
         "retro is due" not in r.stdout and "dry run does not say the retro is due",
+    ] if isinstance(e, str)]
+
+
+def comments(sb: Sandbox) -> list[str]:
+    return [arg_after(c["argv"], "--body") for c in sb.calls("gh") if c["argv"][:2] == ["issue", "comment"]]
+
+
+def case_usage_has_room(sb: Sandbox) -> list[str]:
+    r = sb.run(STUB_PICKS="[12]")
+    runs = sb.calls("claude")
+    story_row = next((x for x in sb.ledger() if x["kind"] == "story"), {})
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        len(runs) != 2 and f"{len(runs)} runs, want the clerk and one story",
+        len(sb.calls("claude-usage")) != 2 and f"usage asked {len(sb.calls('claude-usage'))} times, want before the clerk and before the story",
+        any(c["watchdog"] for c in sb.calls("claude-usage")) and "the usage question waits at the limit",
+        [c["watchdog"] for c in runs] != ["", "1"] and f"watchdog {[c['watchdog'] for c in runs]}, want it on the story only",
+        runs[-1]["watchdog_wait"] != "10800000" and f"a run waits {runs[-1]['watchdog_wait']} ms at the limit, want 3 hours",
+        story_row.get("usage_before") != {"five_hour": 4, "seven_day": 21} and f"usage in the ledger {story_row.get('usage_before')}",
+    ] if isinstance(e, str)]
+
+
+def case_usage_week_too_fast(sb: Sandbox) -> list[str]:
+    first = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[4, 0.1, 70, 0.5]]")
+    second = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[4, 0.1, 70, 0.5]]")
+    rows = [x for x in sb.ledger() if x["kind"] != "bob"]
+    return [e for e in [
+        (first.returncode, second.returncode) != (0, 0) and f"exits {first.returncode} {second.returncode}: {first.stderr}",
+        sb.calls("claude") and "a run started with the week ahead of its line",
+        [x["kind"] for x in rows] != ["throttle", "throttle"] and f"ledger {rows}",
+        "week 70% used, 55% is on pace, room again" not in first.stdout and f"the reason is not printed: {first.stdout}",
+        len(comments(sb)) != 1 and f"{len(comments(sb))} comments over two ticks, want one a day",
+    ] if isinstance(e, str)]
+
+
+def case_usage_dry_run(sb: Sandbox) -> list[str]:
+    r = sb.run("--dry-run", STUB_PICKS="[12]", STUB_USAGE="[[90, 0.5, 21, 0.5]]", USAGE_MAX_WAIT_MINUTES="600")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}",
+        "no room in the plan" not in r.stdout and "the dry run does not say it",
+        (comments(sb) or any(x["kind"] == "throttle" for x in sb.ledger())) and "the dry run left a trace",
+    ] if isinstance(e, str)]
+
+
+def case_usage_waits_then_goes_on(sb: Sandbox) -> list[str]:
+    # A stub sleep: the wait itself is about 30 minutes.
+    write_exe(sb.tmp / "bin" / "sleep", '#!/bin/sh\necho "$1" >>"$STUB_LOG.sleep"\n')
+    r = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[68, 0.5, 21, 0.5], [68, 0.61, 21, 0.5]]")
+    log = Path(str(sb.log) + ".sleep")
+    slept = [int(x) for x in log.read_text().split()] if log.exists() else []
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        (len(slept) != 1 or not 1800 < slept[0] < 1920) and f"slept {slept}, want once, for 31 minutes",
+        len(sb.calls("claude")) != 2 and "the tick did not go on after the wait",
+    ] if isinstance(e, str)]
+
+
+def case_usage_full_before_the_second_story(sb: Sandbox) -> list[str]:
+    r = sb.run(STUB_PICKS="[12, 14]", STUB_USAGE="[[4, 0.1, 21, 0.5], [4, 0.1, 21, 0.5], [95, 0.1, 21, 0.5]]")
+    kinds = [(x["kind"], x.get("story")) for x in sb.ledger()]
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        kinds != [("bob", None), ("select", None), ("story", 12), ("throttle", 14)] and f"ledger {kinds}",
+        not any("#14 not dispatched, no room in the Claude plan" in c for c in comments(sb)) and "the log does not name the story left out",
+    ] if isinstance(e, str)]
+
+
+def case_usage_unreadable(sb: Sandbox) -> list[str]:
+    r = sb.run(STUB_PICKS="[12]", STUB_USAGE='["no usage here"]', USAGE_RETRY_SECONDS="0")
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        sb.calls("claude") and "a run started without knowing the usage",
+        len(sb.calls("claude-usage")) != 2 and "the question was not asked again",
+        "did not report the plan's usage" not in str(sb.ledger()[-1].get("reason")) and f"last ledger line {sb.ledger()[-1]}",
+    ] if isinstance(e, str)]
+
+
+def case_usage_off(sb: Sandbox) -> list[str]:
+    sb.set_env("USAGE_CHECK=0")
+    r = sb.run(STUB_PICKS="[12]", STUB_USAGE='["no usage here"]')
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        sb.calls("claude-usage") and "usage asked although USAGE_CHECK=0",
+        len(sb.calls("claude")) != 2 and "the story did not run",
+    ] if isinstance(e, str)]
+
+
+def case_usage_judge(_: Sandbox) -> list[str]:
+    lines = {"five_hour": gate.Line("5 hours", 5 * 3600, 50, 80), "seven_day": gate.Line("week", 7 * 86400, 20, 90)}
+    now = 1_800_000_000.0
+
+    def room(key: str, used: float, passed: float) -> tuple[bool, int]:
+        length = next(line.seconds for prefix, line in lines.items() if key.startswith(prefix))
+        answer = gate.judge({key: gate.Window(used, now + length * (1 - passed))}, lines, now)
+        return answer["room"], answer["wait_seconds"]
+
+    rejected = json.dumps({"type": "rate_limit_event", "rate_limit_info": {
+        "status": "rejected", "rateLimitType": "seven_day_sonnet", "resetsAt": now + 3600}})
+    wants = [
+        ("on the line of the 5 hours", room("five_hour", 65, 0.5), (True, 0)),
+        ("above it: room when the line catches up", room("five_hour", 68, 0.5), (False, 30 * 60 + 60)),
+        ("above the last line: room at the reset", room("five_hour", 85, 0.8), (False, 3600 + 60)),
+        ("the first day of the week", room("seven_day", 19, 0), (True, 0)),
+        ("above the week's line by 1%: a tenth of a day", room("seven_day", 56, 0.5), (False, 8640 + 60)),
+        ("a window that was reset", room("five_hour", 99, 1), (True, 0)),
+        ("a limit of one model that is hit", gate.windows_from(rejected), {"seven_day_sonnet": gate.Window(100, now + 3600)}),
+        ("a limit of one model counts", room("seven_day_sonnet", 100, 0.5)[0], False),
+        ("no event", gate.windows_from('{"type": "result"}\nnot json\n[]'), {}),
+    ]
+    return [f"{name}: {got}, want {want}" for name, got, want in wants if got != want]
+
+
+def case_usage_wrong_setting(sb: Sandbox) -> list[str]:
+    sb.set_env("USAGE_5H_START=90")
+    r = sb.run(STUB_PICKS="[12]")
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        "must start below where they stop" not in r.stderr and f"no reason: {r.stderr}",
     ] if isinstance(e, str)]
 
 
@@ -904,6 +1043,15 @@ CASES = [
     ("claude plugin list printing no JSON stops the tick before any run", case_plugin_list_not_json_stops_the_tick, {}),
     ("no node on PATH stops the tick before any run", case_no_node_stops_the_tick, {}),
     ("BOB_UPDATE=0 pins bob-core", case_bob_update_off_pins_bob_core, {}),
+    ("a plan with room runs, and only the story waits at a limit", case_usage_has_room, {}),
+    ("a week that is used too fast ends the tick, with one comment a day", case_usage_week_too_fast, {}),
+    ("a dry run says there is no room and leaves no trace", case_usage_dry_run, {}),
+    ("a short wait ends and the tick goes on", case_usage_waits_then_goes_on, {}),
+    ("a plan that fills up holds the second story", case_usage_full_before_the_second_story, {}),
+    ("usage that cannot be read stops the tick", case_usage_unreadable, {}),
+    ("USAGE_CHECK=0 asks nothing", case_usage_off, {}),
+    ("the lines give room, a wait or the reset", case_usage_judge, {}),
+    ("a wrong usage setting stops the tick", case_usage_wrong_setting, {}),
     ("the WSL starter runs the tick and keeps the end of its log", case_wsl_starter_runs_the_tick_and_logs, {}),
     ("a host without Docker stops the tick and says so", case_no_docker_stops_the_tick, {}),
     ("the WSL starter ends a run that hangs, and its lock comes free", case_wsl_starter_ends_a_run_that_hangs, {}),
