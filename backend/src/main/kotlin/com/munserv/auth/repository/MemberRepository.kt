@@ -50,9 +50,4 @@ interface MemberRepository {
         isGroundAdmin: Boolean,
         status: GroundAdminStatus,
     ): List<Member>
-
-    /**
-     * Finds sector admins (for notifications).
-     */
-    fun findAdminsBySectorId(sectorId: SectorId): List<Member>
 }

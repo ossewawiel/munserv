@@ -3,7 +3,7 @@ issue: 265
 story: FIX265
 title: "Ground admin applications and step-down requests reach the sector's admins"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/groundadmin, backend/src/main/kotlin/com/munserv/auth/repository, domain/message.md]
 ui: false
@@ -14,8 +14,16 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt
+  - backend/src/main/kotlin/com/munserv/auth/repository/MemberRepository.kt
+  - backend/src/main/kotlin/com/munserv/auth/repository/JpaMemberRepository.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/service/GroundAdminServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminMessageFlowTest.kt
+  - domain/message.md
+tests_added:
+  - "GroundAdminMessageFlowTest: should message only the live admins of the sector when a member applies or steps down (2 types)"
+  - "GroundAdminMessageFlowTest: should put a declined invitation in the inviting admin's inbox"
 ---
 
 # #265 · Ground admin applications and step-down requests reach the sector's admins (Backend)

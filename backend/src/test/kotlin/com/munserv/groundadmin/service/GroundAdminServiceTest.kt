@@ -150,7 +150,7 @@ class GroundAdminServiceTest {
             every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
-            every { memberRepository.findAdminsBySectorId(sectorId) } returns emptyList()
+            every { adminRepository.findBySectorId(sectorId) } returns emptyList()
 
             val result = service.apply(memberId)
 
@@ -194,18 +194,18 @@ class GroundAdminServiceTest {
         @Test
         fun `should notify sector admins when application created`() {
             val member = createTestMember()
-            val admin = createTestMember(id = adminId)
             val messageSlot = slot<MessageEntity>()
 
             every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
-            every { memberRepository.findAdminsBySectorId(sectorId) } returns listOf(admin)
+            every { adminRepository.findBySectorId(sectorId) } returns listOf(createTestAdmin())
             every { messageService.createMessage(capture(messageSlot)) } answers { firstArg() }
 
             service.apply(memberId)
 
-            verify { messageService.createMessage(any()) }
+            messageSlot.captured.recipientId shouldBe adminId.value
+            messageSlot.captured.recipientType shouldBe "admin"
         }
     }
 
@@ -350,11 +350,14 @@ class GroundAdminServiceTest {
             every { applicationRepository.findById(applicationId) } returns invitation
             every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.save(any()) } answers { firstArg() }
+            val messageSlot = slot<MessageEntity>()
+            every { messageService.createMessage(capture(messageSlot)) } answers { firstArg() }
 
             val result = service.declineInvitation(memberId, applicationId, "Not interested")
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
-            verify { messageService.createMessage(any()) }
+            messageSlot.captured.recipientId shouldBe adminId.value
+            messageSlot.captured.recipientType shouldBe "admin"
         }
     }
 
@@ -558,15 +561,17 @@ class GroundAdminServiceTest {
         @Test
         fun `should notify sector admins`() {
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
-            val admin = createTestMember(id = adminId)
+            val messageSlot = slot<MessageEntity>()
 
             every { memberRepository.findById(memberId) } returns member
-            every { memberRepository.findAdminsBySectorId(sectorId) } returns listOf(admin)
+            every { adminRepository.findBySectorId(sectorId) } returns listOf(createTestAdmin())
+            every { messageService.createMessage(capture(messageSlot)) } answers { firstArg() }
 
             val result = service.requestStepDown(memberId, "Personal reasons")
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
-            verify { messageService.createMessage(any()) }
+            messageSlot.captured.recipientId shouldBe adminId.value
+            messageSlot.captured.recipientType shouldBe "admin"
         }
 
         @Test

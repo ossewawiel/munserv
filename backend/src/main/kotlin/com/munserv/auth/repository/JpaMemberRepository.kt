@@ -54,17 +54,6 @@ interface MemberJpaRepository : JpaRepository<MemberEntity, UUID> {
         isGroundAdmin: Boolean,
         status: String,
     ): List<MemberEntity>
-
-    @Query(
-        value = """
-            SELECT * FROM members m
-            WHERE m.sector_id = :sectorId
-            AND m.status = 'active'
-            AND (m.password_hash IS NOT NULL)
-        """,
-        nativeQuery = true,
-    )
-    fun findAdminsBySectorId(sectorId: UUID): List<MemberEntity>
 }
 
 /**
@@ -114,6 +103,4 @@ class JpaMemberRepository(
                 isGroundAdmin,
                 status.toApiString(),
             ).map { it.toDomain() }
-
-    override fun findAdminsBySectorId(sectorId: SectorId): List<Member> = jpa.findAdminsBySectorId(sectorId.value).map { it.toDomain() }
 }

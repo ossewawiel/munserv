@@ -51,6 +51,7 @@ Push is a way to deliver a message that is already stored. It is not a second ki
 ## Invariants
 - Actionable types carry an action payload; acting on a message performs the domain operation (for example accepting a ground admin invitation) and marks it `actioned`.
 - A message is addressed to one recipient: a member or an admin.
+- `ground_admin_application` and `ground_admin_stepdown_request` go to every admin of the member's sector (`sector_admin` and `sector_chief`), never to members.
 - An **action message** waits for an answer or an acknowledgement: it has an action type, and that is not `view`. The [dashboard](dashboard.md) counts the unread ones.
 - A merge sends no message by itself.
 - A message that names a member points to that member: as recipient, sender or related entity, or with the member's id in its metadata. [Erasure](personal-data.md) and the rejection of a registration delete every message that points to the member.
