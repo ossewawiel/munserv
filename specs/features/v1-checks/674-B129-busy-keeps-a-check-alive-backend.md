@@ -23,7 +23,7 @@ tests_added: []
 
 Read `domain/README.md`, `domain/verification.md` and `domain/message.md` first. This handoff is complete on its own.
 
-**The owner has not answered yet whether this rule is right (question 1 in `spec.md` of this folder). The main session dispatches this story after the answer, or on the default, which is this text.**
+The owner confirmed this rule on 2026-12-27: one busy ground admin may not end the check for everybody (question 1 in `spec.md` of this folder).
 
 Today any `cannot_verify` completes the verification, and FIX664B then dismisses the messages of all others. B127 (#672) brings `candidatesFor(issue)` and the lock on the issue in `requestVerification`; FIX664B brings `closeVerificationMessages(verification)`.
 
