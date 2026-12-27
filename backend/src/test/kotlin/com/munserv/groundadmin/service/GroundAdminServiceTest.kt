@@ -587,6 +587,65 @@ class GroundAdminServiceTest {
     }
 
     @Nested
+    inner class ApproveStepDown {
+        private fun givenMember(member: Member?) {
+            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.save(any()) } answers { firstArg() }
+        }
+
+        private fun assertEndsRole(status: GroundAdminStatus) {
+            givenMember(createTestMember(isGroundAdmin = true, groundAdminStatus = status))
+
+            val result = service.approveStepDown(memberId, Instant.now())
+
+            result shouldBe GroundAdminResult.Success(mapOf("status" to "inactive"))
+            verify {
+                memberRepository.save(
+                    match { it.isGroundAdmin && it.groundAdminStatus == GroundAdminStatus.INACTIVE && it.groundAdminSince != null },
+                )
+            }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
+
+        @Test
+        fun `should end the role of an active ground admin without a message`() = assertEndsRole(GroundAdminStatus.ACTIVE)
+
+        @Test
+        fun `should end the role of a ground admin on hold`() = assertEndsRole(GroundAdminStatus.ON_HOLD)
+
+        @Test
+        fun `should return NotFound and save nothing when the member does not exist`() {
+            givenMember(null)
+
+            val result = service.approveStepDown(memberId, Instant.now())
+
+            result shouldBe GroundAdminResult.NotFound("Member not found")
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Conflict and save nothing when the role has ended`() {
+            givenMember(createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.INACTIVE))
+
+            val result = service.approveStepDown(memberId, Instant.now())
+
+            result shouldBe GroundAdminResult.Conflict("Member is not a Ground Admin")
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Conflict and save nothing when the request is from an earlier term`() {
+            val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            givenMember(member)
+
+            val result = service.approveStepDown(memberId, requireNotNull(member.groundAdminSince).minusSeconds(1))
+
+            result shouldBe GroundAdminResult.Conflict("Step-down request is from an earlier term")
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+    }
+
+    @Nested
     inner class ListGroundAdmins {
         @Test
         fun `should return list of ground admins in sector`() {

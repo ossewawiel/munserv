@@ -3,7 +3,7 @@ issue: 267
 story: FIX267B
 title: "Approving a step-down request ends the ground admin role"
 platform: backend
-status: pending
+status: completed
 depends_on: [265]
 touches: [backend/src/main/kotlin/com/munserv/groundadmin, backend/src/main/kotlin/com/munserv/messages, domain/ground-admin.md, specs/contracts/openapi.json]
 ui: false
@@ -14,8 +14,20 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt
+  - backend/src/main/kotlin/com/munserv/messages/api/MessageController.kt
+  - backend/src/main/kotlin/com/munserv/messages/service/MessageResult.kt
+  - backend/src/main/kotlin/com/munserv/messages/service/MessageService.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminMessageFlowTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/service/GroundAdminServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/messages/service/MessageServiceTest.kt
+  - domain/ground-admin.md
+  - specs/contracts/openapi.json
+tests_added:
+  - GroundAdminMessageFlowTest (step-down approve, reject, second admin, member holder over both types, earlier term)
+  - GroundAdminServiceTest.ApproveStepDown
+  - MessageServiceTest.PerformAction (step-down approve, conflict, reject, missing member id, member holder)
 ---
 
 # #267 · Approving a step-down request ends the ground admin role (Backend)
