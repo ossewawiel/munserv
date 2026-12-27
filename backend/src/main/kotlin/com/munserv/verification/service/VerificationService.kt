@@ -5,6 +5,7 @@ import com.munserv.issues.domain.Issue
 import com.munserv.issues.domain.IssueId
 import com.munserv.issues.domain.IssueState
 import com.munserv.issues.repository.IssueRepository
+import com.munserv.issues.service.IssueResult
 import com.munserv.issues.service.IssueService
 import com.munserv.messages.service.MessageFactory
 import com.munserv.messages.service.MessageService
@@ -281,34 +282,41 @@ class VerificationService(
     // ==================== Admin Override ====================
 
     /**
-     * Admin directly changes issue state (bypassing verification).
+     * An admin moves an issue without waiting for a Ground Admin. The issue service checks the area and the legal
+     * transition and writes the history; pending verifications expire only when it accepts the move.
      */
     @Transactional
     fun adminOverrideState(
         issueId: IssueId,
         newState: IssueState,
         actor: AdminActor,
-    ): VerificationResult {
-        val issue =
-            issueRepository.findById(issueId)
-                ?: return VerificationResult.NotFound("Issue not found")
+    ): VerificationResult =
+        when (val result = issueService.updateState(issueId, newState, actor)) {
+            is IssueResult.Success -> {
+                expirePendingVerifications(issueId)
+                VerificationResult.Success(Unit)
+            }
 
-        if (!sectorScopeService.mayActIn(actor, issue.sectorId)) {
-            return VerificationResult.Forbidden(OUTSIDE_AREA)
+            is IssueResult.NotFound -> {
+                VerificationResult.NotFound("Issue not found")
+            }
+
+            is IssueResult.InvalidTransition -> {
+                VerificationResult.InvalidTransition(result.from, result.to)
+            }
+
+            is IssueResult.Unauthorized -> {
+                VerificationResult.Forbidden(result.reason)
+            }
+
+            is IssueResult.ValidationError -> {
+                VerificationResult.ValidationError(result.errors)
+            }
         }
 
-        val pendingVerifications =
-            verificationRepository.findByIssueIdAndStatus(
-                issueId,
-                VerificationStatus.PENDING,
-            )
-        val expiredVerifications = pendingVerifications.map { it.expire() }
-        verificationRepository.saveAll(expiredVerifications)
-
-        val updated = issue.withState(newState)
-        issueRepository.save(updated)
-
-        return VerificationResult.Success(Unit)
+    private fun expirePendingVerifications(issueId: IssueId) {
+        val pending = verificationRepository.findByIssueIdAndStatus(issueId, VerificationStatus.PENDING)
+        verificationRepository.saveAll(pending.map { it.expire() })
     }
 
     // ==================== Private Helpers ====================

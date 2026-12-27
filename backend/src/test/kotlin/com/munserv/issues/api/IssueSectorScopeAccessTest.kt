@@ -77,6 +77,7 @@ class IssueSectorScopeAccessTest {
     private val podChiefId = AdminId.fromString("550e8400-e29b-41d4-a716-446655440031")
 
     private val sectorAdmin = "550e8400-e29b-41d4-a716-446655440020"
+    private val sectorChief = "550e8400-e29b-41d4-a716-446655440021"
     private val wardAdmin = "550e8400-e29b-41d4-a716-446655440034"
     private val wardChief = "550e8400-e29b-41d4-a716-446655440033"
     private val podAdmin = "550e8400-e29b-41d4-a716-446655440032"
@@ -123,7 +124,7 @@ class IssueSectorScopeAccessTest {
                 SupportGrant.create(
                     id = SupportGrantId.generate(),
                     podId = testPodId,
-                    grantedRole = AdminRole.SECTOR_ADMIN,
+                    grantedRole = AdminRole.SECTOR_CHIEF,
                     purpose = "Investigate duplicate issue reports in sector 3",
                     grantedBy = podChiefId,
                     grantedAt = Instant.now(),
@@ -211,7 +212,7 @@ class IssueSectorScopeAccessTest {
         mockMvc.post("/api/v1/issues/$issueId/override-state") {
             header("Authorization", "Bearer $token")
             contentType = MediaType.APPLICATION_JSON
-            content = """{"state":"fixed"}"""
+            content = """{"state":"confirmed"}"""
         }
 
     private fun uploadPhoto(
@@ -267,8 +268,9 @@ class IssueSectorScopeAccessTest {
     private fun assertAllAllowed(
         token: String,
         sectorId: UUID,
+        allowed: Map<String, (UUID, String) -> ResultActionsDsl> = calls,
     ) {
-        calls.forEach { (_, call) ->
+        allowed.forEach { (_, call) ->
             call(issueIn(sectorId), token).andExpect { status { is2xxSuccessful() } }
         }
     }
@@ -276,6 +278,7 @@ class IssueSectorScopeAccessTest {
     @Test
     fun `should answer 403 and change nothing when a sector admin acts on an issue in another sector`() {
         assertAllRefused(sectorAdmin, sectorTwo)
+        assertAllRefused(sectorChief, sectorTwo)
     }
 
     @Test
@@ -293,7 +296,9 @@ class IssueSectorScopeAccessTest {
 
     @Test
     fun `should answer 2xx when a sector role acts in its own sector`() {
-        assertAllAllowed(token(sectorAdmin), sectorOne)
+        // override-state needs a sector chief.
+        assertAllAllowed(token(sectorAdmin), sectorOne, calls - "override-state")
+        assertAllAllowed(token(sectorChief), sectorOne)
     }
 
     @Test

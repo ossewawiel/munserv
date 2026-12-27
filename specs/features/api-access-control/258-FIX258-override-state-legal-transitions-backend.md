@@ -3,7 +3,7 @@ issue: 258
 story: FIX258
 title: "override-state needs a sector chief, obeys the legal transitions and writes history"
 platform: backend
-status: pending
+status: completed
 depends_on: [254, 255]
 touches: [backend/src/main/kotlin/com/munserv/verification, specs/contracts/openapi.json, domain/issue-state.md, domain/verification.md]
 ui: false
@@ -14,8 +14,23 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/verification/api/VerificationController.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationResult.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/test/kotlin/com/munserv/issues/api/IssueAdminEndpointsAccessTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/api/IssueSectorScopeAccessTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/service/VerificationServiceTest.kt
+  - domain/issue-state.md
+  - domain/verification.md
+  - specs/contracts/openapi.json
+tests_added:
+  - "IssueAdminEndpointsAccessTest: should answer 403 and change nothing when a sector admin calls override-state"
+  - "IssueAdminEndpointsAccessTest: should answer 422 and change nothing when a sector chief overrides to an illegal state"
+  - "IssueAdminEndpointsAccessTest: should move the state, write history and expire pending verifications when a sector chief overrides"
+  - "VerificationServiceTest.AdminOverrideState: should expire pending verifications when the transition is legal"
+  - "VerificationServiceTest.AdminOverrideState: should return InvalidTransition and expire nothing when the transition is illegal"
+  - "VerificationServiceTest.AdminOverrideState: should return Forbidden and expire nothing when the issue is outside the area"
 ---
 
 # #258 · override-state obeys the domain (Backend)

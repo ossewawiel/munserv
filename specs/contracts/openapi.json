@@ -4077,7 +4077,7 @@
     },
     "/api/v1/issues/{issueId}/override-state" : {
       "post" : {
-        "description" : "Admin directly changes issue state, bypassing verification. Skips the legal transition check and expires pending verifications.",
+        "description" : "A sector chief or higher moves the issue to a legal next state without a ground admin. Writes the state history and expires pending verifications.",
         "operationId" : "overrideIssueState",
         "parameters" : [ {
           "description" : "Issue UUID",
@@ -4128,7 +4128,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role, or the issue is outside the caller's sector or ward"
+            "description" : "Requires a sector chief or higher, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4139,6 +4139,16 @@
               }
             },
             "description" : "Issue not found"
+          },
+          "422" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Invalid state transition"
           }
         },
         "security" : [ {

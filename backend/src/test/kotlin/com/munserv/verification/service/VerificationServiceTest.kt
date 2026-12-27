@@ -493,48 +493,58 @@ class VerificationServiceTest {
 
     @Nested
     inner class AdminOverrideState {
-        @Test
-        fun `should update issue state and expire pending verifications`() {
-            val issue = createTestIssue(state = IssueState.Reported)
-            val pendingVerification = createTestVerification()
+        private fun givenUpdateStateReturns(result: IssueResult) {
+            every { issueService.updateState(issueId, IssueState.Confirmed, actor) } returns result
+        }
 
-            every { issueRepository.findById(issueId) } returns issue
+        private fun verifyNothingExpired() {
+            verify(exactly = 0) { verificationRepository.saveAll(any<List<IssueVerification>>()) }
+        }
+
+        @Test
+        fun `should expire pending verifications when the transition is legal`() {
+            givenUpdateStateReturns(IssueResult.Success(createTestIssue(state = IssueState.Confirmed)))
             every {
-                verificationRepository.findByIssueIdAndStatus(
-                    issueId,
-                    VerificationStatus.PENDING,
-                )
-            } returns listOf(pendingVerification)
+                verificationRepository.findByIssueIdAndStatus(issueId, VerificationStatus.PENDING)
+            } returns listOf(createTestVerification())
             every { verificationRepository.saveAll(any<List<IssueVerification>>()) } answers { firstArg() }
-            every { issueRepository.save(any()) } answers { firstArg() }
 
             val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
             verify { verificationRepository.saveAll(match { it.all { v -> v.status == VerificationStatus.EXPIRED } }) }
-            verify { issueRepository.save(match { it.state == IssueState.Confirmed }) }
         }
 
         @Test
-        fun `should return Forbidden and change nothing when the issue is outside the actor's area`() {
-            every { issueRepository.findById(issueId) } returns createTestIssue(state = IssueState.Reported)
-            every { sectorScopeService.mayActIn(actor, sectorId) } returns false
+        fun `should return InvalidTransition and expire nothing when the transition is illegal`() {
+            givenUpdateStateReturns(IssueResult.InvalidTransition(IssueState.Reported, IssueState.Confirmed))
+
+            val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
+
+            val refused = result.shouldBeInstanceOf<VerificationResult.InvalidTransition>()
+            refused.from shouldBe IssueState.Reported
+            refused.to shouldBe IssueState.Confirmed
+            verifyNothingExpired()
+        }
+
+        @Test
+        fun `should return Forbidden and expire nothing when the issue is outside the area`() {
+            givenUpdateStateReturns(IssueResult.Unauthorized("Issue is outside your area"))
 
             val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<VerificationResult.Forbidden>()
-            verify(exactly = 0) { verificationRepository.saveAll(any<List<IssueVerification>>()) }
-            verify(exactly = 0) { issueRepository.save(any()) }
-            verify(exactly = 0) { messageService.createMessage(any()) }
+            verifyNothingExpired()
         }
 
         @Test
         fun `should return NotFound when issue not found`() {
-            every { issueRepository.findById(issueId) } returns null
+            givenUpdateStateReturns(IssueResult.NotFound(issueId))
 
             val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<VerificationResult.NotFound>()
+            verifyNothingExpired()
         }
     }
 
