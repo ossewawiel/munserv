@@ -1,15 +1,15 @@
 # Registers the factory tick as a Windows scheduled task that runs in WSL (no administrator needed).
 # scripts/install-factory-tick.sh calls it from WSL with the hours of tick.env; do not run it by hand.
 #
-# The task wakes the PC, starts a missed tick when the PC is back, and never runs two ticks at once. It
-# runs while you are logged in, also behind a locked screen.
+# The task is switched off unless -OnSchedule is given: the owner starts each run. It never wakes the PC and never
+# runs two ticks at once. It runs while you are logged in, also behind a locked screen.
 param(
     [Parameter(Mandatory)][string]$Distro,
     [Parameter(Mandatory)][string]$Repo,
     [Parameter(Mandatory)][ValidateRange(0, 23)][int]$FirstHour,
     [Parameter(Mandatory)][ValidateRange(0, 23)][int]$LastHour,
     [Parameter(Mandatory)][ValidateRange(1, 24)][int]$EveryHours,
-    [switch]$Disabled
+    [switch]$OnSchedule
 )
 $ErrorActionPreference = 'Stop'
 $taskName = 'MunServ factory tick'
@@ -28,9 +28,9 @@ $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe
 $triggers = for ($hour = $FirstHour; $hour -le $LastHour; $hour += $EveryHours) {
     New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours($hour))
 }
-$settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -MultipleInstances IgnoreNew `
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Hours 6) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-    -Disable:$Disabled
+    -Disable:(-not $OnSchedule)
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers -Settings $settings -Force `
     -Description 'Builds ready MunServ stories in WSL. See "Factory tick" in the README of munserv.' | Out-Null
