@@ -1,5 +1,7 @@
 package com.munserv.verification.service
 
+import com.munserv.issues.domain.IssueState
+
 /**
  * Sealed interface representing the possible results of Verification operations.
  * Used instead of exceptions for business logic flow control.
@@ -31,6 +33,14 @@ sealed interface VerificationResult {
      */
     data class Forbidden(
         val message: String,
+    ) : VerificationResult
+
+    /**
+     * State transition is not allowed.
+     */
+    data class InvalidTransition(
+        val from: IssueState,
+        val to: IssueState,
     ) : VerificationResult
 
     /**

@@ -88,6 +88,7 @@ class VerificationController(
             is VerificationResult.NotFound -> notFoundResponse(result.message)
             is VerificationResult.Conflict -> conflictResponse(result.message)
             is VerificationResult.Forbidden -> forbiddenResponse(result.message)
+            is VerificationResult.InvalidTransition -> invalidTransitionResponse(result)
             is VerificationResult.ValidationError -> validationErrorResponse(result.errors)
         }
     }
@@ -96,8 +97,8 @@ class VerificationController(
         operationId = "overrideIssueState",
         summary = "Override issue state",
         description =
-            "Admin directly changes issue state, bypassing verification. Skips the legal transition check " +
-                "and expires pending verifications.",
+            "A sector chief or higher moves the issue to a legal next state without a ground admin. " +
+                "Writes the state history and expires pending verifications.",
     )
     @ApiResponses(
         value = [
@@ -107,11 +108,15 @@ class VerificationController(
                 content = [Content(schema = Schema(implementation = OverrideStateResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role, or the issue is outside the caller's sector or ward"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Requires a sector chief or higher, or the issue is outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Issue not found"),
+            ApiResponse(responseCode = "422", description = "Invalid state transition"),
         ],
     )
-    @RequireRole(AdminRole.SECTOR_ADMIN)
+    @RequireRole(AdminRole.SECTOR_CHIEF)
     @PostMapping("/issues/{issueId}/override-state")
     fun overrideState(
         @Parameter(description = "Issue UUID")
@@ -128,6 +133,7 @@ class VerificationController(
             is VerificationResult.NotFound -> notFoundResponse(result.message)
             is VerificationResult.Conflict -> conflictResponse(result.message)
             is VerificationResult.Forbidden -> forbiddenResponse(result.message)
+            is VerificationResult.InvalidTransition -> invalidTransitionResponse(result)
             is VerificationResult.ValidationError -> validationErrorResponse(result.errors)
         }
     }
@@ -167,6 +173,7 @@ class VerificationController(
             is VerificationResult.NotFound -> notFoundResponse(result.message)
             is VerificationResult.Conflict -> conflictResponse(result.message)
             is VerificationResult.Forbidden -> forbiddenResponse(result.message)
+            is VerificationResult.InvalidTransition -> invalidTransitionResponse(result)
             is VerificationResult.ValidationError -> validationErrorResponse(result.errors)
         }
     }
@@ -198,6 +205,7 @@ class VerificationController(
             is VerificationResult.NotFound -> notFoundResponse(result.message)
             is VerificationResult.Conflict -> conflictResponse(result.message)
             is VerificationResult.Forbidden -> forbiddenResponse(result.message)
+            is VerificationResult.InvalidTransition -> invalidTransitionResponse(result)
             is VerificationResult.ValidationError -> validationErrorResponse(result.errors)
         }
     }
@@ -262,6 +270,18 @@ class VerificationController(
         ResponseEntity
             .status(HttpStatus.FORBIDDEN)
             .body(ErrorResponse(ErrorBody(ErrorCodes.FORBIDDEN, message)))
+
+    private fun invalidTransitionResponse(result: VerificationResult.InvalidTransition): ResponseEntity<ErrorResponse> =
+        ResponseEntity
+            .status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .body(
+                ErrorResponse(
+                    ErrorBody(
+                        ErrorCodes.INVALID_STATE_TRANSITION,
+                        "Cannot transition from ${result.from.toApiString()} to ${result.to.toApiString()}",
+                    ),
+                ),
+            )
 
     private fun validationErrorResponse(errors: List<String>): ResponseEntity<ErrorResponse> =
         ResponseEntity
