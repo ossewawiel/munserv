@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MessageDetail } from './MessageDetail';
 import type { Message } from '@/shared/types/message';
 import { MESSAGE_ACTION_TYPES } from '@/shared/types/message';
@@ -372,24 +373,33 @@ describe('MessageDetail', () => {
       });
     });
 
-    it('should call onAction with decline and reason when confirmed', async () => {
-      const onAction = vi.fn();
-      render(
-        <MessageDetail
-          message={createMessage({ actionType: MESSAGE_ACTION_TYPES.ACCEPT_DECLINE })}
-          onAction={onAction}
-        />
-      );
+    it.each([
+      { actionType: MESSAGE_ACTION_TYPES.ACCEPT_DECLINE, button: 'Decline', action: 'decline' },
+      { actionType: MESSAGE_ACTION_TYPES.APPROVE_REJECT, button: 'Reject', action: 'reject' },
+      {
+        actionType: MESSAGE_ACTION_TYPES.CONFIRM_VERIFY,
+        button: 'Cannot Verify',
+        action: 'cannot_verify',
+      },
+    ])(
+      'should send $action and the reason for $actionType',
+      async ({ actionType, button, action }) => {
+        const user = userEvent.setup();
+        const onAction = vi.fn();
+        render(
+          <MessageDetail
+            message={createMessage({ actionType })}
+            onAction={onAction}
+          />
+        );
 
-      fireEvent.click(screen.getByRole('button', { name: /decline/i }));
+        await user.click(screen.getByRole('button', { name: button }));
+        await user.type(screen.getByLabelText(/please provide a reason/i), 'Not eligible');
+        await user.click(screen.getByRole('button', { name: 'Confirm' }));
 
-      const textarea = screen.getByLabelText(/please provide a reason/i);
-      fireEvent.change(textarea, { target: { value: 'Not eligible' } });
-
-      fireEvent.click(screen.getByRole('button', { name: /confirm/i }));
-
-      expect(onAction).toHaveBeenCalledWith('decline', 'Not eligible');
-    });
+        expect(onAction).toHaveBeenCalledWith(action, 'Not eligible');
+      }
+    );
 
     it('should close dialog when cancel is clicked', async () => {
       render(
