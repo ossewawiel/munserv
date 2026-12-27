@@ -228,7 +228,10 @@ class MessageService(
                 message.relatedEntityId
                     ?: return MessageResult.ValidationError(listOf("Missing member ID"))
 
-            groundAdminService.approveStepDown(MemberId(memberId), message.createdAt).toFailure()?.let { return it }
+            groundAdminService
+                .approveStepDown(holderOf(message), MemberId(memberId), message.createdAt)
+                .toFailure()
+                ?.let { return it }
         }
 
         message.markAsActioned(request.action)
@@ -248,7 +251,7 @@ class MessageService(
         val applicantId =
             message.senderId?.let { MemberId(it) }
                 ?: return GroundAdminResult.ValidationError(listOf("Missing applicant ID"))
-        val actor = AdminActor.Administrator(AdminId(message.recipientId))
+        val actor = holderOf(message)
 
         // isValidAction leaves only approve and reject for this type
         if (request.action == "approve") {
@@ -260,6 +263,9 @@ class MessageService(
                 ?: return GroundAdminResult.ValidationError(listOf("A reason is required to reject an application"))
         return groundAdminService.declineApplication(actor, applicantId, applicationId, reason)
     }
+
+    /** The admin who holds the message, as the actor of what the answer does. */
+    private fun holderOf(message: MessageEntity): AdminActor = AdminActor.Administrator(AdminId(message.recipientId))
 
     private fun GroundAdminResult.toFailure(): MessageResult? =
         when (this) {
