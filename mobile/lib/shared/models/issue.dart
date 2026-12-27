@@ -21,7 +21,6 @@ abstract class Issue with _$Issue {
     required int heat,
     required List<String> photoUrls,
     required String sectorId,
-    required String reporterId,
     required int reportCount,
     required DateTime createdAt,
     required DateTime updatedAt,

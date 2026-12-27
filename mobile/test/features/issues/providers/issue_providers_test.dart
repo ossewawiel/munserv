@@ -44,7 +44,6 @@ final testIssueDetail = IssueDetail(
   heat: 75,
   photoUrls: ['https://example.com/photo1.jpg'],
   sectorId: 'sector-1',
-  reporterId: 'member-1',
   reportCount: 3,
   createdAt: DateTime(2025, 1, 14, 8, 30),
   updatedAt: DateTime(2025, 1, 14, 10, 15),

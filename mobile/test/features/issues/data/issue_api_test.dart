@@ -293,6 +293,31 @@ void main() {
 
         verify(() => mockDio.get('/issues/issue-1')).called(1);
       });
+
+      test('parses a response without reporterId', () async {
+        when(() => mockDio.get('/issues/issue-1')).thenAnswer(
+          (_) async => Response(
+            data: {
+              'id': 'issue-1',
+              'type': 'pothole',
+              'state': 'confirmed',
+              'location': {'latitude': -26.1234, 'longitude': 28.0123},
+              'heat': 75,
+              'photoUrls': ['https://example.com/photo1.jpg'],
+              'sectorId': 'sector-1',
+              'reportCount': 3,
+              'createdAt': '2025-01-14T08:30:00.000Z',
+              'updatedAt': '2025-01-14T10:15:00.000Z',
+            },
+            statusCode: 200,
+            requestOptions: RequestOptions(),
+          ),
+        );
+
+        final result = await issueApi.getIssueFull('issue-1');
+
+        expect(result.id, 'issue-1');
+      });
     });
   });
 }

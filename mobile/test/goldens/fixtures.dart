@@ -60,7 +60,6 @@ class Fixtures {
       heat: heat,
       photoUrls: photoUrls,
       sectorId: 'sector-1',
-      reporterId: 'member-1',
       reportCount: 3,
       createdAt: referenceDate,
       updatedAt: referenceDate,
