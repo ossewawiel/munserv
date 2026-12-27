@@ -3,7 +3,7 @@ issue: 667
 story: FIX667
 title: "A message about a check names the type of the issue in words"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/messages/service, backend/src/main/kotlin/com/munserv/verification/service]
 ui: false
@@ -15,8 +15,15 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-26"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/messages/service/MessageFactory.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/test/kotlin/com/munserv/messages/service/MessageFactoryTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/api/CheckMessageWordsTest.kt
+tests_added:
+  - "CheckMessageWordsTest: should name the type in words when a check is requested"
+  - "MessageFactoryTest: should say issue in the text when a new issue is of type other"
+  - "MessageFactoryTest: should say issue in the text when a fixed issue is of type other"
 ---
 
 # #667 · A message about a check names the type of the issue in words (Backend)
