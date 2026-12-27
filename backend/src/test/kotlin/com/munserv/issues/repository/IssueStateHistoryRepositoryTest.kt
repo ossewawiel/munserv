@@ -1,16 +1,25 @@
 package com.munserv.issues.repository
 
 import com.munserv.TestContainersConfig
+import com.munserv.admin.domain.AdminRole
 import com.munserv.issues.domain.IssueId
 import com.munserv.issues.domain.IssueState
 import com.munserv.issues.domain.IssueStateHistoryEntry
 import com.munserv.issues.domain.IssueStateHistoryId
 import com.munserv.shared.types.AdminId
+import com.munserv.shared.types.MemberId
+import com.munserv.shared.types.PodId
+import com.munserv.support.SeedPodGrantLock
+import com.munserv.support.domain.SupportGrant
+import com.munserv.support.domain.SupportGrantId
+import com.munserv.support.repository.JpaSupportGrantRepositoryImpl
+import com.munserv.support.repository.SupportGrantRepository
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
@@ -22,10 +31,14 @@ import java.util.UUID
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(TestContainersConfig::class, JpaIssueStateHistoryRepository::class)
+@Import(TestContainersConfig::class, JpaIssueStateHistoryRepository::class, JpaSupportGrantRepositoryImpl::class)
+@ResourceLock(SeedPodGrantLock.KEY)
 class IssueStateHistoryRepositoryTest {
     @Autowired
     private lateinit var repository: IssueStateHistoryRepository
+
+    @Autowired
+    private lateinit var supportGrantRepository: SupportGrantRepository
 
     private val testIssueId = IssueId(UUID.fromString("550e8400-e29b-41d4-a716-446655440100"))
     private val testAdminId = AdminId(UUID.fromString("550e8400-e29b-41d4-a716-446655440020"))
@@ -70,6 +83,64 @@ class IssueStateHistoryRepositoryTest {
             saved.changedBy shouldBe null
             saved.note shouldBe null
         }
+    }
+
+    @Nested
+    inner class SaveActor {
+        @Test
+        fun `should save entry with a ground admin actor`() {
+            val member = MemberId(UUID.fromString("550e8400-e29b-41d4-a716-446655440010"))
+
+            val saved = saveAndReload(entryWith(member = member))
+
+            saved.changedByMember shouldBe member
+            saved.changedBy shouldBe null
+            saved.changedByGrant shouldBe null
+        }
+
+        @Test
+        fun `should save entry with a support grant actor`() {
+            val grant = saveGrant()
+
+            val saved = saveAndReload(entryWith(grant = grant))
+
+            saved.changedByGrant shouldBe grant
+            saved.changedBy shouldBe null
+            saved.changedByMember shouldBe null
+        }
+
+        private fun entryWith(
+            member: MemberId? = null,
+            grant: SupportGrantId? = null,
+        ) = IssueStateHistoryEntry(
+            id = IssueStateHistoryId.generate(),
+            issueId = testIssueId,
+            state = IssueState.Confirmed,
+            changedAt = Instant.now(),
+            changedBy = null,
+            note = null,
+            changedByMember = member,
+            changedByGrant = grant,
+        )
+
+        /** The query flushes the insert, so the foreign keys and the one actor check run. */
+        private fun saveAndReload(entry: IssueStateHistoryEntry): IssueStateHistoryEntry {
+            repository.save(entry)
+            return repository.findByIssueId(testIssueId).single { it.id == entry.id }
+        }
+
+        private fun saveGrant(): SupportGrantId =
+            supportGrantRepository
+                .save(
+                    SupportGrant.create(
+                        id = SupportGrantId.generate(),
+                        podId = PodId.fromString("550e8400-e29b-41d4-a716-446655440000"),
+                        grantedRole = AdminRole.SECTOR_ADMIN,
+                        purpose = "Investigate duplicate issue reports in sector 3",
+                        grantedBy = AdminId.fromString("550e8400-e29b-41d4-a716-446655440031"),
+                        grantedAt = Instant.now(),
+                    ),
+                ).id
     }
 
     @Nested

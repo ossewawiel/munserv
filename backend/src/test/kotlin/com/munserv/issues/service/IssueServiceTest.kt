@@ -414,6 +414,47 @@ class IssueServiceTest {
     }
 
     @Nested
+    inner class ApplyVerificationOutcome {
+        private val groundAdmin = MemberId.generate()
+
+        @Test
+        fun `should save the state and name the ground admin when the move is legal`() {
+            val historySlot = slot<IssueStateHistoryEntry>()
+            every { repository.findByIdForUpdate(testIssueId) } returns createTestIssue(state = IssueState.Reported)
+            every { repository.save(any()) } answers { firstArg() }
+            every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
+
+            val result = service.applyVerificationOutcome(testIssueId, IssueState.Confirmed, groundAdmin)
+
+            result.shouldBeInstanceOf<IssueResult.Success>()
+            historySlot.captured.state shouldBe IssueState.Confirmed
+            historySlot.captured.changedByMember shouldBe groundAdmin
+            historySlot.captured.changedBy shouldBe null
+            historySlot.captured.changedByGrant shouldBe null
+        }
+
+        @Test
+        fun `should save nothing when the move is not legal`() {
+            every { repository.findByIdForUpdate(testIssueId) } returns createTestIssue(state = IssueState.Rejected)
+
+            val result = service.applyVerificationOutcome(testIssueId, IssueState.Confirmed, groundAdmin)
+
+            result.shouldBeInstanceOf<IssueResult.InvalidTransition>()
+            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { stateHistoryRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return NotFound when the issue does not exist`() {
+            every { repository.findByIdForUpdate(testIssueId) } returns null
+
+            val result = service.applyVerificationOutcome(testIssueId, IssueState.Confirmed, groundAdmin)
+
+            result.shouldBeInstanceOf<IssueResult.NotFound>()
+        }
+    }
+
+    @Nested
     inner class GetStateHistory {
         @Test
         fun `should return state history for issue`() {

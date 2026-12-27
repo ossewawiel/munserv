@@ -5,6 +5,8 @@ import com.munserv.issues.domain.IssueState
 import com.munserv.issues.domain.IssueStateHistoryEntry
 import com.munserv.issues.domain.IssueStateHistoryId
 import com.munserv.shared.types.AdminId
+import com.munserv.shared.types.MemberId
+import com.munserv.support.domain.SupportGrantId
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
@@ -33,6 +35,10 @@ class IssueStateHistoryEntity(
     val changedBy: UUID?,
     @Column
     val note: String?,
+    @Column(name = "changed_by_member_id")
+    val changedByMemberId: UUID?,
+    @Column(name = "changed_by_grant_id")
+    val changedByGrantId: UUID?,
 ) {
     /**
      * Convert JPA entity to domain model.
@@ -45,6 +51,8 @@ class IssueStateHistoryEntity(
             changedAt = changedAt,
             changedBy = changedBy?.let { AdminId(it) },
             note = note,
+            changedByMember = changedByMemberId?.let { MemberId(it) },
+            changedByGrant = changedByGrantId?.let { SupportGrantId(it) },
         )
 
     companion object {
@@ -59,6 +67,8 @@ class IssueStateHistoryEntity(
                 changedAt = entry.changedAt,
                 changedBy = entry.changedBy?.value,
                 note = entry.note,
+                changedByMemberId = entry.changedByMember?.value,
+                changedByGrantId = entry.changedByGrant?.value,
             )
     }
 }
