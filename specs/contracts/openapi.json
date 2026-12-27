@@ -4918,7 +4918,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5001,7 +5001,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5084,7 +5084,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role, or member not in your sector"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5176,7 +5176,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5259,7 +5259,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5352,7 +5352,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -6680,7 +6680,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or sector outside the caller's sector or ward"
           }
         },
         "security" : [ {

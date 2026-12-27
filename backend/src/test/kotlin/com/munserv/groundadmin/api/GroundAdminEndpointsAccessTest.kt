@@ -68,6 +68,9 @@ class GroundAdminEndpointsAccessTest {
 
     private val sectorUuid = UUID.fromString("550e8400-e29b-41d4-a716-446655440001")
     private val plainMemberId = UUID.fromString("550e8400-e29b-41d4-a716-446655440010")
+    private val otherSectorUuid = UUID.fromString("550e8400-e29b-41d4-a716-446655440002")
+    private val wardUuid = UUID.fromString("550e8400-e29b-41d4-a716-446655440030")
+    private val wardAdminIds = setOf("550e8400-e29b-41d4-a716-446655440033", "550e8400-e29b-41d4-a716-446655440034")
     private val sectorAdminId = "550e8400-e29b-41d4-a716-446655440020"
     private val podChiefId = AdminId.fromString("550e8400-e29b-41d4-a716-446655440031")
     private val testPodId = PodId.fromString("550e8400-e29b-41d4-a716-446655440000")
@@ -107,6 +110,11 @@ class GroundAdminEndpointsAccessTest {
         targets.clear()
         SeedPodGrantLock.revokeIfActive(supportGrantRepository, createdGrantId)
         createdGrantId = null
+        jdbc.update("UPDATE sectors SET ward_id = NULL WHERE id = ?", sectorUuid)
+    }
+
+    private fun putSectorInWardFor(adminId: String) {
+        if (adminId in wardAdminIds) jdbc.update("UPDATE sectors SET ward_id = ? WHERE id = ?", wardUuid, sectorUuid)
     }
 
     // ---------- tokens ----------
@@ -137,12 +145,12 @@ class GroundAdminEndpointsAccessTest {
 
     // ---------- set-up ----------
 
-    private fun newTarget(): UUID {
+    private fun newTarget(sector: UUID = sectorUuid): UUID {
         val id = UUID.randomUUID()
         memberRepository.save(
             Member(
                 id = MemberId(id),
-                sectorId = SectorId(sectorUuid),
+                sectorId = SectorId(sector),
                 email = "ga-access-$id@test.example.com",
                 emailHash = "hash-$id",
                 passwordHash = null,
@@ -191,15 +199,35 @@ class GroundAdminEndpointsAccessTest {
         return applicationIdOf(result.response.contentAsString)
     }
 
-    private fun prepare(call: Call): Prepared {
-        val id = newTarget()
+    /** The sector admin of sector 1 may not invite elsewhere, so another sector's invitation is inserted. */
+    private fun invitationIn(
+        sector: UUID,
+        id: UUID,
+    ): UUID {
+        if (sector == sectorUuid) return inviteFor(id)
+        val applicationId = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO ground_admin_applications (id, member_id, sector_id, type, status) " +
+                "VALUES (?, ?, ?, 'invitation', 'pending')",
+            applicationId,
+            id,
+            sector,
+        )
+        return applicationId
+    }
+
+    private fun prepare(
+        call: Call,
+        sector: UUID = sectorUuid,
+    ): Prepared {
+        val id = newTarget(sector)
         return when (call) {
             Call.INVITE -> {
                 Prepared(id, null)
             }
 
             Call.REVOKE_INVITATION -> {
-                Prepared(id, inviteFor(id))
+                Prepared(id, invitationIn(sector, id))
             }
 
             Call.APPROVE, Call.DECLINE -> {
@@ -219,6 +247,7 @@ class GroundAdminEndpointsAccessTest {
         call: Call,
         p: Prepared,
         token: String?,
+        sector: UUID = sectorUuid,
     ): ResultActionsDsl {
         val m = p.memberId
         return when (call) {
@@ -253,7 +282,7 @@ class GroundAdminEndpointsAccessTest {
             }
 
             Call.LIST -> {
-                mockMvc.get("/api/v1/sectors/$sectorUuid/ground-admins") {
+                mockMvc.get("/api/v1/sectors/$sector/ground-admins") {
                     token?.let { header("Authorization", "Bearer $it") }
                 }
             }
@@ -315,6 +344,46 @@ class GroundAdminEndpointsAccessTest {
         snapshot(p.memberId) shouldBe before
     }
 
+    private fun assertOutsideAreaRefused(
+        adminId: String,
+        sector: UUID,
+    ) {
+        Call.entries.forEach { call ->
+            val p = prepare(call, sector)
+            val before = snapshot(p.memberId)
+            val subject = if (call == Call.LIST) "Sector" else "Member"
+            invoke(call, p, adminToken(adminId), sector).andExpect {
+                status { isForbidden() }
+                jsonPath("$.error.code") { value("FORBIDDEN") }
+                jsonPath("$.error.message") { value("$subject is outside your area") }
+            }
+            snapshot(p.memberId) shouldBe before
+        }
+    }
+
+    // ---------- area ----------
+
+    @ParameterizedTest
+    @ValueSource(strings = ["550e8400-e29b-41d4-a716-446655440020", "550e8400-e29b-41d4-a716-446655440021"])
+    fun `should answer 403 and change nothing when a sector role acts on another sector`(adminId: String) {
+        assertOutsideAreaRefused(adminId, otherSectorUuid)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["550e8400-e29b-41d4-a716-446655440034", "550e8400-e29b-41d4-a716-446655440033"])
+    fun `should answer 403 and change nothing when a ward role acts outside the ward`(adminId: String) {
+        assertOutsideAreaRefused(adminId, sectorUuid)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["550e8400-e29b-41d4-a716-446655440032", "550e8400-e29b-41d4-a716-446655440031"])
+    fun `should answer 200 in every sector when the token is a pod role`(adminId: String) {
+        Call.entries.forEach { call ->
+            val p = prepare(call, otherSectorUuid)
+            invoke(call, p, adminToken(adminId), otherSectorUuid).andExpect { status { isOk() } }
+        }
+    }
+
     // ---------- AC1 ----------
 
     @Test
@@ -364,6 +433,7 @@ class GroundAdminEndpointsAccessTest {
         ],
     )
     fun `should answer 200 and record the admin when the token is an admin`(adminId: String) {
+        putSectorInWardFor(adminId)
         val token = adminToken(adminId)
         val admin = UUID.fromString(adminId)
 
@@ -403,9 +473,14 @@ class GroundAdminEndpointsAccessTest {
         strings = [
             "550e8400-e29b-41d4-a716-446655440020",
             "550e8400-e29b-41d4-a716-446655440021",
+            "550e8400-e29b-41d4-a716-446655440034",
+            "550e8400-e29b-41d4-a716-446655440033",
+            "550e8400-e29b-41d4-a716-446655440032",
+            "550e8400-e29b-41d4-a716-446655440031",
         ],
     )
     fun `should answer 200 and set invited_by when a sector admin or chief invites`(adminId: String) {
+        putSectorInWardFor(adminId)
         val p = prepare(Call.INVITE)
 
         invoke(Call.INVITE, p, adminToken(adminId)).andExpect { status { isOk() } }
@@ -418,22 +493,6 @@ class GroundAdminEndpointsAccessTest {
         latestMessage(p.memberId).let {
             it["sender_id"] shouldBe UUID.fromString(adminId)
             it["sender_type"] shouldBe "admin"
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-        strings = [
-            "550e8400-e29b-41d4-a716-446655440034",
-            "550e8400-e29b-41d4-a716-446655440033",
-            "550e8400-e29b-41d4-a716-446655440032",
-            "550e8400-e29b-41d4-a716-446655440031",
-        ],
-    )
-    fun `should keep answering 403 on invite when the admin is not in the sector`(adminId: String) {
-        invoke(Call.INVITE, prepare(Call.INVITE), adminToken(adminId)).andExpect {
-            status { isForbidden() }
-            jsonPath("$.error.message") { value("Member not in your sector") }
         }
     }
 

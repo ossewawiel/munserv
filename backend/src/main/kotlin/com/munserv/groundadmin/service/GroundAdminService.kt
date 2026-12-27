@@ -14,6 +14,8 @@ import com.munserv.messages.service.MessageService
 import com.munserv.sectors.repository.SectorRepository
 import com.munserv.shared.enums.GroundAdminStatus
 import com.munserv.shared.enums.MessageType
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
@@ -42,8 +44,11 @@ class GroundAdminService(
     private val sectorRepository: SectorRepository,
     private val messageService: MessageService,
     private val verificationService: VerificationService,
+    private val sectorScopeService: SectorScopeService,
 ) {
     companion object {
+        private const val ERROR_MEMBER_OUTSIDE_AREA = "Member is outside your area"
+        private const val ERROR_SECTOR_OUTSIDE_AREA = "Sector is outside your area"
         private const val ERROR_APPLICATION_NOT_FOUND = "Application not found"
         private const val ERROR_MEMBER_NOT_FOUND = "Member not found"
         private const val ERROR_NOT_GROUND_ADMIN = "Member is not a Ground Admin"
@@ -273,23 +278,16 @@ class GroundAdminService(
      */
     @Transactional
     fun invite(
-        adminId: MemberId?,
+        actor: AdminActor,
         memberId: MemberId,
         message: String?,
     ): GroundAdminResult {
-        // Look up admin from admins table (not members table); a support grant has no admin row
-        val admin =
-            adminId?.let {
-                adminRepository.findById(AdminId(it.value))
-                    ?: return GroundAdminResult.NotFound("Admin not found")
-            }
-
         val member =
             memberRepository.findById(memberId)
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
 
-        if (admin != null && member.sectorId != admin.sectorId) {
-            return GroundAdminResult.Forbidden("Member not in your sector")
+        if (!sectorScopeService.mayActIn(actor, member.sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
         }
 
         if (member.isCurrentGroundAdmin) {
@@ -301,10 +299,12 @@ class GroundAdminService(
             return GroundAdminResult.Conflict("Member already has a pending application or invitation")
         }
 
+        val adminId = adminIdOf(actor)
         val invitation = GroundAdminApplication.createInvitation(memberId, member.sectorId, adminId)
         val saved = applicationRepository.save(invitation)
 
-        val inviterName = admin?.fullName ?: SUPPORT_SENDER_NAME
+        // The name comes from the admins table (not members); a support grant has no admin row
+        val inviterName = adminId?.let { adminRepository.findById(AdminId(it.value))?.fullName } ?: SUPPORT_SENDER_NAME
 
         // Get sector name
         val sector = sectorRepository.findById(member.sectorId)!!
@@ -333,7 +333,7 @@ class GroundAdminService(
      */
     @Transactional
     fun revokeInvitation(
-        adminId: MemberId?,
+        actor: AdminActor,
         memberId: MemberId,
         applicationId: GroundAdminApplicationId,
     ): GroundAdminResult {
@@ -343,6 +343,10 @@ class GroundAdminService(
 
         if (application.memberId != memberId) {
             return GroundAdminResult.NotFound(ERROR_APPLICATION_NOT_FOUND)
+        }
+
+        if (!sectorScopeService.mayActIn(actor, application.sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
         }
 
         if (!application.isInvitation) {
@@ -354,7 +358,7 @@ class GroundAdminService(
         }
 
         // Revoke the invitation
-        val revoked = application.revokeByAdmin(adminId)
+        val revoked = application.revokeByAdmin(adminIdOf(actor))
         applicationRepository.save(revoked)
 
         return GroundAdminResult.Success(mapOf("applicationId" to application.id.toString(), "status" to "revoked"))
@@ -365,7 +369,7 @@ class GroundAdminService(
      */
     @Transactional
     fun approveApplication(
-        adminId: MemberId?,
+        actor: AdminActor,
         memberId: MemberId,
         applicationId: GroundAdminApplicationId,
     ): GroundAdminResult {
@@ -377,11 +381,16 @@ class GroundAdminService(
             return GroundAdminResult.NotFound(ERROR_APPLICATION_NOT_FOUND)
         }
 
+        if (!sectorScopeService.mayActIn(actor, application.sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
+        }
+
         if (!application.isApplication || !application.isPending) {
             return GroundAdminResult.Conflict("Cannot approve this application")
         }
 
         // Approve
+        val adminId = adminIdOf(actor)
         val approved = application.approve(adminId)
         applicationRepository.save(approved)
 
@@ -412,7 +421,7 @@ class GroundAdminService(
      */
     @Transactional
     fun declineApplication(
-        adminId: MemberId?,
+        actor: AdminActor,
         memberId: MemberId,
         applicationId: GroundAdminApplicationId,
         reason: String,
@@ -425,10 +434,15 @@ class GroundAdminService(
             return GroundAdminResult.NotFound(ERROR_APPLICATION_NOT_FOUND)
         }
 
+        if (!sectorScopeService.mayActIn(actor, application.sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
+        }
+
         if (!application.isApplication || !application.isPending) {
             return GroundAdminResult.Conflict("Cannot decline this application")
         }
 
+        val adminId = adminIdOf(actor)
         val declined = application.decline(adminId, reason)
         applicationRepository.save(declined)
 
@@ -454,7 +468,7 @@ class GroundAdminService(
      */
     @Transactional
     fun revoke(
-        adminId: MemberId?,
+        actor: AdminActor,
         memberId: MemberId,
         reason: String,
     ): GroundAdminResult {
@@ -462,11 +476,16 @@ class GroundAdminService(
             memberRepository.findById(memberId)
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
 
+        if (!sectorScopeService.mayActIn(actor, member.sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
+        }
+
         if (!member.isCurrentGroundAdmin) {
             return GroundAdminResult.Conflict(ERROR_NOT_GROUND_ADMIN)
         }
 
         endRole(member)
+        val adminId = adminIdOf(actor)
 
         // Notify member
         val message =
@@ -490,7 +509,7 @@ class GroundAdminService(
      */
     @Transactional
     fun updateStatus(
-        adminId: MemberId?,
+        actor: AdminActor,
         memberId: MemberId,
         status: GroundAdminStatus,
     ): GroundAdminResult {
@@ -501,6 +520,10 @@ class GroundAdminService(
         val member =
             memberRepository.findById(memberId)
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
+
+        if (!sectorScopeService.mayActIn(actor, member.sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
+        }
 
         if (!member.isCurrentGroundAdmin) {
             return GroundAdminResult.Conflict(ERROR_NOT_GROUND_ADMIN)
@@ -516,9 +539,14 @@ class GroundAdminService(
      * List Ground Admins in sector.
      */
     fun listGroundAdmins(
+        actor: AdminActor,
         sectorId: SectorId,
         status: GroundAdminStatus? = null,
-    ): GroundAdminListResponse {
+    ): GroundAdminResult {
+        if (!sectorScopeService.mayActIn(actor, sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_SECTOR_OUTSIDE_AREA)
+        }
+
         val members =
             if (status != null) {
                 memberRepository.findBySectorIdAndIsGroundAdminAndGroundAdminStatus(sectorId, true, status)
@@ -542,9 +570,11 @@ class GroundAdminService(
                 )
             }
 
-        return GroundAdminListResponse(
-            items = items,
-            total = items.size,
+        return GroundAdminResult.Success(
+            GroundAdminListResponse(
+                items = items,
+                total = items.size,
+            ),
         )
     }
 
@@ -553,6 +583,13 @@ class GroundAdminService(
     private fun endRole(member: Member) {
         memberRepository.save(member.demoteFromGroundAdmin())
     }
+
+    /** The id for invited_by, processed_by and the sender; a support grant is no admin. */
+    private fun adminIdOf(actor: AdminActor): MemberId? =
+        when (actor) {
+            is AdminActor.Administrator -> MemberId(actor.id.value)
+            is AdminActor.SupportGrant -> null
+        }
 
     private fun senderTypeOf(adminId: MemberId?): String = if (adminId == null) SENDER_TYPE_SYSTEM else SENDER_TYPE_ADMIN
 
