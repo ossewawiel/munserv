@@ -8,8 +8,8 @@ import com.munserv.shared.api.ErrorBody
 import com.munserv.shared.api.ErrorCodes
 import com.munserv.shared.api.ErrorResponse
 import com.munserv.shared.enums.GroundAdminStatus
-import com.munserv.shared.security.JwtAuthenticationFilter
 import com.munserv.shared.security.RequireRole
+import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
 import io.swagger.v3.oas.annotations.Operation
@@ -239,7 +239,7 @@ class GroundAdminController(
                 content = [Content(schema = Schema(implementation = GroundAdminApplicationResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role, or member not in your sector"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or member outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Member not found"),
             ApiResponse(responseCode = "409", description = "Member already a Ground Admin or has pending application"),
         ],
@@ -253,10 +253,10 @@ class GroundAdminController(
         @Parameter(hidden = true)
         authentication: Authentication?,
     ): ResponseEntity<*> {
-        val adminIdValue = authentication.toAdminActor()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val memberIdValue = MemberId(memberId)
 
-        return when (val result = groundAdminService.invite(adminIdValue, memberIdValue, request.message)) {
+        return when (val result = groundAdminService.invite(actor, memberIdValue, request.message)) {
             is GroundAdminResult.Success -> ResponseEntity.ok(result.data)
             is GroundAdminResult.NotFound -> notFoundResponse(result.message)
             is GroundAdminResult.Conflict -> conflictResponse(result.message)
@@ -279,7 +279,7 @@ class GroundAdminController(
             ),
             ApiResponse(responseCode = "400", description = "Not an invitation"),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or member outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Invitation not found"),
             ApiResponse(responseCode = "409", description = "Invitation already processed"),
         ],
@@ -294,14 +294,14 @@ class GroundAdminController(
         @Parameter(hidden = true)
         authentication: Authentication?,
     ): ResponseEntity<*> {
-        val adminIdValue = authentication.toAdminActor()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val memberIdValue = MemberId(memberId)
         val applicationIdValue = GroundAdminApplicationId(applicationId)
 
         return when (
             val result =
                 groundAdminService.revokeInvitation(
-                    adminIdValue,
+                    actor,
                     memberIdValue,
                     applicationIdValue,
                 )
@@ -327,7 +327,7 @@ class GroundAdminController(
                 content = [Content(schema = Schema(implementation = GroundAdminApplicationResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or member outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Application not found"),
             ApiResponse(responseCode = "409", description = "Cannot approve this application"),
         ],
@@ -341,11 +341,11 @@ class GroundAdminController(
         @Parameter(hidden = true)
         authentication: Authentication?,
     ): ResponseEntity<*> {
-        val adminIdValue = authentication.toAdminActor()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val memberIdValue = MemberId(memberId)
         val applicationId = GroundAdminApplicationId.fromString(request.applicationId)
 
-        return when (val result = groundAdminService.approveApplication(adminIdValue, memberIdValue, applicationId)) {
+        return when (val result = groundAdminService.approveApplication(actor, memberIdValue, applicationId)) {
             is GroundAdminResult.Success -> ResponseEntity.ok(result.data)
             is GroundAdminResult.NotFound -> notFoundResponse(result.message)
             is GroundAdminResult.Conflict -> conflictResponse(result.message)
@@ -367,7 +367,7 @@ class GroundAdminController(
                 content = [Content(schema = Schema(implementation = GroundAdminApplicationResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or member outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Application not found"),
             ApiResponse(responseCode = "409", description = "Cannot decline this application"),
         ],
@@ -381,14 +381,14 @@ class GroundAdminController(
         @Parameter(hidden = true)
         authentication: Authentication?,
     ): ResponseEntity<*> {
-        val adminIdValue = authentication.toAdminActor()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val memberIdValue = MemberId(memberId)
         val applicationId = GroundAdminApplicationId.fromString(request.applicationId)
 
         return when (
             val result =
                 groundAdminService.declineApplication(
-                    adminIdValue,
+                    actor,
                     memberIdValue,
                     applicationId,
                     request.reason,
@@ -415,7 +415,7 @@ class GroundAdminController(
                 content = [Content(schema = Schema(implementation = GroundAdminStatusChangeResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or member outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Member not found"),
             ApiResponse(responseCode = "409", description = "Member is not a Ground Admin"),
         ],
@@ -429,10 +429,10 @@ class GroundAdminController(
         @Parameter(hidden = true)
         authentication: Authentication?,
     ): ResponseEntity<*> {
-        val adminIdValue = authentication.toAdminActor()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val memberIdValue = MemberId(memberId)
 
-        return when (val result = groundAdminService.revoke(adminIdValue, memberIdValue, request.reason)) {
+        return when (val result = groundAdminService.revoke(actor, memberIdValue, request.reason)) {
             is GroundAdminResult.Success -> ResponseEntity.ok(result.data)
             is GroundAdminResult.NotFound -> notFoundResponse(result.message)
             is GroundAdminResult.Conflict -> conflictResponse(result.message)
@@ -455,7 +455,7 @@ class GroundAdminController(
             ),
             ApiResponse(responseCode = "400", description = "inactive is refused: use revoke"),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or member outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Member not found"),
             ApiResponse(responseCode = "409", description = "Member is not a Ground Admin"),
         ],
@@ -469,10 +469,10 @@ class GroundAdminController(
         @Parameter(hidden = true)
         authentication: Authentication?,
     ): ResponseEntity<*> {
-        val adminIdValue = authentication.toAdminActor()
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val memberIdValue = MemberId(memberId)
 
-        return when (val result = groundAdminService.updateStatus(adminIdValue, memberIdValue, request.status)) {
+        return when (val result = groundAdminService.updateStatus(actor, memberIdValue, request.status)) {
             is GroundAdminResult.Success -> ResponseEntity.ok(result.data)
             is GroundAdminResult.NotFound -> notFoundResponse(result.message)
             is GroundAdminResult.Conflict -> conflictResponse(result.message)
@@ -494,7 +494,7 @@ class GroundAdminController(
                 content = [Content(schema = Schema(implementation = GroundAdminListResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Requires an admin role"),
+            ApiResponse(responseCode = "403", description = "Requires an admin role, or sector outside the caller's sector or ward"),
         ],
     )
     @RequireRole(AdminRole.SECTOR_ADMIN)
@@ -504,10 +504,19 @@ class GroundAdminController(
         @PathVariable sectorId: UUID,
         @Parameter(description = "Filter by status (optional)")
         @RequestParam(required = false) status: GroundAdminStatus?,
+        @Parameter(hidden = true)
+        authentication: Authentication?,
     ): ResponseEntity<*> {
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
         val sectorIdValue = SectorId(sectorId)
-        val response = groundAdminService.listGroundAdmins(sectorIdValue, status)
-        return ResponseEntity.ok(response)
+
+        return when (val result = groundAdminService.listGroundAdmins(actor, sectorIdValue, status)) {
+            is GroundAdminResult.Success -> ResponseEntity.ok(result.data)
+            is GroundAdminResult.NotFound -> notFoundResponse(result.message)
+            is GroundAdminResult.Conflict -> conflictResponse(result.message)
+            is GroundAdminResult.Forbidden -> forbiddenResponse(result.message)
+            is GroundAdminResult.ValidationError -> validationErrorResponse(result.errors)
+        }
     }
 
     // ==================== Helpers ====================
@@ -543,15 +552,4 @@ class GroundAdminController(
         ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, errors.joinToString(", "))))
-}
-
-/**
- * The admin behind the call, for the processed_by and invited_by columns.
- * Null when unauthenticated, for a support grant (its subject is a grant id, not an admin id), or a non-UUID subject.
- */
-private fun Authentication?.toAdminActor(): MemberId? {
-    val auth = this ?: return null
-    if (auth.authorities.any { it.authority == JwtAuthenticationFilter.SUPPORT_GRANT_AUTHORITY }) return null
-    val subject = auth.principal as? String ?: return null
-    return runCatching { MemberId(UUID.fromString(subject)) }.getOrNull()
 }

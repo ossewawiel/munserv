@@ -6,6 +6,8 @@ import com.munserv.groundadmin.domain.GroundAdminApplicationId
 import com.munserv.groundadmin.service.GroundAdminResult
 import com.munserv.groundadmin.service.GroundAdminService
 import com.munserv.shared.enums.GroundAdminStatus
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
 import com.ninjasquad.springmockk.MockkBean
@@ -215,11 +217,11 @@ class GroundAdminControllerTest {
     inner class Invite {
         @Test
         fun `POST invite returns 200 on success`() {
-            val adminId = MemberId.fromString(adminIdStr)
+            val actor = AdminActor.Administrator(AdminId.fromString(adminIdStr))
             val targetMemberId = MemberId.generate()
 
             every {
-                groundAdminService.invite(adminId, targetMemberId, "Welcome to the team!")
+                groundAdminService.invite(actor, targetMemberId, "Welcome to the team!")
             } returns
                 GroundAdminResult.Success(
                     mapOf(
@@ -242,12 +244,12 @@ class GroundAdminControllerTest {
 
         @Test
         fun `POST invite returns 403 when member not in sector`() {
-            val adminId = MemberId.fromString(adminIdStr)
+            val actor = AdminActor.Administrator(AdminId.fromString(adminIdStr))
             val targetMemberId = MemberId.generate()
 
             every {
-                groundAdminService.invite(adminId, targetMemberId, null)
-            } returns GroundAdminResult.Forbidden("Member not in your sector")
+                groundAdminService.invite(actor, targetMemberId, null)
+            } returns GroundAdminResult.Forbidden("Member is outside your area")
 
             val request = InviteGroundAdminRequest()
 
@@ -266,12 +268,12 @@ class GroundAdminControllerTest {
     inner class Approve {
         @Test
         fun `POST approve returns 200 on success`() {
-            val adminId = MemberId.fromString(adminIdStr)
+            val actor = AdminActor.Administrator(AdminId.fromString(adminIdStr))
             val targetMemberId = MemberId.generate()
             val appId = GroundAdminApplicationId.generate()
 
             every {
-                groundAdminService.approveApplication(adminId, targetMemberId, appId)
+                groundAdminService.approveApplication(actor, targetMemberId, appId)
             } returns
                 GroundAdminResult.Success(
                     mapOf(
@@ -297,11 +299,11 @@ class GroundAdminControllerTest {
     inner class Revoke {
         @Test
         fun `POST revoke returns 200 on success`() {
-            val adminId = MemberId.fromString(adminIdStr)
+            val actor = AdminActor.Administrator(AdminId.fromString(adminIdStr))
             val targetMemberId = MemberId.generate()
 
             every {
-                groundAdminService.revoke(adminId, targetMemberId, "Inactive for 6 months")
+                groundAdminService.revoke(actor, targetMemberId, "Inactive for 6 months")
             } returns GroundAdminResult.Success(mapOf("status" to "revoked"))
 
             val request = RevokeGroundAdminRequest(reason = "Inactive for 6 months")
@@ -318,11 +320,11 @@ class GroundAdminControllerTest {
 
         @Test
         fun `POST revoke returns 409 when member not a Ground Admin`() {
-            val adminId = MemberId.fromString(adminIdStr)
+            val actor = AdminActor.Administrator(AdminId.fromString(adminIdStr))
             val targetMemberId = MemberId.generate()
 
             every {
-                groundAdminService.revoke(adminId, targetMemberId, "Inactive")
+                groundAdminService.revoke(actor, targetMemberId, "Inactive")
             } returns GroundAdminResult.Conflict("Member is not a Ground Admin")
 
             val request = RevokeGroundAdminRequest(reason = "Inactive")
@@ -342,11 +344,11 @@ class GroundAdminControllerTest {
     inner class UpdateStatus {
         @Test
         fun `PATCH status returns 200 on success`() {
-            val adminId = MemberId.fromString(adminIdStr)
+            val actor = AdminActor.Administrator(AdminId.fromString(adminIdStr))
             val targetMemberId = MemberId.generate()
 
             every {
-                groundAdminService.updateStatus(adminId, targetMemberId, GroundAdminStatus.ON_HOLD)
+                groundAdminService.updateStatus(actor, targetMemberId, GroundAdminStatus.ON_HOLD)
             } returns GroundAdminResult.Success(mapOf("status" to "on_hold"))
 
             val request = UpdateGroundAdminStatusRequest(status = GroundAdminStatus.ON_HOLD)
@@ -384,7 +386,7 @@ class GroundAdminControllerTest {
                     total = 1,
                 )
 
-            every { groundAdminService.listGroundAdmins(testSectorId, null) } returns response
+            every { groundAdminService.listGroundAdmins(any(), testSectorId, null) } returns GroundAdminResult.Success(response)
 
             mockMvc
                 .get("/api/v1/sectors/$sectorId/ground-admins") {
@@ -401,8 +403,8 @@ class GroundAdminControllerTest {
             val response = GroundAdminListResponse(items = emptyList(), total = 0)
 
             every {
-                groundAdminService.listGroundAdmins(testSectorId, GroundAdminStatus.ACTIVE)
-            } returns response
+                groundAdminService.listGroundAdmins(any(), testSectorId, GroundAdminStatus.ACTIVE)
+            } returns GroundAdminResult.Success(response)
 
             mockMvc
                 .get("/api/v1/sectors/$sectorId/ground-admins") {

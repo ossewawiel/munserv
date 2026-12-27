@@ -31,6 +31,7 @@ Application status: `pending` → `approved` | `declined` (application path) or 
 - A sector admin's approval of a step-down request ends the role with status `inactive`; a rejection leaves the role unchanged. A request from before the current term has no effect.
 - [Erasure](personal-data.md) of the member ends the role without a message, expires the pending verifications assigned to them, and deletes their applications.
 - An ended role keeps `is_ground_admin = true` with status `inactive`; the member returns only through a new application or invitation. `isCurrentGroundAdmin` is true only while the flag is set and the status is not `inactive`.
+- Only an admin whose area holds the member's sector may invite, approve, decline, revoke, pause or list ground admins there.
 
 ## Relationships
 - Is a [member](member.md); belongs to a [sector](sector.md); handles [verifications](verification.md).
