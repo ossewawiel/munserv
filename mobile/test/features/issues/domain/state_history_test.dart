@@ -200,5 +200,24 @@ void main() {
       expect(detail.address, isNull);
       expect(detail.description, isNull);
     });
+
+    test('parses a response without reporterId', () {
+      final json = {
+        'id': 'issue-5',
+        'type': 'pothole',
+        'state': 'reported',
+        'location': {'latitude': -26.3, 'longitude': 28.3},
+        'heat': 10,
+        'photoUrls': <String>[],
+        'sectorId': 'sector-1',
+        'reportCount': 1,
+        'createdAt': '2025-01-15T10:00:00.000Z',
+        'updatedAt': '2025-01-15T10:00:00.000Z',
+      };
+
+      final detail = IssueDetail.fromJson(json);
+
+      expect(detail.id, 'issue-5');
+    });
   });
 }

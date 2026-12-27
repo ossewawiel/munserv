@@ -3,7 +3,7 @@ issue: 701
 story: FIX380M
 title: "The app opens an issue whose response holds no reporter id"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches: [mobile/lib/shared/models, mobile/lib/features/issues/domain]
 ui: false
@@ -14,8 +14,22 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/lib/features/issues/domain/state_history.dart
+  - mobile/lib/features/issues/domain/state_history.freezed.dart
+  - mobile/lib/features/issues/domain/state_history.g.dart
+  - mobile/lib/shared/models/issue.dart
+  - mobile/lib/shared/models/issue.freezed.dart
+  - mobile/lib/shared/models/issue.g.dart
+  - mobile/test/features/issues/data/issue_api_test.dart
+  - mobile/test/features/issues/data/issue_repository_test.dart
+  - mobile/test/features/issues/domain/paginated_issues_test.dart
+  - mobile/test/features/issues/domain/state_history_test.dart
+  - mobile/test/features/issues/providers/issue_providers_test.dart
+  - mobile/test/goldens/fixtures.dart
+tests_added:
+  - "mobile/test/features/issues/domain/state_history_test.dart: IssueDetail parses a response without reporterId"
+  - "mobile/test/features/issues/data/issue_api_test.dart: getIssueFull parses a response without reporterId"
 ---
 
 # #701 · The app opens an issue whose response holds no reporter id (Mobile)
