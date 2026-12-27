@@ -14,8 +14,23 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/admin/api/AdminController.kt
+  - backend/src/main/kotlin/com/munserv/auth/api/AuthController.kt
+  - backend/src/main/kotlin/com/munserv/auth/service/RegistrationService.kt
+  - backend/src/main/kotlin/com/munserv/sectors/api/SectorSettingsController.kt
+  - backend/src/main/kotlin/com/munserv/sectors/service/SectorSettingsResult.kt
+  - backend/src/main/kotlin/com/munserv/sectors/service/SectorSettingsService.kt
+  - backend/src/test/kotlin/com/munserv/auth/service/RegistrationServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/sectors/api/SectorSettingsControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/sectors/service/SectorSettingsServiceTest.kt
+  - domain/admin-role.md
+  - specs/contracts/openapi.json
+tests_added:
+  - backend/src/test/kotlin/com/munserv/admin/api/MemberAndSettingsSectorScopeTest.kt
+  - "RegistrationServiceTest.OutsideTheArea (2)"
+  - "SectorSettingsServiceTest.OutsideTheArea (2)"
+  - "SectorSettingsControllerTest: 403 outside the admin's area"
 ---
 
 # #379 · Admins manage members and sector settings only in their own area (Backend)
