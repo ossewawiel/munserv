@@ -412,7 +412,7 @@ class VerificationService(
         MessageFactory.verifyNewIssue(
             recipientId = recipientId,
             issueId = issue.id.value,
-            issueType = issue.type.toApiString(),
+            issueType = issue.type,
             issueDescription = issue.description,
             verificationId = verification.id.value,
             adminMessage = adminMessage,
@@ -421,7 +421,7 @@ class VerificationService(
         MessageFactory.verifyFix(
             recipientId = recipientId,
             issueId = issue.id.value,
-            issueType = issue.type.toApiString(),
+            issueType = issue.type,
             verificationId = verification.id.value,
             adminMessage = adminMessage,
         )

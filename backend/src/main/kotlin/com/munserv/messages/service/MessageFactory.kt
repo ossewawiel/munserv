@@ -1,5 +1,6 @@
 package com.munserv.messages.service
 
+import com.munserv.issues.domain.IssueType
 import com.munserv.messages.domain.MessageEntity
 import com.munserv.shared.enums.MessageType
 import tools.jackson.module.kotlin.jacksonObjectMapper
@@ -182,22 +183,24 @@ object MessageFactory {
     private fun administratorText(adminMessage: String?): String =
         if (adminMessage.isNullOrBlank()) "" else "\n\nMessage from your administrator: $adminMessage"
 
+    private fun wordInText(type: IssueType): String = if (type == IssueType.OTHER) "issue" else type.displayName.lowercase()
+
     /**
      * Creates a message requesting verification of a new issue.
      */
     fun verifyNewIssue(
         recipientId: UUID,
         issueId: UUID,
-        issueType: String,
+        issueType: IssueType,
         issueDescription: String?,
         verificationId: UUID,
         adminMessage: String? = null,
     ) = MessageEntity(
         type = MessageType.VERIFY_NEW_ISSUE,
-        title = "Verify Issue: $issueType",
+        title = "Verify Issue: ${issueType.displayName.lowercase()}",
         body =
             buildString {
-                append("A new $issueType has been reported and needs verification.")
+                append("A new ${wordInText(issueType)} has been reported and needs verification.")
                 issueDescription?.let { append("\n\nDescription: $it") }
                 append("\n\nPlease visit the location to confirm this issue exists.")
                 append(administratorText(adminMessage))
@@ -212,7 +215,7 @@ object MessageFactory {
             mapper.writeValueAsString(
                 mapOf(
                     "verificationId" to verificationId.toString(),
-                    "issueType" to issueType,
+                    "issueType" to issueType.toApiString(),
                 ),
             ),
     )
@@ -223,14 +226,14 @@ object MessageFactory {
     fun verifyFix(
         recipientId: UUID,
         issueId: UUID,
-        issueType: String,
+        issueType: IssueType,
         verificationId: UUID,
         adminMessage: String? = null,
     ) = MessageEntity(
         type = MessageType.VERIFY_FIX,
-        title = "Verify Fix: $issueType",
+        title = "Verify Fix: ${issueType.displayName.lowercase()}",
         body =
-            "A $issueType has been marked as fixed. Please visit the location to verify the fix is complete." +
+            "The ${wordInText(issueType)} has been marked as fixed. Please visit the location to verify the fix is complete." +
                 administratorText(adminMessage),
         recipientId = recipientId,
         recipientType = "member",
@@ -242,7 +245,7 @@ object MessageFactory {
             mapper.writeValueAsString(
                 mapOf(
                     "verificationId" to verificationId.toString(),
-                    "issueType" to issueType,
+                    "issueType" to issueType.toApiString(),
                 ),
             ),
     )
