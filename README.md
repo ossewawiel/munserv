@@ -110,7 +110,7 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 
 ### Factory tick (unattended runs)
 
-`scripts/factory-tick.sh` runs every 2 hours from 07:00 to 21:00. **One machine runs it**: two would build the same story and each spend the day's budget. Today that is the Windows PC, in WSL, where the Windows task "MunServ factory tick" starts it; on Linux a systemd user timer does. Each tick:
+`scripts/factory-tick.sh` builds up to two ready stories without anybody at the keyboard. **The owner decides when it runs** (since 2026-12-27): nothing starts it by itself on the Windows PC. **One machine runs it**: two would build the same story and each spend the day's budget. Today that is the Windows PC, in WSL; on Linux a systemd user timer would start it every 2 hours from 07:00 to 21:00. Each tick:
 
 1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
@@ -139,17 +139,24 @@ All settings live in `~/.config/munserv-factory/tick.env`. The template is `infr
 **On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm, Flutter and the GitHub CLI (the one of Ubuntu 24.04 is too old for `gh pr edit`), and names the Android SDK and the JDK.
 
 ```bash
-# Install, or change the hours: writes tick.env once and registers the Windows task
+# Install: writes tick.env once, and registers the Windows task switched off
 scripts/install-factory-tick.sh
-# Install it without starting it on its hours
-scripts/install-factory-tick.sh --disabled
+# Only when the owner wants a schedule again: start it on the hours of tick.env
+scripts/install-factory-tick.sh --on-schedule
 # Run one tick now; it prints its output when it ends
 scripts/factory-tick-wsl.sh
 # Read what the last ticks printed; add -f to follow one that runs
 tail -n 80 ~/.local/state/munserv-factory/tick.log
 ```
 
-The task wakes the PC and keeps it awake until the tick ends (`scripts/factory-tick-windows.ps1`). It needs you logged in, also behind a locked screen, and Docker Desktop running: without Docker the tick waits 3 minutes, then stops and says so in the Factory log issue. A tick that runs longer than 345 minutes is ended. In PowerShell, `Get-ScheduledTaskInfo 'MunServ factory tick'` shows the last and the next run (its result is always 0; the exit code of each run is in `%LOCALAPPDATA%\munserv-factory\starts.log`), and `Disable-ScheduledTask 'MunServ factory tick'` stops it.
+To start a run from Windows, and keep the PC awake until it ends, run the starter in PowerShell. A tick outside `TICK_FIRST_HOUR` to `TICK_LAST_HOUR` ends at once.
+
+```powershell
+# One run now, with the path of your checkout in WSL
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\munserv-factory\factory-tick-windows.ps1" -Distro Ubuntu -Repo /home/<you>/munserv-factory
+```
+
+Nothing wakes the PC from sleep, also not the schedule. A run needs you logged in, also behind a locked screen, and Docker Desktop running: without Docker the tick waits 3 minutes, then stops and says so in the Factory log issue. A tick that runs longer than 345 minutes is ended. In PowerShell, `Get-ScheduledTaskInfo 'MunServ factory tick'` shows the last and the next run (its result is always 0; the exit code of each run is in `%LOCALAPPDATA%\munserv-factory\starts.log`), and `Disable-ScheduledTask 'MunServ factory tick'` stops it.
 
 **On Linux:**
 
