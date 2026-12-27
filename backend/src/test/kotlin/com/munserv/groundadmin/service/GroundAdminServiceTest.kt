@@ -655,7 +655,7 @@ class GroundAdminServiceTest {
         private fun assertEndsRole(status: GroundAdminStatus) {
             givenMember(createTestMember(isGroundAdmin = true, groundAdminStatus = status))
 
-            val result = service.approveStepDown(memberId, Instant.now())
+            val result = service.approveStepDown(actor, memberId, Instant.now())
 
             result shouldBe GroundAdminResult.Success(mapOf("status" to "inactive"))
             verify {
@@ -676,7 +676,7 @@ class GroundAdminServiceTest {
         fun `should return NotFound and save nothing when the member does not exist`() {
             givenMember(null)
 
-            val result = service.approveStepDown(memberId, Instant.now())
+            val result = service.approveStepDown(actor, memberId, Instant.now())
 
             result shouldBe GroundAdminResult.NotFound("Member not found")
             verify(exactly = 0) { memberRepository.save(any()) }
@@ -686,7 +686,7 @@ class GroundAdminServiceTest {
         fun `should return Conflict and save nothing when the role has ended`() {
             givenMember(createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.INACTIVE))
 
-            val result = service.approveStepDown(memberId, Instant.now())
+            val result = service.approveStepDown(actor, memberId, Instant.now())
 
             result shouldBe GroundAdminResult.Conflict("Member is not a Ground Admin")
             verify(exactly = 0) { memberRepository.save(any()) }
@@ -697,9 +697,21 @@ class GroundAdminServiceTest {
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
             givenMember(member)
 
-            val result = service.approveStepDown(memberId, requireNotNull(member.groundAdminSince).minusSeconds(1))
+            val result = service.approveStepDown(actor, memberId, requireNotNull(member.groundAdminSince).minusSeconds(1))
 
             result shouldBe GroundAdminResult.Conflict("Step-down request is from an earlier term")
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Forbidden and save nothing when the sector is outside the admin's area`() {
+            val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            givenMember(member)
+            every { sectorScopeService.mayActIn(actor, member.sectorId) } returns false
+
+            val result = service.approveStepDown(actor, memberId, Instant.now())
+
+            result.shouldBeInstanceOf<GroundAdminResult.Forbidden>()
             verify(exactly = 0) { memberRepository.save(any()) }
         }
     }

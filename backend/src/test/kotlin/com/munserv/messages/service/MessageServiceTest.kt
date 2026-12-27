@@ -644,20 +644,20 @@ class MessageServiceTest {
         fun `should end the role and mark the message when a step-down is approved`() {
             val memberId = UUID.randomUUID()
             val message = givenStepDownRequest(memberId)
-            every { groundAdminService.approveStepDown(MemberId(memberId), message.createdAt) } returns
+            every { groundAdminService.approveStepDown(actor, MemberId(memberId), message.createdAt) } returns
                 GroundAdminResult.Success()
 
             val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
 
             result.shouldBeInstanceOf<MessageResult.Success>()
-            verify { groundAdminService.approveStepDown(MemberId(memberId), message.createdAt) }
+            verify { groundAdminService.approveStepDown(actor, MemberId(memberId), message.createdAt) }
             verify { repository.save(match { it.status == MessageStatus.ACTIONED }) }
         }
 
         @Test
         fun `should leave the message unsaved when ending the role conflicts`() {
             val message = givenStepDownRequest()
-            every { groundAdminService.approveStepDown(any(), any()) } returns
+            every { groundAdminService.approveStepDown(any(), any(), any()) } returns
                 GroundAdminResult.Conflict("Member is not a Ground Admin")
 
             val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
@@ -673,7 +673,19 @@ class MessageServiceTest {
             val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("reject"))
 
             result.shouldBeInstanceOf<MessageResult.Success>()
-            verify(exactly = 0) { groundAdminService.approveStepDown(any(), any()) }
+            verify(exactly = 0) { groundAdminService.approveStepDown(any(), any(), any()) }
+        }
+
+        @Test
+        fun `should leave the message unsaved when the holder may not end the role`() {
+            val message = givenStepDownRequest()
+            every { groundAdminService.approveStepDown(any(), any(), any()) } returns
+                GroundAdminResult.Forbidden("Member is outside your area")
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result shouldBe MessageResult.Forbidden("Member is outside your area")
+            verify(exactly = 0) { repository.save(any()) }
         }
 
         @Test

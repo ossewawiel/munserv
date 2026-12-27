@@ -318,6 +318,44 @@ class GroundAdminMessageFlowTest {
         messageStatus(messageId) shouldBe "unread"
     }
 
+    @Test
+    fun `should answer 403 and keep the role when a step-down is approved from outside the area`() {
+        val member = newMember()
+        stepDown(member)
+        val outsider = newAdmin(otherSectorUuid)
+        val messageId = stepDownMessageOf(sectorAdminId, member)
+        jdbc.update("UPDATE messages SET recipient_id = ? WHERE id = ?", outsider, messageId)
+        val before = groundAdminRow(member) to messagesTo(member)
+
+        act(outsider, "admin", messageId, "approve").andExpect {
+            status { isForbidden() }
+            jsonPath("$.error.code") { value("FORBIDDEN") }
+        }
+
+        (groundAdminRow(member) to messagesTo(member)) shouldBe before
+        messageStatus(messageId) shouldBe "unread"
+    }
+
+    @Test
+    fun `should answer 403 when the role has already ended and the approver is outside the area`() {
+        val member = newMember()
+        stepDown(member)
+        val outsider = newAdmin(otherSectorUuid)
+        val first = stepDownMessageOf(sectorAdminId, member)
+        val second = stepDownMessageOf(sectorChiefId, member)
+        act(sectorAdminId, "admin", first, "approve").andExpect { status { isOk() } }
+        jdbc.update("UPDATE messages SET recipient_id = ? WHERE id = ?", outsider, second)
+        val before = groundAdminRow(member)
+
+        act(outsider, "admin", second, "approve").andExpect {
+            status { isForbidden() }
+            jsonPath("$.error.code") { value("FORBIDDEN") }
+        }
+
+        groundAdminRow(member) shouldBe before
+        messageStatus(second) shouldBe "unread"
+    }
+
     // ---------- requests ----------
 
     private fun act(

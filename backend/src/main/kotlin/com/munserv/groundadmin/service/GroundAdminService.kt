@@ -227,12 +227,17 @@ class GroundAdminService(
      */
     @Transactional
     fun approveStepDown(
+        actor: AdminActor,
         memberId: MemberId,
         requestedAt: Instant,
     ): GroundAdminResult {
         val member =
             memberRepository.findById(memberId)
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
+
+        if (!sectorScopeService.mayActIn(actor, member.sectorId)) {
+            return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
+        }
 
         if (!member.isCurrentGroundAdmin) {
             return GroundAdminResult.Conflict(ERROR_NOT_GROUND_ADMIN)

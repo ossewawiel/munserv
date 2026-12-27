@@ -3,7 +3,7 @@ issue: 696
 story: FIX696
 title: "Only an admin of the member's area can approve a step-down"
 platform: backend
-status: pending
+status: completed
 depends_on: [267, 379, 381]
 touches: [backend/src/main/kotlin/com/munserv/groundadmin/service, backend/src/main/kotlin/com/munserv/messages/service, domain/ground-admin.md]
 ui: false
@@ -14,8 +14,18 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-27"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt
+  - backend/src/main/kotlin/com/munserv/messages/service/MessageService.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminMessageFlowTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/service/GroundAdminServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/messages/service/MessageServiceTest.kt
+  - domain/ground-admin.md
+tests_added:
+  - "GroundAdminMessageFlowTest: should answer 403 and keep the role when a step-down is approved from outside the area"
+  - "GroundAdminMessageFlowTest: should answer 403 when the role has already ended and the approver is outside the area"
+  - "GroundAdminServiceTest: should return Forbidden and save nothing when the sector is outside the admin's area"
+  - "MessageServiceTest: should leave the message unsaved when the holder may not end the role"
 ---
 
 # #696 · Only an admin of the member's area can approve a step-down (Backend)
