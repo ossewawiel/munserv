@@ -3,7 +3,7 @@ issue: 257
 story: FIX257
 title: "A member can report an issue only in their own sector"
 platform: backend
-status: pending
+status: completed
 depends_on: [254]
 touches: [backend/src/main/kotlin/com/munserv/issues, specs/contracts/openapi.json]
 ui: false
@@ -14,8 +14,18 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/issues/service/IssueService.kt
+  - backend/src/main/kotlin/com/munserv/issues/api/IssueController.kt
+  - backend/src/test/kotlin/com/munserv/issues/service/IssueServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/api/CreateIssueSectorTest.kt
+  - specs/contracts/openapi.json
+tests_added:
+  - CreateIssueSectorTest.should answer 403 and create nothing when a member reports in another sector
+  - CreateIssueSectorTest.should answer 403 and create nothing when the caller has no member row
+  - CreateIssueSectorTest.should answer 201 when a member reports in their own sector
+  - IssueServiceTest.should return Unauthorized and save nothing when the sector is not the member's own
+  - IssueServiceTest.should return Unauthorized and save nothing when the reporter is not a member
 ---
 
 # #257 · A member reports only in their own sector (Backend)

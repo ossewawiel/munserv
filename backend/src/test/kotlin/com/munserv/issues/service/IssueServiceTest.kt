@@ -1,5 +1,6 @@
 package com.munserv.issues.service
 
+import com.munserv.auth.domain.Member
 import com.munserv.issues.domain.Issue
 import com.munserv.issues.domain.IssueId
 import com.munserv.issues.domain.IssueState
@@ -7,6 +8,8 @@ import com.munserv.issues.domain.IssueStateHistoryEntry
 import com.munserv.issues.domain.IssueType
 import com.munserv.issues.repository.IssueRepository
 import com.munserv.issues.repository.IssueStateHistoryRepository
+import com.munserv.members.service.MemberResult
+import com.munserv.members.service.MemberService
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.AdminId
@@ -32,6 +35,7 @@ class IssueServiceTest {
     private lateinit var repository: IssueRepository
     private lateinit var stateHistoryRepository: IssueStateHistoryRepository
     private lateinit var sectorScopeService: SectorScopeService
+    private lateinit var memberService: MemberService
     private lateinit var clock: Clock
     private lateinit var service: IssueService
 
@@ -50,8 +54,26 @@ class IssueServiceTest {
         clock = Clock.fixed(fixedInstant, ZoneId.of("UTC"))
         sectorScopeService = mockk()
         every { sectorScopeService.mayActIn(any(), any()) } returns true
-        service = IssueService(repository, stateHistoryRepository, sectorScopeService, clock)
+        memberService = mockk()
+        every { memberService.findById(testReporterId) } returns MemberResult.Success(createTestMember())
+        service = IssueService(repository, stateHistoryRepository, sectorScopeService, memberService, clock)
     }
+
+    private fun createTestMember() =
+        Member(
+            id = testReporterId,
+            sectorId = testSectorId,
+            email = "member@example.com",
+            emailHash = "email-hash",
+            passwordHash = null,
+            phoneHash = null,
+            pinHash = null,
+            phone = "+27820000000",
+            firstName = "Test",
+            surname = "Member",
+            address = "123 Test Street",
+            registrationLocation = testLocation,
+        )
 
     private fun createTestIssue(
         id: IssueId = testIssueId,
@@ -206,6 +228,38 @@ class IssueServiceTest {
             historyEntry.changedBy shouldBe null
             historyEntry.note shouldBe null
         }
+
+        @Test
+        fun `should return Unauthorized and save nothing when the sector is not the member's own`() {
+            val otherSectorId = SectorId(UUID.fromString("550e8400-e29b-41d4-a716-446655440002"))
+
+            val result = service.create(createCommand(sectorId = otherSectorId))
+
+            result shouldBe IssueResult.Unauthorized("You can only report issues in your own sector")
+            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { stateHistoryRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Unauthorized and save nothing when the reporter is not a member`() {
+            every { memberService.findById(testReporterId) } returns MemberResult.NotFound(testReporterId)
+
+            val result = service.create(createCommand(sectorId = testSectorId))
+
+            result shouldBe IssueResult.Unauthorized("You can only report issues in your own sector")
+            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { stateHistoryRepository.save(any()) }
+        }
+
+        private fun createCommand(sectorId: SectorId) =
+            CreateIssueCommand(
+                sectorId = sectorId,
+                reporterId = testReporterId,
+                type = IssueType.POTHOLE,
+                location = testLocation,
+                address = "123 Test Street",
+                description = "A large pothole",
+            )
     }
 
     @Nested

@@ -7,6 +7,8 @@ import com.munserv.issues.domain.IssueStateHistoryEntry
 import com.munserv.issues.domain.IssueStateHistoryId
 import com.munserv.issues.repository.IssueRepository
 import com.munserv.issues.repository.IssueStateHistoryRepository
+import com.munserv.members.service.MemberResult
+import com.munserv.members.service.MemberService
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.MemberId
@@ -24,6 +26,7 @@ class IssueService(
     private val repository: IssueRepository,
     private val stateHistoryRepository: IssueStateHistoryRepository,
     private val sectorScopeService: SectorScopeService,
+    private val memberService: MemberService,
     private val clock: Clock,
 ) {
     companion object {
@@ -61,11 +64,16 @@ class IssueService(
     fun findOpenIssues(): List<Issue> = repository.findOpenIssues()
 
     /**
-     * Create a new issue.
+     * Create a new issue. A member may report only in their own sector.
      * Records initial "reported" state in history.
      */
     @Transactional
     fun create(command: CreateIssueCommand): IssueResult {
+        val reporter = memberService.findById(command.reporterId)
+        if (reporter !is MemberResult.Success || reporter.member.sectorId != command.sectorId) {
+            return IssueResult.Unauthorized("You can only report issues in your own sector")
+        }
+
         val now = Instant.now(clock)
         val issue =
             Issue(

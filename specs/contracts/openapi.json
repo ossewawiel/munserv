@@ -3864,6 +3864,16 @@
               }
             },
             "description" : "Unauthorized - invalid or missing token"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The sector is not the member's own"
           }
         },
         "security" : [ {
