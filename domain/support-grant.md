@@ -44,7 +44,7 @@ chief decides when support may look, under which role, and for how long, and eve
   subject and the **granted role** only — never `super_user` — so `@RequireRole` endpoints enforce
   the role the pod chief chose, not a blanket super user role.
 - Produces `SUPPORT_ACCESS_GRANTED`, `SUPPORT_ACCESS_REVOKED`, `SUPPORT_ACCESS_EXPIRED`,
-  `SUPPORT_ACCESS_LOGIN` [audit](audit.md) entries.
+  `SUPPORT_ACCESS_LOGIN`, `SUPPORT_ACCESS_ACTIVITY` [audit](audit.md) entries.
 
 ## Say / do not say
 - Say **support grant** for the record and **support access** for the capability it confers.

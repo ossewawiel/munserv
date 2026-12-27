@@ -12,6 +12,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -126,6 +127,61 @@ class SupportGrantActivityFilterTest {
 
         verify(exactly = 0) { supportAccessService.recordActivity(any(), any()) }
         verify { chain.doFilter(request, response) }
+    }
+
+    private fun authenticateAsGrant(grantId: SupportGrantId) {
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(
+                grantId.value.toString(),
+                null,
+                listOf(SimpleGrantedAuthority("ROLE_SUPPORT_GRANT")),
+            )
+    }
+
+    @Test
+    fun `should audit after the chain when an active grant sends a change`() {
+        val grantId = SupportGrantId.generate()
+        val grant = activeGrant(grantId)
+        authenticateAsGrant(grantId)
+        every { supportAccessService.currentGrant(grantId) } returns
+            SupportAccessResult.Granted(SupportGrantView(grant, "Thandi Mokoena"))
+        every { request.method } returns "PATCH"
+        every { request.requestURI } returns "/api/v1/issues/1/state"
+        every { response.status } returns 200
+
+        filter.doFilter(request, response, chain)
+
+        verifyOrder {
+            chain.doFilter(request, response)
+            supportAccessService.auditActivity(grant, "PATCH", "/api/v1/issues/1/state", 200)
+        }
+    }
+
+    @Test
+    fun `should not audit when the grant only reads`() {
+        val grantId = SupportGrantId.generate()
+        authenticateAsGrant(grantId)
+        every { supportAccessService.currentGrant(grantId) } returns
+            SupportAccessResult.Granted(SupportGrantView(activeGrant(grantId), "Thandi Mokoena"))
+
+        listOf("GET", "HEAD", "OPTIONS").forEach { method ->
+            every { request.method } returns method
+            filter.doFilter(request, response, chain)
+        }
+
+        verify(exactly = 0) { supportAccessService.auditActivity(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `should not audit when the grant is no longer active`() {
+        val grantId = SupportGrantId.generate()
+        authenticateAsGrant(grantId)
+        every { supportAccessService.currentGrant(grantId) } returns SupportAccessResult.GrantNotActive
+        every { request.method } returns "PATCH"
+
+        filter.doFilter(request, response, chain)
+
+        verify(exactly = 0) { supportAccessService.auditActivity(any(), any(), any(), any()) }
     }
 
     @Test

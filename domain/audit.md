@@ -23,6 +23,7 @@ These are the only wire values written in `UPPER_CASE`; they predate the snake_c
 
 ## Invariants
 - Rows are never updated or deleted.
+- Every request that changes data under a support grant writes one `SUPPORT_ACCESS_ACTIVITY` entry with the method, path and answer status, also when it is refused.
 - An entry about the [AI key](ai-helper.md) never holds the key, not even its last four characters.
 - Every entry records actor type, actor, action, timestamp and a detail payload.
 - An entry about a member holds the member's id and never a name, email or phone. When the member is the actor, the entry has no actor email.
