@@ -54,6 +54,8 @@ class VerificationService(
 ) {
     private companion object {
         const val OUTSIDE_AREA = "Issue is outside your area"
+        const val OUTSIDE_SECTOR = "This issue is outside your sector"
+        const val ASSIGNEE_NOT_ELIGIBLE = "assignTo must be an active ground admin in the issue's sector"
     }
 
     /** Pending verification counts in the sector, unassigned and per assignee, in one query. */
@@ -89,6 +91,11 @@ class VerificationService(
             return validationError
         }
 
+        val assignTo = request.assignTo?.let { activeGroundAdminOf(issue.sectorId, it) }
+        if (request.assignTo != null && assignTo == null) {
+            return VerificationResult.ValidationError(listOf(ASSIGNEE_NOT_ELIGIBLE))
+        }
+
         if (verificationRepository.existsByIssueIdAndVerificationTypeAndStatus(
                 issueId,
                 request.toVerificationType(),
@@ -98,7 +105,6 @@ class VerificationService(
             return VerificationResult.Conflict("Pending verification already exists")
         }
 
-        val assignTo = request.assignTo?.let { MemberId.fromString(it) }
         val verification =
             when (request.toVerificationType()) {
                 VerificationType.EXISTENCE -> IssueVerification.createExistenceVerification(issueId, assignTo)
@@ -106,7 +112,7 @@ class VerificationService(
             }
         val saved = verificationRepository.save(verification)
 
-        sendVerificationMessages(issue, saved, assignTo, request.message)
+        sendVerificationMessages(issue, saved, assignTo, adminMessage = request.message)
 
         return VerificationResult.Success(IssueVerificationResponse.from(saved))
     }
@@ -190,6 +196,14 @@ class VerificationService(
 
         if (!member.isGroundAdmin || member.groundAdminStatus != GroundAdminStatus.ACTIVE) {
             return VerificationResult.Forbidden("Not an active Ground Admin")
+        }
+
+        val issue =
+            issueRepository.findById(issueId)
+                ?: return VerificationResult.NotFound("Issue not found")
+
+        if (member.sectorId != issue.sectorId) {
+            return VerificationResult.Forbidden(OUTSIDE_SECTOR)
         }
 
         if (verification.assignedTo != null && verification.assignedTo != verifiedBy) {
@@ -343,24 +357,38 @@ class VerificationService(
             }
         }
 
-    @Suppress("UNUSED_PARAMETER")
+    /** The member behind [assignTo] when they can answer for the sector; null for any other value. */
+    private fun activeGroundAdminOf(
+        sectorId: SectorId,
+        assignTo: String,
+    ): MemberId? {
+        val id = runCatching { MemberId.fromString(assignTo) }.getOrNull() ?: return null
+        val member = memberRepository.findById(id) ?: return null
+        val eligible =
+            member.sectorId == sectorId &&
+                member.isGroundAdmin &&
+                member.groundAdminStatus == GroundAdminStatus.ACTIVE
+        return id.takeIf { eligible }
+    }
+
     private fun sendVerificationMessages(
         issue: Issue,
         verification: IssueVerification,
         assignTo: MemberId?,
-        customMessage: String?,
+        adminMessage: String?,
     ) {
         if (assignTo != null) {
-            val message = createVerificationMessage(issue, verification, assignTo.value)
+            val message = createVerificationMessage(issue, verification, assignTo.value, adminMessage)
             messageService.createMessage(message)
         } else {
-            notifyAllGroundAdmins(issue, verification)
+            notifyAllGroundAdmins(issue, verification, adminMessage)
         }
     }
 
     private fun notifyAllGroundAdmins(
         issue: Issue,
         verification: IssueVerification,
+        adminMessage: String? = null,
     ) {
         val groundAdmins =
             memberRepository.findBySectorIdAndIsGroundAdminAndGroundAdminStatus(
@@ -370,7 +398,7 @@ class VerificationService(
             )
 
         groundAdmins.forEach { ga ->
-            val message = createVerificationMessage(issue, verification, ga.id.value)
+            val message = createVerificationMessage(issue, verification, ga.id.value, adminMessage)
             messageService.createMessage(message)
         }
     }
@@ -379,6 +407,7 @@ class VerificationService(
         issue: Issue,
         verification: IssueVerification,
         recipientId: java.util.UUID,
+        adminMessage: String?,
     ) = if (verification.isExistenceVerification) {
         MessageFactory.verifyNewIssue(
             recipientId = recipientId,
@@ -386,6 +415,7 @@ class VerificationService(
             issueType = issue.type.toApiString(),
             issueDescription = issue.description,
             verificationId = verification.id.value,
+            adminMessage = adminMessage,
         )
     } else {
         MessageFactory.verifyFix(
@@ -393,6 +423,7 @@ class VerificationService(
             issueId = issue.id.value,
             issueType = issue.type.toApiString(),
             verificationId = verification.id.value,
+            adminMessage = adminMessage,
         )
     }
 

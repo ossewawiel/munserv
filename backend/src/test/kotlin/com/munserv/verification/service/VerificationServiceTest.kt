@@ -253,10 +253,58 @@ class VerificationServiceTest {
 
             result.shouldBeInstanceOf<VerificationResult.Conflict>()
         }
+
+        @Test
+        fun `should return ValidationError and save nothing when the assignee is a ground admin of another sector`() {
+            val request = RequestVerificationRequest(type = "existence", assignTo = memberId.toString())
+            every { issueRepository.findById(issueId) } returns createTestIssue()
+            every { memberRepository.findById(memberId) } returns
+                createTestMember(sectorId = SectorId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+
+            val result = service.requestVerification(issueId, request, actor)
+
+            val refused = result.shouldBeInstanceOf<VerificationResult.ValidationError>()
+            refused.errors shouldBe listOf("assignTo must be an active ground admin in the issue's sector")
+            verify(exactly = 0) { verificationRepository.save(any()) }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
+
+        @Test
+        fun `should message the assignee when the assignee is an active ground admin of the sector`() {
+            val request = RequestVerificationRequest(type = "existence", assignTo = memberId.toString())
+            every { issueRepository.findById(issueId) } returns createTestIssue()
+            every { memberRepository.findById(memberId) } returns
+                createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            every { verificationRepository.save(any()) } answers { firstArg() }
+
+            val result = service.requestVerification(issueId, request, actor)
+
+            result.shouldBeInstanceOf<VerificationResult.Success>()
+            verify(exactly = 1) { messageService.createMessage(match { it.recipientId == memberId.value }) }
+        }
     }
 
     @Nested
     inner class SubmitVerification {
+        @BeforeEach
+        fun givenTheIssue() {
+            every { issueRepository.findById(issueId) } returns createTestIssue()
+        }
+
+        @Test
+        fun `should return Forbidden and save nothing when the ground admin belongs to another sector`() {
+            val request = SubmitVerificationRequest(verificationId = verificationId.toString(), result = "confirmed")
+            every { verificationRepository.findById(verificationId) } returns createTestVerification()
+            every { memberRepository.findById(memberId) } returns
+                createTestMember(sectorId = SectorId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+
+            val result = service.submitVerification(issueId, request, memberId)
+
+            result.shouldBeInstanceOf<VerificationResult.Forbidden>()
+            verify(exactly = 0) { verificationRepository.save(any()) }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
+
         @Test
         fun `should complete verification and update issue state to Confirmed`() {
             val verification = createTestVerification()

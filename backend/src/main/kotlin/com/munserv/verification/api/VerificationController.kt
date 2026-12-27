@@ -66,6 +66,10 @@ class VerificationController(
                 description = "Verification requested",
                 content = [Content(schema = Schema(implementation = IssueVerificationResponse::class))],
             ),
+            ApiResponse(
+                responseCode = "400",
+                description = "Invalid type, wrong issue state, or assignTo is not an active ground admin in the issue's sector",
+            ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
             ApiResponse(responseCode = "403", description = "Requires an admin role, or the issue is outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Issue not found"),
