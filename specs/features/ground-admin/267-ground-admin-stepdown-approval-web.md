@@ -3,7 +3,7 @@ issue: 267
 story: FIX267W
 title: "The Reject button in the inbox sends the action the backend accepts"
 platform: web
-status: pending
+status: completed
 depends_on: [265]
 touches: [web/src/features/messages]
 ui: false
@@ -14,8 +14,14 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/src/shared/types/message.ts
+  - web/src/features/messages/components/MessageDetail.tsx
+  - web/src/features/messages/components/MessageDetail.test.tsx
+  - web/src/features/messages/MessagesPage.test.tsx
+tests_added:
+  - "MessageDetail: should send $action and the reason for $actionType (3 cases)"
+  - "MessagesPage: should reject a step-down request with the reason"
 ---
 
 # #267 · The Reject button in the inbox sends the action the backend accepts (Web)
