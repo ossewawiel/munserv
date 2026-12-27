@@ -2389,7 +2389,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           }
         },
         "security" : [ {
@@ -2427,7 +2427,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PendingCountResponse"
+                  "type" : "object"
                 }
               }
             },
@@ -2437,11 +2437,11 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PendingCountResponse"
+                  "type" : "object"
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           }
         },
         "security" : [ {
@@ -2503,7 +2503,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -2575,7 +2575,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -6700,7 +6700,7 @@
                 }
               }
             },
-            "description" : "Access denied to this sector"
+            "description" : "Forbidden - requires sector chief, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -6781,7 +6781,7 @@
                 }
               }
             },
-            "description" : "Access denied to this sector"
+            "description" : "Forbidden - requires sector chief, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {

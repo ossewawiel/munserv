@@ -8,6 +8,9 @@ import com.munserv.auth.repository.MemberRepository
 import com.munserv.sectors.domain.Sector
 import com.munserv.sectors.service.SectorService
 import com.munserv.shared.email.EmailService
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.PodId
@@ -28,6 +31,7 @@ import org.junit.jupiter.api.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.UUID
 
 class RegistrationServiceTest {
     private lateinit var registrationService: RegistrationService
@@ -35,7 +39,9 @@ class RegistrationServiceTest {
     private lateinit var sectorService: SectorService
     private lateinit var emailService: EmailService
     private lateinit var clock: Clock
+    private lateinit var sectorScopeService: SectorScopeService
 
+    private val actor = AdminActor.Administrator(AdminId(UUID.randomUUID()))
     private val testSectorId = SectorId.generate()
     private val testMemberId = MemberId.generate()
     private val fixedInstant = Instant.parse("2026-01-05T10:00:00Z")
@@ -47,7 +53,38 @@ class RegistrationServiceTest {
         memberRepository = mockk()
         sectorService = mockk()
         emailService = mockk(relaxed = true)
-        registrationService = RegistrationService(memberRepository, sectorService, emailService, clock)
+        sectorScopeService = mockk()
+        every { sectorScopeService.mayActIn(any(), any()) } returns true
+        registrationService =
+            RegistrationService(memberRepository, sectorService, sectorScopeService, emailService, clock)
+    }
+
+    @Nested
+    inner class OutsideTheArea {
+        private val member = createTestMember(status = MemberStatus.Active)
+
+        @BeforeEach
+        fun refuse() {
+            every { memberRepository.findById(member.id) } returns member
+            every { sectorScopeService.mayActIn(actor, member.sectorId) } returns false
+        }
+
+        @Test
+        fun `should return Forbidden and change nothing when approving outside the area`() {
+            val result = registrationService.approveMember(actor, member.id)
+
+            result shouldBe RegistrationResult.Forbidden("Member is outside your area")
+            verify(exactly = 0) { memberRepository.save(any()) }
+            verify(exactly = 0) { emailService.sendWelcomeEmail(any(), any(), any()) }
+        }
+
+        @Test
+        fun `should return Forbidden and delete nothing when rejecting outside the area`() {
+            val result = registrationService.rejectMember(actor, member.id)
+
+            result shouldBe RegistrationResult.Forbidden("Member is outside your area")
+            verify(exactly = 0) { memberRepository.delete(any()) }
+        }
     }
 
     @Nested
@@ -131,7 +168,7 @@ class RegistrationServiceTest {
             every { memberRepository.findById(any()) } returns pendingMember
             every { memberRepository.save(capture(memberSlot)) } answers { memberSlot.captured }
 
-            val result = registrationService.approveMember(pendingMember.id)
+            val result = registrationService.approveMember(actor, pendingMember.id)
 
             result.shouldBeInstanceOf<RegistrationResult.Approved>()
             val approved = result as RegistrationResult.Approved
@@ -148,7 +185,7 @@ class RegistrationServiceTest {
             every { memberRepository.findById(any()) } returns pendingMember
             every { memberRepository.save(any()) } answers { firstArg() }
 
-            registrationService.approveMember(pendingMember.id)
+            registrationService.approveMember(actor, pendingMember.id)
 
             verify {
                 emailService.sendWelcomeEmail(
@@ -163,7 +200,7 @@ class RegistrationServiceTest {
         fun `should return MemberNotFound for non-existent member`() {
             every { memberRepository.findById(any()) } returns null
 
-            val result = registrationService.approveMember(testMemberId)
+            val result = registrationService.approveMember(actor, testMemberId)
 
             result shouldBe RegistrationResult.MemberNotFound
         }
@@ -174,7 +211,7 @@ class RegistrationServiceTest {
 
             every { memberRepository.findById(any()) } returns activeMember
 
-            val result = registrationService.approveMember(activeMember.id)
+            val result = registrationService.approveMember(actor, activeMember.id)
 
             result.shouldBeInstanceOf<RegistrationResult.InvalidStatus>()
             val invalidStatus = result as RegistrationResult.InvalidStatus
@@ -192,7 +229,7 @@ class RegistrationServiceTest {
             every { memberRepository.findById(any()) } returns pendingMember
             every { memberRepository.delete(any()) } just Runs
 
-            val result = registrationService.rejectMember(pendingMember.id)
+            val result = registrationService.rejectMember(actor, pendingMember.id)
 
             result.shouldBeInstanceOf<RegistrationResult.Rejected>()
             verify { memberRepository.delete(pendingMember.id) }
@@ -202,7 +239,7 @@ class RegistrationServiceTest {
         fun `should return MemberNotFound for non-existent member`() {
             every { memberRepository.findById(any()) } returns null
 
-            val result = registrationService.rejectMember(testMemberId)
+            val result = registrationService.rejectMember(actor, testMemberId)
 
             result shouldBe RegistrationResult.MemberNotFound
         }
@@ -213,7 +250,7 @@ class RegistrationServiceTest {
 
             every { memberRepository.findById(any()) } returns activeMember
 
-            val result = registrationService.rejectMember(activeMember.id)
+            val result = registrationService.rejectMember(actor, activeMember.id)
 
             result.shouldBeInstanceOf<RegistrationResult.InvalidStatus>()
         }

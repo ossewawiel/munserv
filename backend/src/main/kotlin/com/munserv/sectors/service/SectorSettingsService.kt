@@ -3,6 +3,8 @@ package com.munserv.sectors.service
 import com.munserv.sectors.domain.SectorSettings
 import com.munserv.sectors.repository.SectorRepository
 import com.munserv.sectors.repository.SectorSettingsRepository
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.SectorId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -17,6 +19,7 @@ import java.time.Instant
 class SectorSettingsService(
     private val settingsRepository: SectorSettingsRepository,
     private val sectorRepository: SectorRepository,
+    private val sectorScopeService: SectorScopeService,
     private val clock: Clock,
 ) {
     /**
@@ -37,14 +40,34 @@ class SectorSettingsService(
     }
 
     /**
+     * Get settings for a sector on behalf of an admin, who must be allowed to act in it.
+     */
+    @Transactional
+    fun getSettingsAs(
+        actor: AdminActor,
+        sectorId: SectorId,
+    ): SectorSettingsResult {
+        if (!sectorScopeService.mayActIn(actor, sectorId)) {
+            return SectorSettingsResult.Forbidden(OUTSIDE_AREA)
+        }
+
+        return getSettings(sectorId)
+    }
+
+    /**
      * Update settings for a sector.
      * Creates default settings first if none exist, then applies updates.
      */
     @Transactional
     fun updateSettings(
+        actor: AdminActor,
         sectorId: SectorId,
         command: UpdateSectorSettingsCommand,
     ): SectorSettingsResult {
+        if (!sectorScopeService.mayActIn(actor, sectorId)) {
+            return SectorSettingsResult.Forbidden(OUTSIDE_AREA)
+        }
+
         // Validate command first
         val errors = command.validate()
         if (errors.isNotEmpty()) {
@@ -96,5 +119,9 @@ class SectorSettingsService(
         val now = Instant.now(clock)
         val settings = SectorSettings.createDefault(sectorId, now)
         return settingsRepository.save(settings)
+    }
+
+    private companion object {
+        const val OUTSIDE_AREA = "Sector is outside your area"
     }
 }

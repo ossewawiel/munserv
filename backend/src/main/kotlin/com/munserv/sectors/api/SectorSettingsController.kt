@@ -3,7 +3,10 @@ package com.munserv.sectors.api
 import com.munserv.admin.domain.AdminRole
 import com.munserv.sectors.service.SectorSettingsResult
 import com.munserv.sectors.service.SectorSettingsService
+import com.munserv.shared.api.forbiddenError
+import com.munserv.shared.api.unauthorizedError
 import com.munserv.shared.security.RequireRole
+import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.SectorId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -13,7 +16,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -50,7 +55,10 @@ class SectorSettingsController(
                 content = [Content(schema = Schema(implementation = SectorSettingsResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Access denied to this sector"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - requires sector chief, or outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Sector not found"),
         ],
     )
@@ -58,20 +66,12 @@ class SectorSettingsController(
     fun getSettings(
         @Parameter(description = "Sector UUID", required = true)
         @PathVariable sectorId: UUID,
-    ): ResponseEntity<*> =
-        when (val result = settingsService.getSettings(SectorId(sectorId))) {
-            is SectorSettingsResult.Success -> {
-                ResponseEntity.ok(SectorSettingsResponse.from(result.settings))
-            }
+        @Parameter(hidden = true) authentication: Authentication?,
+    ): ResponseEntity<*> {
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
 
-            is SectorSettingsResult.SectorNotFound -> {
-                ResponseEntity.notFound().build<Any>()
-            }
-
-            is SectorSettingsResult.ValidationError -> {
-                ResponseEntity.badRequest().body(mapOf("errors" to result.errors))
-            }
-        }
+        return toResponse(settingsService.getSettingsAs(actor, SectorId(sectorId)))
+    }
 
     @Operation(
         operationId = "updateSectorSettings",
@@ -89,7 +89,10 @@ class SectorSettingsController(
             ),
             ApiResponse(responseCode = "400", description = "Validation error"),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
-            ApiResponse(responseCode = "403", description = "Access denied to this sector"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - requires sector chief, or outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Sector not found"),
         ],
     )
@@ -98,8 +101,15 @@ class SectorSettingsController(
         @Parameter(description = "Sector UUID", required = true)
         @PathVariable sectorId: UUID,
         @RequestBody request: UpdateSectorSettingsRequest,
-    ): ResponseEntity<*> =
-        when (val result = settingsService.updateSettings(SectorId(sectorId), request.toCommand())) {
+        @Parameter(hidden = true) authentication: Authentication?,
+    ): ResponseEntity<*> {
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
+
+        return toResponse(settingsService.updateSettings(actor, SectorId(sectorId), request.toCommand()))
+    }
+
+    private fun toResponse(result: SectorSettingsResult): ResponseEntity<*> =
+        when (result) {
             is SectorSettingsResult.Success -> {
                 ResponseEntity.ok(SectorSettingsResponse.from(result.settings))
             }
@@ -111,5 +121,11 @@ class SectorSettingsController(
             is SectorSettingsResult.ValidationError -> {
                 ResponseEntity.badRequest().body(mapOf("errors" to result.errors))
             }
+
+            is SectorSettingsResult.Forbidden -> {
+                ResponseEntity.status(HttpStatus.FORBIDDEN).body(forbiddenError(result.message))
+            }
         }
+
+    private fun unauthorizedResponse(): ResponseEntity<*> = ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(unauthorizedError())
 }
