@@ -188,8 +188,8 @@ jq -nR --arg d "$(date +%F)" '[inputs | fromjson? | select(.date == $d) | .total
 
 - **Too fast:** the tick waits up to `USAGE_MAX_WAIT_MINUTES` (45) for the line to catch up. When that takes longer, it ends, writes a `throttle` line in the ledger and says so once a day in the Factory log. A later tick goes on.
 - **Your own work comes first.** It counts too, so the factory slows down when you work a lot, and the part above the line stays free for you.
-- **A run that meets a limit half-way** waits up to `USAGE_RUN_WAIT_MINUTES` (180) for the reset and then goes on, with Claude Code's own `CLAUDE_CODE_RETRY_WATCHDOG`. After that it ends, and its story stays `status:in-progress`.
-- **When the usage cannot be read**, the tick stops and says so. `USAGE_CHECK=0` turns the check off.
+- **A run that meets a limit half-way** waits for the reset and then goes on, with Claude Code's own `CLAUDE_CODE_RETRY_WATCHDOG`, when the reset is at most `USAGE_RUN_WAIT_MINUTES` (180) away. When it is further, such as the week's, the run ends at once, and its story stays `status:in-progress`.
+- **When the usage cannot be read**, or one of the two limits is missing, the tick stops and says so. `USAGE_CHECK=0` turns the check off.
 
 ```bash
 # How much is used now, and is there room? Costs about $0.0002

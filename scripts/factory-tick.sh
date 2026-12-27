@@ -15,7 +15,7 @@
 #
 # The plan's 5-hour window and weekly limit are checked before the clerk and before each story. When one is used
 # faster than its line, the tick waits up to USAGE_MAX_WAIT_MINUTES for room, else it ends and a later tick
-# goes on. A run that meets a limit half-way waits for the reset, up to USAGE_RUN_WAIT_MINUTES.
+# goes on. A run that meets a limit half-way waits for the reset when that is at most USAGE_RUN_WAIT_MINUTES away.
 #
 # Settings live in one file, ~/.config/munserv-factory/tick.env (template:
 # infrastructure/systemd/tick.env.example). Another host needs its own copy and something that starts the tick.
@@ -74,10 +74,6 @@ RETRO_MAX_TURNS="${RETRO_MAX_TURNS:-120}"
 USAGE_CHECK="${USAGE_CHECK:-1}"
 USAGE_MAX_WAIT_MINUTES="${USAGE_MAX_WAIT_MINUTES:-45}"
 USAGE_RUN_WAIT_MINUTES="${USAGE_RUN_WAIT_MINUTES:-180}"
-# Claude Code's own wait for a limit to reset, for the long runs only. The clerk fails at once instead.
-WAIT_AT_LIMIT=(env CLAUDE_CODE_RETRY_WATCHDOG=1
-  CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS="$((USAGE_RUN_WAIT_MINUTES * 60000))"
-  CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS=600000)
 
 mkdir -p "$STATE_DIR"
 exec 9>"$STATE_DIR/tick.lock"
@@ -255,7 +251,21 @@ if jq -en "$left <= 0" >/dev/null; then
   exit 0
 fi
 
-# usage_room -- waits for room in the Claude plan; returns 1 when it comes too late for this tick.
+# Bash takes a value such as 45m for a broken sum, and the wait would then have no end.
+[[ "$USAGE_MAX_WAIT_MINUTES" =~ ^(0|[1-9][0-9]{0,3})$ ]] \
+  || stop "USAGE_MAX_WAIT_MINUTES=$USAGE_MAX_WAIT_MINUTES in tick.env is not a whole number of minutes"
+[[ "$USAGE_RUN_WAIT_MINUTES" =~ ^[1-9][0-9]{0,3}$ ]] \
+  || stop "USAGE_RUN_WAIT_MINUTES=$USAGE_RUN_WAIT_MINUTES in tick.env is not a whole number of minutes above 0"
+# Claude Code's own wait for a limit to reset (code.claude.com/docs/en/errors.md, "Tune retry behavior"), for
+# the long runs only; the clerk fails at once instead. With MAX_USAGE_LIMIT_WAIT a reset that is further away,
+# such as the week's, ends the run at once with a report. Without it the time limit of the tick would end it silently.
+run_wait_ms="$((USAGE_RUN_WAIT_MINUTES * 60000))"
+WAIT_AT_LIMIT=(env CLAUDE_CODE_RETRY_WATCHDOG=1
+  CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS="$run_wait_ms"
+  CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS="$run_wait_ms"
+  CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS=600000)
+
+# usage_room -- waits for room in the Claude plan; returns 1 when it comes too late for this tick, or the owner paused.
 # Sets usage_text for the reports and usage_used ({"five_hour": 4, "seven_day": 21}) for the ledger.
 usage_text=""
 usage_used=null
@@ -274,6 +284,10 @@ usage_room() {
     echo "factory-tick: too fast for the plan, waiting $((wait / 60)) minutes"
     sleep "$wait"
     usage_waited=$((usage_waited + wait))
+    if [[ -e "$PAUSE_FILE" ]]; then
+      usage_text="paused during the wait for room"
+      return 1
+    fi
   done
 }
 throttled_today() {
@@ -281,14 +295,16 @@ throttled_today() {
     'first(inputs | fromjson? | select(.date == $d and .kind == "throttle")) // false' "$LEDGER" >/dev/null
 }
 
-if ! usage_room; then
+room_or_end() {
+  usage_room && return 0
   echo "factory-tick: no room in the plan, a later tick goes on"
   ((DRY_RUN)) && exit 0
   # One comment a day: a full week would otherwise repeat it every tick.
   throttled_today || log_to_issue "**Tick $TICK_ID waits for room in the Claude plan:** $usage_text. Later ticks look again."
   record throttle --arg reason "$usage_text" --argjson used "$usage_used"
   exit 0
-fi
+}
+room_or_end
 
 # Weekly retro, once per RETRO_WEEKDAY: any retro line in today's ledger (run, failed or capped) means
 # it was tried, and a last-retro of today means someone ran it by hand. A failed retro never stops the tick.
@@ -315,6 +331,7 @@ if [[ -n "$RETRO_WEEKDAY" && "$(date +%u)" == "$RETRO_WEEKDAY" ]] && ! retro_tri
       <<<"$out" 2>/dev/null | head -c 300 || true)"
     record retro --argjson exit "$rc" --argjson total_cost_usd "$cost" --arg subtype "$subtype" --arg summary "$summary"
     log_to_issue "**Tick $TICK_ID retro** - $subtype, \$$cost: ${summary:-no PR line in the report}"
+    room_or_end
   fi
   left="$(left_today)"
   if jq -en "$left <= 0" >/dev/null; then

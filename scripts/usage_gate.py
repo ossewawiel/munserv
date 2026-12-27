@@ -7,7 +7,8 @@ it resets. Above the line the factory goes too fast, and the answer names the mo
 So the factory never takes the last (100 - STOP) percent, and work by hand makes it slow down first.
 
 The numbers come from the `rate_limit_event` that Claude Code prints with `--output-format stream-json`,
-seen in 2.1.358. Its fields are not documented, so an answer without them is an error and never "room".
+seen in 2.1.358. Its fields are not documented, so there is room only when both windows were read; a window
+that is missing is an error.
 
 Usage: scripts/usage_gate.py     (one small Haiku call, about $0.0002)
 Env:   USAGE_5H_START, USAGE_5H_STOP, USAGE_WEEK_START, USAGE_WEEK_STOP (percent),
@@ -81,6 +82,8 @@ def windows_from(stream: str) -> dict[str, Window]:
         info = event.get("rate_limit_info") or {}
         found = {}
         for key, w in (info.get("unifiedWindows") or {}).items():
+            if not isinstance(w, dict):
+                continue
             if isinstance(w.get("utilization"), (int, float)) and isinstance(w.get("resetsAt"), (int, float)):
                 found[key] = Window(FULL if w.get("status") == "rejected" else w["utilization"] * 100, w["resetsAt"])
         if info.get("status") == "rejected" and isinstance(info.get("resetsAt"), (int, float)):
@@ -119,6 +122,22 @@ def judge(windows: dict[str, Window], lines: dict[str, Line], now: float) -> dic
     }
 
 
+def missing(windows: dict[str, Window], lines: dict[str, Line]) -> list[str]:
+    return [line.name for key, line in lines.items() if key not in windows]
+
+
+def complaint(stream: str) -> str:
+    """What Claude said when its call failed, such as an expired login; empty when it did not fail."""
+    for raw in stream.splitlines():
+        try:
+            event = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "result" and event.get("is_error"):
+            return " ".join(str(event.get("result") or event.get("subtype")).split())[:200]
+    return ""
+
+
 def ask_claude() -> str:
     # Without the watchdog setting: at the limit this call must answer at once, not wait for the reset.
     env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_RETRY_WATCHDOG")}
@@ -127,24 +146,36 @@ def ask_claude() -> str:
                "--output-format", "stream-json", "--verbose"]
     try:
         return subprocess.run(command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90).stdout
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return str(e)
+    except subprocess.TimeoutExpired:
+        raise UsageError("Claude did not answer the question about the plan's usage in 90 seconds") from None
+    except OSError as e:
+        raise UsageError(f"Claude did not start: {e.strerror}") from None
 
 
-def read_windows(lines: dict[str, Line]) -> dict[str, Window]:
-    for attempt in range(2):
-        if attempt:
-            time.sleep(setting("USAGE_RETRY_SECONDS", 20))
-        windows = windows_from(ask_claude())
-        if any(line_for(key, lines) for key in windows):
-            return windows
-    raise UsageError("Claude Code did not report the plan's usage; log in with a plan, or set USAGE_CHECK=0 in tick.env")
+def answer(lines: dict[str, Line]) -> dict:
+    """One question. A window without room settles it alone, but room needs both windows."""
+    stream = ask_claude()
+    windows = windows_from(stream)
+    verdict = judge(windows, lines, time.time())
+    absent = missing(windows, lines)
+    if verdict["room"] and absent:
+        said = complaint(stream)
+        raise UsageError(f"the plan's usage cannot be read, Claude said: {said}" if said else
+                         f"Claude Code did not report the plan's usage for the {' and the '.join(absent)}; "
+                         "log in with a plan, or set USAGE_CHECK=0 in tick.env")
+    return verdict
 
 
 def main() -> int:
     try:
         lines = lines_from_env()
-        print(json.dumps(judge(read_windows(lines), lines, time.time())))
+        pause = setting("USAGE_RETRY_SECONDS", 20)
+        try:
+            verdict = answer(lines)
+        except UsageError:
+            time.sleep(pause)
+            verdict = answer(lines)
+        print(json.dumps(verdict))
     except UsageError as e:
         print(e)
         return 1

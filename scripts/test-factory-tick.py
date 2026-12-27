@@ -60,7 +60,8 @@ if "stream-json" in sys.argv:
     sys.exit(0)
 with open(log, "a") as f:
     f.write(json.dumps({"tool": "claude", "watchdog": os.environ.get("CLAUDE_CODE_RETRY_WATCHDOG", ""),
-                        "watchdog_wait": os.environ.get("CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS", ""), "argv": sys.argv[1:], "otel": os.environ.get("OTEL_RESOURCE_ATTRIBUTES", ""),
+                        "watchdog_ms": [os.environ.get("CLAUDE_CODE_RETRY_WATCHDOG_" + k, "") for k in
+                                        ("MAX_WAIT_MS", "MAX_USAGE_LIMIT_WAIT_MS", "USAGE_LIMIT_RECHECK_MS")], "argv": sys.argv[1:], "otel": os.environ.get("OTEL_RESOURCE_ATTRIBUTES", ""),
                         "bob_gate_log": os.environ.get("BOB_GATE_LOG", "")}) + "\n")
 if "--json-schema" in sys.argv:
     print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": 0.04,
@@ -342,6 +343,7 @@ def case_retro_runs_once_on_its_day(sb: Sandbox) -> list[str]:
         arg_after(retro, "--max-budget-usd") != "5" and f"retro budget {arg_after(retro, '--max-budget-usd')}, want 5",
         arg_after(retro, "--permission-mode") != "acceptEdits" and "retro not in acceptEdits",
         sb.calls("claude")[0]["otel"] != "story.id=retro" and "retro not tagged for the cost meter",
+        sb.calls("claude")[0]["watchdog"] != "1" and "the retro does not wait at a limit",
     ] if isinstance(e, str)]
     kinds = [x["kind"] for x in sb.ledger()]
     if kinds != ["bob", "retro", "select", "bob", "select"]:
@@ -389,7 +391,8 @@ def case_usage_has_room(sb: Sandbox) -> list[str]:
         len(sb.calls("claude-usage")) != 2 and f"usage asked {len(sb.calls('claude-usage'))} times, want before the clerk and before the story",
         any(c["watchdog"] for c in sb.calls("claude-usage")) and "the usage question waits at the limit",
         [c["watchdog"] for c in runs] != ["", "1"] and f"watchdog {[c['watchdog'] for c in runs]}, want it on the story only",
-        runs[-1]["watchdog_wait"] != "10800000" and f"a run waits {runs[-1]['watchdog_wait']} ms at the limit, want 3 hours",
+        runs[-1]["watchdog_ms"] != ["10800000", "10800000", "600000"]
+        and f"a run waits {runs[-1]['watchdog_ms']} ms at the limit, want 3 hours, 3 hours and a look every 10 minutes",
         story_row.get("usage_before") != {"five_hour": 4, "seven_day": 21} and f"usage in the ledger {story_row.get('usage_before')}",
     ] if isinstance(e, str)]
 
@@ -416,12 +419,20 @@ def case_usage_dry_run(sb: Sandbox) -> list[str]:
     ] if isinstance(e, str)]
 
 
-def case_usage_waits_then_goes_on(sb: Sandbox) -> list[str]:
-    # A stub sleep: the wait itself is about 30 minutes.
-    write_exe(sb.tmp / "bin" / "sleep", '#!/bin/sh\necho "$1" >>"$STUB_LOG.sleep"\n')
-    r = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[68, 0.5, 21, 0.5], [68, 0.61, 21, 0.5]]")
+def stub_sleep(sb: Sandbox, then: str = "") -> None:
+    """The waits of these cases are half an hour; the stub notes them and returns."""
+    write_exe(sb.tmp / "bin" / "sleep", f'#!/bin/sh\necho "$1" >>"$STUB_LOG.sleep"\n{then}\n')
+
+
+def sleeps(sb: Sandbox) -> list[int]:
     log = Path(str(sb.log) + ".sleep")
-    slept = [int(x) for x in log.read_text().split()] if log.exists() else []
+    return [int(x) for x in log.read_text().split()] if log.exists() else []
+
+
+def case_usage_waits_then_goes_on(sb: Sandbox) -> list[str]:
+    stub_sleep(sb)
+    r = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[68, 0.5, 21, 0.5], [68, 0.61, 21, 0.5]]")
+    slept = sleeps(sb)
     return [e for e in [
         r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
         (len(slept) != 1 or not 1800 < slept[0] < 1920) and f"slept {slept}, want once, for 31 minutes",
@@ -437,6 +448,81 @@ def case_usage_full_before_the_second_story(sb: Sandbox) -> list[str]:
         kinds != [("bob", None), ("select", None), ("story", 12), ("throttle", 14)] and f"ledger {kinds}",
         not any("#14 not dispatched, no room in the Claude plan" in c for c in comments(sb)) and "the log does not name the story left out",
     ] if isinstance(e, str)]
+
+
+def case_usage_waits_add_up(sb: Sandbox) -> list[str]:
+    stub_sleep(sb)
+    r = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[68, 0.5, 21, 0.5]]")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        len(sleeps(sb)) != 1 and f"slept {sleeps(sb)}: a second wait of 31 minutes passes the 45 of one tick",
+        sb.calls("claude") and "a run started without room",
+    ] if isinstance(e, str)]
+
+
+def case_usage_pause_during_the_wait(sb: Sandbox) -> list[str]:
+    stub_sleep(sb, f'touch "{sb.config / "pause"}"')
+    r = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[68, 0.5, 21, 0.5], [68, 0.61, 21, 0.5]]")
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}: {r.stderr}",
+        sb.calls("claude") and "a run started although the owner paused",
+        "paused" not in str(sb.ledger()[-1].get("reason")) and f"last ledger line {sb.ledger()[-1]}",
+    ] if isinstance(e, str)]
+
+
+def case_usage_full_after_the_retro(sb: Sandbox) -> list[str]:
+    sb.set_env(f"RETRO_WEEKDAY={WEEKDAY}")
+    sb.run(STUB_PICKS="[12]", STUB_USAGE="[[4, 0.1, 21, 0.5], [95, 0.1, 21, 0.5]]")
+    kinds = [x["kind"] for x in sb.ledger()]
+    return [] if kinds == ["bob", "retro", "throttle"] else [f"ledger {kinds}, want no clerk after a retro that filled the plan"]
+
+
+def usage_event(windows: dict) -> str:
+    return json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "unifiedWindows": windows}})
+
+
+def case_usage_needs_both_windows(sb: Sandbox) -> list[str]:
+    soon = datetime.datetime.now().timestamp() + 3600
+    good, full = {"utilization": 0.04, "resetsAt": soon, "status": "allowed"}, {"utilization": 0.99, "resetsAt": soon, "status": "allowed"}
+    broken = {
+        "no week": {"five_hour": good},
+        "no 5 hours": {"seven_day": good},
+        "a week without a number": {"five_hour": good, "seven_day": {"resetsAt": soon}},
+        "an empty week": {"five_hour": good, "seven_day": None},
+        "a reset that is text": {"five_hour": good, "seven_day": {**good, "resetsAt": "soon"}},
+    }
+    errors = []
+    for name, windows in broken.items():
+        r = sb.run(STUB_PICKS="[12]", STUB_USAGE=json.dumps([usage_event(windows)]), USAGE_RETRY_SECONDS="0")
+        if r.returncode != 1 or "did not report the plan's usage for the" not in r.stderr:
+            errors.append(f"{name}: exit {r.returncode}, {r.stderr!r}")
+    alone = sb.run(STUB_PICKS="[12]", STUB_USAGE=json.dumps([usage_event({"five_hour": full})]))
+    if alone.returncode != 0 or sb.ledger()[-1]["kind"] != "throttle":
+        errors.append(f"5 hours without room and no week: exit {alone.returncode}, {sb.ledger()[-1]}")
+    return errors + (["a run started without both windows"] if sb.calls("claude") else [])
+
+
+def case_usage_says_why(sb: Sandbox) -> list[str]:
+    said = json.dumps({"type": "result", "subtype": "success", "is_error": True, "result": "OAuth session expired"})
+    r = sb.run(STUB_PICKS="[12]", STUB_USAGE=json.dumps([said]), USAGE_RETRY_SECONDS="0")
+    return [] if r.returncode == 1 and "Claude said: OAuth session expired" in r.stderr else [f"exit {r.returncode}: {r.stderr}"]
+
+
+def case_usage_question_never_waits(sb: Sandbox) -> list[str]:
+    sb.run("--dry-run", STUB_PICKS="[]", CLAUDE_CODE_RETRY_WATCHDOG="1")
+    asked = [c["watchdog"] for c in sb.calls("claude-usage")]
+    return [] if asked == [""] else [f"the usage question ran with the watchdog {asked}"]
+
+
+def case_usage_wrong_minutes(sb: Sandbox) -> list[str]:
+    stub_sleep(sb)
+    errors = []
+    for name, value in [("USAGE_MAX_WAIT_MINUTES", "45m"), ("USAGE_MAX_WAIT_MINUTES", "1.5"), ("USAGE_MAX_WAIT_MINUTES", "08"),
+                        ("USAGE_RUN_WAIT_MINUTES", "3h"), ("USAGE_RUN_WAIT_MINUTES", "0")]:
+        r = sb.run(STUB_PICKS="[12]", STUB_USAGE="[[68, 0.5, 21, 0.5]]", **{name: value})
+        if r.returncode != 1 or f"{name}={value} in tick.env is not a whole number" not in r.stderr:
+            errors.append(f"{name}={value}: exit {r.returncode}, {r.stderr!r}")
+    return errors + (["slept or ran with a wrong setting"] if sleeps(sb) or sb.calls("claude") else [])
 
 
 def case_usage_unreadable(sb: Sandbox) -> list[str]:
@@ -470,7 +556,9 @@ def case_usage_judge(_: Sandbox) -> list[str]:
 
     rejected = json.dumps({"type": "rate_limit_event", "rate_limit_info": {
         "status": "rejected", "rateLimitType": "seven_day_sonnet", "resetsAt": now + 3600}})
+    unified = usage_event({"five_hour": {"utilization": 0.4, "resetsAt": now + 60, "status": "rejected"}})
     wants = [
+        ("a window that is refused counts as full", gate.windows_from(unified), {"five_hour": gate.Window(100, now + 60)}),
         ("on the line of the 5 hours", room("five_hour", 65, 0.5), (True, 0)),
         ("above it: room when the line catches up", room("five_hour", 68, 0.5), (False, 30 * 60 + 60)),
         ("above the last line: room at the reset", room("five_hour", 85, 0.8), (False, 3600 + 60)),
@@ -485,12 +573,13 @@ def case_usage_judge(_: Sandbox) -> list[str]:
 
 
 def case_usage_wrong_setting(sb: Sandbox) -> list[str]:
-    sb.set_env("USAGE_5H_START=90")
-    r = sb.run(STUB_PICKS="[12]")
-    return [e for e in [
-        r.returncode != 1 and f"exit {r.returncode}, want 1",
-        "must start below where they stop" not in r.stderr and f"no reason: {r.stderr}",
-    ] if isinstance(e, str)]
+    errors = []
+    for name, value, reason in [("USAGE_5H_START", "90", "must start below where they stop"), ("USAGE_WEEK_STOP", "900", "is not between 0 and 100"),
+                                ("USAGE_WEEK_START", "-1", "is not between 0 and 100"), ("USAGE_5H_STOP", "80%", "is not a number")]:
+        r = sb.run(STUB_PICKS="[12]", USAGE_RETRY_SECONDS="0", **{name: value})
+        if r.returncode != 1 or reason not in r.stderr:
+            errors.append(f"{name}={value}: exit {r.returncode}, {r.stderr!r}")
+    return errors + (["a run started with a wrong setting"] if sb.calls("claude") else [])
 
 
 RENDER_STUB = r"""#!/usr/bin/env python3
@@ -1048,6 +1137,13 @@ CASES = [
     ("a dry run says there is no room and leaves no trace", case_usage_dry_run, {}),
     ("a short wait ends and the tick goes on", case_usage_waits_then_goes_on, {}),
     ("a plan that fills up holds the second story", case_usage_full_before_the_second_story, {}),
+    ("the waits of one tick add up", case_usage_waits_add_up, {}),
+    ("a pause during the wait holds", case_usage_pause_during_the_wait, {}),
+    ("a retro that fills the plan leaves the clerk for later", case_usage_full_after_the_retro, {}),
+    ("room needs the 5 hours and the week", case_usage_needs_both_windows, {}),
+    ("the stop says what Claude said", case_usage_says_why, {}),
+    ("the usage question never waits at a limit", case_usage_question_never_waits, {}),
+    ("minutes that are no whole number stop the tick", case_usage_wrong_minutes, {}),
     ("usage that cannot be read stops the tick", case_usage_unreadable, {}),
     ("USAGE_CHECK=0 asks nothing", case_usage_off, {}),
     ("the lines give room, a wait or the reset", case_usage_judge, {}),
