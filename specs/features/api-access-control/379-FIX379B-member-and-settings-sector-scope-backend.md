@@ -3,7 +3,7 @@ issue: 379
 story: FIX379B
 title: "Admins manage members and sector settings only in their own area"
 platform: backend
-status: pending
+status: completed
 depends_on: [254]
 touches: [backend/src/main/kotlin/com/munserv/admin/api, backend/src/main/kotlin/com/munserv/auth, backend/src/main/kotlin/com/munserv/sectors, specs/contracts/openapi.json, domain/admin-role.md]
 ui: false

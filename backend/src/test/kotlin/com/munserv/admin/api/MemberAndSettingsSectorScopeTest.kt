@@ -268,6 +268,12 @@ class MemberAndSettingsSectorScopeTest {
     fun `should answer 403 and change nothing when a sector role acts on another sector`() {
         assertMemberCallsRefused(adminToken(sectorAdmin), otherSector)
         assertSettingsCallsRefused(adminToken(sectorChief), otherSector)
+        assertForbidden(
+            SECTOR_MESSAGE,
+            mockMvc.get("/api/v1/admin/members?sectorId=$otherSector&status=bogus") {
+                header("Authorization", "Bearer ${adminToken(sectorAdmin)}")
+            },
+        )
     }
 
     @Test

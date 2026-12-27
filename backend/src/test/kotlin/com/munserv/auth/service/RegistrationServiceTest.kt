@@ -61,7 +61,7 @@ class RegistrationServiceTest {
 
     @Nested
     inner class OutsideTheArea {
-        private val member = createTestMember(status = MemberStatus.PendingApproval)
+        private val member = createTestMember(status = MemberStatus.Active)
 
         @BeforeEach
         fun refuse() {
