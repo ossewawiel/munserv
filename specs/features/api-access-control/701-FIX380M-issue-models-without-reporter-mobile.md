@@ -1,5 +1,5 @@
 ---
-issue: 380
+issue: 701
 story: FIX380M
 title: "The app opens an issue whose response holds no reporter id"
 platform: mobile
@@ -18,11 +18,11 @@ files_changed: []
 tests_added: []
 ---
 
-# #380 · The app opens an issue whose response holds no reporter id (Mobile)
+# #701 · The app opens an issue whose response holds no reporter id (Mobile)
 
 Read `domain/README.md` and `domain/issue.md` first. This handoff is complete on its own. The evidence is in `379-sector-scope-reporter-and-inbox-investigation.md`; read it only if a step surprises you.
 
-This is the first of two handoffs for #380. It must merge **before** the backend half, FIX380B, stops sending `reporterId` to members. Write `Refs #380` in the PR body, not `Closes`.
+This is the phone half of #380, with its own issue so the factory can pick it up. It must merge **before** the backend half, FIX380B, stops sending `reporterId` to members. Write `Closes #701` and `Refs #380` in the PR body.
 
 ## Outcome
 The issue detail and verify screens work whether or not the backend sends `reporterId`; today a response without it fails to parse and the member sees an error.
