@@ -6,7 +6,7 @@ Issues: #379, #380, #381 · Investigated 2026-12-25 on `e50224f` · Platforms: b
 |---|---|---|
 | `379-FIX379B-member-and-settings-sector-scope-backend.md` | #379, members and settings | #254 |
 | `379-FIX379-ground-admin-sector-scope-backend.md` | #379, ground admins | #254, #267, FIX379B |
-| `380-FIX380M-issue-models-without-reporter-mobile.md` | #380, app | nothing |
+| `701-FIX380M-issue-models-without-reporter-mobile.md` | #701, app | nothing |
 | `380-FIX380B-reporter-id-admins-only-backend.md` | #380, API | #254, FIX380M |
 | `../ground-admin/381-ground-admin-application-approval-backend.md` | #381 | #267 (both halves), FIX379 |
 

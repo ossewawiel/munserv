@@ -4,7 +4,7 @@ story: FIX380B
 title: "Only admins receive the reporter's id"
 platform: backend
 status: pending
-depends_on: [254, FIX380M]
+depends_on: [254, 701]
 touches: [backend/src/main/kotlin/com/munserv/issues, backend/src/main/kotlin/com/munserv/photos, backend/src/main/kotlin/com/munserv/shared/security, specs/contracts/openapi.json, specs/contracts/types.md, domain/issue.md]
 ui: false
 user_facing: true
