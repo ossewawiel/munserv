@@ -15,6 +15,7 @@ import com.munserv.shared.api.forbiddenError
 import com.munserv.shared.api.paginate
 import com.munserv.shared.api.toPaginationInfo
 import com.munserv.shared.security.RequireRole
+import com.munserv.shared.security.isAdmin
 import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
@@ -219,6 +220,8 @@ class IssueController(
     fun getIssue(
         @Parameter(description = "Issue UUID", required = true)
         @PathVariable id: String,
+        @Parameter(hidden = true)
+        authentication: Authentication?,
     ): ResponseEntity<*> {
         val issueId = IssueId(UUID.fromString(id))
 
@@ -226,7 +229,9 @@ class IssueController(
             is IssueResult.Success -> {
                 val photoUrls = photoService.getPhotoUrls(issueId)
                 val stateHistory = issueService.getStateHistory(issueId).map { it.toResponse() }
-                ResponseEntity.ok(result.issue.toDetailResponse(photoUrls, stateHistory))
+                ResponseEntity.ok(
+                    result.issue.toDetailResponse(photoUrls, stateHistory, showReporter = authentication.isAdmin()),
+                )
             }
 
             is IssueResult.NotFound -> {
@@ -391,7 +396,7 @@ class IssueController(
             is IssueResult.Success -> {
                 val photoUrls = photoService.getPhotoUrls(issueId)
                 val stateHistory = issueService.getStateHistory(issueId).map { it.toResponse() }
-                ResponseEntity.ok(result.issue.toDetailResponse(photoUrls, stateHistory))
+                ResponseEntity.ok(result.issue.toDetailResponse(photoUrls, stateHistory, showReporter = true))
             }
 
             is IssueResult.NotFound -> {

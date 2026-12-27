@@ -826,7 +826,7 @@
             "type" : "integer"
           },
           "reporterId" : {
-            "type" : "string"
+            "type" : [ "null", "string" ]
           },
           "sectorId" : {
             "type" : "string"

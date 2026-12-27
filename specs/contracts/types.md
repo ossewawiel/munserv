@@ -24,7 +24,7 @@
 | typeId | IssueTypeId | Category |
 | location | GeoPoint | lat/lng |
 | photos | Photo[] | max 5 |
-| reporterId | MemberId | Who reported |
+| reporterId | MemberId? | Admins only; left out for members |
 | sectorId | SectorId | Where located |
 | heat | number | Priority score |
 | createdAt | DateTime | ISO 8601 |

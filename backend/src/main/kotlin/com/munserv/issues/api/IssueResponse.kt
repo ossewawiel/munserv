@@ -30,7 +30,7 @@ data class IssueDetailResponse(
     val photoUrls: List<String>,
     val stateHistory: List<StateHistoryEntryResponse>,
     val sectorId: String,
-    val reporterId: String,
+    val reporterId: String?,
     val reportCount: Int,
     val createdAt: String,
     val updatedAt: String,
@@ -88,6 +88,7 @@ fun Issue.toSummaryResponse(thumbnailUrl: String? = null) =
 fun Issue.toDetailResponse(
     photoUrls: List<String> = emptyList(),
     stateHistory: List<StateHistoryEntryResponse> = emptyList(),
+    showReporter: Boolean = false,
 ) = IssueDetailResponse(
     id = id.value.toString(),
     type = type.toApiString(),
@@ -99,7 +100,7 @@ fun Issue.toDetailResponse(
     photoUrls = photoUrls,
     stateHistory = stateHistory,
     sectorId = sectorId.value.toString(),
-    reporterId = reporterId.value.toString(),
+    reporterId = reporterId.value.toString().takeIf { showReporter },
     reportCount = reportCount,
     createdAt = createdAt.toString(),
     updatedAt = updatedAt.toString(),
