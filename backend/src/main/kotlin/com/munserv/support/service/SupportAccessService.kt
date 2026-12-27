@@ -4,6 +4,7 @@ import com.munserv.admin.domain.AdminRole
 import com.munserv.admin.repository.AdminRepository
 import com.munserv.audit.domain.AuditActorType
 import com.munserv.audit.service.AuditService
+import com.munserv.bootstrap.config.BootstrapConfig
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.PodId
 import com.munserv.support.domain.SupportGrant
@@ -27,6 +28,7 @@ class SupportAccessService(
     private val supportGrantRepository: SupportGrantRepository,
     private val adminRepository: AdminRepository,
     private val auditService: AuditService,
+    private val bootstrapConfig: BootstrapConfig,
     private val clock: Clock = Clock.systemUTC(),
 ) {
     /**
@@ -227,6 +229,26 @@ class SupportAccessService(
 
         supportGrantRepository.save(grant.withActivity(now))
         return true
+    }
+
+    /**
+     * Write the audit entry for one change request made under a grant. Not throttled, unlike
+     * [recordActivity]: every change is recorded.
+     */
+    fun auditActivity(
+        grant: SupportGrant,
+        method: String,
+        path: String,
+        status: Int,
+    ) {
+        auditService.logSupportAccessActivity(
+            bootstrapConfig.email ?: "unknown",
+            grant.id.value,
+            grant.podId,
+            method,
+            path,
+            status,
+        )
     }
 
     /**
