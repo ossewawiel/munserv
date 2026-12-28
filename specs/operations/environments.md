@@ -28,14 +28,14 @@ The `showcase` stack (web on :4000, API on :8090) and the eyeball stack are desc
 
 ## Environment variables
 
-The backend reads them from `backend/src/main/resources/application.yml`. Every one has a development default. The full list, with the mail, bootstrap, photo store and link variables, is in `infrastructure/CLAUDE.md`.
+The backend reads them from `backend/src/main/resources/application.yml`. Every one has a development default; that of `JWT_SECRET` is a development value in the local profile, and outside it the app does not start without one (32 bytes or more). The full list, with the mail, bootstrap, photo store and link variables, is in `infrastructure/CLAUDE.md`.
 
 ### Backend
 ```
 DB_URL=jdbc:postgresql://localhost:5435/munserv_dev
 DB_USER=munserv
 DB_PASSWORD=munserv_dev
-JWT_SECRET=<dev value in application.yml; set your own outside local>
+JWT_SECRET=<development value in the local profile; outside it the app does not start without one (32 bytes or more)>
 SMTP_HOST=localhost
 SMTP_PORT=587
 ```

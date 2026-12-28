@@ -1,4 +1,7 @@
 # Test environment configuration
 # Database: provided by Testcontainers (PostGIS) via TestContainersConfig + @ServiceConnection.
 # Requires a running Docker daemon. No local docker-compose database is needed for tests.
+munserv:
+  jwt:
+    secret: test-only-token-secret-of-32-bytes-or-more
 spring:

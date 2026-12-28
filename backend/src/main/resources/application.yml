@@ -56,17 +56,9 @@ munserv:
   cors:
     # Comma-separated Spring origin patterns allowed to call /api/**; a pod sets its own.
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:}"
-
-jwt:
-  secret: ${JWT_SECRET:dev-secret-key-change-in-production-must-be-at-least-256-bits}
-  access-token-expiry: 86400000    # 24 hours in milliseconds
-  refresh-token-expiry: 7776000000 # 90 days in milliseconds
-  temp-token-expiry: 600000        # 10 minutes in milliseconds
-
-otp:
-  expiry-seconds: 300  # 5 minutes
-  length: 6
-  log-to-console: true  # Development only - log OTP instead of sending SMS
+  jwt:
+    # Signs the login tokens, at least 32 bytes. No default: a pod must set its own.
+    secret: ${JWT_SECRET}
 
 logging:
   level:
@@ -91,3 +83,5 @@ munserv:
   cors:
     # The console adds the LAN origin of a remote eyeball through CORS_ALLOWED_ORIGIN_PATTERNS.
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}"
+  jwt:
+    secret: ${JWT_SECRET:local-development-only-token-secret-not-for-a-pod}
