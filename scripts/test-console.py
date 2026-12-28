@@ -34,6 +34,9 @@ from console.config import Config  # noqa: E402
 from console.pipeline import classify_pr  # noqa: E402
 from console.server import Handler  # noqa: E402
 
+# The tests describe a Linux machine; the ones about WSL set this themselves.
+os.environ.pop("WSL_DISTRO_NAME", None)
+
 _spec = importlib.util.spec_from_file_location("showcase_cli", Path(__file__).resolve().parent / "showcase.py")
 showcase_cli = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(showcase_cli)
@@ -1628,6 +1631,8 @@ class _RemoteTestCase(unittest.TestCase):
             patch("console.network.lan_ip", return_value="192.168.1.42"),
             patch("console.remote.socket.gethostname", return_value="sagan"),
             patch("console.network.detect_active_firewall", return_value="ufw"),
+            # the machine that hosts the demo has this file
+            patch.object(showcase, "cfg", return_value={**showcase.cfg(), "public_host_file": self.tmp / "none"}),
         ]
         for patcher in patchers:
             patcher.start()
