@@ -142,6 +142,9 @@ to the same path without it) or an `X-Console-Token` header, else 403. The token
 start in `remote.token_file` (mode 0600) and never changes, so a bookmark keeps working. The web
 client calls `/api/v1` on its own origin and the Vite proxy forwards it to the backend; handoff
 `localhost` URLs are shown with the machine's address on the Eyeball page, handoffs are not edited.
+On WSL a container's call arrives from 127.0.0.1 too, so there loopback needs the token as well, in both
+modes, and local mode is the default. The TUI and `scripts/showcase.py` read the token file; a browser
+uses the link that the console prints.
 Security trade-offs: `specs/architecture/decisions/007-remote-eyeball.md`.
 
 First-time setup, once:
@@ -184,7 +187,7 @@ in `start_timeout` fails the run with its last log line.
 
 ## Showcase stack
 
-`showcase.py` runs a second copy of `origin/master` for demos: worktree `../<name>-demo` (detached, only follows `origin/master`), its own database, `java -jar` backend on 8090 and `vite preview` web on 4000. API: `POST /api/showcase/update|build|start|stop|reset|check`; `/api/state` carries a `showcase` block (SHA, built SHA, master SHA) and `/api/remote` the demo links and firewall command. The `demo-backend`, `demo-web` and `demo-build` rows in `services.yaml` give it health dots and logs; `demo-build` holds the build log. `showcase_reset.py` empties the database, the photos, the mail and the logs, seeds again and fails when an email address outside `example.com`, `munserv.local` or `pending-migration.local` is left; its log is `demo-reset`. When the file `showcase.public_host_file` (default `~/.config/<name>/showcase-host`) holds a host name, every showcase link uses it and the build ends with a debug APK for that host, served at `/munserv-demo.apk`; `infrastructure/docs/demo-vpn.md` has the owner's steps. `showcase_mail.py` starts the showcase's own Mailpit with it and makes the password of its page; `/api/remote` gives that login to a caller on this machine only. The TUI binds `u`, `b`, `d`, `e`, and `z` pressed twice for the reset.
+`showcase.py` runs a second copy of `origin/master` for demos: worktree `../<name>-demo` (detached, only follows `origin/master`), its own database server (`showcase-db`, 5436), `java -jar` backend on 8090 and `vite preview` web on 4000. API: `POST /api/showcase/update|build|start|stop|reset|check`; `/api/state` carries a `showcase` block (SHA, built SHA, master SHA) and `/api/remote` the demo links and firewall command. The `demo-backend`, `demo-web` and `demo-build` rows in `services.yaml` give it health dots and logs; `demo-build` holds the build log. `showcase_reset.py` empties the database, the photos, the mail and the logs, seeds again and fails when an email address outside `example.com`, `munserv.local` or `pending-migration.local` is left; its log is `demo-reset`. When the file `showcase.public_host_file` (default `~/.config/<name>/showcase-host`) holds a host name, every showcase link uses it and the build ends with a debug APK for that host, served at `/munserv-demo.apk`; `infrastructure/docs/demo-vpn.md` has the owner's steps. `showcase_mail.py` starts the showcase's own Mailpit with it and makes the password of its page; `/api/remote` gives that login to a caller on this machine only. The TUI binds `u`, `b`, `d`, `e`, and `z` pressed twice for the reset.
 
 ### Phone over wireless debugging
 

@@ -37,14 +37,19 @@ The owner starts the showcase on the PC with one command, and a phone reaches it
 
 ## Acceptance criteria
 - [ ] AC1 The showcase builds, starts, seeds, resets and stops in Ubuntu from a checkout of its own, never from the factory's checkout.
-- [ ] AC2 One command starts it and one stops it, without systemd. Start also brings up `munserv-db` and `munserv-photos` when they are down. Stop ends the showcase's processes, `munserv-mail-demo`, `munserv-tunnel` and `munserv-tunnel-door`, and leaves the two that development shares.
+- [ ] AC2 One command starts it and one stops it, without systemd. Start also brings up `munserv-db-demo` and `munserv-photos` when they are down. Stop ends the showcase's processes, `munserv-db-demo`, `munserv-mail-demo`, `munserv-tunnel` and `munserv-tunnel-door`, and leaves the photo store, which development shares.
 - [ ] AC3 From the door's container, `showcase.munserv.internal` answers on 4000, 8090 and 8027 and refuses 3999. A container that calls `host.docker.internal:3999` gets nothing from the console without its token.
 - [ ] AC4 `demo-vpn.md`, `push.md` and `infrastructure/CLAUDE.md` give the commands for the PC. Nothing in them names the laptop. The step to copy files between machines is gone.
 - [ ] AC5 The guide says that the PC must be on and awake during a demo. Nothing changes the PC's sleep settings.
-- [ ] AC6 A factory run and the showcase do not share a port, a checkout or a database: the showcase uses `munserv_demo` in the shared server, the factory's tests start servers of their own.
+- [ ] AC6 A factory run and the showcase do not share a port, a checkout or a database: the showcase has a database server of its own, and the factory's tests start theirs.
 
 ## Contract
 None of the product API. The showcase keeps its ports: 4000 site, 8090 backend, 8027 mail page. Its private name stays `showcase.munserv.internal`.
+
+Decided while building, 2026-12-28:
+- The showcase gets its own database server, `showcase-db` on 5436. The PC holds an old development database (`munserv-db`, PostgreSQL 15) whose volume the current compose file would hand to PostgreSQL 18.
+- The start command stays open instead of leaving processes behind, because nothing promises that WSL keeps running when its last window closes.
+- On WSL a port with no listener lets a call time out. The console now checks its ports at the same time; one after another took 30 seconds.
 
 ## Steps
 1. Clone the repository to its own folder in Ubuntu and start the showcase by hand. Write down what fails.
