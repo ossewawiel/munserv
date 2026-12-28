@@ -1,11 +1,19 @@
 package com.munserv.auth.service
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.munserv.auth.domain.PhoneNumber
+import io.kotest.inspectors.forAll
+import io.kotest.inspectors.forOne
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldHaveLength
 import io.kotest.matchers.string.shouldMatch
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -19,6 +27,43 @@ class OtpServiceTest {
     fun setup() {
         clock = Clock.fixed(Instant.parse("2026-01-05T10:00:00Z"), ZoneOffset.UTC)
         otpService = OtpService(clock = clock, otpTtl = Duration.ofMinutes(5))
+    }
+
+    private fun loggedBy(action: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger(OtpService::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            action()
+        } finally {
+            logger.detachAppender(appender)
+        }
+        return appender.list.map { it.formattedMessage }
+    }
+
+    @Test
+    fun `should not log the code when code logging is off`() {
+        val phone = PhoneNumber.fromString("+27821234567")
+        var code = ""
+
+        val messages = loggedBy { code = otpService.generate(phone) }
+
+        messages.forAll {
+            it shouldNotContain code
+            it shouldNotContain phone.value
+        }
+        messages.forOne { it shouldContain phone.masked() }
+    }
+
+    @Test
+    fun `should log the code when code logging is on`() {
+        val loggingService = OtpService(clock = clock, otpTtl = Duration.ofMinutes(5), logCodes = true)
+        val phone = PhoneNumber.fromString("+27821234567")
+        var code = ""
+
+        val messages = loggedBy { code = loggingService.generate(phone) }
+
+        messages shouldBe listOf("OTP for ${phone.masked()}: $code")
     }
 
     @Test
