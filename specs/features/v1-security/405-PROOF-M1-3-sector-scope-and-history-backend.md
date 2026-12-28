@@ -3,7 +3,7 @@ issue: 405
 story: PROOF-M1-3
 title: "Prove exit M1-3: other sectors are refused, and verification outcomes leave a record"
 platform: backend
-status: blocked
+status: completed
 depends_on: [254, 255, 257, 379]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv/integration]
 ui: false

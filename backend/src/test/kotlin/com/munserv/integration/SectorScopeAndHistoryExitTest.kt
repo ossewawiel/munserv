@@ -363,7 +363,7 @@ class SectorScopeAndHistoryExitTest {
         if (route.changesRows) snapshot() shouldNotBe before
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName}[{index}]")
     @EnumSource
     fun `should answer 403 and change nothing when the admin is of another sector`(route: Route) {
         assertRefusedOutsideAndAllowedInside(
@@ -373,7 +373,7 @@ class SectorScopeAndHistoryExitTest {
         )
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName}[{index}]")
     @EnumSource
     fun `should answer 403 and change nothing when the sector is outside the admin's ward`(route: Route) {
         assertRefusedOutsideAndAllowedInside(
@@ -443,7 +443,7 @@ class SectorScopeAndHistoryExitTest {
         return history(issue) - before.toSet()
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName}[{index}]")
     @CsvSource("existence,confirmed,confirmed", "existence,not_found,rejected", "fix,not_fixed,reopened")
     fun `should write one history row that names the ground admin when an outcome changes the state`(
         type: String,
@@ -466,7 +466,7 @@ class SectorScopeAndHistoryExitTest {
             )
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName}[{index}]")
     @CsvSource("existence,cannot_verify,reported", "fix,cannot_verify,fixed", "fix,confirmed,fixed")
     fun `should write no history row when an outcome leaves the state alone`(
         type: String,
