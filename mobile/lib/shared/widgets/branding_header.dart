@@ -45,12 +45,9 @@ class BrandingHeader extends StatelessWidget {
             // Tagline
             Text(
               l10n.appTagline,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-                letterSpacing: 0.5,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: Colors.white),
             ),
           ],
         ),

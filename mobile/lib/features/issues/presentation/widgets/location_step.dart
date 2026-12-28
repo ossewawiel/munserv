@@ -73,7 +73,7 @@ class _LocationStepState extends State<LocationStep> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Confirm Location', style: theme.textTheme.titleLarge),
+          Text('Confirm Location', style: theme.textTheme.headlineMedium),
           const SizedBox(height: Spacing.sm),
           Text(
             'We\'ll use your current location. You can adjust if needed.',
