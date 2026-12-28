@@ -10,9 +10,7 @@
 | Photo store | `versity/versitygw:v1.9.0` | 9010 | S3 store for photos; localhost only. A folder under `/data` is a bucket: `munserv-dev`, and `munserv-demo` for the showcase. It starts with the photos of `backend/uploads` |
 | OpenTelemetry collector | `otel/opentelemetry-collector-contrib:0.141.0` | 4318 (OTLP/HTTP) | Profile `telemetry`; localhost only; writes `infrastructure/telemetry/data/metrics.jsonl` and `logs.jsonl` (gitignored); see Cost meter below |
 
-Ports 1025, 5432, 5433, 5434, 6379 and 8025 belong to other projects on the dev machine; do not reuse them.
-
-`python3 scripts/dev-seed.py` adds the accounts Flyway does not seed (a second member, a ground admin, a pending verification) through the API; it needs the mailpit profile. The accounts are listed in `scripts/console/accounts.yaml`.
+Ports 1025, 5432, 5433, 5434, 6379 and 8025 belong to other projects on the dev machine; do not reuse them. `python3 scripts/dev-seed.py` adds the accounts Flyway does not seed (a second member, a ground admin, a pending verification) through the API; it needs the mailpit profile. The accounts are listed in `scripts/console/accounts.yaml`.
 
 Read Mailpit through its API, or open its page on the PC:
 
