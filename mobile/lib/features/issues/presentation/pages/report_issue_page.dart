@@ -349,7 +349,7 @@ class _PhotoStepState extends State<_PhotoStep> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Take a Photo', style: theme.textTheme.titleLarge),
+          Text('Take a Photo', style: theme.textTheme.headlineMedium),
           const SizedBox(height: Spacing.sm),
           Text(
             'Capture a clear photo of the issue. You can add up to 5 photos.',
@@ -554,7 +554,7 @@ class _TypeStep extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('What type of issue?', style: theme.textTheme.titleLarge),
+          Text('What type of issue?', style: theme.textTheme.headlineMedium),
           const SizedBox(height: Spacing.sm),
           Text(
             'Select the category that best describes the problem.',
@@ -611,7 +611,6 @@ class _TypeOption extends StatelessWidget {
           type.displayName,
           style: theme.textTheme.titleSmall?.copyWith(
             color: isSelected ? visuals.color : theme.colorScheme.onSurface,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
         trailing: isSelected
@@ -647,7 +646,7 @@ class _ReviewStep extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Review & Submit', style: theme.textTheme.titleLarge),
+          Text('Review & Submit', style: theme.textTheme.headlineMedium),
           const SizedBox(height: Spacing.sm),
           Text(
             'Check your report details before submitting.',

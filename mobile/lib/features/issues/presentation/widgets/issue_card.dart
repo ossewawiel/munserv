@@ -114,9 +114,7 @@ class IssueCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             issue.type.displayName,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: theme.textTheme.titleSmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
