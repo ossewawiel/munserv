@@ -2136,6 +2136,20 @@ class CostAggregateTests(unittest.TestCase):
         self.assertEqual(snapshot["agent"], [])
 
 
+class ProbeAllTests(unittest.TestCase):
+    def test_slow_checks_run_at_the_same_time_and_manual_services_are_not_checked(self) -> None:
+        meeting = threading.Barrier(3, timeout=5)  # breaks unless all three checks are under way together
+
+        def check(health: str) -> bool:
+            meeting.wait()
+            return health == "tcp:2"
+
+        cfg = {"a": {"health": "tcp:1"}, "b": {"health": "tcp:2"}, "c": {"health": "tcp:3"}, "m": {"manual": True}}
+        with patch.object(services, "health_ok", side_effect=check):
+            self.assertEqual(services.probe_all(cfg), {"a": False, "b": True, "c": False})
+        self.assertEqual(services.probe_all({}), {})
+
+
 class ShowcaseBusyHttpTests(_ServerTestCase):
     def test_nothing_pulls_the_showcase_away_under_a_reset(self) -> None:
         services._jobs.clear()
