@@ -20,7 +20,8 @@ Phase 5 waits for no screen: a proof starts when its own `depends_on` issues are
 | B17 #396 | B16 | Both edit `application.yml` |
 | B18 #397 | B16, B17 | `application.yml` and `application-test.yml` |
 | B19 #398 | nothing | |
-| B20 #399 | B19, #255, FIX380B | The EXIF library; the migration number; `isAdmin()` and `PhotoController` |
+| FIX726 #726 | B19 | It mends how `PhotoRewriter` reads a file |
+| B20 #399 | B19, FIX726, #255, FIX380B | The EXIF library and the safe way to read with it; the migration number; `isAdmin()` and `PhotoController` |
 | M10 #400 | nothing | |
 | W34 #401 | B18, a canvas | The `429` body |
 | W35 #402 | B20, a canvas | The `check` field |
