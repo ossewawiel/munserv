@@ -27,7 +27,7 @@ class PodLogoService(
             return PodLogoResult.ValidationError(validationResult.errors)
         }
 
-        return when (val uploadResult = photoStorageService.store(file, PhotoId.generate())) {
+        return when (val uploadResult = photoStorageService.storeLogo(file, PhotoId.generate())) {
             is UploadResult.Success -> PodLogoResult.Success(uploadResult.url)
             is UploadResult.ValidationError -> PodLogoResult.ValidationError(uploadResult.errors)
             is UploadResult.StorageError -> PodLogoResult.StorageError(uploadResult.message)
