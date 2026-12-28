@@ -6,6 +6,7 @@ import '../../../shared/models/notification_settings.dart';
 import '../../../shared/models/verification.dart';
 import '../../../shared/providers/dio_provider.dart';
 import '../../../shared/utils/result.dart';
+import '../../issues/providers/issue_providers.dart';
 import '../data/verification_api.dart';
 import '../data/verification_repository.dart';
 
@@ -30,46 +31,6 @@ VerificationRepository verificationRepository(Ref ref) {
 }
 
 // =============================================================================
-// Pending Verifications
-// =============================================================================
-
-/// Pending verifications for current Ground Admin
-@Riverpod(keepAlive: true)
-class PendingVerificationsNotifier extends _$PendingVerificationsNotifier {
-  @override
-  Future<List<PendingVerification>> build() async {
-    final repository = ref.read(verificationRepositoryProvider);
-    final result = await repository.getPendingVerifications();
-
-    return switch (result) {
-      Success(:final data) => data,
-      Failure(:final error) => throw error,
-    };
-  }
-
-  Future<void> refresh() async {
-    state = const AsyncLoading();
-    try {
-      final repository = ref.read(verificationRepositoryProvider);
-      final result = await repository.getPendingVerifications();
-      state = AsyncData(switch (result) {
-        Success(:final data) => data,
-        Failure(:final error) => throw error,
-      });
-    } catch (e, st) {
-      state = AsyncError(e, st);
-    }
-  }
-}
-
-/// Count of pending verifications
-@riverpod
-int pendingVerificationCount(Ref ref) {
-  final verificationsAsync = ref.watch(pendingVerificationsProvider);
-  return verificationsAsync.value?.length ?? 0;
-}
-
-// =============================================================================
 // Verification Submission
 // =============================================================================
 
@@ -91,6 +52,11 @@ class VerificationSubmitStateSuccess extends VerificationSubmitState {
   const VerificationSubmitStateSuccess(this.verification);
 }
 
+/// No pending check matches the issue and the type, so nothing was sent
+class VerificationSubmitStateNotFound extends VerificationSubmitState {
+  const VerificationSubmitStateNotFound();
+}
+
 class VerificationSubmitStateError extends VerificationSubmitState {
   final String message;
   const VerificationSubmitStateError(this.message);
@@ -102,42 +68,57 @@ class VerificationSubmitNotifier extends _$VerificationSubmitNotifier {
   @override
   VerificationSubmitState build() => const VerificationSubmitStateIdle();
 
-  /// Submit a verification result
-  Future<Result<IssueVerification>> submit({
+  /// Answer the pending check of this issue and this type
+  Future<void> submit({
     required String issueId,
-    required String verificationId,
-    required String result,
-    VerificationReason? reason,
+    required VerificationType type,
+    required VerificationAnswer answer,
     String? note,
     File? photo,
   }) async {
     state = const VerificationSubmitStateLoading();
 
     final repository = ref.read(verificationRepositoryProvider);
-    final submitResult = await repository.submitVerification(
-      issueId: issueId,
-      verificationId: verificationId,
-      result: result,
-      reason: reason?.name,
-      note: note,
-      photo: photo,
-    );
+    final pending = await repository.getPendingVerifications();
+    if (!ref.mounted) return;
 
-    if (ref.mounted) {
-      state = switch (submitResult) {
-        Success(:final data) => VerificationSubmitStateSuccess(data),
-        Failure(:final error) => VerificationSubmitStateError(
-          error.displayMessage,
-        ),
-      };
+    switch (pending) {
+      case Failure(:final error):
+        state = VerificationSubmitStateError(error.displayMessage);
+      case Success(:final data):
+        final check = data
+            .where(
+              (v) => v.issueId == issueId && v.verificationType == type.name,
+            )
+            .firstOrNull;
+        if (check == null) {
+          state = const VerificationSubmitStateNotFound();
+          return;
+        }
 
-      if (submitResult.isSuccess) {
-        // Refresh pending verifications list
-        ref.read(pendingVerificationsProvider.notifier).refresh();
-      }
+        final submitResult = await repository.submitVerification(
+          issueId: issueId,
+          verificationId: check.verificationId,
+          result: answer.result.toApiString(),
+          reason: answer.reason?.toApiString(),
+          note: note,
+          photo: photo,
+        );
+        if (!ref.mounted) return;
+
+        if (submitResult.isSuccess) {
+          ref
+            ..invalidate(issueDetailProvider(issueId))
+            ..invalidate(issuesProvider)
+            ..invalidate(myIssuesProvider);
+        }
+        state = switch (submitResult) {
+          Success(:final data) => VerificationSubmitStateSuccess(data),
+          Failure(:final error) => VerificationSubmitStateError(
+            error.displayMessage,
+          ),
+        };
     }
-
-    return submitResult;
   }
 
   void reset() {

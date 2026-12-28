@@ -1,7 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'geo_point.dart';
-
 part 'verification.freezed.dart';
 part 'verification.g.dart';
 
@@ -15,6 +13,15 @@ enum VerificationReason {
   wrongLocation,
   @JsonValue('not_an_issue')
   notAnIssue;
+
+  /// Convert to API string (snake_case format)
+  String toApiString() => switch (this) {
+    busy => 'busy',
+    away => 'away',
+    cannotFind => 'cannot_find',
+    wrongLocation => 'wrong_location',
+    notAnIssue => 'not_an_issue',
+  };
 
   String get displayName => switch (this) {
     busy => 'I am busy right now',
@@ -35,6 +42,14 @@ enum VerificationResult {
   @JsonValue('cannot_verify')
   cannotVerify;
 
+  /// Convert to API string (snake_case format)
+  String toApiString() => switch (this) {
+    confirmed => 'confirmed',
+    notFound => 'not_found',
+    notFixed => 'not_fixed',
+    cannotVerify => 'cannot_verify',
+  };
+
   String get displayName => switch (this) {
     confirmed => 'Confirmed',
     notFound => 'Not Found',
@@ -54,6 +69,43 @@ enum VerificationType {
   };
 }
 
+/// What a Ground Admin says on site: a result and, when declining, a reason
+@freezed
+abstract class VerificationAnswer with _$VerificationAnswer {
+  const VerificationAnswer._();
+
+  const factory VerificationAnswer({
+    required VerificationResult result,
+    VerificationReason? reason,
+  }) = _VerificationAnswer;
+
+  static const confirmed = VerificationAnswer(
+    result: VerificationResult.confirmed,
+  );
+
+  /// The answers other than yes that a check of this type offers
+  static List<VerificationAnswer> noAnswers(VerificationType type) => [
+    if (type == VerificationType.fix)
+      const VerificationAnswer(result: VerificationResult.notFixed),
+    for (final reason in VerificationReason.values)
+      VerificationAnswer(result: _resultFor(type, reason), reason: reason),
+  ];
+
+  static VerificationResult _resultFor(
+    VerificationType type,
+    VerificationReason reason,
+  ) => switch ((type, reason)) {
+    (
+      VerificationType.existence,
+      VerificationReason.cannotFind || VerificationReason.notAnIssue,
+    ) =>
+      VerificationResult.notFound,
+    _ => VerificationResult.cannotVerify,
+  };
+
+  String get displayName => reason?.displayName ?? result.displayName;
+}
+
 /// A pending verification request for a Ground Admin
 @freezed
 abstract class PendingVerification with _$PendingVerification {
@@ -64,7 +116,8 @@ abstract class PendingVerification with _$PendingVerification {
     required String issueId,
     required String issueType,
     required String verificationType,
-    required GeoPoint location,
+    required double latitude,
+    required double longitude,
     required DateTime requestedAt,
     double? distance,
   }) = _PendingVerification;

@@ -12,11 +12,278 @@ part of 'verification.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$VerificationAnswer {
+
+ VerificationResult get result; VerificationReason? get reason;
+/// Create a copy of VerificationAnswer
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$VerificationAnswerCopyWith<VerificationAnswer> get copyWith => _$VerificationAnswerCopyWithImpl<VerificationAnswer>(this as VerificationAnswer, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as VerificationAnswer;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VerificationAnswer&&(identical(other.result, _this.result) || other.result == _this.result)&&(identical(other.reason, _this.reason) || other.reason == _this.reason));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as VerificationAnswer;
+  return Object.hash(runtimeType,_this.result,_this.reason);
+}
+
+@override
+String toString() {
+  final _this = this as VerificationAnswer;
+  return 'VerificationAnswer(result: ${_this.result}, reason: ${_this.reason})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $VerificationAnswerCopyWith<$Res>  {
+  factory $VerificationAnswerCopyWith(VerificationAnswer value, $Res Function(VerificationAnswer) _then) = _$VerificationAnswerCopyWithImpl;
+@useResult
+$Res call({
+ VerificationResult result, VerificationReason? reason
+});
+
+
+
+
+}
+/// @nodoc
+class _$VerificationAnswerCopyWithImpl<$Res>
+    implements $VerificationAnswerCopyWith<$Res> {
+  _$VerificationAnswerCopyWithImpl(this._self, this._then);
+
+  final VerificationAnswer _self;
+  final $Res Function(VerificationAnswer) _then;
+
+/// Create a copy of VerificationAnswer
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? result = null,Object? reason = freezed,}) {
+  return _then(VerificationAnswer(
+result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as VerificationResult,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as VerificationReason?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [VerificationAnswer].
+extension VerificationAnswerPatterns on VerificationAnswer {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _VerificationAnswer value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _VerificationAnswer() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _VerificationAnswer value)  $default,){
+final _that = this;
+switch (_that) {
+case _VerificationAnswer():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _VerificationAnswer value)?  $default,){
+final _that = this;
+switch (_that) {
+case _VerificationAnswer() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( VerificationResult result,  VerificationReason? reason)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _VerificationAnswer() when $default != null:
+return $default(_that.result,_that.reason);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( VerificationResult result,  VerificationReason? reason)  $default,) {final _that = this;
+switch (_that) {
+case _VerificationAnswer():
+return $default(_that.result,_that.reason);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( VerificationResult result,  VerificationReason? reason)?  $default,) {final _that = this;
+switch (_that) {
+case _VerificationAnswer() when $default != null:
+return $default(_that.result,_that.reason);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _VerificationAnswer extends VerificationAnswer {
+  const _VerificationAnswer({required this.result, this.reason}): super._();
+  
+
+@override final  VerificationResult result;
+@override final  VerificationReason? reason;
+
+/// Create a copy of VerificationAnswer
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$VerificationAnswerCopyWith<_VerificationAnswer> get copyWith => __$VerificationAnswerCopyWithImpl<_VerificationAnswer>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VerificationAnswer&&(identical(other.result, result) || other.result == result)&&(identical(other.reason, reason) || other.reason == reason));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,result,reason);
+}
+
+@override
+String toString() {
+    return 'VerificationAnswer(result: $result, reason: $reason)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$VerificationAnswerCopyWith<$Res> implements $VerificationAnswerCopyWith<$Res> {
+  factory _$VerificationAnswerCopyWith(_VerificationAnswer value, $Res Function(_VerificationAnswer) _then) = __$VerificationAnswerCopyWithImpl;
+@override @useResult
+$Res call({
+ VerificationResult result, VerificationReason? reason
+});
+
+
+
+
+}
+/// @nodoc
+class __$VerificationAnswerCopyWithImpl<$Res>
+    implements _$VerificationAnswerCopyWith<$Res> {
+  __$VerificationAnswerCopyWithImpl(this._self, this._then);
+
+  final _VerificationAnswer _self;
+  final $Res Function(_VerificationAnswer) _then;
+
+/// Create a copy of VerificationAnswer
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? result = null,Object? reason = freezed,}) {
+  return _then(_VerificationAnswer(
+result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as VerificationResult,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as VerificationReason?,
+  ));
+}
+
+
+}
+
 
 /// @nodoc
 mixin _$PendingVerification {
 
- String get verificationId; String get issueId; String get issueType; String get verificationType; GeoPoint get location; DateTime get requestedAt; double? get distance;
+ String get verificationId; String get issueId; String get issueType; String get verificationType; double get latitude; double get longitude; DateTime get requestedAt; double? get distance;
 /// Create a copy of PendingVerification
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +297,20 @@ $PendingVerificationCopyWith<PendingVerification> get copyWith => _$PendingVerif
 @override
 bool operator ==(Object other) {
   final _this = this as PendingVerification;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingVerification&&(identical(other.verificationId, _this.verificationId) || other.verificationId == _this.verificationId)&&(identical(other.issueId, _this.issueId) || other.issueId == _this.issueId)&&(identical(other.issueType, _this.issueType) || other.issueType == _this.issueType)&&(identical(other.verificationType, _this.verificationType) || other.verificationType == _this.verificationType)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.requestedAt, _this.requestedAt) || other.requestedAt == _this.requestedAt)&&(identical(other.distance, _this.distance) || other.distance == _this.distance));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingVerification&&(identical(other.verificationId, _this.verificationId) || other.verificationId == _this.verificationId)&&(identical(other.issueId, _this.issueId) || other.issueId == _this.issueId)&&(identical(other.issueType, _this.issueType) || other.issueType == _this.issueType)&&(identical(other.verificationType, _this.verificationType) || other.verificationType == _this.verificationType)&&(identical(other.latitude, _this.latitude) || other.latitude == _this.latitude)&&(identical(other.longitude, _this.longitude) || other.longitude == _this.longitude)&&(identical(other.requestedAt, _this.requestedAt) || other.requestedAt == _this.requestedAt)&&(identical(other.distance, _this.distance) || other.distance == _this.distance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PendingVerification;
-  return Object.hash(runtimeType,_this.verificationId,_this.issueId,_this.issueType,_this.verificationType,_this.location,_this.requestedAt,_this.distance);
+  return Object.hash(runtimeType,_this.verificationId,_this.issueId,_this.issueType,_this.verificationType,_this.latitude,_this.longitude,_this.requestedAt,_this.distance);
 }
 
 @override
 String toString() {
   final _this = this as PendingVerification;
-  return 'PendingVerification(verificationId: ${_this.verificationId}, issueId: ${_this.issueId}, issueType: ${_this.issueType}, verificationType: ${_this.verificationType}, location: ${_this.location}, requestedAt: ${_this.requestedAt}, distance: ${_this.distance})';
+  return 'PendingVerification(verificationId: ${_this.verificationId}, issueId: ${_this.issueId}, issueType: ${_this.issueType}, verificationType: ${_this.verificationType}, latitude: ${_this.latitude}, longitude: ${_this.longitude}, requestedAt: ${_this.requestedAt}, distance: ${_this.distance})';
 }
 
 
@@ -54,11 +321,11 @@ abstract mixin class $PendingVerificationCopyWith<$Res>  {
   factory $PendingVerificationCopyWith(PendingVerification value, $Res Function(PendingVerification) _then) = _$PendingVerificationCopyWithImpl;
 @useResult
 $Res call({
- String verificationId, String issueId, String issueType, String verificationType, GeoPoint location, DateTime requestedAt, double? distance
+ String verificationId, String issueId, String issueType, String verificationType, double latitude, double longitude, DateTime requestedAt, double? distance
 });
 
 
-$GeoPointCopyWith<$Res> get location;
+
 
 }
 /// @nodoc
@@ -71,28 +338,20 @@ class _$PendingVerificationCopyWithImpl<$Res>
 
 /// Create a copy of PendingVerification
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? verificationId = null,Object? issueId = null,Object? issueType = null,Object? verificationType = null,Object? location = null,Object? requestedAt = null,Object? distance = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? verificationId = null,Object? issueId = null,Object? issueType = null,Object? verificationType = null,Object? latitude = null,Object? longitude = null,Object? requestedAt = null,Object? distance = freezed,}) {
   return _then(PendingVerification(
 verificationId: null == verificationId ? _self.verificationId : verificationId // ignore: cast_nullable_to_non_nullable
 as String,issueId: null == issueId ? _self.issueId : issueId // ignore: cast_nullable_to_non_nullable
 as String,issueType: null == issueType ? _self.issueType : issueType // ignore: cast_nullable_to_non_nullable
 as String,verificationType: null == verificationType ? _self.verificationType : verificationType // ignore: cast_nullable_to_non_nullable
-as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
-as GeoPoint,requestedAt: null == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
+as String,latitude: null == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
+as double,longitude: null == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
+as double,requestedAt: null == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
 as double?,
   ));
 }
-/// Create a copy of PendingVerification
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$GeoPointCopyWith<$Res> get location {
-  
-  return $GeoPointCopyWith<$Res>(_self.location, (value) {
-    return _then(_self.copyWith(location: value));
-  });
-}
+
 }
 
 
@@ -174,10 +433,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String verificationId,  String issueId,  String issueType,  String verificationType,  GeoPoint location,  DateTime requestedAt,  double? distance)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String verificationId,  String issueId,  String issueType,  String verificationType,  double latitude,  double longitude,  DateTime requestedAt,  double? distance)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PendingVerification() when $default != null:
-return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verificationType,_that.location,_that.requestedAt,_that.distance);case _:
+return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verificationType,_that.latitude,_that.longitude,_that.requestedAt,_that.distance);case _:
   return orElse();
 
 }
@@ -195,10 +454,10 @@ return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verific
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String verificationId,  String issueId,  String issueType,  String verificationType,  GeoPoint location,  DateTime requestedAt,  double? distance)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String verificationId,  String issueId,  String issueType,  String verificationType,  double latitude,  double longitude,  DateTime requestedAt,  double? distance)  $default,) {final _that = this;
 switch (_that) {
 case _PendingVerification():
-return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verificationType,_that.location,_that.requestedAt,_that.distance);case _:
+return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verificationType,_that.latitude,_that.longitude,_that.requestedAt,_that.distance);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +474,10 @@ return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verific
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String verificationId,  String issueId,  String issueType,  String verificationType,  GeoPoint location,  DateTime requestedAt,  double? distance)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String verificationId,  String issueId,  String issueType,  String verificationType,  double latitude,  double longitude,  DateTime requestedAt,  double? distance)?  $default,) {final _that = this;
 switch (_that) {
 case _PendingVerification() when $default != null:
-return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verificationType,_that.location,_that.requestedAt,_that.distance);case _:
+return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verificationType,_that.latitude,_that.longitude,_that.requestedAt,_that.distance);case _:
   return null;
 
 }
@@ -230,14 +489,15 @@ return $default(_that.verificationId,_that.issueId,_that.issueType,_that.verific
 @JsonSerializable()
 
 class _PendingVerification extends PendingVerification {
-  const _PendingVerification({required this.verificationId, required this.issueId, required this.issueType, required this.verificationType, required this.location, required this.requestedAt, this.distance}): super._();
+  const _PendingVerification({required this.verificationId, required this.issueId, required this.issueType, required this.verificationType, required this.latitude, required this.longitude, required this.requestedAt, this.distance}): super._();
   factory _PendingVerification.fromJson(Map<String, dynamic> json) => _$PendingVerificationFromJson(json);
 
 @override final  String verificationId;
 @override final  String issueId;
 @override final  String issueType;
 @override final  String verificationType;
-@override final  GeoPoint location;
+@override final  double latitude;
+@override final  double longitude;
 @override final  DateTime requestedAt;
 @override final  double? distance;
 
@@ -254,18 +514,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PendingVerification&&(identical(other.verificationId, verificationId) || other.verificationId == verificationId)&&(identical(other.issueId, issueId) || other.issueId == issueId)&&(identical(other.issueType, issueType) || other.issueType == issueType)&&(identical(other.verificationType, verificationType) || other.verificationType == verificationType)&&(identical(other.location, location) || other.location == location)&&(identical(other.requestedAt, requestedAt) || other.requestedAt == requestedAt)&&(identical(other.distance, distance) || other.distance == distance));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PendingVerification&&(identical(other.verificationId, verificationId) || other.verificationId == verificationId)&&(identical(other.issueId, issueId) || other.issueId == issueId)&&(identical(other.issueType, issueType) || other.issueType == issueType)&&(identical(other.verificationType, verificationType) || other.verificationType == verificationType)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude)&&(identical(other.requestedAt, requestedAt) || other.requestedAt == requestedAt)&&(identical(other.distance, distance) || other.distance == distance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,verificationId,issueId,issueType,verificationType,location,requestedAt,distance);
+    return Object.hash(runtimeType,verificationId,issueId,issueType,verificationType,latitude,longitude,requestedAt,distance);
 }
 
 @override
 String toString() {
-    return 'PendingVerification(verificationId: $verificationId, issueId: $issueId, issueType: $issueType, verificationType: $verificationType, location: $location, requestedAt: $requestedAt, distance: $distance)';
+    return 'PendingVerification(verificationId: $verificationId, issueId: $issueId, issueType: $issueType, verificationType: $verificationType, latitude: $latitude, longitude: $longitude, requestedAt: $requestedAt, distance: $distance)';
 }
 
 
@@ -276,11 +536,11 @@ abstract mixin class _$PendingVerificationCopyWith<$Res> implements $PendingVeri
   factory _$PendingVerificationCopyWith(_PendingVerification value, $Res Function(_PendingVerification) _then) = __$PendingVerificationCopyWithImpl;
 @override @useResult
 $Res call({
- String verificationId, String issueId, String issueType, String verificationType, GeoPoint location, DateTime requestedAt, double? distance
+ String verificationId, String issueId, String issueType, String verificationType, double latitude, double longitude, DateTime requestedAt, double? distance
 });
 
 
-@override $GeoPointCopyWith<$Res> get location;
+
 
 }
 /// @nodoc
@@ -293,29 +553,21 @@ class __$PendingVerificationCopyWithImpl<$Res>
 
 /// Create a copy of PendingVerification
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? verificationId = null,Object? issueId = null,Object? issueType = null,Object? verificationType = null,Object? location = null,Object? requestedAt = null,Object? distance = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? verificationId = null,Object? issueId = null,Object? issueType = null,Object? verificationType = null,Object? latitude = null,Object? longitude = null,Object? requestedAt = null,Object? distance = freezed,}) {
   return _then(_PendingVerification(
 verificationId: null == verificationId ? _self.verificationId : verificationId // ignore: cast_nullable_to_non_nullable
 as String,issueId: null == issueId ? _self.issueId : issueId // ignore: cast_nullable_to_non_nullable
 as String,issueType: null == issueType ? _self.issueType : issueType // ignore: cast_nullable_to_non_nullable
 as String,verificationType: null == verificationType ? _self.verificationType : verificationType // ignore: cast_nullable_to_non_nullable
-as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
-as GeoPoint,requestedAt: null == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
+as String,latitude: null == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
+as double,longitude: null == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
+as double,requestedAt: null == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
 as double?,
   ));
 }
 
-/// Create a copy of PendingVerification
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$GeoPointCopyWith<$Res> get location {
-  
-  return $GeoPointCopyWith<$Res>(_self.location, (value) {
-    return _then(_self.copyWith(location: value));
-  });
-}
+
 }
 
 

@@ -207,7 +207,7 @@ concepts:
       kotlin: [com.munserv.verification.domain.IssueVerification, com.munserv.verification.domain.VerificationType, com.munserv.verification.domain.VerificationStatus, com.munserv.verification.domain.VerificationOutcome, com.munserv.shared.enums.VerificationReason, com.munserv.shared.enums.VerificationMode, com.munserv.verification.domain.IssueVerificationId]
       db: { tables: [issue_verifications], enums: [verification_mode, verification_reason] }
       typescript: [IssueVerification, VerificationType, VerificationStatus, VerificationResult, VerificationReason, VerificationMode]
-      dart: [VerificationType, VerificationResult, VerificationReason]
+      dart: [VerificationType, VerificationResult, VerificationReason, VerificationAnswer]
     values:
       verification_type: [existence, fix]
       verification_status: [pending, completed, expired]

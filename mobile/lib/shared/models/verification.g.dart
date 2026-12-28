@@ -12,7 +12,8 @@ _PendingVerification _$PendingVerificationFromJson(Map<String, dynamic> json) =>
       issueId: json['issueId'] as String,
       issueType: json['issueType'] as String,
       verificationType: json['verificationType'] as String,
-      location: GeoPoint.fromJson(json['location'] as Map<String, dynamic>),
+      latitude: (json['latitude'] as num).toDouble(),
+      longitude: (json['longitude'] as num).toDouble(),
       requestedAt: DateTime.parse(json['requestedAt'] as String),
       distance: (json['distance'] as num?)?.toDouble(),
     );
@@ -24,7 +25,8 @@ Map<String, dynamic> _$PendingVerificationToJson(
   'issueId': instance.issueId,
   'issueType': instance.issueType,
   'verificationType': instance.verificationType,
-  'location': instance.location.toJson(),
+  'latitude': instance.latitude,
+  'longitude': instance.longitude,
   'requestedAt': instance.requestedAt.toIso8601String(),
   'distance': instance.distance,
 };
