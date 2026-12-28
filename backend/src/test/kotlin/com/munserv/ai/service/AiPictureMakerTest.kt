@@ -14,13 +14,19 @@ class AiPictureMakerTest {
     private val maker = AiPictureMaker()
 
     @Test
-    fun `should scale a 4000x3000 photo to 1000 on the long side`() = sizeOf(image(4000, 3000, "jpg")) shouldBe (1000 to 750)
+    fun `should scale a 4000x3000 photo to 1000 on the long side`() {
+        sizeOf(image(4000, 3000, "jpg")) shouldBe (1000 to 750)
+    }
 
     @Test
-    fun `should keep the size of a small picture`() = sizeOf(image(600, 400, "jpg")) shouldBe (600 to 400)
+    fun `should keep the size of a small picture`() {
+        sizeOf(image(600, 400, "jpg")) shouldBe (600 to 400)
+    }
 
     @Test
-    fun `should scale a tall picture by its height`() = sizeOf(image(800, 3200, "jpg")) shouldBe (250 to 1000)
+    fun `should scale a tall picture by its height`() {
+        sizeOf(image(800, 3200, "jpg")) shouldBe (250 to 1000)
+    }
 
     @Test
     fun `should turn a PNG into a JPEG`() {
