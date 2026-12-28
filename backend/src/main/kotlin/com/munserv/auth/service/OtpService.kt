@@ -21,13 +21,16 @@ private data class OtpEntry(
 
 /**
  * Service for generating and verifying OTPs.
- * For development, OTPs are logged to console instead of being sent via SMS.
+ * No SMS is sent. A code is written to the log only when `munserv.otp.log-codes` is on,
+ * which the local profile sets for development.
  */
 @Service
 class OtpService(
     private val clock: Clock = Clock.systemUTC(),
     @Value("\${munserv.otp.ttl:PT5M}")
     private val otpTtl: Duration = Duration.ofMinutes(5),
+    @Value("\${munserv.otp.log-codes:false}")
+    private val logCodes: Boolean = false,
 ) {
     private val logger = LoggerFactory.getLogger(OtpService::class.java)
     private val random = SecureRandom()
@@ -35,7 +38,7 @@ class OtpService(
 
     /**
      * Generate a 6-digit OTP for the given phone number.
-     * In dev mode, logs the OTP to console.
+     * The log names the masked phone number, and holds the code only when code logging is on.
      */
     fun generate(phone: PhoneNumber): String {
         val code = String.format("%06d", random.nextInt(1_000_000))
@@ -43,8 +46,12 @@ class OtpService(
 
         storage[phoneHash] = OtpEntry(code = code, createdAt = clock.instant())
 
-        // Log OTP to console for development
-        logger.info("OTP for ${phone.masked()}: $code")
+        if (logCodes) {
+            // The factory console reads this line
+            logger.info("OTP for ${phone.masked()}: $code")
+        } else {
+            logger.info("One-time code made for ${phone.masked()}")
+        }
 
         return code
     }
