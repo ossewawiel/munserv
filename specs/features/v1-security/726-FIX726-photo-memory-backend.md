@@ -3,7 +3,7 @@ issue: 726
 story: FIX726
 title: "Reading an uploaded photo takes little memory, whatever the file holds"
 platform: backend
-status: pending
+status: completed
 depends_on: [398]
 touches: [backend/src/main/kotlin/com/munserv/photos/service, backend/src/test/kotlin/com/munserv/photos]
 ui: false
@@ -15,8 +15,19 @@ design_artboards: []
 design_approved: false
 created_by: main session
 created_at: "2026-12-28"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoExif.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoRewriter.kt
+  - backend/src/test/kotlin/com/munserv/photos/PngWithText.kt
+  - backend/src/test/kotlin/com/munserv/photos/ExifJpeg.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoRewriterTest.kt
+tests_added:
+  - "PhotoRewriterTest: should not unpack the compressed text of a zTXt part"
+  - "PhotoRewriterTest: should not unpack the compressed text of an iTXt part"
+  - "PhotoRewriterTest: should read a png of 7000 by 7000 in little memory"
+  - "PhotoRewriterTest: should read a jpeg of 7000 by 7000 in little memory"
+  - "PhotoRewriterTest: should not copy the bytes that many EXIF tags share"
+  - "PhotoRewriterTest: should still read the orientation, time, offset and place"
 ---
 
 # FIX726 · Reading an uploaded photo takes little memory, whatever the file holds (Backend)

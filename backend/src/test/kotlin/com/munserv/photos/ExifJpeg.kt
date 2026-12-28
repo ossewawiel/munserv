@@ -12,6 +12,8 @@ private const val ASCII = 2
 private const val SHORT = 3
 private const val LONG = 4
 private const val RATIONAL = 5
+private const val UNDEFINED = 7
+private const val FIRST_UNKNOWN_TAG = 0x1000
 private const val TIFF_HEADER_SIZE = 8
 private const val ENTRY_SIZE = 12
 private const val INLINE_SIZE = 4
@@ -111,8 +113,41 @@ private fun tiff(
     return header + ifd0(exifAt, gpsAt) + exifBlock + gpsBlock
 }
 
+/** A JPEG with [parts] EXIF parts, in each of which [tags] tags all point at the same [valueBytes] bytes. */
+fun jpegWithSharedTagValues(
+    parts: Int,
+    tags: Int,
+    valueBytes: Int,
+): ByteArray {
+    val valueAt = TIFF_HEADER_SIZE + 2 + tags * ENTRY_SIZE + INLINE_SIZE
+    val body =
+        bytes {
+            writeBytes("Exif\u0000\u0000MM")
+            writeShort(42)
+            writeInt(TIFF_HEADER_SIZE)
+            writeShort(tags)
+            repeat(tags) {
+                writeShort(FIRST_UNKNOWN_TAG + it)
+                writeShort(UNDEFINED)
+                writeInt(valueBytes)
+                writeInt(valueAt)
+            }
+            writeInt(0)
+            write(ByteArray(valueBytes))
+        }
+    val app1 =
+        bytes {
+            writeShort(0xFFE1)
+            writeShort(body.size + 2)
+            write(body)
+        }
+    val jpeg = jpegWithExif(width = 80, height = 40)
+    val hostile = bytes { repeat(parts) { write(app1) } }
+    return jpeg.copyOfRange(0, 2) + hostile + jpeg.copyOfRange(2, jpeg.size)
+}
+
 /**
- * A JPEG with a red left half and a blue right half, and the EXIF a phone would write.
+ * A JPEG with a red left half, a blue right half with a green top right corner, and the EXIF a phone would write.
  * [takenAt] is `yyyy:MM:dd HH:mm:ss` and [offset] is `+02:00`, as EXIF holds them.
  */
 fun jpegWithExif(
@@ -130,6 +165,10 @@ fun jpegWithExif(
     graphics.fillRect(0, 0, width / 2, height)
     graphics.color = Color.BLUE
     graphics.fillRect(width / 2, 0, width - width / 2, height)
+    // Tells a mirrored picture from a turned one
+    val corner = minOf(width, height) / 4
+    graphics.color = Color.GREEN
+    graphics.fillRect(width - corner, 0, corner, corner)
     graphics.dispose()
     val jpeg = ByteArrayOutputStream().also { ImageIO.write(image, "jpg", it) }.toByteArray()
 
