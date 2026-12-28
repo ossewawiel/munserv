@@ -4,7 +4,7 @@ story: B20
 title: "The photo check compares a photo's time and place with the report"
 platform: backend
 status: pending
-depends_on: [398, 255, FIX380B]
+depends_on: [398, 726, 255, FIX380B]
 touches: [backend/src/main/kotlin/com/munserv/photos, backend/src/main/kotlin/com/munserv/shared/types, backend/src/main/resources/db/migration, specs/contracts/openapi.json, specs/contracts/types.md, domain/language.yaml, domain/photo.md]
 ui: false
 user_facing: true
@@ -23,7 +23,7 @@ tests_added: []
 
 Read `domain/README.md`, `domain/photo.md` (the section on photo facts and the photo check) and `domain/issue.md` first. This handoff is complete on its own.
 
-`depends_on`: B19 (#398) brings the EXIF library and the `ExifJpeg.kt` test helper. #255 takes the migration number before this one. `FIX380B` brings `Authentication?.isAdmin()` in `shared/security/AdminActor.kt` and edits `PhotoController`.
+`depends_on`: B19 (#398) brings the EXIF library and the `ExifJpeg.kt` test helper. #726 brings `exifOf`, the only safe way to read them. #255 takes the migration number before this one. `FIX380B` brings `Authentication?.isAdmin()` in `shared/security/AdminActor.kt` and edits `PhotoController`.
 
 ## Outcome
 An administrator can learn whether a photo was taken near the issue and shortly before it was sent.
@@ -54,7 +54,7 @@ Write steps 1 to 3 first and see them fail.
 4. `backend/src/main/resources/db/migration/V041__add_photo_facts.sql` (or the next free number after the highest on master): on `issue_photos`, `taken_at TIMESTAMPTZ NULL` and `taken_location GEOGRAPHY(POINT, 4326) NULL`. Add a `COMMENT ON COLUMN` that says why each can be null and that only the photo check reads it. No index: no query searches by either. The rollback goes in a comment.
 5. `.../shared/types/GeoPoint.kt`: `fun distanceTo(other: GeoPoint): Double`, in metres (haversine).
 6. `.../photos/domain/PhotoFacts.kt` (new): `PhotoFacts(takenAt: Instant?, takenLocation: GeoPoint?)` with `NONE`. `.../photos/domain/PhotoCheck.kt` (new): the enum `PhotoCheckResult` with wire values, `PhotoCheck`, the three limits as named constants, and `fun PhotoFacts.checkAgainst(issueLocation: GeoPoint, uploadedAt: Instant): PhotoCheck`.
-7. `.../photos/service/PhotoFactsReader.kt` (new, `@Service`): `fun read(bytes: ByteArray): PhotoFacts`. Time: the original time with its offset, then the GPS time (UTC), then the original or file time in `munserv.photos.camera-time-zone` (default `Africa/Johannesburg`). Catch the library's exceptions and return `NONE`.
+7. `.../photos/service/PhotoFactsReader.kt` (new, `@Service`): `fun read(bytes: ByteArray): PhotoFacts`. Time: the original time with its offset, then the GPS time (UTC), then the original or file time in `munserv.photos.camera-time-zone` (default `Africa/Johannesburg`). Get the values from `exifOf(bytes)` in `PhotoExif.kt`, never from the library's own readers: those unpack hidden text without a limit. Null gives `NONE`.
 8. `IssuePhoto`, `IssuePhotoEntity`: add `facts: PhotoFacts = PhotoFacts.NONE`, mapped as `IssueEntity` maps `location`. `IssuePhotoService.uploadPhoto`: read the facts from the upload before `store`, and save them. Add `getPhotosWithChecks(issueId)`, which compares with the issue's location and the photo's `createdAt`. An unknown issue gives the photos without a check.
 9. `.../photos/api/PhotoController.kt`: `getPhotosForIssue` takes `@Parameter(hidden = true) authentication: Authentication?` and uses the checks only when `isAdmin()`. `toResponse(check: PhotoCheck? = null)` leaves it out by default. Say "Administrators only; left out for members" on the field.
 10. Run `./gradlew test --tests '*OpenApiContractTest*'` twice: the first run writes the file and fails, the second passes. `types.md`: a Photo table with the new field. `domain/photo.md`: the code names. `domain/language.yaml`, `photo`: the Kotlin classes and `photo_check_result: [matches, differs, unknown]`.
