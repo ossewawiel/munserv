@@ -22,7 +22,10 @@ The helpers are **on** when the pod has a working AI key and its [privacy notice
 They are **paused** while the daily AI limit is used up or the provider refuses the key. Nothing new shows then. A photo check or a duplicate hint for a photo that arrives in a pause waits for at most 48 hours; a report suggestion does not wait.
 
 ## Code names
-None yet. Stories B117 to B124 add the package `com.munserv.ai`, and the names here and in `language.yaml`.
+All in the backend package `com.munserv.ai`. Stories B118 to B124 add their names here and in `language.yaml`.
+- `AiAdvisor`: the one way to ask the AI service. Nothing outside the package knows which company answers.
+- `AiKey`: the AI key. `AiPicture`: the small copy of a photo that is sent.
+- `AiQuestion` and `AiReply`: one question and what came of it. `AiUsage`: the tokens a call is billed for.
 
 ## Invariants
 - An AI helper only advises. It never rejects a report, hides a photo, merges issues, or changes a state or heat.

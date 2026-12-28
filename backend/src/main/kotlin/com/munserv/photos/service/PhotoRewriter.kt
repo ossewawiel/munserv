@@ -28,10 +28,12 @@ sealed interface RewriteResult {
 }
 
 /**
- * Writes an upload again from its pixels alone: upright, no longer than [PHOTO_MAX_EDGE],
+ * Writes an upload again from its pixels alone: upright, no longer than [maxEdge],
  * and without any of the metadata the file came with.
  */
-class PhotoRewriter {
+class PhotoRewriter(
+    private val maxEdge: Int = PHOTO_MAX_EDGE,
+) {
     companion object {
         const val PHOTO_MAX_EDGE = 2048
         const val THUMBNAIL_MAX_EDGE = 320
@@ -96,11 +98,11 @@ class PhotoRewriter {
         }
 
         // Skips pixels while reading, so the picture in memory stays under twice the target
-        val step = max(1, max(width, height) / PHOTO_MAX_EDGE)
+        val step = max(1, max(width, height) / maxEdge)
         val param = reader.defaultReadParam.apply { setSourceSubsampling(step, step, 0, 0) }
         val source = reader.read(0, param)
 
-        val (targetWidth, targetHeight) = fit(width, height, PHOTO_MAX_EDGE)
+        val (targetWidth, targetHeight) = fit(width, height, maxEdge)
         val image = draw(source, targetWidth, targetHeight, orientation, imageType)
         return RewriteResult.Success(encode(image), thumbnailOf(image))
     }
