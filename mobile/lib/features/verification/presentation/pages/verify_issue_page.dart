@@ -31,10 +31,12 @@ class VerifyIssuePage extends ConsumerStatefulWidget {
 
 class _VerifyIssuePageState extends ConsumerState<VerifyIssuePage> {
   File? _photo;
-  VerificationReason? _selectedReason;
   final _noteController = TextEditingController();
 
   bool get isExistence => widget.verificationType == 'existence';
+
+  VerificationType get _type =>
+      isExistence ? VerificationType.existence : VerificationType.fix;
 
   @override
   void dispose() {
@@ -56,6 +58,10 @@ class _VerifyIssuePageState extends ConsumerState<VerifyIssuePage> {
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.verificationSubmitted)));
         context.pop();
+      } else if (next is VerificationSubmitStateNotFound) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.verificationNotFound)));
       } else if (next is VerificationSubmitStateError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -289,7 +295,9 @@ class _VerifyIssuePageState extends ConsumerState<VerifyIssuePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FilledButton(
-          onPressed: isLoading ? null : () => _submit('confirmed'),
+          onPressed: isLoading
+              ? null
+              : () => _submit(VerificationAnswer.confirmed),
           child: isLoading
               ? const SizedBox(
                   width: 20,
@@ -320,28 +328,13 @@ class _VerifyIssuePageState extends ConsumerState<VerifyIssuePage> {
     }
   }
 
-  Future<void> _submit(String result) async {
-    // Get verificationId from pending verifications
-    final pending = ref.read(pendingVerificationsProvider).value;
-    final verification = pending?.firstWhere(
-      (v) => v.issueId == widget.issueId,
-      orElse: () => pending.first,
-    );
-
-    if (verification == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.of(context).verificationNotFound)),
-      );
-      return;
-    }
-
+  Future<void> _submit(VerificationAnswer answer) async {
     await ref
         .read(verificationSubmitProvider.notifier)
         .submit(
           issueId: widget.issueId,
-          verificationId: verification.verificationId,
-          result: result,
-          reason: _selectedReason,
+          type: _type,
+          answer: answer,
           note: _noteController.text.isNotEmpty ? _noteController.text : null,
           photo: _photo,
         );
@@ -350,30 +343,30 @@ class _VerifyIssuePageState extends ConsumerState<VerifyIssuePage> {
   void _showCannotVerifyDialog() {
     final l10n = S.of(context);
 
+    VerificationAnswer? selected;
+
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            title: Text(l10n.cannotVerify),
+            scrollable: true,
+            title: Text(isExistence ? l10n.cannotVerify : l10n.notFixed),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(l10n.selectReason),
                 const SizedBox(height: Spacing.sm),
-                RadioGroup<VerificationReason>(
-                  groupValue: _selectedReason,
-                  onChanged: (value) {
-                    setDialogState(() => _selectedReason = value);
-                    setState(() {});
-                  },
+                RadioGroup<VerificationAnswer>(
+                  groupValue: selected,
+                  onChanged: (value) => setDialogState(() => selected = value),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    children: VerificationReason.values
+                    children: VerificationAnswer.noAnswers(_type)
                         .map(
-                          (reason) => RadioListTile<VerificationReason>(
-                            value: reason,
-                            title: Text(reason.displayName),
+                          (answer) => RadioListTile<VerificationAnswer>(
+                            value: answer,
+                            title: Text(answer.displayName),
                           ),
                         )
                         .toList(),
@@ -387,12 +380,13 @@ class _VerifyIssuePageState extends ConsumerState<VerifyIssuePage> {
                 child: Text(l10n.cancel),
               ),
               FilledButton(
-                onPressed: _selectedReason != null
-                    ? () {
-                        Navigator.pop(context);
-                        _submit('cannot_verify');
-                      }
-                    : null,
+                onPressed: switch (selected) {
+                  null => null,
+                  final answer => () {
+                    Navigator.pop(context);
+                    _submit(answer);
+                  },
+                },
                 child: Text(l10n.submit),
               ),
             ],

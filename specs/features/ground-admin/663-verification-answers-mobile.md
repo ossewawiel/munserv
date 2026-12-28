@@ -3,7 +3,7 @@ issue: 663
 story: FIX663
 title: "A ground admin's answer on site reaches the server and says what they saw"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches: [mobile/lib/features/verification, mobile/lib/shared/models, domain/verification.md, domain/language.yaml]
 ui: false
@@ -14,8 +14,20 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-26"
-files_changed: []
-tests_added: []
+files_changed:
+  - domain/language.yaml
+  - domain/verification.md
+  - mobile/lib/features/verification/presentation/pages/verify_issue_page.dart
+  - mobile/lib/features/verification/providers/verification_providers.dart
+  - mobile/lib/features/verification/providers/verification_providers.g.dart
+  - mobile/lib/shared/models/verification.dart
+  - mobile/lib/shared/models/verification.freezed.dart
+  - mobile/lib/shared/models/verification.g.dart
+tests_added:
+  - mobile/test/shared/models/verification_test.dart
+  - mobile/test/features/verification/verification_fixtures.dart
+  - mobile/test/features/verification/providers/verification_providers_test.dart
+  - mobile/test/features/verification/presentation/pages/verify_issue_page_test.dart
 ---
 
 # #663 · A ground admin's answer on site says what they saw (Mobile)
