@@ -55,7 +55,7 @@ data class TokenPair(
  */
 @Service
 class JwtService(
-    @Value("\${munserv.jwt.secret:default-secret-key-that-is-at-least-256-bits-long-for-hs256}")
+    @Value("\${munserv.jwt.secret}")
     private val secret: String,
     @Value("\${munserv.jwt.access-token-ttl:PT15M}")
     private val accessTokenTtl: Duration = Duration.ofMinutes(15),
@@ -63,9 +63,16 @@ class JwtService(
     private val refreshTokenTtl: Duration = Duration.ofDays(7),
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    private val key: SecretKey = Keys.hmacShaKeyFor(secret.toByteArray())
+    private val key: SecretKey
+
+    init {
+        val bytes = secret.toByteArray()
+        require(bytes.size >= MIN_SECRET_BYTES) { "JWT_SECRET must be at least $MIN_SECRET_BYTES bytes long" }
+        key = Keys.hmacShaKeyFor(bytes)
+    }
 
     companion object {
+        private const val MIN_SECRET_BYTES = 32
         private const val CLAIM_ROLE = "role"
         private const val CLAIM_TOKEN_TYPE = "type"
         const val CLAIM_SCOPE = "scope"

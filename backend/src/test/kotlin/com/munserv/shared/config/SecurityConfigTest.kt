@@ -9,6 +9,7 @@ import io.jsonwebtoken.security.Keys
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
@@ -39,10 +40,9 @@ class SecurityConfigTest {
     @Autowired
     private lateinit var jwtService: JwtService
 
-    // JwtService falls back to this secret (see JwtService's @Value default) because no
-    // `munserv.jwt.secret` property is set in any profile; used here only to hand-craft a
-    // token whose expiry is already in the past.
-    private val fallbackSecret = "default-secret-key-that-is-at-least-256-bits-long-for-hs256"
+    // The secret the app signs with, to hand-craft a token whose expiry is already in the past.
+    @Value("\${munserv.jwt.secret}")
+    private lateinit var secret: String
 
     @Test
     fun `should answer 401 with the standard body when no token is sent`() {
@@ -57,7 +57,7 @@ class SecurityConfigTest {
 
     @Test
     fun `should answer 401 when the token is expired`() {
-        val key = Keys.hmacShaKeyFor(fallbackSecret.toByteArray())
+        val key = Keys.hmacShaKeyFor(secret.toByteArray())
         val expiredToken =
             Jwts
                 .builder()
@@ -76,6 +76,29 @@ class SecurityConfigTest {
                 status { isUnauthorized() }
                 jsonPath("$.error.code") { value("UNAUTHENTICATED") }
                 jsonPath("$.error.message") { value("Authentication required") }
+            }
+    }
+
+    @Test
+    fun `should answer 401 when the token is signed with the old built-in secret`() {
+        val oldKey = Keys.hmacShaKeyFor("default-secret-key-that-is-at-least-256-bits-long-for-hs256".toByteArray())
+        val token =
+            Jwts
+                .builder()
+                .subject("550e8400-e29b-41d4-a716-446655440010")
+                .claim("role", "member")
+                .claim("type", "ACCESS")
+                .issuedAt(Date.from(Instant.now()))
+                .expiration(Date.from(Instant.now().plus(10, ChronoUnit.MINUTES)))
+                .signWith(oldKey)
+                .compact()
+
+        mockMvc
+            .get("/api/v1/members/me") {
+                header("Authorization", "Bearer $token")
+            }.andExpect {
+                status { isUnauthorized() }
+                jsonPath("$.error.code") { value("UNAUTHENTICATED") }
             }
     }
 
@@ -125,7 +148,7 @@ class SecurityConfigTest {
     fun `expired token result should not be valid`() {
         // Sanity check documenting the contract JwtAuthenticationFilter relies on:
         // an expired token must not produce an authentication, so the entry point fires.
-        val key = Keys.hmacShaKeyFor(fallbackSecret.toByteArray())
+        val key = Keys.hmacShaKeyFor(secret.toByteArray())
         val expiredToken =
             Jwts
                 .builder()
