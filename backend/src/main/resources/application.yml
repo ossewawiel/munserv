@@ -59,6 +59,18 @@ munserv:
   jwt:
     # Signs the login tokens, at least 32 bytes. No default: a pod must set its own.
     secret: ${JWT_SECRET}
+  ai:
+    base-url: ${AI_BASE_URL:https://api.anthropic.com}
+    # What a model costs, and how much it thinks. Quoted: YAML reads a bare off as false.
+    models:
+      claude-haiku-5-5:
+        input-usd-per-million: "0.10"
+        output-usd-per-million: "0.50"
+        thinking: "off"
+      claude-sonnet-5-6:
+        input-usd-per-million: "2"
+        output-usd-per-million: "10"
+        thinking: "low"
 
 logging:
   level:

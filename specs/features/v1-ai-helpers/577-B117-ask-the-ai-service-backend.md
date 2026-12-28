@@ -3,7 +3,7 @@ issue: 577
 story: B117
 title: "The backend can ask Claude a question about pictures"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/ai, backend/build.gradle.kts, backend/src/main/resources/application.yml, specs/privacy/processors.md, infrastructure, domain]
 ui: false
@@ -15,8 +15,24 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/ai/domain/AiKey.kt
+  - backend/src/main/kotlin/com/munserv/ai/domain/AiAdvisor.kt
+  - backend/src/main/kotlin/com/munserv/ai/config/AiProperties.kt
+  - backend/src/main/kotlin/com/munserv/ai/claude/ClaudeAdvisor.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiPictureMaker.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoRewriter.kt
+  - backend/src/main/resources/application.yml
+  - specs/privacy/processors.md
+  - infrastructure/ai.md
+  - infrastructure/CLAUDE.md
+  - domain/ai-helper.md
+  - domain/language.yaml
+tests_added:
+  - backend/src/test/kotlin/com/munserv/ai/FakeClaude.kt
+  - backend/src/test/kotlin/com/munserv/ai/claude/ClaudeAdvisorTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/ClaudeInApplicationTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/service/AiPictureMakerTest.kt
 ---
 
 # B117 · The backend can ask Claude a question about pictures (Backend)

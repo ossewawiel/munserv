@@ -322,7 +322,7 @@ concepts:
     definition: A part of MunServ that asks an AI service for advice; the photo check, the report suggestion and the duplicate hint.
     file: ai-helper.md
     code:
-      kotlin: []
+      kotlin: [com.munserv.ai.domain.AiAdvisor, com.munserv.ai.domain.AiKey, com.munserv.ai.domain.AiPicture, com.munserv.ai.domain.AiQuestion, com.munserv.ai.domain.AiReply, com.munserv.ai.domain.AiUsage]
       typescript: []
       dart: []
     relationships: { belongs_to: [pod] }
