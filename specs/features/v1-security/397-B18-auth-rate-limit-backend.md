@@ -3,7 +3,7 @@ issue: 397
 story: B18
 title: "The auth routes answer 429 past a limit"
 platform: backend
-status: pending
+status: completed
 depends_on: [395, 396]
 touches: [backend/src/main/kotlin/com/munserv/shared/ratelimit, backend/src/main/kotlin/com/munserv/shared/config, backend/src/main/kotlin/com/munserv/shared/api, backend/src/main/resources/application.yml, backend/src/test/resources/application-test.yml, specs/contracts/openapi.json, infrastructure/CLAUDE.md]
 ui: false
@@ -15,8 +15,20 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/shared/ratelimit/AuthLimitProperties.kt
+  - backend/src/main/kotlin/com/munserv/shared/ratelimit/WindowCounter.kt
+  - backend/src/main/kotlin/com/munserv/shared/ratelimit/AuthRateLimitFilter.kt
+  - backend/src/main/kotlin/com/munserv/shared/api/ErrorResponse.kt
+  - backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt
+  - backend/src/main/kotlin/com/munserv/shared/config/OpenApiConfig.kt
+  - backend/src/main/resources/application.yml
+  - backend/src/test/resources/application-test.yml
+  - specs/contracts/openapi.json
+  - infrastructure/CLAUDE.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/shared/ratelimit/WindowCounterTest.kt
+  - backend/src/test/kotlin/com/munserv/shared/ratelimit/AuthRateLimitTest.kt
 ---
 
 # B18 · The auth routes answer 429 past a limit (Backend)
@@ -80,8 +92,8 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
   services: [db, backend]
   url: http://localhost:8080/swagger-ui/index.html#/Authentication/adminLogin
   steps:
-    - '`for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:8080/api/v1/auth/admin/login -H "Content-Type: application/json" -d "{\"email\":\"limit.check@example.com\",\"password\":\"wrong\"}"; done`'
-    - '`curl -s -i -X POST http://localhost:8080/api/v1/auth/admin/login -H "Content-Type: application/json" -d "{\"email\":\"limit.check@example.com\",\"password\":\"wrong\"}"`'
+    - '`for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:8080/api/v1/auth/admin/login -H "Content-Type: application/json" -d "{\"email\":\"limit.check@example.com\",\"password\":\"wrongpassword\"}"; done`'
+    - '`curl -s -i -X POST http://localhost:8080/api/v1/auth/admin/login -H "Content-Type: application/json" -d "{\"email\":\"limit.check@example.com\",\"password\":\"wrongpassword\"}"`'
   expect: The first command prints 401 five times and then 429, and the second shows TOO_MANY_REQUESTS with a Retry-After line.
   covers: [AC1, AC4]
 - id: E2

@@ -86,6 +86,9 @@ munserv:
   otp:
     # No SMS is sent: a developer reads the one-time code from the log.
     log-codes: true
+  auth-limit:
+    # The probe checks send many requests from one address.
+    requests-per-address: 600
 
 logging:
   level:
