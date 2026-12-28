@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/colors.dart';
 import '../../../../shared/theme/typography.dart';
+import '../../../../shared/utils/formatters.dart';
 import '../../domain/state_history.dart';
 
 /// Vertical timeline showing issue state history.
@@ -62,7 +63,7 @@ class IssueTimeline extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        _formatDateTime(item.changedAt),
+                        formatDateTime(item.changedAt),
                         style: theme.textTheme.bodySmall,
                       ),
                       if (item.note != null) ...[
@@ -90,9 +91,5 @@ class IssueTimeline extends StatelessWidget {
         );
       }).toList(),
     );
-  }
-
-  String _formatDateTime(DateTime dt) {
-    return '${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 }

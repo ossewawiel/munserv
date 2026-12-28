@@ -16,7 +16,9 @@ class Fixtures {
   Fixtures._();
 
   /// Deliberately old: keeps `IssueCard`'s "N days ago" formatting stable
-  /// (falls into the fixed date branch) no matter when tests run.
+  /// (falls into the fixed date branch) no matter when tests run. It is local
+  /// time on purpose: a UTC date would draw another picture in another time
+  /// zone.
   static final DateTime referenceDate = DateTime(2020, 1, 15, 8, 30);
 
   static final GeoPoint location = const GeoPoint(

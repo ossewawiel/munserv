@@ -3,7 +3,7 @@ issue: 719
 story: FIX719
 title: "The app shows every date and time on the phone's own clock"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches: [mobile/lib/shared/utils, mobile/lib/features/issues/presentation, mobile/lib/features/messages/presentation, mobile/test, mobile/CLAUDE.md]
 ui: false
@@ -15,8 +15,23 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-28"
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/lib/shared/utils/formatters.dart
+  - mobile/lib/features/issues/presentation/pages/issue_detail_page.dart
+  - mobile/lib/features/issues/presentation/widgets/issue_timeline.dart
+  - mobile/lib/features/issues/presentation/widgets/issue_card.dart
+  - mobile/lib/features/messages/presentation/widgets/message_list_tile.dart
+  - mobile/lib/features/messages/presentation/pages/message_detail_page.dart
+  - mobile/test/goldens/fixtures.dart
+  - mobile/CLAUDE.md
+tests_added:
+  - mobile/test/support/server_time.dart
+  - mobile/test/shared/utils/formatters_test.dart
+  - mobile/test/features/issues/presentation/widgets/issue_timeline_test.dart
+  - mobile/test/features/issues/presentation/widgets/issue_card_test.dart
+  - mobile/test/features/issues/presentation/pages/issue_detail_page_test.dart
+  - mobile/test/features/messages/presentation/widgets/message_list_tile_test.dart
+  - mobile/test/features/messages/presentation/pages/message_detail_page_test.dart
 ---
 
 # #719 · The app shows every date and time on the phone's own clock (Mobile)
