@@ -45,7 +45,7 @@ Prerequisites: JDK 21, Node 24 with pnpm 10, Flutter, Docker. `mise.local.toml` 
 # Dev database (PostGIS 18) on localhost:5435
 cd infrastructure/docker && docker compose up -d
 # Backend on http://localhost:8080 (Swagger at /swagger-ui.html)
-cd backend && ./gradlew bootRun
+cd backend && SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 # Web portal on http://localhost:3000, login admin@ward42.example.com / admin123
 cd web && pnpm install && pnpm dev
 # Mobile app; the Android emulator reaches the backend on 10.0.2.2:8080 (API_HOST, API_PORT)

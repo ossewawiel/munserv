@@ -17,7 +17,7 @@ On a bad day: [a data breach](../privacy/breach-procedure.md), and [erasing agai
 # Database (PostGIS 18)
 cd infrastructure/docker && docker compose up -d
 # Backend
-cd backend && ./gradlew bootRun
+cd backend && SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 # Web
 cd web && pnpm dev
 # Mobile
