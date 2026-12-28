@@ -5,9 +5,11 @@ import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.info.Contact
 import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.info.License
+import io.swagger.v3.oas.models.responses.ApiResponse
 import io.swagger.v3.oas.models.security.SecurityRequirement
 import io.swagger.v3.oas.models.security.SecurityScheme
 import io.swagger.v3.oas.models.servers.Server
+import org.springdoc.core.customizers.OpenApiCustomizer
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -33,6 +35,22 @@ class OpenApiConfig {
             .servers(servers())
             .components(securityComponents())
             .addSecurityItem(SecurityRequirement().addList(BEARER_AUTH))
+
+    /** [com.munserv.shared.ratelimit.AuthRateLimitFilter] answers before any controller does. */
+    @Bean
+    fun authLimitResponses(): OpenApiCustomizer =
+        OpenApiCustomizer { openApi ->
+            openApi.paths
+                .filterKeys { it.startsWith("/api/v1/auth/") }
+                .values
+                .flatMap { it.readOperations() }
+                .forEach { operation ->
+                    operation.responses.addApiResponse(
+                        "429",
+                        ApiResponse().description("Too many tries; the Retry-After header says how many seconds to wait"),
+                    )
+                }
+        }
 
     private fun apiInfo(): Info =
         Info()

@@ -1,5 +1,7 @@
 package com.munserv.shared.config
 
+import com.munserv.shared.ratelimit.AuthLimitProperties
+import com.munserv.shared.ratelimit.AuthRateLimitFilter
 import com.munserv.shared.security.JwtAuthenticationFilter
 import com.munserv.support.api.SupportGrantActivityFilter
 import org.springframework.context.annotation.Bean
@@ -13,6 +15,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import tools.jackson.databind.ObjectMapper
+import java.time.Clock
 
 @Configuration
 @EnableWebSecurity
@@ -20,6 +24,9 @@ class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
     @Lazy private val supportGrantActivityFilter: SupportGrantActivityFilter,
     private val unauthenticatedEntryPoint: UnauthenticatedEntryPoint,
+    private val authLimitProperties: AuthLimitProperties,
+    private val objectMapper: ObjectMapper,
+    private val clock: Clock,
 ) {
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
@@ -102,6 +109,9 @@ class SecurityConfig(
                     .anyRequest()
                     .authenticated()
             }.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
-            .addFilterAfter(supportGrantActivityFilter, JwtAuthenticationFilter::class.java)
+            .addFilterBefore(
+                AuthRateLimitFilter(authLimitProperties, objectMapper, clock),
+                JwtAuthenticationFilter::class.java,
+            ).addFilterAfter(supportGrantActivityFilter, JwtAuthenticationFilter::class.java)
             .build()
 }

@@ -3201,6 +3201,9 @@
               }
             },
             "description" : "Invalid credentials"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Admin login",
@@ -3250,6 +3253,9 @@
               }
             },
             "description" : "Invalid current password"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "security" : [ {
@@ -3291,6 +3297,9 @@
               }
             },
             "description" : "Invalid phone number format"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Check phone registration",
@@ -3331,6 +3340,9 @@
               }
             },
             "description" : "Invalid phone number or PIN format"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Complete registration",
@@ -3381,6 +3393,9 @@
               }
             },
             "description" : "Account suspended"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Member login",
@@ -3411,6 +3426,9 @@
               }
             },
             "description" : "Not authenticated"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "security" : [ {
@@ -3463,6 +3481,9 @@
               }
             },
             "description" : "Account pending or suspended"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Member login with email and password",
@@ -3503,6 +3524,9 @@
               }
             },
             "description" : "Invalid or expired refresh token"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Refresh token",
@@ -3553,6 +3577,9 @@
               }
             },
             "description" : "Phone number already registered"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Request OTP",
@@ -3602,6 +3629,9 @@
               }
             },
             "description" : "Email already registered"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Register member via web form",
@@ -3652,6 +3682,9 @@
               }
             },
             "description" : "Invalid or expired OTP"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Verify OTP",
