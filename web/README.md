@@ -21,7 +21,7 @@ pnpm install
 1. **Start the backend:**
    ```bash
    cd ../backend
-   ./gradlew bootRun
+   SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
    # Backend runs on http://localhost:8080
    ```
 

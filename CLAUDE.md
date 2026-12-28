@@ -24,7 +24,7 @@ On every platform:
 | What | Command | Where |
 |---|---|---|
 | Dev database | `cd infrastructure/docker && docker compose up -d` | localhost:5435 |
-| Backend | `cd backend && ./gradlew bootRun` | localhost:8080, Swagger at `/swagger-ui.html`; mail needs `SPRING_PROFILES_ACTIVE=local,mailpit` |
+| Backend | `cd backend && SPRING_PROFILES_ACTIVE=local ./gradlew bootRun` | localhost:8080, Swagger at `/swagger-ui.html`; mail needs `SPRING_PROFILES_ACTIVE=local,mailpit` |
 | Web | `cd web && pnpm dev` | localhost:3000, login `admin@ward42.example.com` / `admin123` |
 | Mobile | `cd mobile && flutter run` | the emulator reaches the backend on 10.0.2.2:8080 |
 | More accounts | `python3 scripts/dev-seed.py` | listed in `scripts/console/accounts.yaml` |

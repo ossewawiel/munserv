@@ -29,7 +29,7 @@ A role-check test proves both sides. Each caller starts plain: set a role flag o
 ./gradlew ktlintFormat && ./gradlew ktlintCheck   # style (ktlint 1.8)
 ./gradlew test                                    # 1054 tests, needs Docker
 ./gradlew build -x test                           # jar
-./gradlew bootRun                                 # port 8080; dev DB on 5435
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun    # port 8080; dev DB on 5435
 ```
 Swagger: http://localhost:8080/swagger-ui.html. OpenAPI annotations (`@Tag`, `@Operation`, `@ApiResponses`, `@Schema`) on every public endpoint and DTO. On a DTO constructor property write `@field:Schema`, or `@get:Schema` beside `@get:JsonProperty` on an `is`-prefixed one; plain `@Schema` never reaches the JSON. Every `@Operation` needs an `operationId`. A route or DTO change regenerates `specs/contracts/openapi.json`: run `./gradlew test --tests '*OpenApiContractTest*'`, review and commit the file, then run it again.
 
