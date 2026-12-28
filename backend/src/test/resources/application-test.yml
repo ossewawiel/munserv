@@ -4,4 +4,8 @@
 munserv:
   jwt:
     secret: test-only-token-secret-of-32-bytes-or-more
+  auth-limit:
+    # Every test calls from one address; AuthRateLimitTest sets the real limits.
+    requests-per-address: 100000
+    failures-per-account: 100000
 spring:

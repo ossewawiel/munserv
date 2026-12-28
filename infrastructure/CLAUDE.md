@@ -10,9 +10,7 @@
 | Photo store | `versity/versitygw:v1.9.0` | 9010 | S3 store for photos; localhost only. A folder under `/data` is a bucket: `munserv-dev`, and `munserv-demo` for the showcase. It starts with the photos of `backend/uploads` |
 | OpenTelemetry collector | `otel/opentelemetry-collector-contrib:0.141.0` | 4318 (OTLP/HTTP) | Profile `telemetry`; localhost only; writes `infrastructure/telemetry/data/metrics.jsonl` and `logs.jsonl` (gitignored); see Cost meter below |
 
-Ports 1025, 5432, 5433, 5434, 6379 and 8025 belong to other projects on the dev machine; do not reuse them.
-
-`python3 scripts/dev-seed.py` adds the accounts Flyway does not seed (a second member, a ground admin, a pending verification) through the API; it needs the mailpit profile. The accounts are listed in `scripts/console/accounts.yaml`.
+Ports 1025, 5432, 5433, 5434, 6379 and 8025 belong to other projects on the dev machine; do not reuse them. `python3 scripts/dev-seed.py` adds the accounts Flyway does not seed (a second member, a ground admin, a pending verification) through the API; it needs the mailpit profile. The accounts are listed in `scripts/console/accounts.yaml`.
 
 Read Mailpit through its API, or open its page on the PC:
 
@@ -63,6 +61,8 @@ A second, independent run of `origin/master` for demos, beside the dev stack. It
 | `PUBLIC_BASE_URL` | What photo links start with (from #408) | `http://localhost:<server port>`; the console sets the LAN address |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | Photo store (from #409; until then photos stay in `backend/uploads`) | the local photo store, bucket `munserv-dev` |
 | `ADMIN_PORTAL_URL`, `APP_DOWNLOAD_URL`, `APP_NAME`; `FCM_SERVICE_ACCOUNT_FILE` | Links in emails; the path of the push key, see `docs/push.md` | localhost:3000; no push |
+| `MUNSERV_AUTH_LIMIT_*` | Limits of `/api/v1/auth`: `REQUESTS_PER_ADDRESS`, `ADDRESS_WINDOW`, `FAILURES_PER_ACCOUNT`, `ACCOUNT_WINDOW` | 60 in 1m from one address, 5 failures in 15m per account; local profile 600 from one address |
+| `SERVER_FORWARD_HEADERS_STRATEGY` | Set it to `native` behind a proxy; without it every caller has the proxy's address and shares one limit | unset |
 
 ## CI
 `.github/workflows/ci.yml`: `domain` (language validation), `backend`, `web`, `mobile`, each path-filtered, plus the `CI status` aggregate that branch protection requires. Other workflows: `standards-check` (advisory), `validate-specs` (weekly), `generate-changelog` (on tags). The `domain` job's script tests need Linux (`flock`, `jq`, `python3`). On the Windows checkout, run each one you touched with `scripts/test-in-container.sh <test script>`, for example `scripts/test-in-container.sh scripts/test-factory-tick.py`, before you push. It needs Docker and takes one to two minutes per script. It ships the working tree, uncommitted edits included, into a `python:3.12-slim` container and exits with the test's code. `scripts/test-tui.py` needs `TEST_PIP="textual==8.2.8"`. A guard, gate or check you add or change (`.claude/hooks/`, `scripts/check-*.py`, `scripts/factory-tick.sh`) refuses on every path it cannot judge: a missing tool, a call that can outlast the hook timeout (wrap it in `timeout`), empty or malformed input, and a value the consuming tool's own parser rejects (copy its rule exactly). Each of those paths gets a test case.
