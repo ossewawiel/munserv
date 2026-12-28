@@ -124,10 +124,10 @@ def is_up(api: ConsoleApi) -> bool:
 def bring_up(api: ConsoleApi, console: subprocess.Popen, update: bool, phones: bool) -> None:
     wait_until(lambda: answers(api), CONSOLE_WAIT_SECONDS, "console", console)
     showcase = api.state().showcase
-    if update or showcase is None or not showcase.exists:
+    built = showcase is not None and showcase.exists and showcase.built_sha == showcase.sha
+    if update or not built:
+        # The console builds the newest master only, so a build always starts with an update.
         print(f"showcase: {api.showcase_update()}", flush=True)
-    showcase = api.state().showcase
-    if update or showcase is None or showcase.built_sha != showcase.sha:
         print("showcase: building; the first time takes a quarter of an hour", flush=True)
         build(api, console)
     print(f"showcase: {api.showcase_start()}", flush=True)

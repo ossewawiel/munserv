@@ -2846,14 +2846,16 @@ class ShowcaseCommandTests(unittest.TestCase):
                 self.pid_file.write_text(text, encoding="utf-8")
                 self.assertIsNone(showcase_cli.running_pid(self.pid_file, b"showcase.py"))
 
-    def test_an_update_builds_even_when_master_did_not_move(self) -> None:
-        for update, calls in ((True, ["update", "build", "start"]), (False, ["start"])):
+    def test_an_update_always_builds_and_a_start_builds_what_is_not_built(self) -> None:
+        everything = ["update", "build", "start"]
+        for update, exists, built_sha, calls in ((True, True, "aaa", everything), (False, True, "aaa", ["start"]),
+                                                 (False, True, "old", everything), (False, False, "aaa", everything)):
             made = []
-            same = SimpleNamespace(exists=True, sha="aaa", built_sha="aaa")
-            api = SimpleNamespace(state=lambda: SimpleNamespace(showcase=same),
+            showcase_now = SimpleNamespace(exists=exists, sha="aaa", built_sha=built_sha)
+            api = SimpleNamespace(state=lambda: SimpleNamespace(showcase=showcase_now),
                                   showcase_update=lambda: made.append("update"),
                                   showcase_start=lambda: made.append("start"))
-            with self.subTest(update=update), patch.object(showcase_cli, "is_up", return_value=True), \
+            with self.subTest(update=update, exists=exists, built=built_sha), patch.object(showcase_cli, "is_up", return_value=True), \
                     patch.object(showcase_cli, "build", side_effect=lambda *_: made.append("build")):
                 showcase_cli.bring_up(api, None, update, phones=False)
                 self.assertEqual(made, calls)
