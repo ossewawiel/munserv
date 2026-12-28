@@ -2,11 +2,15 @@ package com.munserv.photos.service
 
 import com.drew.imaging.ImageMetadataReader
 import com.drew.metadata.exif.ExifDirectoryBase
+import com.drew.metadata.exif.ExifIFD0Directory
+import com.drew.metadata.exif.ExifSubIFDDirectory
 import com.drew.metadata.exif.GpsDirectory
 import com.drew.metadata.xmp.XmpDirectory
 import com.munserv.photos.jpegWithExif
+import com.munserv.photos.jpegWithSharedTagValues
 import com.munserv.photos.pngWithText
 import com.sun.management.ThreadMXBean
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -76,6 +80,8 @@ class PhotoRewriterTest {
 
     /** How much this thread allocates while [block] runs, freed again or not. */
     private fun <T> allocatedMegabytes(block: () -> T): Pair<T, Long> {
+        // The first photo of a JVM pays for class loading, which is not the cost of the upload
+        listOf("jpg", "png").forEach { rewriter.photo(encode(8, 8, it)) }
         val threads = ManagementFactory.getPlatformMXBean(ThreadMXBean::class.java)
         val thread = Thread.currentThread().threadId()
         val before = threads.getThreadAllocatedBytes(thread)
@@ -106,6 +112,41 @@ class PhotoRewriterTest {
 
     @Test
     fun `should not unpack the compressed text of an iTXt part`() = assertTextCostsNoMemory("iTXt")
+
+    @Test
+    fun `should not copy the bytes that many EXIF tags share`() {
+        val upload = jpegWithSharedTagValues(parts = 8, tags = 5000, valueBytes = 5000)
+
+        val (result, megabytes) = allocatedMegabytes { rewriter.photo(upload) }
+
+        result.success()
+        megabytes shouldBeLessThan 50L
+    }
+
+    @Test
+    fun `should still read the orientation, time, offset and place`() {
+        val upload =
+            jpegWithExif(
+                width = 80,
+                height = 40,
+                orientation = 6,
+                takenAt = "2026:12:28 09:15:00",
+                offset = "+02:00",
+                latitude = -26.138,
+                longitude = 27.9845,
+            )
+
+        val metadata = requireNotNull(exifOf(upload))
+
+        val main = metadata.getFirstDirectoryOfType(ExifIFD0Directory::class.java)
+        main.getInteger(ExifDirectoryBase.TAG_ORIENTATION) shouldBe 6
+        val taken = metadata.getFirstDirectoryOfType(ExifSubIFDDirectory::class.java)
+        taken.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL) shouldBe "2026:12:28 09:15:00"
+        taken.getString(ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL) shouldBe "+02:00"
+        val place = requireNotNull(metadata.getFirstDirectoryOfType(GpsDirectory::class.java).geoLocation)
+        place.latitude shouldBe (-26.138 plusOrMinus 0.0001)
+        place.longitude shouldBe (27.9845 plusOrMinus 0.0001)
+    }
 
     @Test
     fun `should read a png of 7000 by 7000 in little memory`() = assertLargePhotoIsCheap("png")

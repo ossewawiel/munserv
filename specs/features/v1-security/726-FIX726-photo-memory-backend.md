@@ -26,6 +26,8 @@ tests_added:
   - "PhotoRewriterTest: should not unpack the compressed text of an iTXt part"
   - "PhotoRewriterTest: should read a png of 7000 by 7000 in little memory"
   - "PhotoRewriterTest: should read a jpeg of 7000 by 7000 in little memory"
+  - "PhotoRewriterTest: should not copy the bytes that many EXIF tags share"
+  - "PhotoRewriterTest: should still read the orientation, time, offset and place"
 ---
 
 # FIX726 · Reading an uploaded photo takes little memory, whatever the file holds (Backend)
