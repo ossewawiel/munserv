@@ -4,7 +4,7 @@ story: FIX664M
 title: "The app stops asking for a check that has its answer"
 platform: mobile
 status: pending
-depends_on: [663, FIX664B]
+depends_on: [663, FIX664B, 719]
 touches: [mobile/lib/features/verification, mobile/lib/features/messages, mobile/lib/shared/models]
 ui: false
 user_facing: true
