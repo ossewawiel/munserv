@@ -3,7 +3,7 @@ issue: 717
 story: I43
 title: "The demo runs on the owner's Windows PC"
 platform: infra
-status: ready
+status: pending
 depends_on: [I41, I42]
 touches: [scripts/console, infrastructure/docker, infrastructure/docs, infrastructure/CLAUDE.md]
 ui: false
@@ -41,6 +41,9 @@ The owner starts the showcase on the PC with one command, and a phone reaches it
 - [ ] AC4 `demo-vpn.md` and `push.md` give the commands for the PC. Nothing in them names the laptop. The step to copy files between machines is gone.
 - [ ] AC5 The guide says that the PC must be on and awake during a demo. Nothing changes the PC's sleep settings.
 - [ ] AC6 A factory run and the showcase do not share a port, a database or a checkout.
+
+## Contract
+None of the product API. The showcase keeps its ports: 4000 site, 8090 backend, 8027 mail page. Its private name stays `showcase.munserv.internal`.
 
 ## Steps
 1. Clone the repository to its own folder in Ubuntu and start the showcase by hand. Write down what fails.
