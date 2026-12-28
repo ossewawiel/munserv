@@ -1,5 +1,7 @@
 # The demo from anywhere: a private way in
 
+> **Not for use yet.** Since 2026-12-28 the demo runs on the owner's Windows PC. The commands below are for the laptop, which is out of use. #717 replaces them.
+
 A phone outside the home reaches the showcase through Cloudflare. The laptop calls out to Cloudflare, so no port opens on the router. Only people whose email address you list can join, and they reach three ports of the showcase and nothing else.
 
 Read on Cloudflare's pages on 2026-12-25. The names of buttons change now and then; the order does not. The free plan costs nothing and holds 50 people. Signing up still asks for payment details: Cloudflare says that on the free plan "this step is still needed but you will not be charged".

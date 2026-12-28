@@ -178,7 +178,7 @@ exits:
     missing: 'each message type in v1.md reaches its recipient and nobody else'
     waits_on: [265]
   - id: M8-3
-    text: 'A state change reaches a test phone by push within 60 seconds, from the laptop stack, and a member who opted out receives nothing. The app asks for `POST_NOTIFICATIONS`.'
+    text: 'A state change reaches a test phone by push within 60 seconds, from the demo stack, and a member who opted out receives nothing. The app asks for `POST_NOTIFICATIONS`.'
     by_hand: 'On a test phone, see the app ask to send notifications. Time the push after a state change. Opt out, change the state again, and see that nothing arrives.'
   - id: M8-4
     text: '`verify_new_issue` and `verify_fix` reach a ground admin''s phone by push, and m05 to m08 follow the same channel.'
