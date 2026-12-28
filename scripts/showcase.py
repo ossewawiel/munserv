@@ -3,7 +3,8 @@
 
 `start` keeps this terminal: it runs the factory console, the showcase's containers, its backend and
 its site, builds what is not built yet, prints the links, and waits. Ctrl-C there, or `stop` from
-another terminal, ends all of it. The photo store stays, because development uses it too.
+another terminal, ends all of it. The photo store stays, because development uses it too. `stop` also
+ends a showcase that the TUI started, or one whose start command was killed.
 
 Usage: scripts/showcase.py start [--update] [--phones]
        scripts/showcase.py stop
@@ -15,6 +16,7 @@ Exit:  0 when it ended because somebody stopped it, 1 when a step failed (the me
 from __future__ import annotations
 
 import argparse
+import fcntl
 import os
 import signal
 import subprocess
@@ -22,6 +24,7 @@ import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import IO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tui.api import ConsoleApi, ConsoleError  # noqa: E402
@@ -30,6 +33,9 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPOSE_DIR = ROOT / "infrastructure" / "docker"
 CONTAINERS = ("tunnel", "tunnel-door", "mailpit-demo", "showcase-db")
 SERVICES = ("demo-backend", "demo-web")
+CONSOLE_MODULE = "scripts.console"
+START_PID = "pid"
+CONSOLE_PID = "console-pid"
 CONSOLE_WAIT_SECONDS = 60
 UP_WAIT_SECONDS = 180
 BUILD_WAIT_SECONDS = 3600  # the first build of the app downloads its libraries
@@ -66,14 +72,14 @@ def compose(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(command, cwd=COMPOSE_DIR, env=compose_env(), text=True, capture_output=True)
 
 
-def running_pid(pid_file: Path) -> int | None:
-    """The process that holds the showcase, or None. A pid that now belongs to another program does not count."""
+def running_pid(pid_file: Path, program: bytes) -> int | None:
+    """The process in this file, or None. A pid that now belongs to another program does not count."""
     try:
         pid = int(pid_file.read_text(encoding="utf-8"))
         command = Path(f"/proc/{pid}/cmdline").read_bytes()
     except (OSError, ValueError):
         return None
-    return pid if b"showcase.py" in command else None
+    return pid if program in command else None
 
 
 def wait_until(done: Callable[[], bool], seconds: int, step: str, console: subprocess.Popen | None = None) -> None:
@@ -121,7 +127,7 @@ def bring_up(api: ConsoleApi, console: subprocess.Popen, update: bool, phones: b
     if update or showcase is None or not showcase.exists:
         print(f"showcase: {api.showcase_update()}", flush=True)
     showcase = api.state().showcase
-    if showcase is None or showcase.built_sha != showcase.sha:
+    if update or showcase is None or showcase.built_sha != showcase.sha:
         print("showcase: building; the first time takes a quarter of an hour", flush=True)
         build(api, console)
     print(f"showcase: {api.showcase_start()}", flush=True)
@@ -157,8 +163,12 @@ def end_console(console: subprocess.Popen) -> None:
             console.wait(STOP_WAIT_SECONDS)
         except subprocess.TimeoutExpired:
             console.kill()
+    end_group(console.pid)
+
+
+def end_group(console_pid: int) -> None:
     try:
-        os.killpg(console.pid, signal.SIGTERM)
+        os.killpg(console_pid, signal.SIGTERM)
     except ProcessLookupError:
         pass  # nothing was left
 
@@ -177,27 +187,43 @@ def interrupt(signum, frame):  # noqa: ARG001 - signal handler signature
     raise KeyboardInterrupt
 
 
+def hold(lock: IO[str]) -> bool:
+    """One start at a time. The lock ends with this process, whatever ends it."""
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
 def start(update: bool, phones: bool, port: int) -> int:
     folder = state_dir()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    pid_file = folder / "pid"
-    if running_pid(pid_file):
-        print("showcase: it runs already; scripts/showcase.py stop ends it", file=sys.stderr)
-        return 1
-    api = ConsoleApi(f"http://localhost:{port}")
-    if api.is_listening():
-        print(f"showcase: something already listens on port {port}; close the other console first", file=sys.stderr)
-        return 1
-    pid_file.write_text(str(os.getpid()), encoding="utf-8")
-    signal.signal(signal.SIGTERM, interrupt)
-    signal.signal(signal.SIGHUP, interrupt)  # the window was closed
-    console = None
+    with open(folder / "lock", "w", encoding="utf-8") as lock:
+        if not hold(lock):
+            print("showcase: it runs already; scripts/showcase.py stop ends it", file=sys.stderr)
+            return 1
+        signal.signal(signal.SIGTERM, interrupt)
+        signal.signal(signal.SIGHUP, interrupt)  # the window was closed
+        return run(ConsoleApi(f"http://localhost:{port}"), update, phones, port)
+
+
+def run(api: ConsoleApi, update: bool, phones: bool, port: int) -> int:
+    pid_file, console_pid_file = state_dir() / START_PID, state_dir() / CONSOLE_PID
+    console, ours = None, False
     try:
+        pid_file.write_text(str(os.getpid()), encoding="utf-8")
+        if api.is_listening():
+            print(f"showcase: a console already runs on port {port}; close it, or run scripts/showcase.py stop",
+                  file=sys.stderr)
+            return 1
+        ours = True
         # The log holds the console's link with its token, so only the owner may read it.
-        with open(os.open(folder / "console.log", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as log:
-            console = subprocess.Popen([sys.executable, "-m", "scripts.console", "--local", "--port", str(port)],
+        with open(os.open(state_dir() / "console.log", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as log:
+            console = subprocess.Popen([sys.executable, "-m", CONSOLE_MODULE, "--local", "--port", str(port)],
                                        cwd=ROOT, env={**os.environ, "PATH": tool_path()}, stdout=log,
                                        stderr=subprocess.STDOUT, start_new_session=True)
+        console_pid_file.write_text(str(console.pid), encoding="utf-8")
         bring_up(api, console, update, phones)
         print_links(api)
         console.wait()
@@ -213,22 +239,44 @@ def start(update: bool, phones: bool, port: int) -> int:
         # A second Ctrl-C must not leave half of it behind.
         for name in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(name, signal.SIG_IGN)
-        tidy(console)
+        if ours:
+            tidy(console)
+            console_pid_file.unlink(missing_ok=True)
         pid_file.unlink(missing_ok=True)
 
 
-def stop() -> int:
-    pid = running_pid(state_dir() / "pid")
-    if pid is None:
-        return 0 if tidy(None) else 1
+def end_orphan(pid: int) -> None:
+    """The console of a start command that was killed. It ends the backend and the site itself."""
     os.kill(pid, signal.SIGTERM)
+    wait_until(lambda: running_pid(state_dir() / CONSOLE_PID, CONSOLE_MODULE.encode()) is None, STOP_WAIT_SECONDS,
+               "stop")
+    end_group(pid)
+
+
+def stop(port: int) -> int:
+    pid = running_pid(state_dir() / START_PID, b"showcase.py")
     try:
-        wait_until(lambda: running_pid(state_dir() / "pid") is None, 2 * STOP_WAIT_SECONDS, "stop")
-    except StepFailed as err:
+        if pid is not None:
+            os.kill(pid, signal.SIGTERM)
+            wait_until(lambda: running_pid(state_dir() / START_PID, b"showcase.py") is None, 2 * STOP_WAIT_SECONDS,
+                       "stop")
+        else:
+            stop_without_start(ConsoleApi(f"http://localhost:{port}"))
+    except (StepFailed, ConsoleError) as err:
         print(f"showcase: {err}", file=sys.stderr)
         return 1
     print("showcase: stopped")
     return 0
+
+
+def stop_without_start(api: ConsoleApi) -> None:
+    orphan = running_pid(state_dir() / CONSOLE_PID, CONSOLE_MODULE.encode())
+    if orphan is not None:
+        end_orphan(orphan)
+    elif api.is_listening():
+        print(f"showcase: {api.showcase_stop()}")
+    if not tidy(None):
+        raise StepFailed("stop: the containers still run")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -239,9 +287,10 @@ def main(argv: list[str] | None = None) -> int:
     start_parser.add_argument("--phones", action="store_true", help="also open the tunnel for phones")
     commands.add_parser("stop")
     args = parser.parse_args(argv)
+    port = int(os.environ.get("CONSOLE_PORT", "3999"))
     if args.command == "stop":
-        return stop()
-    return start(args.update, args.phones, int(os.environ.get("CONSOLE_PORT", "3999")))
+        return stop(port)
+    return start(args.update, args.phones, port)
 
 
 if __name__ == "__main__":

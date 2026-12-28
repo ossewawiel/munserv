@@ -56,7 +56,9 @@ if ! curl -sS "$STATE_URL" -o /dev/null 2>/dev/null; then
   exit 1
 fi
 
-URL="http://localhost:$PORT/"
+# The console prints the link that works on this machine; on WSL it carries the access token.
+URL="$(sed -n 's/^factory console: //p' "$LOG_FILE" | head -n 1)"
+URL="${URL:-http://localhost:$PORT/}"
 if command -v xdg-open >/dev/null 2>&1; then
   xdg-open "$URL" >/dev/null 2>&1 &
 elif command -v open >/dev/null 2>&1; then

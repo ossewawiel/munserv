@@ -25,10 +25,11 @@ if ! console_up; then
   if systemctl --user cat "$UNIT.service" >/dev/null 2>&1; then
     systemctl --user start "$UNIT.service"
   else
-    # On WSL the console stays on localhost, its default there (scripts/console/remote.py).
-    MODE=(--remote); [[ -z "${WSL_DISTRO_NAME:-}" ]] || MODE=()
-    (cd "$DIR" && setsid nohup python3 -m scripts.console "${MODE[@]}" --port "$PORT" \
-      </dev/null >"${TMPDIR:-/tmp}/factory-console-$PORT.log" 2>&1 &)
+    # The console chooses between the LAN and localhost itself (scripts/console/remote.py). Its log
+    # holds the link with the token, so only the owner may read it.
+    LOG="${TMPDIR:-/tmp}/factory-console-$PORT.log"
+    rm -f "$LOG"
+    (cd "$DIR" && umask 077 && setsid nohup python3 -m scripts.console --port "$PORT" </dev/null >"$LOG" 2>&1 &)
   fi
   for _ in $(seq 1 "$START_TIMEOUT"); do
     console_up && break

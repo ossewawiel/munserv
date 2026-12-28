@@ -36,6 +36,7 @@ from console.server import Handler  # noqa: E402
 
 # The tests describe a Linux machine; the ones about WSL set this themselves.
 os.environ.pop("WSL_DISTRO_NAME", None)
+remote.KERNEL_RELEASE_FILE = ROOT / "no-such-file"
 
 _spec = importlib.util.spec_from_file_location("showcase_cli", Path(__file__).resolve().parent / "showcase.py")
 showcase_cli = importlib.util.module_from_spec(_spec)
@@ -1887,6 +1888,13 @@ class ConsoleAuthHttpTests(_ServerTestCase):
                                                   "POST", "{}").status, 403)
                     self.assertEqual(self.request("/", {"X-Console-Token": remote.token()}).status, 200)
 
+    def test_wsl_is_recognised_without_its_variable(self) -> None:
+        release = self.tmp / "osrelease"
+        for text, wsl in (("6.18.58.1-microsoft-standard-WSL2", True), ("6.8.0-45-generic", False)):
+            release.write_text(text, encoding="utf-8")
+            with self.subTest(kernel=text), patch.object(remote, "KERNEL_RELEASE_FILE", release):
+                self.assertEqual(remote.trusts_loopback(), not wsl)
+
     def test_on_wsl_the_console_stays_on_localhost_and_its_link_carries_the_token(self) -> None:
         remote.set_mode(None)
         with patch.dict(os.environ, {"WSL_DISTRO_NAME": "Ubuntu"}):
@@ -2418,8 +2426,15 @@ class ShowcaseTests(unittest.TestCase):
                 showcase.start(Path(tmp))
         self.assertEqual(raised.exception.status, 409)
         self.assertIn("no docker", str(raised.exception))
-        self.assertEqual(run.call_args.args[0][-3:], ["--wait", "showcase-db", "photo-store"])
+        run.assert_called_once()
         started.assert_not_called()
+
+    def test_a_running_photo_store_of_development_stays_as_it_is(self):
+        with patch.object(showcase, "run_captured") as run:
+            showcase.ensure_stores()
+        database, photos = (call.args[0] for call in run.call_args_list)
+        self.assertEqual((database[-1], "--no-recreate" in database), ("showcase-db", False))
+        self.assertEqual((photos[-1], "--no-recreate" in photos), ("photo-store", True))
 
     def test_in_local_mode_nothing_of_the_showcase_listens_on_the_network(self):
         self.addCleanup(remote.set_mode, None)
@@ -2763,9 +2778,10 @@ class ShowcaseCommandTests(unittest.TestCase):
         self.enterContext(patch.object(showcase_cli, "config_dir", return_value=self.state / "config"))
         self.enterContext(patch.object(showcase_cli, "POLL_SECONDS", 0))
         self.enterContext(patch.object(showcase_cli.signal, "signal"))
+        self.listening = self.enterContext(patch.object(showcase_cli.ConsoleApi, "is_listening", return_value=False))
         self.compose = self.enterContext(patch.object(
             showcase_cli, "compose", return_value=SimpleNamespace(returncode=0, stderr="")))
-        self.console = SimpleNamespace(wait=lambda *_: 0)
+        self.console = SimpleNamespace(wait=lambda *_: 0, pid=999999999)
         self.ended = []
         self.end_console = showcase_cli.end_console
         self.enterContext(patch.object(showcase_cli, "end_console", side_effect=self.ended.append))
@@ -2773,7 +2789,6 @@ class ShowcaseCommandTests(unittest.TestCase):
     def start(self, bring_up) -> int:
         with patch.object(showcase_cli.subprocess, "Popen", return_value=self.console) as self.popen, \
                 patch.object(showcase_cli, "print_links"), \
-                patch.object(showcase_cli.ConsoleApi, "is_listening", return_value=False), \
                 patch.object(showcase_cli, "bring_up", side_effect=bring_up):
             return showcase_cli.start(update=False, phones=False, port=3999)
 
@@ -2806,33 +2821,68 @@ class ShowcaseCommandTests(unittest.TestCase):
         self.assertEqual((self.state / "console.log").stat().st_mode & 0o777, 0o600)
 
     def test_a_second_start_changes_nothing(self) -> None:
-        self.pid_file.write_text("1", encoding="utf-8")
-        with patch.object(showcase_cli, "running_pid", return_value=1), \
-                patch.object(showcase_cli.subprocess, "Popen") as popen:
+        def bring_up(*_):
             self.assertEqual(showcase_cli.start(update=False, phones=False, port=3999), 1)
-        popen.assert_not_called()
-        self.compose.assert_not_called()
-        self.assertTrue(self.pid_file.exists())
+            self.assertEqual(self.ended, [])
+            self.compose.assert_not_called()
+            self.assertTrue(self.pid_file.exists())
+            raise KeyboardInterrupt
+
+        self.assertEqual(self.start(bring_up), 0)
+        self.popen.assert_called_once()
+        self.assert_all_stopped()
 
     def test_a_console_that_runs_already_is_left_alone(self) -> None:
-        with patch.object(showcase_cli.ConsoleApi, "is_listening", return_value=True), \
-                patch.object(showcase_cli.subprocess, "Popen") as popen:
+        self.listening.return_value = True
+        with patch.object(showcase_cli.subprocess, "Popen") as popen:
             self.assertEqual(showcase_cli.start(update=False, phones=False, port=3999), 1)
         popen.assert_not_called()
         self.compose.assert_not_called()
 
     def test_a_pid_of_another_program_does_not_count(self) -> None:
-        self.assertIsNone(showcase_cli.running_pid(self.pid_file))
+        self.assertIsNone(showcase_cli.running_pid(self.pid_file, b"showcase.py"))
         for text in ("", "x", str(os.getpid()), "999999999"):
             with self.subTest(text=text):
                 self.pid_file.write_text(text, encoding="utf-8")
-                self.assertIsNone(showcase_cli.running_pid(self.pid_file))
+                self.assertIsNone(showcase_cli.running_pid(self.pid_file, b"showcase.py"))
 
-    def test_stop_without_a_start_stops_the_containers_and_signals_nobody(self) -> None:
+    def test_an_update_builds_even_when_master_did_not_move(self) -> None:
+        for update, calls in ((True, ["update", "build", "start"]), (False, ["start"])):
+            made = []
+            same = SimpleNamespace(exists=True, sha="aaa", built_sha="aaa")
+            api = SimpleNamespace(state=lambda: SimpleNamespace(showcase=same),
+                                  showcase_update=lambda: made.append("update"),
+                                  showcase_start=lambda: made.append("start"))
+            with self.subTest(update=update), patch.object(showcase_cli, "is_up", return_value=True), \
+                    patch.object(showcase_cli, "build", side_effect=lambda *_: made.append("build")):
+                showcase_cli.bring_up(api, None, update, phones=False)
+                self.assertEqual(made, calls)
+
+    def test_stop_without_a_start_or_a_console_stops_the_containers_only(self) -> None:
         with patch.object(showcase_cli.os, "kill") as kill:
-            self.assertEqual(showcase_cli.stop(), 0)
+            self.assertEqual(showcase_cli.stop(3999), 0)
         kill.assert_not_called()
-        self.assertEqual(self.compose.call_args.args[0], "stop")
+        self.compose.assert_called_once_with("stop", "tunnel", "tunnel-door", "mailpit-demo", "showcase-db")
+
+    def test_stop_ends_a_showcase_that_the_tui_started(self) -> None:
+        self.listening.return_value = True
+        with patch.object(showcase_cli.ConsoleApi, "showcase_stop", return_value="demo-backend stopped") as stop:
+            self.assertEqual(showcase_cli.stop(3999), 0)
+        stop.assert_called_once_with()
+        self.compose.assert_called_once()
+
+    def test_stop_ends_the_console_of_a_start_that_was_killed(self) -> None:
+        console = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "scripts.console"],
+                                   start_new_session=True)
+        threading.Thread(target=console.wait, daemon=True).start()  # as init does for an orphan
+        (self.state / "console-pid").write_text(str(console.pid), encoding="utf-8")
+        self.assertEqual(showcase_cli.stop(3999), 0)
+        self.assertIsNotNone(console.wait(5))
+        self.compose.assert_called_once()
+
+    def test_stop_says_so_when_the_containers_still_run(self) -> None:
+        self.compose.return_value = SimpleNamespace(returncode=1, stderr="no docker")
+        self.assertEqual(showcase_cli.stop(3999), 1)
 
     def test_phones_need_a_token_first(self) -> None:
         with self.assertRaisesRegex(showcase_cli.StepFailed, "no tunnel yet"):

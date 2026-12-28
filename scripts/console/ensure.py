@@ -196,11 +196,12 @@ def format_report(result: dict) -> str:
 
 
 def main(pr: int, port: int) -> int:
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # a proxy would see the token
     request = urllib.request.Request(
         f"http://{remote.LOCAL_HOST}:{port}/api/eyeball/ensure", data=json.dumps({"pr": pr}).encode("utf-8"),
         headers={"Content-Type": "application/json", remote.TOKEN_HEADER: remote.token()}, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=CLIENT_TIMEOUT_SECONDS) as response:
+        with direct.open(request, timeout=CLIENT_TIMEOUT_SECONDS) as response:
             body = json.load(response)
     except urllib.error.HTTPError as e:
         body = json.load(e)

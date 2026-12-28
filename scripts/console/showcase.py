@@ -1,7 +1,7 @@
 """The showcase stack: a second, independent run of origin/master for demos, beside the dev stack.
 
 It has its own detached git worktree (default `../munserv-demo`, tracking only origin/master), its
-own database in the shared PostGIS container, a backend started with `java -jar` under the `demo`
+own database server (`showcase-db`), a backend started with `java -jar` under the `demo`
 profile, and the web app built with `pnpm build` and served by `vite preview`. The dev services
 and the eyeball checkout are untouched. Four actions: update (move the worktree to origin/master),
 build (database, bootJar, web build; a job whose log is the `demo-build` log), start and stop.
@@ -29,7 +29,8 @@ BACKEND = "demo-backend"
 WEB = "demo-web"
 BUILD_LOG = "demo-build"
 SERVICES = (BACKEND, WEB)
-STORES = ("showcase-db", "photo-store")
+DATABASE_SERVICE = "showcase-db"
+PHOTO_SERVICE = "photo-store"
 JOB_SERVICE = "demo"
 RESET_KIND = "reset"
 BEHIND_MESSAGE = "Update the showcase first: it is behind origin/master"
@@ -114,8 +115,7 @@ def psql_env(settings: dict) -> dict:
 
 def database_commands(settings: dict) -> list[list[str]]:
     """The psql invocations that make the showcase database exist with the extensions Flyway needs. The
-    server's log is shared with development, so a reset cannot empty it, and an error there quotes the
-    values of a row. So this database writes no errors to it: the backend's own log has them."""
+    server's log is not emptied by a reset, and an error there quotes the values of a row. So this database writes no errors to it: the backend's own log has them."""
     name = settings["database"]
     if not _DB_NAME_RE.match(name):
         raise ApiError(f"invalid showcase database name: {name!r}", 400)
@@ -130,9 +130,11 @@ def database_commands(settings: dict) -> list[list[str]]:
 
 def ensure_stores() -> None:
     """The showcase's own database server, and the photo store that it shares with development."""
+    up = ["docker", "compose", "--profile", "showcase", "up", "-d", "--wait"]
     try:
-        run_captured(["docker", "compose", "--profile", "showcase", "up", "-d", "--wait", *STORES],
-                     cwd=showcase_mail.COMPOSE_DIR)
+        run_captured([*up, DATABASE_SERVICE], cwd=showcase_mail.COMPOSE_DIR)
+        # Development may be using it, started from another checkout: leave a running one as it is.
+        run_captured([*up, "--no-recreate", PHOTO_SERVICE], cwd=showcase_mail.COMPOSE_DIR)
     except CommandError as e:
         raise ApiError(f"The showcase's database or the photo store did not start: {e}", 409) from e
 

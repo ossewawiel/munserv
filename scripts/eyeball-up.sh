@@ -34,8 +34,10 @@ start_console() {
   if systemctl --user cat "$UNIT.service" >/dev/null 2>&1; then
     systemctl --user start "$UNIT.service"
   else
-    (cd "$DIR" && setsid nohup python3 -m scripts.console --remote --port "$PORT" \
-      </dev/null >"${TMPDIR:-/tmp}/factory-console-$PORT.log" 2>&1 &)
+    # The log holds the link with the token, so only the owner may read it.
+    LOG="${TMPDIR:-/tmp}/factory-console-$PORT.log"
+    rm -f "$LOG"
+    (cd "$DIR" && umask 077 && setsid nohup python3 -m scripts.console --remote --port "$PORT" </dev/null >"$LOG" 2>&1 &)
   fi
 }
 

@@ -21,6 +21,8 @@ TIMEOUT_SECONDS = 10
 UPDATE_TIMEOUT_SECONDS = 120  # the showcase update runs git fetch inside the request, a start waits for its containers
 PHONE_TIMEOUT_SECONDS = 45  # adb pair waits up to 30 seconds for the phone
 TOKEN_HEADER = "X-Console-Token"
+# Never through a proxy from the environment: it would see the console's token.
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 LOCAL_HOSTS = ("localhost", "127.0.0.1")
 SUBMIT_TIMEOUT_SECONDS = 180  # a submit runs several gh calls: issue search, create, comment, label
 
@@ -214,7 +216,7 @@ class ConsoleApi:
         if token:
             req.add_header(TOKEN_HEADER, token)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with DIRECT.open(req, timeout=timeout) as resp:
                 return json.loads(resp.read() or b"{}")
         except urllib.error.HTTPError as err:
             try:
@@ -303,7 +305,7 @@ class ConsoleApi:
     def is_listening(self) -> bool:
         """True when something answers on the console's port, whatever it says."""
         try:
-            urllib.request.urlopen(self.base_url + "/api/state", timeout=TIMEOUT_SECONDS).close()
+            DIRECT.open(self.base_url + "/api/state", timeout=TIMEOUT_SECONDS).close()
         except urllib.error.HTTPError:
             return True
         except (urllib.error.URLError, TimeoutError, ConnectionError):

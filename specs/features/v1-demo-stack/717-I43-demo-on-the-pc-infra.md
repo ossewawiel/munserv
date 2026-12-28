@@ -73,7 +73,7 @@ Seen on the PC, 2026-12-28, while a factory run was busy:
 ## Done when
 ```bash
 # every command must exit 0 before you finish; run this block once at the end, not after every step
-scripts/test-in-container.sh scripts/test-console.py
+TEST_APT=gh scripts/test-in-container.sh scripts/test-console.py
 docker compose -f infrastructure/docker/docker-compose.yml config -q
 python3 scripts/lint-handoffs.py --cards
 ```

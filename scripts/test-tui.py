@@ -12,6 +12,7 @@ import asyncio
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -162,6 +163,16 @@ class StubbedTuiCase(unittest.TestCase):
                 await wait_for(pilot, lambda: app.query_one("#services").row_count == 3)
                 await scenario(app, pilot)
         asyncio.run(main())
+
+
+class ProxyTest(StubbedTuiCase):
+    def test_a_proxy_from_the_environment_never_sees_a_request(self) -> None:
+        """In a fresh process, because urllib keeps the proxies that it found first."""
+        script = "import sys; from scripts.tui.api import ConsoleApi as A; a = A(sys.argv[1]); a.refresh(); print(a.is_listening())"
+        result = subprocess.run([sys.executable, "-c", script, self.api.base_url], cwd=ROOT, text=True, capture_output=True,
+                                env={**os.environ, "http_proxy": "http://127.0.0.1:9", "no_proxy": ""})
+        self.assertEqual((result.stdout.strip(), result.stderr), ("True", ""))
+        self.assertEqual(self.stub.posts, [("refresh", "")])
 
 
 class TuiTest(StubbedTuiCase):
@@ -499,7 +510,7 @@ class ApiTest(unittest.TestCase):
 
     def test_the_saved_token_goes_to_this_machine_only(self) -> None:
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"XDG_STATE_HOME": home}), \
-                patch("urllib.request.urlopen", side_effect=lambda *a, **k: io.BytesIO(b"{}")) as urlopen:
+                patch("scripts.tui.api.DIRECT.open", side_effect=lambda *a, **k: io.BytesIO(b"{}")) as urlopen:
             def sent(base: str) -> str | None:
                 ConsoleApi(base).refresh()
                 return urlopen.call_args.args[0].get_header("X-console-token")

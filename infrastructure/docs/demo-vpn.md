@@ -40,6 +40,8 @@ echo showcase.munserv.internal > ~/.config/munserv/showcase-host
 ```
 Then start the showcase. This works in PowerShell, and leaves the window open:
 ```powershell
+# the newest commands
+wsl -d Ubuntu --cd /home/marsel/munserv -- git pull --ff-only
 # the newest version, open for phones; leave out --phones to show it on this PC only
 wsl -d Ubuntu --cd /home/marsel/munserv -- scripts/showcase.py start --update --phones
 ```
