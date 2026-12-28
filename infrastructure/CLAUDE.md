@@ -42,8 +42,7 @@ Backend tests do not use this database; they start their own PostGIS container t
 | Mock API | 3001 |
 | Web dev server | 3000 |
 | Factory console | 3999 |
-| Showcase backend (`demo` profile, own database `munserv_demo`) / web (`vite preview`) / mail (`mailpit-demo`, SMTP 1027) | 8090 / 4000 / 8027 |
-| Showcase database (`showcase-db`) | 5436 |
+| Showcase backend (`demo` profile, own database `munserv_demo`) / web (`vite preview`) / mail (`mailpit-demo`, SMTP 1027) / database (`showcase-db`) | 8090 / 4000 / 8027 / 5436 |
 
 Remote eyeball exposes web 3000, backend 8080 and the console 3999 to the LAN; PostgreSQL 5435 and Storybook 6006 stay local.
 
