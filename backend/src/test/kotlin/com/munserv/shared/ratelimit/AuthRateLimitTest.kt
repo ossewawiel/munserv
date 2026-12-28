@@ -157,6 +157,55 @@ class AuthRateLimitTest {
         send("/api/v1/%61uth/admin/%6Cogin", body, address).andExpect { status { isTooManyRequests() } }
     }
 
+    private fun sendAs(
+        path: String,
+        type: String,
+        body: ByteArray,
+        address: String,
+    ): ResultActionsDsl =
+        mockMvc.post(path) {
+            header("Content-Type", type)
+            content = body
+            with { request -> request.apply { remoteAddr = address } }
+        }
+
+    @Test
+    fun `should not check the password of a body that only the controller can read`() {
+        val address = newAddress()
+        val start = """{"email":"${newEmail()}","password":"wrongpassword","x":""""
+        val body = start.toByteArray() + 0xFF.toByte() + "\"}".toByteArray()
+
+        repeat(6) {
+            sendAs(adminLogin, "application/json;charset=ISO-8859-1", body, address)
+                .andExpect { status { isBadRequest() } }
+        }
+    }
+
+    @Test
+    fun `should answer 400 to a body that is not JSON`() {
+        send(adminLogin, "email: ${newEmail()}\npassword: wrongpassword", newAddress()).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.error.code") { value("VALIDATION_ERROR") }
+        }
+    }
+
+    @Test
+    fun `should answer 400 to a charset other than UTF-8`() {
+        val body = emailBody(newEmail()).toByteArray()
+
+        sendAs(adminLogin, "application/json;charset=ISO-8859-1", body, newAddress()).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.error.code") { value("VALIDATION_ERROR") }
+        }
+    }
+
+    @Test
+    fun `should let an empty body pass`() {
+        mockMvc
+            .post("/api/v1/auth/logout") { with { request -> request.apply { remoteAddr = newAddress() } } }
+            .andExpect { status { isUnauthorized() } }
+    }
+
     @Test
     fun `should answer 400 to an auth body over 8 KB`() {
         send(adminLogin, emailBody(newEmail(), "x".repeat(9000)), newAddress()).andExpect {

@@ -18,6 +18,7 @@ import org.springframework.http.MediaType
 import org.springframework.http.server.PathContainer
 import org.springframework.http.server.RequestPath
 import org.springframework.web.filter.OncePerRequestFilter
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.io.BufferedReader
 import java.io.ByteArrayInputStream
@@ -61,8 +62,15 @@ class AuthRateLimitFilter(
             return
         }
 
+        // A body the filter cannot read as the controller does would have no account limit.
+        val json = runCatching { objectMapper.readTree(body) }.getOrNull()
+        if (json == null || !isUtf8(request.contentType)) {
+            write(response, HttpStatus.BAD_REQUEST, validationError("The request body must be JSON in UTF-8"))
+            return
+        }
+
         // Taken before the chain, so that parallel tries cannot pass together.
-        val keys = accountValues(body).map { "$path|${sha256(it)}" }
+        val keys = accountValues(json).map { "$path|${sha256(it)}" }
         val overLimit = keys.filter { accounts.take(it) > properties.failuresPerAccount }
         if (overLimit.isNotEmpty()) {
             (keys - overLimit.toSet()).forEach(accounts::giveBack)
@@ -95,13 +103,16 @@ class AuthRateLimitFilter(
             .elements()
             .joinToString("") { if (it is PathContainer.PathSegment) it.valueToMatch() else it.value() }
 
+    /** No charset means UTF-8. A type or charset that cannot be read counts as another one. */
+    private fun isUtf8(contentType: String?): Boolean =
+        contentType.isNullOrBlank() ||
+            runCatching { MediaType.parseMediaType(contentType).charset ?: Charsets.UTF_8 }.getOrNull() == Charsets.UTF_8
+
     /**
      * The email and the phone number of the body, each in one spelling. Both count when both are
      * there: a route ignores the field it does not know, so one field must not hide the other.
      */
-    private fun accountValues(body: ByteArray): List<String> {
-        val json = runCatching { objectMapper.readTree(body) }.getOrNull() ?: return emptyList()
-
+    private fun accountValues(json: JsonNode): List<String> {
         fun text(field: String): String? =
             json
                 .get(field)
