@@ -33,6 +33,11 @@ class AppShapes {
 class AppTheme {
   AppTheme._();
 
+  static const double _minTextSize = 14;
+
+  /// The factor Flutter shrinks a floating field label by.
+  static const double _floatingLabelScale = 0.75;
+
   /// Build a complete M3 theme from pod configuration
   static ThemeData buildTheme({
     required PodConfig config,
@@ -115,6 +120,10 @@ class AppTheme {
         ),
         labelStyle: textTheme.bodyLarge?.copyWith(
           color: colorScheme.onSurfaceVariant,
+        ),
+        floatingLabelStyle: textTheme.bodyLarge?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: _minTextSize / _floatingLabelScale,
         ),
       ),
 

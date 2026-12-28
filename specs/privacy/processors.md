@@ -12,7 +12,7 @@ Read from the code and the plan on 2026-12-25.
 | FCM | The installation id of the phone, its IP address, and at most the id and the state of an issue. No text, name or place | When the server sends a push (M8). The app then writes the text itself | none | planned | open |
 | OSM tiles | The IP address, and which part of the map somebody looks at | Each time a map is on the screen, in the portal and in the app | `tile.openstreetmap.org`, `{s}.tile.openstreetmap.org` | in use | open |
 | Nominatim | The place a person picks as home, and the IP address | While somebody registers in the browser and picks a place on the map | `nominatim.openstreetmap.org` | in use | open |
-| Google Fonts | The IP address of the phone | When the app first needs a font. The package `google_fonts` makes the call, not a line of ours. The portal loads no fonts from outside | none | in use | open |
+| Google Fonts | Nothing. The app ships its fonts and calls Google for none | Never. The portal loads no fonts from outside either | none | off | open |
 | Anthropic | A small copy of a photo without hidden data, and the issue type. No name, address, place or text of a member. The picture itself can show a person, a number plate or a house | When an AI helper is on (M11). The backend can ask the service, and no helper asks yet | `api.anthropic.com` | off | open |
 | Photo store | The photos of issues and of fixes. Until M2 is built, a photo keeps what the camera hid in the file, such as the place | With each photo. The same company as the host, or another one. On that PC it runs beside the database | none | planned | open |
 | Backup storage | A copy of the database and the photos | With each backup (M5) | none | planned | open |

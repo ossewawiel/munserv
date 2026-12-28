@@ -33,6 +33,12 @@ files_changed:
   - mobile/test/goldens/golden_test_helper.dart
   - mobile/test/goldens/goldens/
   - specs/Mobile_Theming_Guide.md
+  - mobile/lib/features/issues/presentation/pages/report_issue_page.dart
+  - mobile/lib/features/issues/presentation/widgets/location_step.dart
+  - mobile/lib/shared/widgets/issue_card.dart
+  - mobile/lib/shared/widgets/quick_action_card.dart
+  - mobile/.gitignore
+  - specs/privacy/processors.md
 tests_added:
   - mobile/test/flutter_test_config.dart
   - mobile/test/shared/theme/typography_test.dart

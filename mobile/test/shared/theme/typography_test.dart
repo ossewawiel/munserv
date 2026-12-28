@@ -49,6 +49,13 @@ void main() {
     });
   }
 
+  test('a floating field label shows at 14 or more', () {
+    final style = AppTheme.lightTheme.inputDecorationTheme.floatingLabelStyle;
+
+    // Flutter draws a floating label at 0.75 of its size.
+    expect((style?.fontSize ?? 0) * 0.75, greaterThanOrEqualTo(14));
+  });
+
   test('the labels of the tabs are labelSmall', () {
     final labels = AppTheme.lightTheme.navigationBarTheme.labelTextStyle;
 
