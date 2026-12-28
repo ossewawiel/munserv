@@ -27,7 +27,7 @@
 #        DOCKER_WAIT_SECONDS (when set, wait this long for Docker, then stop; factory-tick-wsl.sh sets it)
 # Exit:  0 on a tick that ran or skipped on purpose (pause, lock, hours, budget, no room in the plan, nothing ready),
 #        1 when the switches cannot be read or applied, Docker does not answer, master cannot be fast-forwarded,
-#          the plan's usage cannot be read or the clerk fails,
+#          the plan's usage or the pieces marked priority:critical cannot be read, or the clerk fails,
 #        2 on usage.
 set -euo pipefail
 
@@ -349,12 +349,19 @@ SCHEMA="$(jq -cn --argjson max "$STORIES_PER_TICK" '{
   required: ["stories", "reason"],
   additionalProperties: false
 }')"
+# `gh issue list` shows the 30 newest unless it gets a limit, so an older piece stays out of sight. The
+# marked ones are looked up here and named, because they are what a person asked for.
+critical="$(gh issue list --state open --label priority:critical --label status:ready --limit 300 --json number \
+  --jq '[.[].number] | sort | map("#\(.)") | join(", ")')" || stop "the pieces marked priority:critical cannot be read from GitHub"
 SELECT_PROMPT="Pick up to $STORIES_PER_TICK story issues the factory can implement now, unattended. \
 Use the selection rules of \`run\` step 2 in .claude/skills/factory/SKILL.md, with these limits: \
 the issue is open and labelled status:ready; it has a handoff specs/features/*/<issue>-*-<platform>.md \
 with status: pending; every depends_on issue is closed; its touches folders do not overlap a story \
 labelled status:in-progress; it has no open PR; a handoff with ui: true has design_approved: true. \
 Skip a story without a handoff and a ui story without approval: both wait on a person. \
+Give every \`gh issue list\` the option --limit 300: without it, it hides all but the 30 newest. \
+Labelled priority:critical and status:ready now: ${critical:-none}. When you leave one of those out, start \
+the reason with its number and the limit it missed. \
 Order: an issue labelled priority:critical first, then backend before web before mobile, then by priority label, then oldest issue first. \
 Return the issue numbers in stories (an empty list when nothing qualifies) and one line in reason."
 
