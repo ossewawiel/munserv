@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs one of the repo's test scripts in a throwaway Linux container, so a checkout without Linux
-# (the Windows laptop) can run the tests CI runs: test-factory-tick.py needs flock, jq and python3.
+# (a Windows PC) can run the tests CI runs: test-factory-tick.py needs flock, jq and python3.
 #
 # The working tree goes in as a tar stream on stdin: tracked files plus untracked files git does not
 # ignore, uncommitted edits included. node_modules and build output stay out, because .gitignore

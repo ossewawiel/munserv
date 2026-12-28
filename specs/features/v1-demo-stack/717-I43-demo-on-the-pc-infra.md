@@ -3,7 +3,7 @@ issue: 717
 story: I43
 title: "The demo runs on the owner's Windows PC"
 platform: infra
-status: pending
+status: completed
 depends_on: [I41, I42]
 touches: [scripts/console, infrastructure/docker, infrastructure/docs, infrastructure/CLAUDE.md]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: claude-session
 created_at: "2026-12-28"
-files_changed: []
-tests_added: []
+files_changed: [scripts/showcase.py, scripts/console/remote.py, scripts/console/server.py, scripts/console/services.py, scripts/console/showcase.py, scripts/console/ensure.py, scripts/console/project.yaml, scripts/tui/api.py, tui.sh, dashboard.sh, infrastructure/docker/docker-compose.yml, backend/src/main/resources/application-demo.yml, infrastructure/docs/demo-vpn.md, infrastructure/docs/push.md]
+tests_added: [scripts/test-console.py, scripts/test-tui.py]
 ---
 
 # I43 · The demo runs on the owner's Windows PC (Infra)
@@ -36,15 +36,25 @@ The owner starts the showcase on the PC with one command, and a phone reaches it
 - No user session of systemd in Ubuntu (`systemctl --user` says `offline`), so `munserv-console.service` cannot run there.
 
 ## Acceptance criteria
-- [ ] AC1 The showcase builds, starts, seeds, resets and stops in Ubuntu from a checkout of its own, never from the factory's checkout.
-- [ ] AC2 One command starts it and one stops it, without systemd. Start also brings up `munserv-db` and `munserv-photos` when they are down. Stop ends the showcase's processes, `munserv-mail-demo`, `munserv-tunnel` and `munserv-tunnel-door`, and leaves the two that development shares.
-- [ ] AC3 From the door's container, `showcase.munserv.internal` answers on 4000, 8090 and 8027 and refuses 3999. A container that calls `host.docker.internal:3999` gets nothing from the console without its token.
-- [ ] AC4 `demo-vpn.md`, `push.md` and `infrastructure/CLAUDE.md` give the commands for the PC. Nothing in them names the laptop. The step to copy files between machines is gone.
-- [ ] AC5 The guide says that the PC must be on and awake during a demo. Nothing changes the PC's sleep settings.
-- [ ] AC6 A factory run and the showcase do not share a port, a checkout or a database: the showcase uses `munserv_demo` in the shared server, the factory's tests start servers of their own.
+- [x] AC1 The showcase builds, starts, seeds, resets and stops in Ubuntu from a checkout of its own, never from the factory's checkout.
+- [x] AC2 One command starts it and one stops it, without systemd. Start also brings up `munserv-db-demo` and `munserv-photos` when they are down. Stop ends the showcase's processes, `munserv-db-demo`, `munserv-mail-demo`, `munserv-tunnel` and `munserv-tunnel-door`, and leaves the photo store, which development shares.
+- [x] AC3 From the door's container, `showcase.munserv.internal` answers on 4000, 8090 and 8027 and refuses 3999. A container that calls `host.docker.internal:3999` gets nothing from the console without its token.
+- [x] AC4 `demo-vpn.md`, `push.md` and `infrastructure/CLAUDE.md` give the commands for the PC. Nothing in them names the laptop. The step to copy files between machines is gone.
+- [x] AC5 The guide says that the PC must be on and awake during a demo. Nothing changes the PC's sleep settings.
+- [x] AC6 A factory run and the showcase do not share a port, a checkout or a database: the showcase has a database server of its own, and the factory's tests start theirs.
 
 ## Contract
 None of the product API. The showcase keeps its ports: 4000 site, 8090 backend, 8027 mail page. Its private name stays `showcase.munserv.internal`.
+
+Decided while building, 2026-12-28:
+- The showcase gets its own database server, `showcase-db` on 5436. The PC holds an old development database (`munserv-db`, PostgreSQL 15) whose volume the current compose file would hand to PostgreSQL 18.
+- The start command stays open instead of leaving processes behind, because nothing promises that WSL keeps running when its last window closes.
+- On WSL a port with no listener lets a call time out. The console now checks its ports at the same time; one after another took 30 seconds.
+
+Seen on the PC, 2026-12-28, while a factory run was busy:
+- The first start built everything in 6 minutes. The reset took 82 seconds and the stop 6. After the stop only `munserv-photos` was left, also when the window closed in the middle of a build.
+- From the door: 4000 and 8090 answer 200, 8027 answers 401, 3999 refuses. `host.docker.internal:3999` answers 403 without the token. Every port listens on 127.0.0.1 only.
+- Not tried: the tunnel itself, and a phone. They need the owner's Cloudflare account.
 
 ## Steps
 1. Clone the repository to its own folder in Ubuntu and start the showcase by hand. Write down what fails.
@@ -63,7 +73,7 @@ None of the product API. The showcase keeps its ports: 4000 site, 8090 backend, 
 ## Done when
 ```bash
 # every command must exit 0 before you finish; run this block once at the end, not after every step
-scripts/test-in-container.sh scripts/test-console.py
+TEST_APT=gh scripts/test-in-container.sh scripts/test-console.py
 docker compose -f infrastructure/docker/docker-compose.yml config -q
 python3 scripts/lint-handoffs.py --cards
 ```

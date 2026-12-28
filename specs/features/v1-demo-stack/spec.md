@@ -25,7 +25,7 @@ The owner shows MunServ to somebody on a phone, anywhere, with invented data, an
 | Mail | A second Mailpit with a password | The demo shows account mail and no mail of development |
 
 ## Who must act
-The owner, once and in one sitting: a free Cloudflare account, the commands of `demo-vpn.md` on the PC, and the client on the phone. I43 comes first: until it is done, the guide's commands are those of the laptop. Nothing else in M5's demo part waits for it.
+The owner, once and in one sitting: a free Cloudflare account, the commands of `demo-vpn.md` on the PC, and the client on the phone. Nothing else in M5's demo part waits for it.
 
 ## Left out
 The funded part: HTTPS, the host in South Africa, the Play track, the restore drill, alerts and the production mail path.

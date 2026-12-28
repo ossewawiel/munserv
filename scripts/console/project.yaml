@@ -44,7 +44,7 @@ showcase:
   backend_port: 8090
   web_port: 4000
   db_host: localhost
-  db_port: 5435
+  db_port: 5436
   db_user: munserv
   db_password: munserv_dev
   photo_bucket: munserv-demo

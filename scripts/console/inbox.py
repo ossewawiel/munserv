@@ -18,7 +18,6 @@ The pinned issue lives in a public repo, so `render_markdown` never carries the 
 from __future__ import annotations
 
 import json
-import os
 import re
 import time
 from datetime import datetime
@@ -149,7 +148,7 @@ def waiting_canvases(root: Path) -> list[dict]:
 def eyeball_links(console_port: int) -> dict[str, str]:
     """The web, Swagger and console links `scripts/eyeball-up.sh` prints, without the access token.
     None in WSL: the factory runs there, but no services and no console."""
-    return {} if os.environ.get("WSL_DISTRO_NAME") else remote.urls(console_port)
+    return {} if remote.on_wsl() else remote.urls(console_port)
 
 
 def collect(slug: str, prs: list[dict], root: Path, console_port: int, now: float | None = None) -> list[dict]:

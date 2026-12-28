@@ -169,7 +169,7 @@ class Config:
             "backend_port": int(raw.get("backend_port", 8090)),
             "web_port": int(raw.get("web_port", 4000)),
             "db_host": raw.get("db_host", "localhost"),
-            "db_port": int(raw.get("db_port", 5435)),
+            "db_port": int(raw.get("db_port", 5436)),
             "db_user": raw.get("db_user", self.name),
             "db_password": raw.get("db_password", ""),
             "mail_auth_file": Path(raw.get("mail_auth_file", f"~/.config/{self.name}/mailpit-demo.auth")).expanduser(),

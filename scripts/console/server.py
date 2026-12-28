@@ -133,11 +133,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/remote":
             local_caller = remote.is_loopback(self.client_address[0])
             snapshot = remote.snapshot(self.server.server_address[1], local_caller)
-            if snapshot.get("enabled"):
-                try:
-                    snapshot["showcase"] = showcase.remote_block(local_caller)
-                except ApiError as e:  # a bad setting of the showcase must not hide the other links
-                    snapshot["showcase"] = {"error": str(e)}
+            try:
+                snapshot["showcase"] = showcase.remote_block(local_caller)
+            except ApiError as e:  # a bad setting of the showcase must not hide the other links
+                snapshot["showcase"] = {"error": str(e)}
             return self._json(snapshot)
         if path == "/api/github":
             return self._json(github.get_snapshot())
@@ -366,7 +365,7 @@ def run(port: int | None = None, checkout: Path | None = None) -> int:
     release.start_refresher()
     server = ThreadingHTTPServer((remote.listen_address(), port), Handler)
     signal.signal(signal.SIGTERM, _raise_system_exit)
-    print(f"factory console: http://localhost{'' if port == 80 else ':' + str(port)}/", flush=True)
+    print(f"factory console: {remote.local_url(port)}", flush=True)
     if remote.enabled():
         print(f"remote eyeball: listening on {remote.listen_address()}; LAN link {remote.console_url(port, with_token=True)}", flush=True)
     print(f"checkout under test: {Handler.checkout}", flush=True)

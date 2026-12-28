@@ -1,10 +1,15 @@
 """Remote eyeball mode: the console and the services listen on the LAN so a tester on another
 machine can open the printed links, and every non-loopback request to the console needs an access
-token. Local mode (the default of `--local`, or `enabled: false` in project.yaml) behaves exactly
-as before: everything on localhost, no token.
+token. In local mode (`--local`, or `enabled: false` in project.yaml) everything stays on localhost,
+and on Linux no caller needs a token.
+
+On WSL a call from this machine proves nothing: Docker Desktop hands a container's call to
+`host.docker.internal` over as 127.0.0.1. There every caller needs the token, and local mode is the
+default, because phones and testers come in through the tunnel's door.
 
 The token lives in a file (default under the XDG state dir) so it is stable across restarts and a
-bookmarked console link keeps working. It is never logged and never shown to a remote user.
+bookmarked console link keeps working. The console prints it once at the start, inside its link, so a
+log that catches that output must be readable by its owner only. It is never shown to a remote user.
 """
 from __future__ import annotations
 
@@ -16,6 +21,7 @@ import shlex
 import socket
 import time
 from http.cookies import SimpleCookie
+from pathlib import Path
 
 from . import demo_input, network
 from .config import CONFIG
@@ -28,6 +34,7 @@ TOKEN_FILE_MODE = 0o600
 TOKEN_BYTES = 32
 
 HOST_CACHE_SECONDS = 30
+KERNEL_RELEASE_FILE = Path("/proc/sys/kernel/osrelease")
 
 _override: bool | None = None
 _host_cache: dict = {"value": "", "at": None}
@@ -40,8 +47,23 @@ def set_mode(enabled: bool | None) -> None:
     _override = enabled
 
 
+def on_wsl() -> bool:
+    """The kernel's name counts too, because the variable is missing in a cleaned environment (ssh, cron)."""
+    if os.environ.get("WSL_DISTRO_NAME"):
+        return True
+    try:
+        return "microsoft" in KERNEL_RELEASE_FILE.read_text(encoding="utf-8").lower()
+    except OSError:
+        return False
+
+
+def trusts_loopback() -> bool:
+    """False on WSL, where a container's call arrives from 127.0.0.1 too."""
+    return not on_wsl()
+
+
 def enabled() -> bool:
-    return CONFIG.remote["enabled"] if _override is None else _override
+    return CONFIG.remote["enabled"] and trusts_loopback() if _override is None else _override
 
 
 def listen_address() -> str:
@@ -100,10 +122,16 @@ def urls(console_port: int) -> dict[str, str]:
 
 
 def console_url(console_port: int, with_token: bool) -> str:
-    """The console's address for a browser; carries the access token only when asked and only in
-    remote mode (local mode has none)."""
+    """The console's address for a browser; carries the access token only when asked and only
+    where a caller needs it."""
     url = urls(console_port)["console"]
-    return f"{url}/?{TOKEN_QUERY}={token()}" if with_token and enabled() else url
+    return f"{url}/?{TOKEN_QUERY}={token()}" if with_token and (enabled() or not trusts_loopback()) else url
+
+
+def local_url(console_port: int) -> str:
+    """The link that works in a browser on this machine, in both modes."""
+    base = f"http://{LOCAL_HOST}:{console_port}/"
+    return base if trusts_loopback() else f"{base}?{TOKEN_QUERY}={token()}"
 
 
 def allowed_origins(console_port: int) -> set[str]:
@@ -156,9 +184,9 @@ def cookie_header(value: str) -> str:
 
 
 def granted_by(client_address: str, headers, query: dict) -> str | None:
-    """How the request is allowed in: "open" (local mode or loopback), "cookie", "header",
-    "query", or None when it must be refused."""
-    if not enabled() or is_loopback(client_address):
+    """How the request is allowed in: "open" (local mode or loopback, where loopback is trusted),
+    "cookie", "header", "query", or None when it must be refused."""
+    if trusts_loopback() and (not enabled() or is_loopback(client_address)):
         return "open"
     if token_matches(cookie_token(headers.get("Cookie"))):
         return "cookie"

@@ -18,6 +18,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import remote
@@ -360,13 +361,22 @@ def jobs_snapshot() -> list[dict]:
         return list(_jobs.values())
 
 
+def probe_all(cfg: dict) -> dict[str, bool]:
+    """Every health check at the same time: on WSL a port with no listener does not refuse a call but
+    lets it time out, and nine of those in a row take half a minute."""
+    probed = {name: sc["health"] for name, sc in cfg.items() if not sc.get("manual")}
+    with ThreadPoolExecutor(max_workers=max(len(probed), 1)) as pool:
+        return dict(zip(probed, pool.map(health_ok, probed.values())))
+
+
 def state_snapshot(checkout: Path) -> list[dict]:
     """One row per configured service: health, process status, prepare status/need."""
     rows = []
     cfg = services_config()
+    healthy = probe_all(cfg)
     for name, sc in cfg.items():
         manual = bool(sc.get("manual"))
-        up = False if manual else debounced_up(name, health_ok(sc["health"]))
+        up = False if manual else debounced_up(name, healthy[name])
         proc = process_status(name)
         row = {
             "name": name,
