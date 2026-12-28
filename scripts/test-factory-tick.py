@@ -78,6 +78,8 @@ import json, os, sys
 with open(os.environ["STUB_LOG"], "a") as f:
     f.write(json.dumps({"tool": "gh", "argv": sys.argv[1:]}) + "\n")
 if sys.argv[1:3] == ["issue", "list"]:
+    if "priority:critical" in sys.argv and os.environ.get("STUB_MARKED_FAILS"):
+        sys.exit("stub gh: HTTP 502")
     print(os.environ.get("STUB_MARKED", "") if "priority:critical" in sys.argv else "")
 elif sys.argv[1:3] == ["issue", "create"]:
     print("https://github.com/o/r/issues/999")
@@ -265,6 +267,17 @@ def case_no_marked_piece(sb: Sandbox) -> list[str]:
     sb.run("--dry-run", STUB_PICKS="[]")
     prompt = arg_after(sb.calls("claude")[0]["argv"], "-p")
     return [] if "priority:critical and status:ready now: none." in prompt else ["an empty list is not said as none"]
+
+
+def case_marked_piece_unreadable(sb: Sandbox) -> list[str]:
+    """A lookup that fails is not an empty list: said as none, the tick would build another piece in silence."""
+    r = sb.run(STUB_PICKS="[577]", STUB_MARKED_FAILS="1")
+    last = (sb.ledger() or [{}])[-1]
+    return [e for e in [
+        r.returncode != 1 and f"exit {r.returncode}, want 1",
+        (last.get("kind") != "stop" or "priority:critical" not in last.get("reason", "")) and f"last ledger line {last}, want a stop",
+        len(sb.calls("claude")) != 0 and "the clerk was asked without the list",
+    ] if isinstance(e, str)]
 
 
 def case_dry_run(sb: Sandbox) -> list[str]:
@@ -1127,6 +1140,7 @@ CASES = [
     ("dry run dispatches nothing", case_dry_run, {}),
     ("a marked piece is named to the clerk", case_marked_piece_is_named, {}),
     ("no marked piece is said as none", case_no_marked_piece, {}),
+    ("marked pieces that cannot be read stop the tick", case_marked_piece_unreadable, {}),
     ("a checkout off master stops the tick", case_not_on_master, {"branch": "feat/x"}),
     ("an unreachable origin stops after the retries", case_fetch_fails, {}),
     ("the inbox is published when the tick skips", case_inbox_on_skip, {"ledger": spent(10)}),
