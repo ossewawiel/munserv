@@ -1030,6 +1030,17 @@ class ShowcaseVpnTests(unittest.TestCase):
         self.assertEqual(job["status"], "success", job["message"])
         return ran, services.log_path(folder, showcase.BUILD_LOG).read_text(encoding="utf-8"), folder
 
+    def test_a_build_that_breaks_off_does_not_count_as_built(self) -> None:
+        folder = self._named(self.NAME)
+        showcase.state_file("built-sha").write_text("abc1234", encoding="utf-8")
+        with patch.object(showcase, "is_worktree", return_value=True), \
+                patch.object(showcase, "current_sha", return_value="abc1234"), \
+                patch.object(showcase, "ensure_stores"), \
+                patch.object(showcase, "ensure_database", return_value=False):
+            job = services.new_job("demo", "build")
+            showcase._run_build(job["id"], folder)
+        self.assertEqual((job["status"], showcase.read_state("built-sha")), ("failed", ""))
+
     def test_the_build_puts_an_app_for_that_name_on_the_site(self) -> None:
         ran, _, folder = self._build("/usr/bin/flutter")
         self.assertIn(f"--dart-define=API_HOST={self.NAME}", ran[-1])
@@ -1894,6 +1905,13 @@ class ConsoleAuthHttpTests(_ServerTestCase):
             release.write_text(text, encoding="utf-8")
             with self.subTest(kernel=text), patch.object(remote, "KERNEL_RELEASE_FILE", release):
                 self.assertEqual(remote.trusts_loopback(), not wsl)
+
+    def test_the_link_for_this_machine_works_in_both_modes(self) -> None:
+        for wsl, mode in ((False, True), (False, False), (True, True), (True, False)):
+            remote.set_mode(mode)
+            with self.subTest(wsl=wsl, remote=mode), patch.object(remote, "on_wsl", return_value=wsl):
+                expected = f"http://localhost:3999/?token={remote.token()}" if wsl else "http://localhost:3999/"
+                self.assertEqual(remote.local_url(3999), expected)
 
     def test_on_wsl_the_console_stays_on_localhost_and_its_link_carries_the_token(self) -> None:
         remote.set_mode(None)
@@ -2784,7 +2802,8 @@ class ShowcaseCommandTests(unittest.TestCase):
         self.console = SimpleNamespace(wait=lambda *_: 0, pid=999999999)
         self.ended = []
         self.end_console = showcase_cli.end_console
-        self.enterContext(patch.object(showcase_cli, "end_console", side_effect=self.ended.append))
+        self.enterContext(patch.object(
+            showcase_cli, "end_console", side_effect=lambda console: self.ended.append(console) or True))
 
     def start(self, bring_up) -> int:
         with patch.object(showcase_cli.subprocess, "Popen", return_value=self.console) as self.popen, \
@@ -2882,9 +2901,39 @@ class ShowcaseCommandTests(unittest.TestCase):
         self.assertIsNotNone(console.wait(5))
         self.compose.assert_called_once()
 
-    def test_stop_says_so_when_the_containers_still_run(self) -> None:
+    def test_start_and_stop_say_so_when_the_containers_still_run(self) -> None:
         self.compose.return_value = SimpleNamespace(returncode=1, stderr="no docker")
         self.assertEqual(showcase_cli.stop(3999), 1)
+        self.assertEqual(self.start(KeyboardInterrupt()), 1)
+
+    def test_stop_closes_the_tunnel_whatever_went_wrong_before(self) -> None:
+        self.listening.return_value = True
+        for error, raised in ((showcase_cli.ConsoleError("a reset runs"), None),
+                              (showcase_cli.StepFailed("stop: not done"), None), (KeyboardInterrupt(), KeyboardInterrupt)):
+            self.compose.reset_mock()
+            with self.subTest(error=error), patch.object(showcase_cli.ConsoleApi, "showcase_stop", side_effect=error):
+                if raised:
+                    self.assertRaises(raised, showcase_cli.stop, 3999)
+                else:
+                    self.assertEqual(showcase_cli.stop(3999), 1)
+                self.compose.assert_called_once()
+
+    def test_stop_checks_the_containers_after_a_live_start_too(self) -> None:
+        self.compose.return_value = SimpleNamespace(returncode=1, stderr="no docker")
+        with patch.object(showcase_cli, "running_pid", side_effect=[4242, None, None]), \
+                patch.object(showcase_cli.os, "kill") as kill:
+            self.assertEqual(showcase_cli.stop(3999), 1)
+        kill.assert_called_once_with(4242, showcase_cli.signal.SIGTERM)
+
+    def test_a_console_that_hangs_is_killed_and_reported(self) -> None:
+        console = subprocess.Popen([sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, "
+                                    "signal.SIG_IGN); print(flush=True); time.sleep(60)"],
+                                   stdout=subprocess.PIPE, start_new_session=True)
+        self.addCleanup(console.stdout.close)
+        console.stdout.readline()
+        with patch.object(showcase_cli, "STOP_WAIT_SECONDS", 0.2):
+            self.assertFalse(self.end_console(console))
+        self.assertIsNotNone(console.wait(5))
 
     def test_phones_need_a_token_first(self) -> None:
         with self.assertRaisesRegex(showcase_cli.StepFailed, "no tunnel yet"):

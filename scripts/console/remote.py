@@ -128,6 +128,12 @@ def console_url(console_port: int, with_token: bool) -> str:
     return f"{url}/?{TOKEN_QUERY}={token()}" if with_token and (enabled() or not trusts_loopback()) else url
 
 
+def local_url(console_port: int) -> str:
+    """The link that works in a browser on this machine, in both modes."""
+    base = f"http://{LOCAL_HOST}:{console_port}/"
+    return base if trusts_loopback() else f"{base}?{TOKEN_QUERY}={token()}"
+
+
 def allowed_origins(console_port: int) -> set[str]:
     origins = {f"http://{LOCAL_HOST}:{console_port}", f"http://127.0.0.1:{console_port}"}
     if enabled():

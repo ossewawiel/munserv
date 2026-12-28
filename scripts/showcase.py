@@ -155,15 +155,19 @@ def print_links(api: ConsoleApi) -> None:
     print("Leave this window open, and the PC awake. Ctrl-C stops everything.", flush=True)
 
 
-def end_console(console: subprocess.Popen) -> None:
+def end_console(console: subprocess.Popen) -> bool:
     """The console ends the backend and the site itself. A build that still runs is in its process group."""
+    clean = True
     if console.poll() is None:
         console.terminate()
         try:
             console.wait(STOP_WAIT_SECONDS)
         except subprocess.TimeoutExpired:
             console.kill()
+            print("showcase: the console hung; the backend or the site may still run", file=sys.stderr)
+            clean = False
     end_group(console.pid)
+    return clean
 
 
 def end_group(console_pid: int) -> None:
@@ -173,10 +177,7 @@ def end_group(console_pid: int) -> None:
         pass  # nothing was left
 
 
-def tidy(console: subprocess.Popen | None) -> bool:
-    """Ends the console and what it started, then the showcase's containers."""
-    if console is not None:
-        end_console(console)
+def stop_containers() -> bool:
     result = compose("stop", *CONTAINERS)
     if result.returncode != 0:
         print(f"showcase: the containers did not stop: {result.stderr.strip()}", file=sys.stderr)
@@ -210,13 +211,12 @@ def start(update: bool, phones: bool, port: int) -> int:
 
 def run(api: ConsoleApi, update: bool, phones: bool, port: int) -> int:
     pid_file, console_pid_file = state_dir() / START_PID, state_dir() / CONSOLE_PID
-    console, ours = None, False
+    console, ours, ended = None, False, True
+    code = 1
     try:
         pid_file.write_text(str(os.getpid()), encoding="utf-8")
         if api.is_listening():
-            print(f"showcase: a console already runs on port {port}; close it, or run scripts/showcase.py stop",
-                  file=sys.stderr)
-            return 1
+            raise StepFailed(f"a console already runs on port {port}; close it, or run scripts/showcase.py stop")
         ours = True
         # The log holds the console's link with its token, so only the owner may read it.
         with open(os.open(state_dir() / "console.log", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as log:
@@ -228,55 +228,61 @@ def run(api: ConsoleApi, update: bool, phones: bool, port: int) -> int:
         print_links(api)
         console.wait()
         print("showcase: the console ended by itself", file=sys.stderr)
-        return 1
     except (StepFailed, ConsoleError) as err:
         print(f"showcase: {err}", file=sys.stderr)
-        return 1
     except KeyboardInterrupt:
+        code = 0
         print("showcase: stopping", flush=True)
-        return 0
     finally:
         # A second Ctrl-C must not leave half of it behind.
         for name in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(name, signal.SIG_IGN)
         if ours:
-            tidy(console)
+            try:
+                ended = console is None or end_console(console)
+            finally:
+                ended = stop_containers() and ended
             console_pid_file.unlink(missing_ok=True)
         pid_file.unlink(missing_ok=True)
+    return code if ended else 1
 
 
-def end_orphan(pid: int) -> None:
-    """The console of a start command that was killed. It ends the backend and the site itself."""
-    os.kill(pid, signal.SIGTERM)
-    wait_until(lambda: running_pid(state_dir() / CONSOLE_PID, CONSOLE_MODULE.encode()) is None, STOP_WAIT_SECONDS,
-               "stop")
-    end_group(pid)
+def signal_and_wait(pid: int, pid_file: Path, program: bytes, seconds: int) -> None:
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return  # it ended in the meantime
+    wait_until(lambda: running_pid(pid_file, program) is None, seconds, "stop")
+
+
+def end_programs(api: ConsoleApi) -> None:
+    """The start command when it runs; else the console that a killed one left; else the showcase of
+    a console that somebody else started, such as the TUI."""
+    start_pid_file, console_pid_file = state_dir() / START_PID, state_dir() / CONSOLE_PID
+    started = running_pid(start_pid_file, b"showcase.py")
+    orphan = running_pid(console_pid_file, CONSOLE_MODULE.encode())
+    if started is not None:
+        signal_and_wait(started, start_pid_file, b"showcase.py", 2 * STOP_WAIT_SECONDS)
+    elif orphan is not None:
+        signal_and_wait(orphan, console_pid_file, CONSOLE_MODULE.encode(), STOP_WAIT_SECONDS)
+        end_group(orphan)
+    elif api.is_listening():
+        print(f"showcase: {api.showcase_stop()}")
 
 
 def stop(port: int) -> int:
-    pid = running_pid(state_dir() / START_PID, b"showcase.py")
+    ended = closed = False
     try:
-        if pid is not None:
-            os.kill(pid, signal.SIGTERM)
-            wait_until(lambda: running_pid(state_dir() / START_PID, b"showcase.py") is None, 2 * STOP_WAIT_SECONDS,
-                       "stop")
-        else:
-            stop_without_start(ConsoleApi(f"http://localhost:{port}"))
+        end_programs(ConsoleApi(f"http://localhost:{port}"))
+        ended = True
     except (StepFailed, ConsoleError) as err:
         print(f"showcase: {err}", file=sys.stderr)
+    finally:
+        closed = stop_containers()  # whatever went wrong before: the tunnel closes
+    if not (ended and closed):
         return 1
     print("showcase: stopped")
     return 0
-
-
-def stop_without_start(api: ConsoleApi) -> None:
-    orphan = running_pid(state_dir() / CONSOLE_PID, CONSOLE_MODULE.encode())
-    if orphan is not None:
-        end_orphan(orphan)
-    elif api.is_listening():
-        print(f"showcase: {api.showcase_stop()}")
-    if not tidy(None):
-        raise StepFailed("stop: the containers still run")
 
 
 def main(argv: list[str] | None = None) -> int:

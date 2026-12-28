@@ -365,7 +365,7 @@ def run(port: int | None = None, checkout: Path | None = None) -> int:
     release.start_refresher()
     server = ThreadingHTTPServer((remote.listen_address(), port), Handler)
     signal.signal(signal.SIGTERM, _raise_system_exit)
-    print(f"factory console: {remote.console_url(port, with_token=not remote.enabled())}", flush=True)
+    print(f"factory console: {remote.local_url(port)}", flush=True)
     if remote.enabled():
         print(f"remote eyeball: listening on {remote.listen_address()}; LAN link {remote.console_url(port, with_token=True)}", flush=True)
     print(f"checkout under test: {Handler.checkout}", flush=True)

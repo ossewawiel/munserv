@@ -187,6 +187,8 @@ def _run_build(job_id: str, main: Path) -> None:
             if not is_worktree(directory):
                 say("update: no worktree yet")
                 update()
+            # Until this build ends well, nothing counts as built: a broken one leaves half of each part.
+            state_file("built-sha").unlink(missing_ok=True)
             say(f"building {current_sha(directory)}")
             say("database")
             ensure_stores()
