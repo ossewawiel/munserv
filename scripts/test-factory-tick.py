@@ -78,7 +78,7 @@ import json, os, sys
 with open(os.environ["STUB_LOG"], "a") as f:
     f.write(json.dumps({"tool": "gh", "argv": sys.argv[1:]}) + "\n")
 if sys.argv[1:3] == ["issue", "list"]:
-    print("")
+    print(os.environ.get("STUB_MARKED", "") if "priority:critical" in sys.argv else "")
 elif sys.argv[1:3] == ["issue", "create"]:
     print("https://github.com/o/r/issues/999")
 elif sys.argv[1:3] == ["pr", "list"]:
@@ -246,6 +246,25 @@ def case_nothing_ready(sb: Sandbox) -> list[str]:
         len(sb.calls("claude")) != 1 and "story run without a pick",
         [x["kind"] for x in sb.ledger()] != ["bob", "select"] and f"ledger {sb.ledger()}",
     ] if isinstance(e, str)]
+
+
+def case_marked_piece_is_named(sb: Sandbox) -> list[str]:
+    """An issue older than the 30 newest is not in a plain `gh issue list`, so the tick names it to the clerk."""
+    r = sb.run("--dry-run", STUB_PICKS="[480]", STUB_MARKED="#480")
+    prompt = arg_after(sb.calls("claude")[0]["argv"], "-p")
+    asked = [c["argv"] for c in sb.calls("gh") if "priority:critical" in c["argv"]]
+    return [e for e in [
+        r.returncode != 0 and f"exit {r.returncode}",
+        "priority:critical and status:ready now: #480." not in prompt and "the marked piece is not named to the clerk",
+        "--limit 300" not in prompt and "the clerk is not told to list past the 30 newest",
+        (len(asked) != 1 or arg_after(asked[0], "--limit") != "300" or "status:ready" not in asked[0]) and f"asked {asked}",
+    ] if isinstance(e, str)]
+
+
+def case_no_marked_piece(sb: Sandbox) -> list[str]:
+    sb.run("--dry-run", STUB_PICKS="[]")
+    prompt = arg_after(sb.calls("claude")[0]["argv"], "-p")
+    return [] if "priority:critical and status:ready now: none." in prompt else ["an empty list is not said as none"]
 
 
 def case_dry_run(sb: Sandbox) -> list[str]:
@@ -1106,6 +1125,8 @@ CASES = [
     ("a subagent's denials reach the ledger and the log once each", case_subagent_denials, {}),
     ("nothing ready runs only the clerk", case_nothing_ready, {}),
     ("dry run dispatches nothing", case_dry_run, {}),
+    ("a marked piece is named to the clerk", case_marked_piece_is_named, {}),
+    ("no marked piece is said as none", case_no_marked_piece, {}),
     ("a checkout off master stops the tick", case_not_on_master, {"branch": "feat/x"}),
     ("an unreachable origin stops after the retries", case_fetch_fails, {}),
     ("the inbox is published when the tick skips", case_inbox_on_skip, {"ledger": spent(10)}),
