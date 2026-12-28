@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/models/message.dart';
 import '../../../../shared/theme/typography.dart';
+import '../../../../shared/utils/formatters.dart';
 import '../../../../shared/utils/result.dart';
 import '../../../../shared/widgets/branded_scaffold.dart';
 import '../../../../shared/widgets/error_display.dart';
@@ -86,7 +87,8 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
 
           // Timestamp
           Text(
-            _formatDateTime(message.createdAt),
+            '${formatDate(message.createdAt)} at '
+            '${formatTime(message.createdAt)}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
             ),
@@ -266,12 +268,5 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
         ),
       );
     }
-  }
-
-  String _formatDateTime(DateTime dateTime) {
-    final date = '${dateTime.day}/${dateTime.month}/${dateTime.year}';
-    final time =
-        '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
-    return '$date at $time';
   }
 }

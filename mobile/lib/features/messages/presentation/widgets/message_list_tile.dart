@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/models/message.dart';
 import '../../../../shared/theme/typography.dart';
+import '../../../../shared/utils/formatters.dart';
 
 /// A list tile for displaying a message in the messages list.
 class MessageListTile extends StatelessWidget {
@@ -103,7 +104,7 @@ class MessageListTile extends StatelessWidget {
     } else if (diff.inDays < 7) {
       return '${diff.inDays}d ago';
     } else {
-      return '${dateTime.day}/${dateTime.month}/${dateTime.year}';
+      return formatDate(dateTime);
     }
   }
 }

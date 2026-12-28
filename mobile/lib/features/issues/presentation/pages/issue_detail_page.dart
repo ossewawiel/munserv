@@ -6,6 +6,7 @@ import '../../../../shared/models/issue_state.dart';
 import '../../../../shared/models/issue_type.dart';
 import '../../../../shared/theme/colors.dart';
 import '../../../../shared/theme/typography.dart';
+import '../../../../shared/utils/formatters.dart';
 import '../../../../shared/widgets/branded_scaffold.dart';
 import '../../../../shared/widgets/error_display.dart';
 import '../../../../shared/widgets/issue_location_map.dart';
@@ -355,7 +356,7 @@ class _TimelineEntry extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Text(_formatDateTime(date), style: theme.textTheme.bodySmall),
+                  Text(formatDateTime(date), style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -363,9 +364,5 @@ class _TimelineEntry extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _formatDateTime(DateTime dt) {
-    return '${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 }
