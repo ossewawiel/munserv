@@ -54,6 +54,7 @@
       "Edit(./design/**)",
       "Bash(python3 scripts/retro-gather.py*)",
       "Bash(python3 scripts/lint-handoffs.py*)",
+      "Bash(python3 scripts/check-exits.py*)",
       "Bash(python3 scripts/test-*.py)",
       "Bash(cd .claude/worktrees/retro-*)",
       "Bash(bob-doctor)"
