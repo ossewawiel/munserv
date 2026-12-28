@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
 import 'generated/tokens.dart';
-import 'package:google_fonts/google_fonts.dart';
-
 import 'colors.dart';
 
-/// Typography configuration for the app
-/// Uses Source Sans 3 throughout for a clean, modern look
+/// Typography of the app, after `design/direction.md`: Overpass for titles,
+/// Atkinson Hyperlegible Next for everything else. Both ship with the app.
 class AppTypography {
   AppTypography._();
 
-  /// Build a complete TextTheme using Source Sans 3
+  static const String titleFamily = 'Overpass';
+  static const String bodyFamily = 'AtkinsonHyperlegibleNext';
+
+  static const double _titleLineHeight = 1.1;
+  static const double _textLineHeight = 1.4;
+
+  /// Build a complete TextTheme.
   static TextTheme buildTextTheme({Brightness brightness = Brightness.light}) {
     final baseColor = brightness == Brightness.light
         ? TextColors.primary
@@ -19,113 +23,51 @@ class AppTypography {
         ? TextColors.secondary
         : Colors.white70;
 
-    return TextTheme(
-      // Display styles - Source Sans 3 (large headlines)
-      displayLarge: GoogleFonts.sourceSans3(
-        fontSize: 57,
-        fontWeight: FontWeight.w400,
-        letterSpacing: -0.25,
-        color: baseColor,
-      ),
-      displayMedium: GoogleFonts.sourceSans3(
-        fontSize: 45,
-        fontWeight: FontWeight.w400,
-        color: baseColor,
-      ),
-      displaySmall: GoogleFonts.sourceSans3(
-        fontSize: 36,
-        fontWeight: FontWeight.w400,
-        color: baseColor,
-      ),
-
-      // Headline styles - Source Sans 3 (section headers) - BOLDER
-      headlineLarge: GoogleFonts.sourceSans3(
-        fontSize: 32,
-        fontWeight: FontWeight.w700, // Changed from w600
-        color: baseColor,
-      ),
-      headlineMedium: GoogleFonts.sourceSans3(
-        fontSize: 28,
-        fontWeight: FontWeight.w700, // Changed from w600
-        color: baseColor,
-      ),
-      headlineSmall: GoogleFonts.sourceSans3(
-        fontSize: 24,
-        fontWeight: FontWeight.w700, // Changed from w600
-        color: baseColor,
-      ),
-
-      // Title styles - Source Sans 3
-      titleLarge: GoogleFonts.sourceSans3(
-        fontSize: 24,
-        fontWeight: FontWeight.w500,
-        color: baseColor,
-      ),
-      titleMedium: GoogleFonts.sourceSans3(
-        fontSize: 18,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.15,
-        color: baseColor,
-      ),
-      titleSmall: GoogleFonts.sourceSans3(
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.1,
-        color: baseColor,
-      ),
-
-      // Body styles - Source Sans 3
-      bodyLarge: GoogleFonts.sourceSans3(
-        fontSize: 18,
-        fontWeight: FontWeight.w400,
-        letterSpacing: 0.5,
-        color: baseColor,
-      ),
-      bodyMedium: GoogleFonts.sourceSans3(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        letterSpacing: 0.25,
-        color: baseColor,
-      ),
-      bodySmall: GoogleFonts.sourceSans3(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        letterSpacing: 0.4,
-        color: secondaryColor,
-      ),
-
-      // Label styles - Source Sans 3
-      labelLarge: GoogleFonts.sourceSans3(
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.1,
-        color: baseColor,
-      ),
-      labelMedium: GoogleFonts.sourceSans3(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.5,
-        color: baseColor,
-      ),
-      labelSmall: GoogleFonts.sourceSans3(
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.5,
-        color: secondaryColor,
-      ),
+    final pageTitle = TextStyle(
+      fontFamily: titleFamily,
+      fontSize: 30,
+      fontWeight: FontWeight.w800,
+      height: _titleLineHeight,
+      letterSpacing: 0,
+      color: baseColor,
     );
-  }
+    final rowName = TextStyle(
+      fontFamily: bodyFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0,
+      color: baseColor,
+    );
+    final text = TextStyle(
+      fontFamily: bodyFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w400,
+      height: _textLineHeight,
+      letterSpacing: 0,
+      color: baseColor,
+    );
 
-  /// Build text style for numbers/data displays
-  static TextStyle dataDisplay({
-    double fontSize = 32,
-    FontWeight fontWeight = FontWeight.w600,
-    Color? color,
-  }) {
-    return GoogleFonts.sourceSans3(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: color ?? TextColors.primary,
+    return TextTheme(
+      displayLarge: pageTitle,
+      displayMedium: pageTitle,
+      displaySmall: pageTitle,
+      headlineLarge: pageTitle,
+      headlineMedium: pageTitle,
+      headlineSmall: pageTitle,
+      titleLarge: pageTitle.copyWith(fontSize: 19),
+      titleMedium: rowName,
+      titleSmall: rowName,
+      bodyLarge: text,
+      bodyMedium: text,
+      bodySmall: text.copyWith(fontSize: 14, color: secondaryColor),
+      labelLarge: rowName,
+      labelMedium: rowName.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+      // The labels of the tabs only: the one size under 14.
+      labelSmall: rowName.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: secondaryColor,
+      ),
     );
   }
 }

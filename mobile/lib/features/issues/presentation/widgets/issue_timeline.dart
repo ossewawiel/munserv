@@ -79,7 +79,7 @@ class IssueTimeline extends StatelessWidget {
                         const SizedBox(height: Spacing.xs),
                         Text(
                           'by ${item.changedBy}',
-                          style: theme.textTheme.labelSmall,
+                          style: theme.textTheme.bodySmall,
                         ),
                       ],
                     ],

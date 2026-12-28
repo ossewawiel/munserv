@@ -47,6 +47,7 @@ class AppTheme {
       brightness: brightness,
       colorScheme: colorScheme,
       textTheme: textTheme,
+      fontFamily: AppTypography.bodyFamily,
 
       // Custom splash factory for terracotta-tinted feedback
       splashFactory: InkSparkle.splashFactory,
@@ -66,7 +67,6 @@ class AppTheme {
         surfaceTintColor: colorScheme.surfaceTint,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: colorScheme.onSurface,
-          fontWeight: FontWeight.w600,
         ),
       ),
 
@@ -196,12 +196,9 @@ class AppTheme {
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return textTheme.labelMedium?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            );
+            return textTheme.labelSmall?.copyWith(color: colorScheme.onSurface);
           }
-          return textTheme.labelMedium?.copyWith(
+          return textTheme.labelSmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           );
         }),
@@ -392,7 +389,7 @@ class AppTheme {
       badgeTheme: BadgeThemeData(
         backgroundColor: colorScheme.error,
         textColor: colorScheme.onError,
-        textStyle: textTheme.labelSmall,
+        textStyle: textTheme.bodySmall,
       ),
     );
   }

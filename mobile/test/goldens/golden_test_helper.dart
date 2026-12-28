@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:munserv_mobile/l10n/app_localizations.dart';
 import 'package:munserv_mobile/shared/theme/app_theme.dart';
 
@@ -14,18 +13,13 @@ const Size kGoldenPhoneSize = Size(390, 844);
 /// Golden surface sized for a single widget rather than a full screen.
 const Size kGoldenWidgetSize = Size(360, 240);
 
-/// Font strategy: `google_fonts` normally downloads font files over the
-/// network on first use. That is both slow and non-deterministic in tests,
-/// so runtime fetching is disabled here (see [goldenTestSetUp]). With
-/// fetching disabled and no bundled `.ttf` assets, `GoogleFonts.sourceSans3`
-/// falls back to the platform default text style. That fallback is
-/// deterministic — it depends on neither the network nor the machine — so
-/// it renders identically on a developer's Linux machine and on the Linux
-/// CI runner, which is all a golden test needs.
+/// Font strategy: `test/flutter_test_config.dart` loads the typefaces and the
+/// icon font that ship with the app before any test runs, so goldens show real
+/// letters and icons and turn red on a wrong font. The files come with the
+/// repository, so a developer's machine and the CI runner draw the same.
 ///
 /// Call once per test file, inside `setUpAll`.
 void goldenTestSetUp() {
-  GoogleFonts.config.allowRuntimeFetching = false;
   debugDisableShadows = true;
 }
 

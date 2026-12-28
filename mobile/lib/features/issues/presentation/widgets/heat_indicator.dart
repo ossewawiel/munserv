@@ -51,7 +51,7 @@ class HeatIndicator extends StatelessWidget {
           const SizedBox(height: Spacing.xs),
           Text(
             'Heat',
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -98,7 +98,7 @@ class HeatBadge extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             heat.toString(),
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: theme.textTheme.bodySmall?.copyWith(
               color: color,
               fontWeight: FontWeight.bold,
             ),

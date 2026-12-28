@@ -3,7 +3,7 @@ issue: 480
 story: M28
 title: "The app brings the two typefaces of the look"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches: [mobile/pubspec.yaml, mobile/assets, mobile/lib/shared/theme, mobile/lib/main.dart, mobile/test/goldens, mobile/test/flutter_test_config.dart, specs/Mobile_Theming_Guide.md]
 ui: true
@@ -15,8 +15,28 @@ design_artboards: [design/directions/signpost-phone-home-light.webp, design/dire
 design_approved: true
 created_by: feature-planner
 created_at: "2026-12-26"
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/assets/fonts/
+  - mobile/pubspec.yaml
+  - mobile/pubspec.lock
+  - mobile/lib/main.dart
+  - mobile/lib/shared/theme/typography.dart
+  - mobile/lib/shared/theme/app_theme.dart
+  - mobile/lib/shared/widgets/branding_header.dart
+  - mobile/lib/shared/widgets/step_indicator.dart
+  - mobile/lib/features/issues/presentation/widgets/heat_indicator.dart
+  - mobile/lib/features/issues/presentation/widgets/issue_state_badge.dart
+  - mobile/lib/features/issues/presentation/widgets/issue_timeline.dart
+  - mobile/lib/features/issues/presentation/widgets/issue_type_badge.dart
+  - mobile/lib/features/ground_admin/presentation/widgets/ground_admin_status_card.dart
+  - mobile/lib/features/messages/presentation/pages/message_detail_page.dart
+  - mobile/test/goldens/golden_test_helper.dart
+  - mobile/test/goldens/goldens/
+  - specs/Mobile_Theming_Guide.md
+tests_added:
+  - mobile/test/flutter_test_config.dart
+  - mobile/test/shared/theme/typography_test.dart
+  - mobile/test/shared/theme/fonts_test.dart
 ---
 
 # M28 · The app brings the two typefaces of the look (Mobile)
