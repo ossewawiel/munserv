@@ -112,7 +112,7 @@ private fun tiff(
 }
 
 /**
- * A JPEG with a red left half and a blue right half, and the EXIF a phone would write.
+ * A JPEG with a red left half, a blue right half with a green top right corner, and the EXIF a phone would write.
  * [takenAt] is `yyyy:MM:dd HH:mm:ss` and [offset] is `+02:00`, as EXIF holds them.
  */
 fun jpegWithExif(
@@ -130,6 +130,10 @@ fun jpegWithExif(
     graphics.fillRect(0, 0, width / 2, height)
     graphics.color = Color.BLUE
     graphics.fillRect(width / 2, 0, width - width / 2, height)
+    // Tells a mirrored picture from a turned one
+    val corner = minOf(width, height) / 4
+    graphics.color = Color.GREEN
+    graphics.fillRect(width - corner, 0, corner, corner)
     graphics.dispose()
     val jpeg = ByteArrayOutputStream().also { ImageIO.write(image, "jpg", it) }.toByteArray()
 

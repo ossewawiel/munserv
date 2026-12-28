@@ -5,6 +5,9 @@ import com.drew.metadata.exif.ExifDirectoryBase
 import com.drew.metadata.exif.GpsDirectory
 import com.drew.metadata.xmp.XmpDirectory
 import com.munserv.photos.jpegWithExif
+import com.munserv.photos.pngWithText
+import com.sun.management.ThreadMXBean
+import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -12,10 +15,13 @@ import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.lang.management.ManagementFactory
 import java.util.Base64
 import javax.imageio.ImageIO
 
 private enum class Edge { LEFT, RIGHT, TOP, BOTTOM }
+
+private enum class Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
 class PhotoRewriterTest {
     private val rewriter = PhotoRewriter()
@@ -68,6 +74,45 @@ class PhotoRewriterTest {
         return corners.filterValues { it }.keys.single()
     }
 
+    /** How much this thread allocates while [block] runs, freed again or not. */
+    private fun <T> allocatedMegabytes(block: () -> T): Pair<T, Long> {
+        val threads = ManagementFactory.getPlatformMXBean(ThreadMXBean::class.java)
+        val thread = Thread.currentThread().threadId()
+        val before = threads.getThreadAllocatedBytes(thread)
+        val result = block()
+        return result to (threads.getThreadAllocatedBytes(thread) - before) / (1024 * 1024)
+    }
+
+    private fun assertTextCostsNoMemory(part: String) {
+        val upload = pngWithText(part, unpackedMegabytes = 100)
+
+        val (result, megabytes) = allocatedMegabytes { rewriter.photo(upload) }
+
+        result.success()
+        megabytes shouldBeLessThan 50L
+    }
+
+    private fun assertLargePhotoIsCheap(format: String) {
+        val upload = encode(7000, 7000, format, BufferedImage.TYPE_3BYTE_BGR)
+
+        val (result, megabytes) = allocatedMegabytes { rewriter.photo(upload) }
+
+        assertSize(result.success().image, 2048, 2048)
+        megabytes shouldBeLessThan 100L
+    }
+
+    @Test
+    fun `should not unpack the compressed text of a zTXt part`() = assertTextCostsNoMemory("zTXt")
+
+    @Test
+    fun `should not unpack the compressed text of an iTXt part`() = assertTextCostsNoMemory("iTXt")
+
+    @Test
+    fun `should read a png of 7000 by 7000 in little memory`() = assertLargePhotoIsCheap("png")
+
+    @Test
+    fun `should read a jpeg of 7000 by 7000 in little memory`() = assertLargePhotoIsCheap("jpg")
+
     @Test
     fun `should scale a 4000 by 3000 photo to 2048 by 1536 with a 320 thumbnail`() {
         val result = rewriter.photo(encode(4000, 3000, "jpg")).success()
@@ -85,12 +130,38 @@ class PhotoRewriterTest {
         formatOf(result.image) shouldBe PhotoFormat.JPEG
     }
 
+    private fun greenCorner(image: BufferedImage): Corner {
+        val near = 2
+        val farX = image.width - 3
+        val farY = image.height - 3
+        val corners =
+            mapOf(
+                Corner.TOP_LEFT to (near to near),
+                Corner.TOP_RIGHT to (farX to near),
+                Corner.BOTTOM_LEFT to (near to farY),
+                Corner.BOTTOM_RIGHT to (farX to farY),
+            )
+        return corners
+            .filterValues { (x, y) -> Color(image.getRGB(x, y)).let { it.green > 200 && it.red < 60 && it.blue < 60 } }
+            .keys
+            .single()
+    }
+
     @Test
     fun `should turn the photo upright for each of the eight orientations`() {
         val expected =
-            listOf(Edge.LEFT, Edge.RIGHT, Edge.RIGHT, Edge.LEFT, Edge.TOP, Edge.TOP, Edge.BOTTOM, Edge.BOTTOM)
+            listOf(
+                Edge.LEFT to Corner.TOP_RIGHT,
+                Edge.RIGHT to Corner.TOP_LEFT,
+                Edge.RIGHT to Corner.BOTTOM_LEFT,
+                Edge.LEFT to Corner.BOTTOM_RIGHT,
+                Edge.TOP to Corner.BOTTOM_LEFT,
+                Edge.TOP to Corner.BOTTOM_RIGHT,
+                Edge.BOTTOM to Corner.TOP_RIGHT,
+                Edge.BOTTOM to Corner.TOP_LEFT,
+            )
 
-        expected.forEachIndexed { index, edge ->
+        expected.forEachIndexed { index, (edge, corner) ->
             val orientation = index + 1
             val result = rewriter.photo(jpegWithExif(width = 80, height = 40, orientation = orientation)).success()
 
@@ -99,7 +170,7 @@ class PhotoRewriterTest {
                 val turned = orientation >= 5
                 Triple(orientation, image.width, image.height) shouldBe
                     Triple(orientation, if (turned) 40 else 80, if (turned) 80 else 40)
-                (orientation to redEdge(image)) shouldBe (orientation to edge)
+                Triple(orientation, redEdge(image), greenCorner(image)) shouldBe Triple(orientation, edge, corner)
             }
         }
     }

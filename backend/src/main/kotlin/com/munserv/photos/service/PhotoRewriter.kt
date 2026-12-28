@@ -1,7 +1,5 @@
 package com.munserv.photos.service
 
-import com.drew.imaging.ImageMetadataReader
-import com.drew.imaging.ImageProcessingException
 import com.drew.metadata.exif.ExifIFD0Directory
 import java.awt.Color
 import java.awt.RenderingHints
@@ -42,6 +40,9 @@ class PhotoRewriter {
         private const val UPRIGHT = 1
         private const val LAST_ORIENTATION = 8
         private const val FIRST_QUARTER_TURNED = 5
+
+        // The JPEG writer allocates far less for bytes than for the ints of TYPE_INT_RGB
+        private const val OPAQUE = BufferedImage.TYPE_3BYTE_BGR
     }
 
     init {
@@ -50,7 +51,7 @@ class PhotoRewriter {
     }
 
     /** A JPEG on white, with its JPEG thumbnail. */
-    fun photo(bytes: ByteArray): RewriteResult = rewrite(bytes, BufferedImage.TYPE_INT_RGB, ::jpeg)
+    fun photo(bytes: ByteArray): RewriteResult = rewrite(bytes, OPAQUE, ::jpeg)
 
     /** A PNG that keeps its transparency, with its JPEG thumbnail. */
     fun logo(bytes: ByteArray): RewriteResult = rewrite(bytes, BufferedImage.TYPE_INT_ARGB, ::png)
@@ -94,7 +95,8 @@ class PhotoRewriter {
             return RewriteResult.Unreadable("Image has more than $MAX_SOURCE_PIXELS pixels")
         }
 
-        val step = max(1, max(width, height) / (PHOTO_MAX_EDGE * 2))
+        // Skips pixels while reading, so the picture in memory stays under twice the target
+        val step = max(1, max(width, height) / PHOTO_MAX_EDGE)
         val param = reader.defaultReadParam.apply { setSourceSubsampling(step, step, 0, 0) }
         val source = reader.read(0, param)
 
@@ -106,17 +108,9 @@ class PhotoRewriter {
     /** The EXIF orientation of the upload, upright when it names none that can be read. */
     private fun orientationOf(bytes: ByteArray): Int {
         val orientation =
-            try {
-                ImageMetadataReader
-                    .readMetadata(ByteArrayInputStream(bytes))
-                    .getFirstDirectoryOfType(ExifIFD0Directory::class.java)
-                    ?.getInteger(ExifIFD0Directory.TAG_ORIENTATION)
-            } catch (e: ImageProcessingException) {
-                // Broken metadata does not make the picture unreadable
-                null
-            } catch (e: IOException) {
-                null
-            }
+            exifOf(bytes)
+                ?.getFirstDirectoryOfType(ExifIFD0Directory::class.java)
+                ?.getInteger(ExifIFD0Directory.TAG_ORIENTATION)
         return orientation?.takeIf { it in UPRIGHT..LAST_ORIENTATION } ?: UPRIGHT
     }
 
@@ -186,7 +180,7 @@ class PhotoRewriter {
                     null
                 }
             }.last()
-        return jpeg(draw(halved, width, height, UPRIGHT, BufferedImage.TYPE_INT_RGB))
+        return jpeg(draw(halved, width, height, UPRIGHT, OPAQUE))
     }
 
     private fun jpeg(image: BufferedImage): ByteArray {
