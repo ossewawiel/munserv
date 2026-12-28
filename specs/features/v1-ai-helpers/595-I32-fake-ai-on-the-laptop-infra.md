@@ -1,7 +1,7 @@
 ---
 issue: 595
 story: I32
-title: "The laptop plays the AI service, and the showcase is ready for a real key"
+title: "The PC plays the AI service, and the showcase is ready for a real key"
 platform: infra
 status: pending
 depends_on: [579]
@@ -19,13 +19,13 @@ files_changed: []
 tests_added: []
 ---
 
-# I32 · The laptop plays the AI service, and the showcase is ready for a real key (Infra)
+# I32 · The PC plays the AI service, and the showcase is ready for a real key (Infra)
 
 Read `domain/README.md`, `domain/ai-helper.md` and `infrastructure/CLAUDE.md` first. This handoff is complete on its own.
 
 The main session builds it. The Eyeball checks of this milestone use it. The development backend talks to the fake service. The showcase talks to the real one, when the owner has saved a key.
 
-`AI_KEY_SECRET` protects the saved key. It lives in one file on the laptop, outside every checkout, so that all of them can read the same key.
+`AI_KEY_SECRET` protects the saved key. It lives in one file on the PC, outside every checkout, so that all of them can read the same key.
 
 ## Outcome
 A tester chooses what the AI service answers, and the owner saves the real key once.

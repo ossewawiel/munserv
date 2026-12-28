@@ -82,7 +82,7 @@ A photo check on Haiku is about 2,000 tokens in and 200 out: $0.0003. $1 a day i
 | M52 The report form offers a type and a description from the photo | #592 | mobile, waits for a canvas | M11-2, M11-6 |
 | M53 A ground admin sees the report's photos and what needs a look | #593 | mobile, waits for a canvas | M11-3 |
 | I31 A labelled set of photos to judge the AI helpers by | #594 | infra | M11-3, M11-5, M11-7 |
-| I32 The laptop plays the AI service, and the showcase is ready for a real key | #595 | infra | M11-1, M11-2 |
+| I32 The PC plays the AI service, and the showcase is ready for a real key | #595 | infra | M11-1, M11-2 |
 | I33 The AI helpers pass the labelled photos with the owner's key | #596 | infra | M11-3, M11-5, M11-7 |
 | PROOF-M11-1 Prove exit M11-1: the key is safe and each change is on record | #597 | backend, web tests | M11-1 |
 | PROOF-M11-2 Prove exit M11-2: without AI a report goes through as before | #598 | backend, web, mobile tests | M11-2 |
