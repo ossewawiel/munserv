@@ -3,7 +3,7 @@ issue: 396
 story: B17
 title: "The log holds no one-time codes and no query values outside local"
 platform: backend
-status: pending
+status: completed
 depends_on: [395]
 touches: [backend/src/main/resources/application.yml, backend/src/main/kotlin/com/munserv/auth/service]
 ui: false
@@ -15,8 +15,16 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/resources/application.yml
+  - backend/src/main/kotlin/com/munserv/auth/service/OtpService.kt
+  - backend/src/test/kotlin/com/munserv/shared/config/LoggingProfileConfigTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/service/OtpServiceTest.kt
+tests_added:
+  - "LoggingProfileConfigTest: should log at INFO or higher when no profile is active"
+  - "LoggingProfileConfigTest: should keep the debug levels and log codes when the local profile is active"
+  - "OtpServiceTest: should not log the code when code logging is off"
+  - "OtpServiceTest: should log the code when code logging is on"
 ---
 
 # B17 · The log holds no one-time codes and no query values outside local (Backend)
