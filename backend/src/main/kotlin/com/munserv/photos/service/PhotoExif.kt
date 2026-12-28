@@ -10,6 +10,7 @@ import com.drew.metadata.Metadata
 import com.drew.metadata.exif.ExifDirectoryBase
 import com.drew.metadata.exif.ExifIFD0Directory
 import com.drew.metadata.exif.ExifReader
+import com.drew.metadata.exif.ExifSubIFDDirectory
 import com.drew.metadata.exif.ExifTiffHandler
 import com.drew.metadata.exif.GpsDirectory
 import java.io.ByteArrayInputStream
@@ -17,8 +18,11 @@ import java.io.IOException
 
 private const val LARGEST_VALUE_BYTES = 64
 
-private val SUB_DIRECTORY_TAGS =
-    setOf(ExifIFD0Directory.TAG_EXIF_SUB_IFD_OFFSET, ExifIFD0Directory.TAG_GPS_INFO_OFFSET)
+private val SUB_DIRECTORIES =
+    mapOf(
+        ExifIFD0Directory.TAG_EXIF_SUB_IFD_OFFSET to ExifSubIFDDirectory::class.java,
+        ExifIFD0Directory.TAG_GPS_INFO_OFFSET to GpsDirectory::class.java,
+    )
 
 private val WANTED_TAGS =
     setOf(
@@ -77,7 +81,11 @@ private class SparingTiffHandler(
     parentDirectory: Directory?,
     exifStartOffset: Int,
 ) : ExifTiffHandler(metadata, parentDirectory, exifStartOffset) {
-    override fun tryEnterSubIfd(tagId: Int): Boolean = tagId in SUB_DIRECTORY_TAGS && super.tryEnterSubIfd(tagId)
+    /** Each kind is entered once: one tag may list thousands of pointers, and each entry makes a directory. */
+    override fun tryEnterSubIfd(tagId: Int): Boolean {
+        val kind = SUB_DIRECTORIES[tagId] ?: return false
+        return !_metadata.containsDirectoryOfType(kind) && super.tryEnterSubIfd(tagId)
+    }
 
     /** True says the tag is dealt with, so the library does not read its value. */
     override fun customProcessTag(

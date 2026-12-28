@@ -124,6 +124,43 @@ class PhotoRewriterTest {
     }
 
     @Test
+    fun `should not enter the same sub-directory again for every pointer`() {
+        val upload = jpegWithRepeatedGpsPointers(entries = 2700, pointers = 8000)
+
+        val (result, megabytes) = allocatedMegabytes { rewriter.photo(upload) }
+
+        result.success()
+        megabytes shouldBeLessThan 50L
+    }
+
+    /** A JPEG whose EXIF entries are all the GPS pointer tag, each with the same list of pointers. */
+    private fun jpegWithRepeatedGpsPointers(
+        entries: Int,
+        pointers: Int,
+    ): ByteArray {
+        val firstDirectory = 8
+        val list = firstDirectory + 2 + entries * 12 + 4
+        val tiff = java.nio.ByteBuffer.allocate(list + pointers * 4)
+        tiff.put("MM".toByteArray()).putShort(42).putInt(firstDirectory)
+        tiff.putShort(entries.toShort())
+        repeat(entries) {
+            tiff
+                .putShort(ExifIFD0Directory.TAG_GPS_INFO_OFFSET.toShort())
+                .putShort(4)
+                .putInt(pointers)
+                .putInt(list)
+        }
+        tiff.putInt(0)
+        repeat(pointers) { tiff.putInt(firstDirectory) }
+
+        val exif = "Exif".toByteArray() + byteArrayOf(0, 0) + tiff.array()
+        val length = exif.size + 2
+        val header = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (length shr 8).toByte(), length.toByte())
+        val jpeg = encode(8, 8, "jpg")
+        return jpeg.copyOfRange(0, 2) + header + exif + jpeg.copyOfRange(2, jpeg.size)
+    }
+
+    @Test
     fun `should still read the orientation, time, offset and place`() {
         val upload =
             jpegWithExif(
