@@ -80,7 +80,7 @@ The proofs need PR #393 on master.
 ## What only the owner can do
 Make the Firebase project and put two files in place. I26 (#514) writes the page with each step; until then in short:
 1. In a browser: a project at `https://console.firebase.google.com` without Analytics, an Android app with the package name `com.munserv.munserv_mobile`, `google-services.json`, and a new private key under Project settings, Service accounts.
-2. In the terminal of the laptop: the key to `~/.config/munserv/firebase-service-account.json` with mode 600, the other file to `mobile/android/app/google-services.json` in the main checkout.
+2. In Ubuntu on the PC: the key to `~/.config/munserv/firebase-service-account.json` with mode 600, the other file to `mobile/android/app/google-services.json` in the main checkout.
 
 Nothing else waits for it: all stories build and pass their tests without the two files. Exit M8-3 does need them.
 

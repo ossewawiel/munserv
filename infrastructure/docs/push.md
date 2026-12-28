@@ -1,5 +1,7 @@
 # Push: the pod's own Firebase project
 
+> **Not for use yet.** Since 2026-12-28 the demo runs on the owner's Windows PC. The commands below are for the laptop, which is out of use. #717 replaces them.
+
 Push messages to Android phones go through Firebase Cloud Messaging. Each pod has a Firebase project of its own. Only the owner of the pod can make it, once. Everything here is on Firebase's free plan (Spark), which asks for no payment method.
 
 Read on Google's pages on 2026-12-25. The names of buttons change now and then; the order does not.
