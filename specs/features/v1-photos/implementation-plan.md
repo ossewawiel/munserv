@@ -5,7 +5,7 @@ Plan step: S28. Read `spec.md` in this folder for the decisions.
 ## Phases
 | Phase | Stories | Who | Gate to the next phase |
 |---|---|---|---|
-| 1 | I15 (#407), M20 (#413), M21 (#414), M24 (#417): nothing blocks them | main session (I15), `mobile-implementer` | merged |
+| 1 | I15 (#407), M20 (#413), M21 (#414), M24 (#417): nothing in this plan blocks them, and M24 waits for the bug fix #719 | main session (I15), `mobile-implementer` | merged |
 | 2 | B26 (#408), then B27 (#409), after #398. B29 (#411), after #257. M23 (#416) | `backend-implementer`, `mobile-implementer` | merged |
 | 3 | B28 (#410), then B30 (#412), after #399 | `backend-implementer` | merged |
 | 4 | M22 (#415) | `mobile-implementer` | merged |
@@ -27,7 +27,7 @@ A proof starts when its own `depends_on` issues are closed. PROOF-M2-2 (#420) an
 | M21 (#414) | nothing |  |
 | M22 (#415) | B28 (#410), B29 (#411), M20 (#413), M21 (#414) | The ids on the server; a session that renews; the queue store |
 | M23 (#416) | M20 (#413), M21 (#414) | An app that opens without signal; the per-member folder |
-| M24 (#417) | nothing |  |
+| M24 (#417) | the bug fix #719 | It edits `issue_card.dart` too |
 | M25 (#418) | #400, M22 (#415), M23 (#416) | The camera step on the same page; the queue; the time of the last sync |
 | M26 (#419) | #257, M25 (#418) | The refusal; the waiting list on My Reports |
 | PROOF-M2-2 (#420) | B28 (#410), B29 (#411), M21 (#414), M22 (#415) | Everything the exit's text names |

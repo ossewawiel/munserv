@@ -4,7 +4,7 @@ story: M24
 title: "Photos that were shown once show again without signal"
 platform: mobile
 status: pending
-depends_on: []
+depends_on: [719]
 touches: [mobile/lib/shared/widgets, mobile/lib/features/issues/presentation, mobile/test, mobile/widgetbook, mobile/pubspec.yaml, design/registry/mobile.md]
 ui: false
 user_facing: true

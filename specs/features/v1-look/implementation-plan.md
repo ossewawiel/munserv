@@ -41,7 +41,7 @@ A tick of the factory never starts the designer. A session with `/factory run` d
 | W115 (#635) | W104 (#624) | The last kit story |
 | W116 (#636) | W104 (#624) | The last kit story |
 | M28 (#480) | nothing | The first on the phone |
-| M54 (#637) | M28 (#480) | The typefaces |
+| M54 (#637) | M28 (#480), the bug fix #719 | The typefaces; the dates on the pages, in the same `issue_card.dart` |
 | M55 (#638) | M54 (#637) | The frame for pictures of pages |
 | M56 (#639) | M55 (#638), W95 (#615) | Pictures of all pages; the tokens |
 | M57 (#640) | M56 (#639) | The colours; the same pictures |
