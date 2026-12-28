@@ -3,7 +3,7 @@ issue: 398
 story: B19
 title: "The server writes every photo again and drops what the file hides"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/photos, backend/src/main/kotlin/com/munserv/pod/service, backend/build.gradle.kts]
 ui: false
@@ -15,8 +15,25 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/build.gradle.kts
+  - backend/src/main/kotlin/com/munserv/photos/config/StorageConfig.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/LocalPhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoFormat.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoRewriter.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoThumbnailer.kt (deleted)
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoValidationService.kt
+  - backend/src/main/kotlin/com/munserv/pod/service/PodLogoService.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/LocalPhotoStorageServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoThumbnailerTest.kt (deleted)
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoValidationServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/pod/service/PodLogoServiceTest.kt
+tests_added:
+  - backend/src/test/kotlin/com/munserv/photos/ExifJpeg.kt
+  - backend/src/test/kotlin/com/munserv/photos/ExifJpegTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoUploadIntegrityTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoRewriterTest.kt
 ---
 
 # B19 · The server writes every photo again and drops what the file hides (Backend)

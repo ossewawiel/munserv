@@ -3,10 +3,16 @@ package com.munserv.photos.config
 import com.munserv.photos.service.LocalPhotoStorageService
 import com.munserv.photos.service.PhotoStorageService
 import com.munserv.photos.service.PhotoValidationService
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.ContentDisposition
+import org.springframework.http.HttpHeaders
+import org.springframework.web.servlet.HandlerInterceptor
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import java.nio.file.Paths
@@ -67,6 +73,33 @@ class StorageConfig(
      */
     @Bean
     fun photoValidationService(): PhotoValidationService = PhotoValidationService()
+
+    /**
+     * Make a browser that opens an uploaded file save it, not show it.
+     * Pictures in a page still show. Spring Security adds `nosniff`.
+     */
+    override fun addInterceptors(registry: InterceptorRegistry) {
+        registry.addInterceptor(AttachmentInterceptor()).addPathPatterns("/uploads/**")
+    }
+
+    private class AttachmentInterceptor : HandlerInterceptor {
+        override fun preHandle(
+            request: HttpServletRequest,
+            response: HttpServletResponse,
+            handler: Any,
+        ): Boolean {
+            val filename = request.requestURI.substringAfterLast('/')
+            response.setHeader(
+                HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition
+                    .attachment()
+                    .filename(filename)
+                    .build()
+                    .toString(),
+            )
+            return true
+        }
+    }
 
     /**
      * Configure static resource handler to serve uploaded files.

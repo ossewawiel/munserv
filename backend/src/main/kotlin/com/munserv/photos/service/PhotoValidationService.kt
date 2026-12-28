@@ -16,16 +16,14 @@ sealed interface ValidationResult {
 
 /**
  * Service for validating photo uploads.
- * Checks file type and size constraints.
+ * Checks the size and the first bytes. The name and content type the client sends are not read.
  */
 @Service
 class PhotoValidationService(
     private val maxFileSizeBytes: Long = DEFAULT_MAX_FILE_SIZE,
-    private val allowedContentTypes: Set<String> = DEFAULT_ALLOWED_TYPES,
 ) {
     companion object {
         const val DEFAULT_MAX_FILE_SIZE = 5L * 1024 * 1024 // 5MB
-        val DEFAULT_ALLOWED_TYPES = setOf("image/jpeg", "image/png", "image/webp")
     }
 
     /**
@@ -40,14 +38,8 @@ class PhotoValidationService(
         // Check empty file
         if (file.isEmpty || file.size == 0L) {
             errors.add("File is empty")
-        }
-
-        // Check content type
-        val contentType = file.contentType
-        if (contentType == null || contentType !in allowedContentTypes) {
-            errors.add(
-                "Invalid content type: $contentType. Allowed types: ${allowedContentTypes.joinToString(", ")}",
-            )
+        } else if (formatOf(file) == null) {
+            errors.add("File is not a JPEG, PNG or WebP photo")
         }
 
         // Check file size
@@ -65,4 +57,7 @@ class PhotoValidationService(
             ValidationResult.Invalid(errors)
         }
     }
+
+    private fun formatOf(file: MultipartFile): PhotoFormat? =
+        file.inputStream.use { PhotoFormat.of(it.readNBytes(PhotoFormat.SIGNATURE_LENGTH)) }
 }
