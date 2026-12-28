@@ -2760,9 +2760,10 @@ class ShowcaseCommandTests(unittest.TestCase):
         self.enterContext(patch.object(showcase_cli.signal, "signal"))
         self.compose = self.enterContext(patch.object(
             showcase_cli, "compose", return_value=SimpleNamespace(returncode=0, stderr="")))
-        self.console = SimpleNamespace(poll=lambda: None, terminate=lambda: self.ended.append("console"),
-                                       wait=lambda *_: 0)
+        self.console = SimpleNamespace(wait=lambda *_: 0)
         self.ended = []
+        self.end_console = showcase_cli.end_console
+        self.enterContext(patch.object(showcase_cli, "end_console", side_effect=self.ended.append))
 
     def start(self, bring_up) -> int:
         with patch.object(showcase_cli.subprocess, "Popen", return_value=self.console) as self.popen, \
@@ -2772,7 +2773,7 @@ class ShowcaseCommandTests(unittest.TestCase):
             return showcase_cli.start(update=False, phones=False, port=3999)
 
     def assert_all_stopped(self) -> None:
-        self.assertEqual(self.ended, ["console"])
+        self.assertEqual(self.ended, [self.console])
         self.compose.assert_called_once_with("stop", "tunnel", "tunnel-door", "mailpit-demo", "showcase-db")
         self.assertFalse(self.pid_file.exists())
 
@@ -2784,6 +2785,16 @@ class ShowcaseCommandTests(unittest.TestCase):
     def test_ctrl_c_and_stop_end_everything_but_the_photo_store(self) -> None:
         self.assertEqual(self.start(KeyboardInterrupt()), 0)
         self.assert_all_stopped()
+
+    def test_a_build_that_still_runs_ends_with_the_console(self) -> None:
+        script = "import subprocess, sys; print(subprocess.Popen(['sleep', '60']).pid, flush=True); sys.stdin.read()"
+        console = subprocess.Popen([sys.executable, "-c", script], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   text=True, start_new_session=True)
+        self.addCleanup(console.stdin.close)
+        self.addCleanup(console.stdout.close)
+        console.stdout.readline()
+        self.end_console(console)
+        self.assertEqual(console.stdout.read(), "")  # ends only when the sleep has closed its copy too
 
     def test_only_the_owner_may_read_the_log_with_the_token(self) -> None:
         self.start(KeyboardInterrupt())

@@ -149,14 +149,24 @@ def print_links(api: ConsoleApi) -> None:
     print("Leave this window open, and the PC awake. Ctrl-C stops everything.", flush=True)
 
 
-def tidy(console: subprocess.Popen | None) -> bool:
-    """Ends the console, which ends the backend and the site, then the showcase's containers."""
-    if console is not None and console.poll() is None:
+def end_console(console: subprocess.Popen) -> None:
+    """The console ends the backend and the site itself. A build that still runs is in its process group."""
+    if console.poll() is None:
         console.terminate()
         try:
             console.wait(STOP_WAIT_SECONDS)
         except subprocess.TimeoutExpired:
             console.kill()
+    try:
+        os.killpg(console.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass  # nothing was left
+
+
+def tidy(console: subprocess.Popen | None) -> bool:
+    """Ends the console and what it started, then the showcase's containers."""
+    if console is not None:
+        end_console(console)
     result = compose("stop", *CONTAINERS)
     if result.returncode != 0:
         print(f"showcase: the containers did not stop: {result.stderr.strip()}", file=sys.stderr)
