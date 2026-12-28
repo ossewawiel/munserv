@@ -44,13 +44,13 @@ for _ in $(seq 1 60); do
     cat "$LOG_FILE" >&2
     exit 1
   fi
-  if curl -fsS "$STATE_URL" -o /dev/null 2>/dev/null; then
+  if curl -sS "$STATE_URL" -o /dev/null 2>/dev/null; then
     break
   fi
   sleep 0.5
 done
 
-if ! curl -fsS "$STATE_URL" -o /dev/null 2>/dev/null; then
+if ! curl -sS "$STATE_URL" -o /dev/null 2>/dev/null; then
   echo "dashboard.sh: server did not come up after 30s; log follows:" >&2
   cat "$LOG_FILE" >&2
   exit 1

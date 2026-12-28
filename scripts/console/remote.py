@@ -3,6 +3,10 @@ machine can open the printed links, and every non-loopback request to the consol
 token. Local mode (the default of `--local`, or `enabled: false` in project.yaml) behaves exactly
 as before: everything on localhost, no token.
 
+On WSL a call from this machine proves nothing: Docker Desktop hands a container's call to
+`host.docker.internal` over as 127.0.0.1. There every caller needs the token, and local mode is the
+default, because phones and testers come in through the tunnel's door.
+
 The token lives in a file (default under the XDG state dir) so it is stable across restarts and a
 bookmarked console link keeps working. It is never logged and never shown to a remote user.
 """
@@ -40,8 +44,13 @@ def set_mode(enabled: bool | None) -> None:
     _override = enabled
 
 
+def trusts_loopback() -> bool:
+    """False on WSL, where a container's call arrives from 127.0.0.1 too."""
+    return not os.environ.get("WSL_DISTRO_NAME")
+
+
 def enabled() -> bool:
-    return CONFIG.remote["enabled"] if _override is None else _override
+    return CONFIG.remote["enabled"] and trusts_loopback() if _override is None else _override
 
 
 def listen_address() -> str:
@@ -100,10 +109,10 @@ def urls(console_port: int) -> dict[str, str]:
 
 
 def console_url(console_port: int, with_token: bool) -> str:
-    """The console's address for a browser; carries the access token only when asked and only in
-    remote mode (local mode has none)."""
+    """The console's address for a browser; carries the access token only when asked and only
+    where a caller needs it."""
     url = urls(console_port)["console"]
-    return f"{url}/?{TOKEN_QUERY}={token()}" if with_token and enabled() else url
+    return f"{url}/?{TOKEN_QUERY}={token()}" if with_token and (enabled() or not trusts_loopback()) else url
 
 
 def allowed_origins(console_port: int) -> set[str]:
@@ -156,9 +165,9 @@ def cookie_header(value: str) -> str:
 
 
 def granted_by(client_address: str, headers, query: dict) -> str | None:
-    """How the request is allowed in: "open" (local mode or loopback), "cookie", "header",
-    "query", or None when it must be refused."""
-    if not enabled() or is_loopback(client_address):
+    """How the request is allowed in: "open" (local mode or loopback, where loopback is trusted),
+    "cookie", "header", "query", or None when it must be refused."""
+    if trusts_loopback() and (not enabled() or is_loopback(client_address)):
         return "open"
     if token_matches(cookie_token(headers.get("Cookie"))):
         return "cookie"

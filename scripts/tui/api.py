@@ -2,21 +2,26 @@
 
 The TUI owns no process. Every start, stop and log read goes through the console, which already
 tracks the process groups it started, so the TUI, the console's web UI and the factory agree on
-what runs. Requests come from localhost, which the console serves without its access token.
+what runs. On WSL the console asks even a local caller for its access token, so a request to this
+machine carries the token when there is one.
 Standard library only, so the client is testable without Textual.
 """
 from __future__ import annotations
 
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
 
 DEFAULT_BASE_URL = "http://localhost:3999"
 TIMEOUT_SECONDS = 10
-UPDATE_TIMEOUT_SECONDS = 120  # the showcase update runs git fetch inside the request
+UPDATE_TIMEOUT_SECONDS = 120  # the showcase update runs git fetch inside the request, a start waits for its containers
 PHONE_TIMEOUT_SECONDS = 45  # adb pair waits up to 30 seconds for the phone
+TOKEN_HEADER = "X-Console-Token"
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
 SUBMIT_TIMEOUT_SECONDS = 180  # a submit runs several gh calls: issue search, create, comment, label
 
 
@@ -187,15 +192,27 @@ class Eyeball:
     accounts: dict[str, dict]
 
 
+def saved_token() -> str:
+    """The console's access token on this machine (scripts/console/config.py, `token_file`), or an empty string."""
+    state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+    path = state_home / "munserv-console" / "token"
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else ""
+
+
 class ConsoleApi:
     def __init__(self, base_url: str = DEFAULT_BASE_URL) -> None:
         self.base_url = base_url.rstrip("/")
+        self._is_local = urllib.parse.urlparse(self.base_url).hostname in LOCAL_HOSTS
 
     def _request(self, method: str, path: str, body: dict | None = None, timeout: int = TIMEOUT_SECONDS) -> dict:
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.base_url + path, data=data, method=method)
         if data is not None:
             req.add_header("Content-Type", "application/json")
+        # Read on every request: the console makes the file on its first start.
+        token = saved_token() if self._is_local else ""
+        if token:
+            req.add_header(TOKEN_HEADER, token)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read() or b"{}")
@@ -260,14 +277,14 @@ class ConsoleApi:
         return f"showcase build {job.get('status', 'started')}"
 
     def showcase_start(self) -> str:
-        return self._request("POST", "/api/showcase/start", {}).get("message", "")
+        return self._request("POST", "/api/showcase/start", {}, timeout=UPDATE_TIMEOUT_SECONDS).get("message", "")
 
     def showcase_stop(self) -> str:
         return self._request("POST", "/api/showcase/stop", {}).get("message", "")
 
     def showcase_reset(self) -> str:
         """Starts the reset and returns the job's id."""
-        return self._request("POST", "/api/showcase/reset", {})["job"]["id"]
+        return self._request("POST", "/api/showcase/reset", {}, timeout=UPDATE_TIMEOUT_SECONDS)["job"]["id"]
 
     def showcase_check(self) -> str:
         """Starts the check on invented addresses and returns the job's id."""
@@ -276,6 +293,22 @@ class ConsoleApi:
     def job(self, job_id: str) -> Job | None:
         jobs = self._request("GET", "/api/state").get("jobs", [])
         return next((Job(status=j["status"], message=j.get("message") or "") for j in jobs if j.get("id") == job_id), None)
+
+    def showcase_job(self, kind: str) -> Job | None:
+        """The newest job of this kind on the showcase, or None before the first."""
+        jobs = [j for j in self._request("GET", "/api/state").get("jobs", [])
+                if j.get("service") == "demo" and j.get("kind") == kind]
+        return Job(status=jobs[-1]["status"], message=jobs[-1].get("message") or "") if jobs else None
+
+    def is_listening(self) -> bool:
+        """True when something answers on the console's port, whatever it says."""
+        try:
+            urllib.request.urlopen(self.base_url + "/api/state", timeout=TIMEOUT_SECONDS).close()
+        except urllib.error.HTTPError:
+            return True
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            return False
+        return True
 
     def phone(self) -> Phone:
         data = self._request("GET", "/api/mobile/devices")

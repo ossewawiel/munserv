@@ -49,6 +49,26 @@ services:
     # development's services. Releases before v1.28.1 fetched any address (CVE-2026-21859).
     networks: [tunnel]
 
+  # The showcase's own database server, apart from development's, so that neither can touch the
+  # other's data or version. The console starts it with the showcase.
+  showcase-db:
+    profiles: ["showcase"]
+    image: postgis/postgis:18-3.6
+    container_name: munserv-db-demo
+    environment:
+      POSTGRES_USER: munserv
+      POSTGRES_PASSWORD: munserv_dev
+      POSTGRES_DB: munserv_demo
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - demodata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U munserv -d munserv_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
   # An S3 store for the backend's photos. A folder under /data is a bucket and a file in it is an
   # object. The first start copies the photos of backend/uploads in: all of them for development, the
   # seed photos only for the showcase. 9010 because other local projects often hold 9000 and 9001.
@@ -139,4 +159,5 @@ networks:
 
 volumes:
   pgdata:
+  demodata:
   photodata:

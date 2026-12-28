@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Start and stop the whole showcase with one command, without systemd. Made for the owner's PC (WSL).
+
+`start` keeps this terminal: it runs the factory console, the showcase's containers, its backend and
+its site, builds what is not built yet, prints the links, and waits. Ctrl-C there, or `stop` from
+another terminal, ends all of it. The photo store stays, because development uses it too.
+
+Usage: scripts/showcase.py start [--update] [--phones]
+       scripts/showcase.py stop
+  --update   move to the newest master and build it first
+  --phones   also open the tunnel (infrastructure/docs/demo-vpn.md)
+Env:   CONSOLE_PORT (default 3999)
+Exit:  0 when it ended because somebody stopped it, 1 when a step failed (the message names it)
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import signal
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tui.api import ConsoleApi, ConsoleError  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+COMPOSE_DIR = ROOT / "infrastructure" / "docker"
+CONTAINERS = ("tunnel", "tunnel-door", "mailpit-demo", "showcase-db")
+SERVICES = ("demo-backend", "demo-web")
+CONSOLE_WAIT_SECONDS = 60
+UP_WAIT_SECONDS = 180
+BUILD_WAIT_SECONDS = 3600  # the first build of the app downloads its libraries
+STOP_WAIT_SECONDS = 60
+POLL_SECONDS = 2
+
+
+class StepFailed(Exception):
+    """A step of the start did not work; the message says which and why."""
+
+
+def state_dir() -> Path:
+    home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+    return home / "munserv-showcase"
+
+
+def config_dir() -> Path:
+    return Path.home() / ".config" / "munserv"
+
+
+def tool_path() -> str:
+    """mise's shims choose node, pnpm and flutter by the mise.local.toml of the checkout."""
+    home = Path.home()
+    return os.pathsep.join([str(home / ".local/share/mise/shims"), str(home / ".local/bin"), os.environ.get("PATH", "")])
+
+
+def compose_env() -> dict:
+    """The tunnel reads its token as this user, because nobody else can."""
+    return {**os.environ, "TUNNEL_UID": str(os.getuid()), "TUNNEL_GID": str(os.getgid())}
+
+
+def compose(*args: str) -> subprocess.CompletedProcess:
+    command = ["docker", "compose", "--profile", "showcase", "--profile", "tunnel", *args]
+    return subprocess.run(command, cwd=COMPOSE_DIR, env=compose_env(), text=True, capture_output=True)
+
+
+def running_pid(pid_file: Path) -> int | None:
+    """The process that holds the showcase, or None. A pid that now belongs to another program does not count."""
+    try:
+        pid = int(pid_file.read_text(encoding="utf-8"))
+        command = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except (OSError, ValueError):
+        return None
+    return pid if b"showcase.py" in command else None
+
+
+def wait_until(done: Callable[[], bool], seconds: int, step: str, console: subprocess.Popen | None = None) -> None:
+    deadline = time.monotonic() + seconds
+    while not done():
+        if console is not None and console.poll() is not None:
+            raise StepFailed(f"{step}: the console ended, see {state_dir() / 'console.log'}")
+        if time.monotonic() > deadline:
+            raise StepFailed(f"{step}: not done after {seconds} seconds")
+        time.sleep(POLL_SECONDS)
+
+
+def answers(api: ConsoleApi) -> bool:
+    try:
+        api.state()
+    except ConsoleError:
+        return False
+    return True
+
+
+def build(api: ConsoleApi, console: subprocess.Popen) -> None:
+    api.showcase_build()
+    wait_until(lambda: (job := api.showcase_job("build")) is not None and job.status != "running",
+               BUILD_WAIT_SECONDS, "build", console)
+    job = api.showcase_job("build")
+    if job is None or job.status != "success":
+        raise StepFailed(f"build: {job.message if job else 'the console lost it'}. The log: {demo_log(api, 'demo-build')}")
+
+
+def demo_log(api: ConsoleApi, name: str) -> str:
+    return "\n".join(api.log(name).splitlines()[-8:])
+
+
+def is_up(api: ConsoleApi) -> bool:
+    services = {service.name: service for service in api.state().services}
+    ended = [name for name in SERVICES if services[name].exit_code is not None and not services[name].up]
+    if ended:
+        raise StepFailed(f"{ended[0]} ended: {demo_log(api, ended[0])}")
+    return all(services[name].up for name in SERVICES)
+
+
+def bring_up(api: ConsoleApi, console: subprocess.Popen, update: bool, phones: bool) -> None:
+    wait_until(lambda: answers(api), CONSOLE_WAIT_SECONDS, "console", console)
+    showcase = api.state().showcase
+    if update or showcase is None or not showcase.exists:
+        print(f"showcase: {api.showcase_update()}", flush=True)
+    showcase = api.state().showcase
+    if showcase is None or showcase.built_sha != showcase.sha:
+        print("showcase: building; the first time takes a quarter of an hour", flush=True)
+        build(api, console)
+    print(f"showcase: {api.showcase_start()}", flush=True)
+    wait_until(lambda: is_up(api), UP_WAIT_SECONDS, "start", console)
+    if phones:
+        open_tunnel()
+
+
+def open_tunnel() -> None:
+    if not (config_dir() / "tunnel-token").is_file():
+        raise StepFailed("phones: there is no tunnel yet, see infrastructure/docs/demo-vpn.md")
+    result = compose("up", "-d", "tunnel")
+    if result.returncode != 0:
+        raise StepFailed(f"phones: {result.stderr.strip()}")
+
+
+def print_links(api: ConsoleApi) -> None:
+    # On this PC the showcase answers on localhost; its public name exists only on phones.
+    print("\nThe showcase runs.\n  Site:  http://localhost:4000")
+    remote = api.remote()
+    if "app" in remote.showcase_urls:
+        print(f"  App:   {remote.showcase_urls['app']} (on a phone that joined)")
+    if remote.showcase_mail.get("user"):
+        print(f"  Mail:  http://localhost:8027, {remote.showcase_mail['user']} / {remote.showcase_mail['password']}")
+    print("Leave this window open, and the PC awake. Ctrl-C stops everything.", flush=True)
+
+
+def tidy(console: subprocess.Popen | None) -> bool:
+    """Ends the console, which ends the backend and the site, then the showcase's containers."""
+    if console is not None and console.poll() is None:
+        console.terminate()
+        try:
+            console.wait(STOP_WAIT_SECONDS)
+        except subprocess.TimeoutExpired:
+            console.kill()
+    result = compose("stop", *CONTAINERS)
+    if result.returncode != 0:
+        print(f"showcase: the containers did not stop: {result.stderr.strip()}", file=sys.stderr)
+    return result.returncode == 0
+
+
+def interrupt(signum, frame):  # noqa: ARG001 - signal handler signature
+    raise KeyboardInterrupt
+
+
+def start(update: bool, phones: bool, port: int) -> int:
+    folder = state_dir()
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    pid_file = folder / "pid"
+    if running_pid(pid_file):
+        print("showcase: it runs already; scripts/showcase.py stop ends it", file=sys.stderr)
+        return 1
+    api = ConsoleApi(f"http://localhost:{port}")
+    if api.is_listening():
+        print(f"showcase: something already listens on port {port}; close the other console first", file=sys.stderr)
+        return 1
+    pid_file.write_text(str(os.getpid()), encoding="utf-8")
+    signal.signal(signal.SIGTERM, interrupt)
+    signal.signal(signal.SIGHUP, interrupt)  # the window was closed
+    console = None
+    try:
+        # The log holds the console's link with its token, so only the owner may read it.
+        with open(os.open(folder / "console.log", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as log:
+            console = subprocess.Popen([sys.executable, "-m", "scripts.console", "--local", "--port", str(port)],
+                                       cwd=ROOT, env={**os.environ, "PATH": tool_path()}, stdout=log,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+        bring_up(api, console, update, phones)
+        print_links(api)
+        console.wait()
+        print("showcase: the console ended by itself", file=sys.stderr)
+        return 1
+    except (StepFailed, ConsoleError) as err:
+        print(f"showcase: {err}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("showcase: stopping", flush=True)
+        return 0
+    finally:
+        # A second Ctrl-C must not leave half of it behind.
+        for name in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(name, signal.SIG_IGN)
+        tidy(console)
+        pid_file.unlink(missing_ok=True)
+
+
+def stop() -> int:
+    pid = running_pid(state_dir() / "pid")
+    if pid is None:
+        return 0 if tidy(None) else 1
+    os.kill(pid, signal.SIGTERM)
+    try:
+        wait_until(lambda: running_pid(state_dir() / "pid") is None, 2 * STOP_WAIT_SECONDS, "stop")
+    except StepFailed as err:
+        print(f"showcase: {err}", file=sys.stderr)
+        return 1
+    print("showcase: stopped")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Start or stop the showcase.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    start_parser = commands.add_parser("start")
+    start_parser.add_argument("--update", action="store_true", help="move to the newest master and build it first")
+    start_parser.add_argument("--phones", action="store_true", help="also open the tunnel for phones")
+    commands.add_parser("stop")
+    args = parser.parse_args(argv)
+    if args.command == "stop":
+        return stop()
+    return start(args.update, args.phones, int(os.environ.get("CONSOLE_PORT", "3999")))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

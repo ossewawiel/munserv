@@ -9,12 +9,16 @@ Usage: python3 scripts/test-tui.py   (needs textual==8.2.8; ./tui.sh pins the sa
 from __future__ import annotations
 
 import asyncio
+import io
 import json
+import os
 import sys
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -492,6 +496,21 @@ class ApiTest(unittest.TestCase):
     def test_unreachable_console_raises_console_error(self) -> None:
         with self.assertRaises(ConsoleError):
             ConsoleApi("http://127.0.0.1:9").state()
+
+    def test_the_saved_token_goes_to_this_machine_only(self) -> None:
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"XDG_STATE_HOME": home}), \
+                patch("urllib.request.urlopen", side_effect=lambda *a, **k: io.BytesIO(b"{}")) as urlopen:
+            def sent(base: str) -> str | None:
+                ConsoleApi(base).refresh()
+                return urlopen.call_args.args[0].get_header("X-console-token")
+
+            self.assertIsNone(sent("http://localhost:3999"))
+            token_file = Path(home) / "munserv-console" / "token"
+            token_file.parent.mkdir()
+            token_file.write_text("abc\n", encoding="utf-8")
+            self.assertEqual(sent("http://localhost:3999"), "abc")
+            self.assertEqual(sent("http://127.0.0.1:3999"), "abc")
+            self.assertIsNone(sent("http://localhost.example.com:3999"))
 
 
 async def wait_for(pilot, condition, timeout: float = 5.0) -> None:

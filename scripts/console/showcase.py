@@ -29,7 +29,7 @@ BACKEND = "demo-backend"
 WEB = "demo-web"
 BUILD_LOG = "demo-build"
 SERVICES = (BACKEND, WEB)
-PHOTO_STORE = "photo-store"
+STORES = ("showcase-db", "photo-store")
 JOB_SERVICE = "demo"
 RESET_KIND = "reset"
 BEHIND_MESSAGE = "Update the showcase first: it is behind origin/master"
@@ -128,6 +128,15 @@ def database_commands(settings: dict) -> list[list[str]]:
     ]
 
 
+def ensure_stores() -> None:
+    """The showcase's own database server, and the photo store that it shares with development."""
+    try:
+        run_captured(["docker", "compose", "--profile", "showcase", "up", "-d", "--wait", *STORES],
+                     cwd=showcase_mail.COMPOSE_DIR)
+    except CommandError as e:
+        raise ApiError(f"The showcase's database or the photo store did not start: {e}", 409) from e
+
+
 def ensure_database(logf) -> bool:
     settings = cfg()
     probe, create, extensions = database_commands(settings)
@@ -178,6 +187,7 @@ def _run_build(job_id: str, main: Path) -> None:
                 update()
             say(f"building {current_sha(directory)}")
             say("database")
+            ensure_stores()
             ok = ensure_database(logf)
             ok = ok and step("backend: bootJar", ["./gradlew", "bootJar"], directory / "backend")
             ok = ok and step("web: install", ["pnpm", "install", "--frozen-lockfile"], directory / "web")
@@ -261,7 +271,10 @@ def backend_command(jar: Path) -> str:
     app_link = f"MUNSERV_APP_DOWNLOAD_URL=http://{vpn_host()}:{cfg()['web_port']}/{APK_NAME} " if vpn_host() else ""
     hosts = dict.fromkeys(("localhost", "127.0.0.1", remote.host(), remote.hostname(), public_host()))
     origins = shlex.quote(",".join(f"http://{host}:*" for host in hosts))
-    return ('FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
+    # In local mode only this machine reaches it; a phone comes in through the tunnel's door.
+    address = "" if remote.enabled() else "SERVER_ADDRESS=127.0.0.1 "
+    return (f"{address}"
+            'FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
             f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
             f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{public_host()}:{cfg()['web_port']} "
             f"{app_link}"
@@ -274,7 +287,7 @@ def backend_command(jar: Path) -> str:
 def web_command() -> str:
     return (f"PREVIEW_API_TARGET=http://localhost:{cfg()['backend_port']} "
             f"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS={vpn_host() or remote.hostname()} "
-            f"pnpm exec vite preview --host {remote.listen_address()} --port {cfg()['web_port']} --strictPort")
+            f"pnpm exec vite preview --host {remote.listen_address() if remote.enabled() else '127.0.0.1'} --port {cfg()['web_port']} --strictPort")
 
 
 def require_startable(names: tuple[str, ...]) -> Path:
@@ -282,10 +295,8 @@ def require_startable(names: tuple[str, ...]) -> Path:
     jar = built_jar()
     if jar is None or not (checkout() / "web" / "dist").is_dir():
         raise ApiError("Build the showcase first", 409)
-    if BACKEND in names and not services.health_ok(f"tcp:{cfg()['db_port']}"):
-        raise ApiError("The database is down; start the db service first", 409)
-    if BACKEND in names and not services.health_ok(services.services_config()[PHOTO_STORE]["health"]):
-        raise ApiError("The photo store is down; start the photo-store service first", 409)
+    if BACKEND in names:
+        ensure_stores()
     return jar
 
 
@@ -364,4 +375,4 @@ def remote_block(local_caller: bool = False) -> dict:
     return {"urls": {"web": site, **app,
                      "swagger": f"http://{base}:{cfg()['backend_port']}{CONFIG.remote['swagger_path']}"},
             "mail": showcase_mail.link(local_caller),
-            "firewall": {"command": network.firewall_remedy_for_ports(active, ports(), subnet)}}
+            "firewall": {"command": network.firewall_remedy_for_ports(active, ports(), subnet) if remote.enabled() else ""}}

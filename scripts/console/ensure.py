@@ -191,14 +191,14 @@ def format_report(result: dict) -> str:
     if result.get("otp"):
         lines += ["", f"Latest OTP: {result['otp']}"]
     if result.get("firewall_command"):
-        lines += ["", "First time only, run once on this laptop (needs sudo):", f"  {result['firewall_command']}"]
+        lines += ["", "First time only, run once on this machine (needs sudo):", f"  {result['firewall_command']}"]
     return "\n".join(lines)
 
 
 def main(pr: int, port: int) -> int:
     request = urllib.request.Request(
         f"http://{remote.LOCAL_HOST}:{port}/api/eyeball/ensure", data=json.dumps({"pr": pr}).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST")
+        headers={"Content-Type": "application/json", remote.TOKEN_HEADER: remote.token()}, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=CLIENT_TIMEOUT_SECONDS) as response:
             body = json.load(response)
