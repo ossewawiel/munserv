@@ -1,10 +1,12 @@
 package com.munserv.pod.service
 
 import com.munserv.photos.domain.PhotoId
+import com.munserv.photos.service.PhotoLinks
 import com.munserv.photos.service.PhotoStorageService
 import com.munserv.photos.service.PhotoValidationService
 import com.munserv.photos.service.UploadResult
 import com.munserv.photos.service.ValidationResult
+import com.munserv.shared.config.PublicAddressProperties
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
@@ -24,7 +26,7 @@ class PodLogoServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = PodLogoService(storage, validation)
+        service = PodLogoService(storage, validation, PhotoLinks(PublicAddressProperties("https://ward42.example.org")))
     }
 
     private fun createMockFile(
@@ -37,19 +39,19 @@ class PodLogoServiceTest {
     }
 
     @Test
-    fun `should return the stored url when the file is valid`() {
+    fun `should return a link at the public address when the file is valid`() {
         val file = createMockFile()
         every { validation.validate(file) } returns ValidationResult.Valid
         every { storage.storeLogo(file, any()) } returns
             UploadResult.Success(
-                url = "http://localhost:8080/uploads/logo.png",
-                thumbnailUrl = "http://localhost:8080/uploads/logo-thumb.png",
+                fileName = "logo.png",
+                thumbnailFileName = "logo-thumb.png",
             )
 
         val result = service.uploadLogo(file)
 
         result.shouldBeInstanceOf<PodLogoResult.Success>()
-        (result as PodLogoResult.Success).logoUrl shouldBe "http://localhost:8080/uploads/logo.png"
+        (result as PodLogoResult.Success).logoUrl shouldBe "https://ward42.example.org/uploads/logo.png"
         verify { storage.storeLogo(file, any<PhotoId>()) }
     }
 

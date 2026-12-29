@@ -104,8 +104,8 @@ class PhotoAuthorizationTest {
             IssuePhoto(
                 id = photoId,
                 issueId = issueId,
-                url = "u",
-                thumbnailUrl = "t",
+                fileName = "u",
+                thumbnailFileName = "t",
                 sortOrder = 0,
                 createdAt = Instant.now(),
             )

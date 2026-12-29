@@ -8,6 +8,7 @@ import com.munserv.photos.domain.PhotoCheckResult
 import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.service.IssuePhotoService
 import com.munserv.photos.service.PhotoActor
+import com.munserv.photos.service.PhotoLinks
 import com.munserv.photos.service.PhotoResult
 import com.munserv.shared.api.ErrorBody
 import com.munserv.shared.api.ErrorCodes
@@ -79,15 +80,17 @@ data class PhotoCheckResponse(
 /**
  * Convert domain to response. The check is left out unless the caller passes it.
  */
-fun IssuePhoto.toResponse(check: PhotoCheck? = null) =
-    PhotoResponse(
-        id = id.value.toString(),
-        url = url,
-        thumbnailUrl = thumbnailUrl,
-        sortOrder = sortOrder,
-        createdAt = createdAt.toString(),
-        check = check?.toResponse(),
-    )
+fun IssuePhoto.toResponse(
+    links: PhotoLinks,
+    check: PhotoCheck? = null,
+) = PhotoResponse(
+    id = id.value.toString(),
+    url = links.linkTo(fileName),
+    thumbnailUrl = links.linkTo(thumbnailFileName),
+    sortOrder = sortOrder,
+    createdAt = createdAt.toString(),
+    check = check?.toResponse(),
+)
 
 private fun PhotoCheck.toResponse() = PhotoCheckResponse(place, time, distanceMeters, minutesBeforeUpload)
 
@@ -100,6 +103,7 @@ private fun PhotoCheck.toResponse() = PhotoCheckResponse(place, time, distanceMe
 @SecurityRequirement(name = "bearerAuth")
 class PhotoController(
     private val photoService: IssuePhotoService,
+    private val links: PhotoLinks,
 ) {
     /**
      * POST /api/v1/issues/{issueId}/photos - Upload a photo for an issue.
@@ -146,7 +150,7 @@ class PhotoController(
             is PhotoResult.Success -> {
                 ResponseEntity
                     .status(HttpStatus.CREATED)
-                    .body(result.photo.toResponse())
+                    .body(result.photo.toResponse(links))
             }
 
             is PhotoResult.ValidationError -> {
@@ -208,9 +212,9 @@ class PhotoController(
         val issueIdValue = IssueId(UUID.fromString(issueId))
         val photos =
             if (authentication.isAdmin()) {
-                photoService.getPhotosWithChecks(issueIdValue).map { (photo, check) -> photo.toResponse(check) }
+                photoService.getPhotosWithChecks(issueIdValue).map { (photo, check) -> photo.toResponse(links, check) }
             } else {
-                photoService.getPhotosForIssue(issueIdValue).map { it.toResponse() }
+                photoService.getPhotosForIssue(issueIdValue).map { it.toResponse(links) }
             }
         return ResponseEntity.ok(photos)
     }

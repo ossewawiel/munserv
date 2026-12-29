@@ -39,8 +39,8 @@ sealed interface PhotoResult {
  */
 sealed interface UploadResult {
     data class Success(
-        val url: String,
-        val thumbnailUrl: String,
+        val fileName: String,
+        val thumbnailFileName: String,
     ) : UploadResult
 
     data class ValidationError(

@@ -14,13 +14,11 @@ import java.nio.file.Paths
  */
 class LocalPhotoStorageService(
     private val uploadDir: String,
-    private val baseUrl: String,
     private val rewriter: PhotoRewriter = PhotoRewriter(),
 ) : PhotoStorageService {
     private val logger = LoggerFactory.getLogger(LocalPhotoStorageService::class.java)
 
     companion object {
-        private const val UPLOADS_PATH = "/uploads"
         private const val PHOTO_EXTENSION = "jpg"
         private const val LOGO_EXTENSION = "png"
     }
@@ -66,7 +64,7 @@ class LocalPhotoStorageService(
                     Files.write(targetPath, rewritten.image)
                     Files.write(thumbnailPath, rewritten.thumbnail)
                     logger.debug("Stored photo: $filename at $targetPath")
-                    UploadResult.Success(url = generateUrl(filename), thumbnailUrl = generateUrl(thumbnailName))
+                    UploadResult.Success(fileName = filename, thumbnailFileName = thumbnailName)
                 }
             }
         } catch (e: Exception) {
@@ -112,8 +110,6 @@ class LocalPhotoStorageService(
             false
         }
     }
-
-    override fun generateUrl(filename: String): String = "$baseUrl$UPLOADS_PATH/$filename"
 
     /**
      * Get the full path to the uploads directory.

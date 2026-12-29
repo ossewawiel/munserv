@@ -19,8 +19,8 @@ class IssuePhotoTest {
         IssuePhoto(
             id = testPhotoId,
             issueId = testIssueId,
-            url = "http://localhost:8080/uploads/photo.jpg",
-            thumbnailUrl = "http://localhost:8080/uploads/photo-thumb.jpg",
+            fileName = "photo.jpg",
+            thumbnailFileName = "photo-thumb.jpg",
             sortOrder = 1,
             createdAt = testCreatedAt,
         )
@@ -33,8 +33,8 @@ class IssuePhotoTest {
 
             photo.id shouldBe testPhotoId
             photo.issueId shouldBe testIssueId
-            photo.url shouldBe "http://localhost:8080/uploads/photo.jpg"
-            photo.thumbnailUrl shouldBe "http://localhost:8080/uploads/photo-thumb.jpg"
+            photo.fileName shouldBe "photo.jpg"
+            photo.thumbnailFileName shouldBe "photo-thumb.jpg"
             photo.sortOrder shouldBe 1
             photo.createdAt shouldBe testCreatedAt
         }
@@ -55,14 +55,14 @@ class IssuePhotoTest {
         @Test
         fun `copy should preserve unmodified fields`() {
             val original = createTestPhoto()
-            val modified = original.copy(url = "http://new-url.com/photo.jpg")
+            val modified = original.copy(fileName = "other.jpg")
 
             modified.id shouldBe original.id
             modified.issueId shouldBe original.issueId
-            modified.thumbnailUrl shouldBe original.thumbnailUrl
+            modified.thumbnailFileName shouldBe original.thumbnailFileName
             modified.sortOrder shouldBe original.sortOrder
             modified.createdAt shouldBe original.createdAt
-            modified.url shouldBe "http://new-url.com/photo.jpg"
+            modified.fileName shouldBe "other.jpg"
         }
     }
 
