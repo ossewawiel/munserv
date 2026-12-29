@@ -190,11 +190,9 @@ class VerificationService(
             return VerificationResult.Conflict("Verification already completed")
         }
 
-        val member =
-            memberRepository.findById(verifiedBy)
-                ?: return VerificationResult.NotFound("Member not found")
+        val member = memberRepository.findById(verifiedBy)
 
-        if (!member.isGroundAdmin || member.groundAdminStatus != GroundAdminStatus.ACTIVE) {
+        if (member == null || !member.isGroundAdmin || member.groundAdminStatus != GroundAdminStatus.ACTIVE) {
             return VerificationResult.Forbidden("Not an active Ground Admin")
         }
 
