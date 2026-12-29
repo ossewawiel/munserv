@@ -52,12 +52,17 @@ class IssueCard extends StatelessWidget {
   /// Called when close button is tapped (mapPreview variant only).
   final VoidCallback? onClose;
 
+  /// The moment from which the age of the issue counts. The clock of the phone
+  /// when null.
+  final DateTime? now;
+
   const IssueCard({
     super.key,
     required this.issue,
     this.variant = IssueCardVariant.list,
     this.onTap,
     this.onClose,
+    this.now,
   });
 
   @override
@@ -330,8 +335,7 @@ class IssueCard extends StatelessWidget {
   }
 
   String _formatRelativeDate(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
+    final diff = (now ?? DateTime.now()).difference(date);
 
     if (diff.inDays == 0) {
       if (diff.inHours == 0) {

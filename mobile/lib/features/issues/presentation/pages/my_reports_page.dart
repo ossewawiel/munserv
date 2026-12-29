@@ -12,7 +12,10 @@ import '../widgets/widgets.dart';
 
 /// Page showing issues reported by the current user
 class MyReportsPage extends ConsumerWidget {
-  const MyReportsPage({super.key});
+  const MyReportsPage({super.key, this.now});
+
+  /// See [IssueCard.now].
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +43,7 @@ class MyReportsPage extends ConsumerWidget {
                 return IssueCard(
                   key: ValueKey(issue.id),
                   issue: issue,
+                  now: now,
                   onTap: () => context.push('/issues/${issue.id}'),
                 );
               },

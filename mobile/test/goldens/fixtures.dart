@@ -1,3 +1,6 @@
+import 'package:munserv_mobile/features/auth/domain/auth_state.dart';
+import 'package:munserv_mobile/features/auth/domain/auth_types.dart';
+import 'package:munserv_mobile/features/issues/domain/domain.dart';
 import 'package:munserv_mobile/shared/models/geo_point.dart';
 import 'package:munserv_mobile/shared/models/issue.dart';
 import 'package:munserv_mobile/shared/models/issue_state.dart';
@@ -84,5 +87,91 @@ class Fixtures {
     sectorId: 'sector-1',
     status: MemberStatus.active,
     createdAt: referenceDate,
+  );
+
+  /// The moment at which the page goldens look at [issuePage].
+  static final DateTime now = DateTime(2020, 1, 20, 9);
+
+  /// The file that stands in for every photo.
+  static const String photoFile = 'assets/vintage-map-landscape.webp';
+
+  static const int unreadMessages = 2;
+
+  /// A signed-in member of the sector Fairlands.
+  static final AuthState signedIn = AuthState.authenticated(
+    tokens: const AuthTokens(
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+    ),
+    profile: MemberProfile(
+      id: member.id,
+      firstName: member.firstName,
+      surname: member.surname,
+      phoneNumber: member.phoneNumber,
+      address: member.address,
+      registrationLocation: location,
+      sectorId: member.sectorId,
+      status: 'active',
+      createdAt: referenceDate.toIso8601String(),
+    ),
+    sector: SectorInfo(id: 'sector-1', name: 'Fairlands', center: location),
+  );
+
+  /// Five issues in different states and types, seen from [now].
+  static final PaginatedIssueSummaries issuePage = PaginatedIssueSummaries(
+    items: [
+      _listed(1, IssueType.pothole, IssueState.reported, 82, 12),
+      _listed(2, IssueType.waterLeak, IssueState.confirmed, 64, 3 * 60),
+      _listed(3, IssueType.streetLight, IssueState.inProgress, 45, 26 * 60),
+      _listed(4, IssueType.illegalDumping, IssueState.fixed, 21, 3 * 24 * 60),
+      _listed(5, IssueType.other, IssueState.reopened, 8, 12 * 24 * 60),
+    ],
+    pagination: const Pagination(
+      page: 1,
+      limit: 20,
+      totalItems: 5,
+      totalPages: 1,
+    ),
+  );
+
+  static IssueSummary _listed(
+    int number,
+    IssueType type,
+    IssueState state,
+    int heat,
+    int minutesAgo,
+  ) => IssueSummary(
+    id: 'issue-$number',
+    type: type,
+    state: state,
+    location: location,
+    heat: heat,
+    createdAt: now.subtract(Duration(minutes: minutesAgo)),
+  );
+
+  /// One issue with a history of three states and two photos.
+  static final IssueDetail issueDetail = IssueDetail(
+    id: 'issue-1',
+    type: 'pothole',
+    state: 'in_progress',
+    location: location,
+    description: 'Deep pothole blocking half the lane after the rains.',
+    heat: 82,
+    photoUrls: photoUrls.take(2).toList(),
+    sectorId: 'sector-1',
+    reportCount: 3,
+    createdAt: referenceDate,
+    updatedAt: referenceDate,
+    stateHistory: [
+      StateHistoryEntry(state: IssueState.reported, changedAt: referenceDate),
+      StateHistoryEntry(
+        state: IssueState.confirmed,
+        changedAt: DateTime(2020, 1, 16, 11),
+      ),
+      StateHistoryEntry(
+        state: IssueState.inProgress,
+        changedAt: DateTime(2020, 1, 18, 14, 15),
+      ),
+    ],
   );
 }
