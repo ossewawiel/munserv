@@ -9,6 +9,7 @@ import com.munserv.issues.service.IssueService
 import com.munserv.photos.domain.IssuePhoto
 import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.repository.IssuePhotoRepository
+import com.munserv.shared.config.PublicAddressProperties
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.AdminId
@@ -66,8 +67,8 @@ class IssuePhotoServiceTest {
         IssuePhoto(
             id = photoId,
             issueId = issueId,
-            url = "u",
-            thumbnailUrl = "t",
+            fileName = "u.jpg",
+            thumbnailFileName = "t.jpg",
             sortOrder = 0,
             createdAt = Instant.now(),
         )
@@ -86,6 +87,7 @@ class IssuePhotoServiceTest {
                 sectorScopeService,
                 PhotoFactsReader(ZoneOffset.UTC),
                 clock,
+                PhotoLinks(PublicAddressProperties("https://ward42.example.org")),
             )
         every { sectorScopeService.mayActIn(any(), any()) } returns true
         every { issueService.findById(issueId) } returns IssueResult.Success(issue)
@@ -94,6 +96,17 @@ class IssuePhotoServiceTest {
         every { repository.getNextSortOrder(issueId) } returns 0
         every { repository.save(any()) } answers { firstArg() }
         every { repository.findById(photoId) } returns photo
+    }
+
+    @Nested
+    inner class Links {
+        @Test
+        fun `should give the photo and thumbnail links at the public address`() {
+            every { repository.findByIssueId(issueId) } returns listOf(photo)
+
+            service.getPhotoUrls(issueId) shouldBe listOf("https://ward42.example.org/uploads/u.jpg")
+            service.getThumbnailUrl(issueId) shouldBe "https://ward42.example.org/uploads/t.jpg"
+        }
     }
 
     @Nested

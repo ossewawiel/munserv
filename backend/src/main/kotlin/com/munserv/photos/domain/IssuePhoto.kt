@@ -10,8 +10,8 @@ import java.time.Instant
 data class IssuePhoto(
     val id: PhotoId,
     val issueId: IssueId,
-    val url: String,
-    val thumbnailUrl: String,
+    val fileName: String,
+    val thumbnailFileName: String,
     val sortOrder: Int,
     val createdAt: Instant,
     val facts: PhotoFacts = PhotoFacts.NONE,

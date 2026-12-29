@@ -53,6 +53,9 @@ server:
     include-binding-errors: always
 
 munserv:
+  public-address:
+    # Where the outside world reaches this pod; every photo link starts with it.
+    base-url: "${PUBLIC_BASE_URL:http://localhost:${server.port}}"
   cors:
     # Comma-separated Spring origin patterns allowed to call /api/**; a pod sets its own.
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:}"

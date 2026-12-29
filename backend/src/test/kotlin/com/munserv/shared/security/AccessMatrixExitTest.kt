@@ -357,7 +357,7 @@ class AccessMatrixExitTest {
         val invited = insertMember(OTHER_SECTOR)
         val issue = insertIssue(reporter)
         val photo = UUID.randomUUID()
-        jdbc.update("INSERT INTO issue_photos (id, issue_id, url, thumbnail_url) VALUES (?, ?, 'u', 't')", photo, issue)
+        jdbc.update("INSERT INTO issue_photos (id, issue_id, file_name, thumbnail_file_name) VALUES (?, ?, 'u', 't')", photo, issue)
         val issueToVerify = insertIssue(reporter)
         val verification = UUID.randomUUID()
         jdbc.update(
