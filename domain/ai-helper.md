@@ -26,6 +26,9 @@ All in the backend package `com.munserv.ai`. Stories B118 to B124 add their name
 - `AiAdvisor`: the one way to ask the AI service. Nothing outside the package knows which company answers.
 - `AiKey`: the AI key. `AiPicture`: the small copy of a photo that is sent.
 - `AiQuestion` and `AiReply`: one question and what came of it. `AiUsage`: the tokens a call is billed for.
+- `AiAccount`: the pod's AI account, changed through `AiAccountService`. `DailyAiLimit`: the daily AI limit. Table `ai_accounts`.
+- `AiKeyState`: `none`, `ready` or `unreadable` (the server secret changed or is gone, so the key must be saved again).
+- `AI_KEY_SECRET`: the server setting that encrypts the AI keys. See `infrastructure/ai.md`.
 
 ## Invariants
 - An AI helper only advises. It never rejects a report, hides a photo, merges issues, or changes a state or heat.
@@ -36,6 +39,8 @@ All in the backend package `com.munserv.ai`. Stories B118 to B124 add their name
 - Automated tests use a fake service and spend nothing.
 - Saving, testing or removing the AI key, or changing the limit, writes an [audit](audit.md) row without the key.
 - A pod with real residents keeps the helpers off until its privacy notice names the AI provider.
+- Only the [pod chief](admin-role.md) reads or changes the AI account; a [support grant](support-grant.md) cannot.
+- The AI key is encrypted with a server secret that is not in the database, and no answer gives it back.
 
 ## Relationships
 - Belongs to a [pod](pod.md). Reads the [photo](photo.md) and type of an [issue](issue.md).

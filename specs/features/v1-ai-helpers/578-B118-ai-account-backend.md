@@ -3,7 +3,7 @@ issue: 578
 story: B118
 title: "The pod chief saves, limits and removes the pod's AI key"
 platform: backend
-status: pending
+status: completed
 depends_on: [577]
 touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/kotlin/com/munserv/audit, backend/src/main/resources/db/migration, backend/src/main/resources/application.yml, specs/contracts/openapi.json, infrastructure/ai.md, domain]
 ui: false
@@ -15,8 +15,28 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/ai/api/AiAccountController.kt
+  - backend/src/main/kotlin/com/munserv/ai/api/AiAccountDtos.kt
+  - backend/src/main/kotlin/com/munserv/ai/domain/AiAccount.kt
+  - backend/src/main/kotlin/com/munserv/ai/domain/AiKey.kt
+  - backend/src/main/kotlin/com/munserv/ai/repository/AiAccountRepository.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiAccountService.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/KeyCipher.kt
+  - backend/src/main/kotlin/com/munserv/audit/domain/AuditAction.kt
+  - backend/src/main/kotlin/com/munserv/audit/service/AuditService.kt
+  - backend/src/main/resources/application.yml
+  - backend/src/main/resources/db/migration/V042__create_ai_accounts.sql
+  - backend/src/main/resources/db/migration/V043__add_ai_audit_actions.sql
+  - domain/ai-helper.md
+  - domain/audit.md
+  - domain/language.yaml
+  - infrastructure/ai.md
+  - specs/contracts/openapi.json
+  - specs/contracts/types.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/ai/api/AiAccountTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/service/KeyCipherTest.kt
 ---
 
 # B118 · The pod chief saves, limits and removes the pod's AI key (Backend)

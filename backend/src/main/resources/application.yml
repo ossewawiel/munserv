@@ -61,6 +61,8 @@ munserv:
     secret: ${JWT_SECRET}
   ai:
     base-url: ${AI_BASE_URL:https://api.anthropic.com}
+    # Encrypts the pods' AI keys: 32 bytes in Base64. No default: without it no key can be saved.
+    key-secret: ${AI_KEY_SECRET:}
     # What a model costs, and how much it thinks. Quoted: YAML reads a bare off as false.
     models:
       claude-haiku-5-5:
@@ -76,6 +78,8 @@ logging:
   level:
     # A pod's log holds no personal data: the debug levels belong to the local profile.
     root: INFO
+    # Below INFO, Tomcat logs the raw bytes of a request, an AI key or a password among them.
+    org.apache.coyote: INFO
 
 management:
   health:
