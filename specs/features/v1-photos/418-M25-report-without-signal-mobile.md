@@ -52,7 +52,7 @@ No API change. From M22 (#415): `ReportQueue.add(request, photoPaths)` gives `Re
 2. `mobile/lib/features/report_queue/presentation/widgets/queued_report_card.dart` (new): one waiting report, as the canvas shows it. Reuse `IssueTypeIcon` and the card rules of `design/registry/mobile.md`. Test, goldens in light and dark, a Widgetbook use case and a registry row. M26 (#419) adds the refused look.
 3. A last sync line, as the canvas shows it: a small widget in `mobile/lib/features/issues/presentation/widgets/last_sync_line.dart`. Local time, through `intl`. Test with a fixed clock.
 4. `mobile/lib/features/issues/presentation/pages/my_reports_page.dart`: the waiting reports, the last sync line and the list. `EmptyState.noReports` shows only with no issue and no waiting report. Test: `my_reports_page_test.dart`, one test for each of AC2 to AC4.
-5. These Report buttons push `/issues/report`, which today matches `/issues/:id` and opens the page of an issue called "report". Change `my_reports_page.dart`, `issue_list_page.dart` and `issue_map_page.dart` to `/report`. Test: each button opens `ReportIssuePage`.
+5. The Report buttons already open the form: #741 repaired them. Keep its tests green.
 6. Remove what nothing calls any more: `ReportIssueNotifier` and its states, `IssueRepository.reportIssue`, `IssueApi.reportIssue`, `ReportIssueResponse`, and their tests.
 7. New texts go in `mobile/lib/l10n/app_en.arb`, each with a description. Use the words of `domain/queued-report.md`.
 
