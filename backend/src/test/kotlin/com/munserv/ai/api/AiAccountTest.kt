@@ -249,6 +249,8 @@ class AiAccountTest {
                         save("$RARE_KEY with space").body(),
                         call(HttpMethod.PUT, KEY, """{"key": $RARE_KEY}""").body(),
                         call(HttpMethod.PUT, KEY, """{"key": ["$RARE_KEY"]}""").body(),
+                        call(HttpMethod.PUT, KEY, "\"$RARE_KEY\"").body(),
+                        call(HttpMethod.PUT, LIMIT, """{"dailyLimitUsd": "$RARE_KEY"}""").body(),
                         call(HttpMethod.DELETE, KEY).body(),
                         save().body(),
                     )
