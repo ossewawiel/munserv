@@ -66,7 +66,8 @@ VALUES ('{RESIDENT_ID}', '{SECTOR}', '{OFFICIAL}', 'proof', 'Proof Official', 's
 INSERT INTO issues (id, sector_id, reporter_id, type, location)
 VALUES ('{RESIDENT_ID}', '{SECTOR}', '{RESIDENT_ID}', 'pothole',
         ST_SetSRID(ST_MakePoint(27.98, -26.13), 4326)::geography);
-INSERT INTO issue_photos (id, issue_id, url, thumbnail_url)
+-- No column names: #408 renames the two that hold the photo, and their place stays.
+INSERT INTO issue_photos
 VALUES ('{RESIDENT_ID}', '{RESIDENT_ID}', '/{RESIDENT_PHOTO}', '/{RESIDENT_PHOTO}');
 """
 RESIDENT_LINE = f"binding parameter: [Some One], [1 Proof Street], [{RESIDENT}]\n"
