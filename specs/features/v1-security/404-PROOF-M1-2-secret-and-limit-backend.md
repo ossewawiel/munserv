@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [specs/requirements/exits.yaml]
+tests_added: [backend/src/test/kotlin/com/munserv/shared/config/StartWithSecretExitTest.kt, backend/src/test/kotlin/com/munserv/shared/config/AuthLimitExitTest.kt]
 ---
 
 # PROOF-M1-2 · No start without JWT_SECRET, and 429 past the limit (Backend)

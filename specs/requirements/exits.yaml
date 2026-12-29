@@ -17,7 +17,56 @@ exits:
     waits_on: [379]
   - id: M1-2
     text: 'The app refuses to start without `JWT_SECRET` outside local, and auth endpoints answer 429 past their limit.'
-    missing: 'the app stops at start without the secret, and the auth routes answer 429 past the limit'
+    tests:
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/StartWithSecretExitTest.kt
+        name: 'should refuse to start when JWT_SECRET is missing outside the local profile'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/StartWithSecretExitTest.kt
+        name: 'should start and serve when JWT_SECRET of 32 bytes is the one difference'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/StartWithSecretExitTest.kt
+        name: 'should start and serve with the local profile and no JWT_SECRET'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/StartWithSecretExitTest.kt
+        name: 'should answer 429 past the limits that a pod has when it sets none'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/AuthLimitExitTest.kt
+        name: 'should answer 429 on every auth operation of the contract past the limit of one address'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/AuthLimitExitTest.kt
+        name: 'should answer 429 to the right password of a member past the limit of the account'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/AuthLimitExitTest.kt
+        name: 'should answer 429 to the right PIN of a member past the limit of the account'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/AuthLimitExitTest.kt
+        name: 'should answer 429 to the right password of an administrator past the limit of the account'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/config/AuthLimitExitTest.kt
+        name: 'should answer 429 to the right one-time code past the limit of the phone number'
+    faults:
+      - file: backend/src/main/resources/application.yml
+        find: 'secret: ${JWT_SECRET}'
+        replace: 'secret: ${JWT_SECRET:change-this-secret-before-you-go-live}'
+      - file: backend/src/main/resources/application.yml
+        find: '${JWT_SECRET:local-development-only-token-secret-not-for-a-pod}'
+        replace: '${JWT_SECRET}'
+      - file: backend/src/main/kotlin/com/munserv/auth/service/JwtService.kt
+        find: 'bytes.size >= MIN_SECRET_BYTES'
+        replace: 'bytes.size > MIN_SECRET_BYTES'
+      - file: backend/src/main/kotlin/com/munserv/shared/ratelimit/AuthLimitProperties.kt
+        find: 'val failuresPerAccount: Int = 5'
+        replace: 'val failuresPerAccount: Int = Int.MAX_VALUE'
+      - file: backend/src/main/kotlin/com/munserv/shared/ratelimit/AuthRateLimitFilter.kt
+        find: '!decodedPath(request).startsWith(AUTH_PATH)'
+        replace: '!decodedPath(request).startsWith(AUTH_PATH) || decodedPath(request).endsWith("/refresh")'
+      - file: backend/src/main/kotlin/com/munserv/shared/ratelimit/AuthRateLimitFilter.kt
+        find: 'addresses.take(addressKey) > properties.requestsPerAddress'
+        replace: 'addresses.take(addressKey) >= properties.requestsPerAddress'
+      - file: backend/src/main/kotlin/com/munserv/shared/ratelimit/AuthRateLimitFilter.kt
+        find: 'status != HttpStatus.UNAUTHORIZED.value()'
+        replace: 'status == HttpStatus.UNAUTHORIZED.value()'
   - id: M1-3
     text: 'An admin outside the sector gets 403 (#254), a member cannot create an issue in another sector (#257), and verification outcomes write audit rows (#255).'
     tests:
