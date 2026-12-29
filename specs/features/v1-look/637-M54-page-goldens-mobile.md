@@ -3,7 +3,7 @@ issue: 637
 story: M54
 title: "The goldens see the first nine pages, whole and in both themes"
 platform: mobile
-status: pending
+status: completed
 depends_on: [480, 719]
 touches: [mobile/test/goldens, mobile/lib/features/issues/presentation/widgets]
 ui: true
@@ -15,8 +15,19 @@ design_artboards: [design/directions/signpost-phone-home-light.webp, design/dire
 design_approved: true
 created_by: feature-planner
 created_at: "2026-12-26"
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/lib/features/home/presentation/pages/home_page.dart
+  - mobile/lib/features/issues/presentation/pages/issue_list_page.dart
+  - mobile/lib/features/issues/presentation/pages/my_reports_page.dart
+  - mobile/lib/features/issues/presentation/widgets/issue_card.dart
+  - mobile/test/goldens/fixtures.dart
+  - mobile/test/goldens/goldens/page_*.png
+tests_added:
+  - mobile/test/goldens/pages/page_golden_helper.dart
+  - mobile/test/goldens/pages/auth_pages_golden_test.dart
+  - mobile/test/goldens/pages/home_page_golden_test.dart
+  - mobile/test/goldens/pages/issue_pages_golden_test.dart
+  - mobile/test/goldens/pages/report_page_golden_test.dart
 ---
 
 # M54 · The goldens see the first nine pages, whole and in both themes (Mobile)

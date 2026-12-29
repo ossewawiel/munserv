@@ -14,7 +14,10 @@ import '../../../issues/presentation/widgets/widgets.dart';
 
 /// Home page showing dashboard overview
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.now});
+
+  /// See [IssueCard.now].
+  final DateTime? now;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -202,6 +205,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     return IssueCard(
                       key: ValueKey(issue.id),
                       issue: issue,
+                      now: widget.now,
                       onTap: () => context.push('/issues/${issue.id}'),
                     );
                   }, childCount: issues.length),
