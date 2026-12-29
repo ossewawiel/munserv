@@ -33,9 +33,13 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.multipart
+import java.math.RoundingMode
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 /** The photo check goes to admins and support grants only, and the place of a photo to nobody. */
@@ -70,7 +74,12 @@ class PhotoCheckVisibilityTest {
         private val SECTOR_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440001")
         private val POD_CHIEF_ID = AdminId.fromString("550e8400-e29b-41d4-a716-446655440031")
         private val POD_ID = PodId.fromString("550e8400-e29b-41d4-a716-446655440000")
-        private const val KILOMETRE_IN_DEGREES = 0.009
+
+        // Puts the photo latitude well inside its third decimal, so those digits survive the EXIF rounding
+        private const val OVER_A_KILOMETRE_IN_DEGREES = 0.0094
+        private const val MINUTES_BEFORE_UPLOAD = 90
+        private val CAMERA_OFFSET = ZoneOffset.ofHours(5)
+        private val EXIF_TIME = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss")
         private val uploadDir: Path = Files.createTempDirectory("photo-check-uploads")
 
         @JvmStatic
@@ -136,17 +145,28 @@ class PhotoCheckVisibilityTest {
         return id
     }
 
-    /** A photo taken 1 km north of the issue, sent by the reporter. */
-    private fun upload(): ResultActionsDsl {
-        val (latitude, longitude) =
-            requireNotNull(
-                jdbc.queryForObject(
-                    "SELECT ST_Y(location::geometry), ST_X(location::geometry) FROM issues WHERE id = ?",
-                    { row, _ -> row.getDouble(1) to row.getDouble(2) },
-                    ISSUE_ID,
-                ),
+    private fun issuePlace(): Pair<Double, Double> =
+        requireNotNull(
+            jdbc.queryForObject(
+                "SELECT ST_Y(location::geometry), ST_X(location::geometry) FROM issues WHERE id = ?",
+                { row, _ -> row.getDouble(1) to row.getDouble(2) },
+                ISSUE_ID,
+            ),
+        )
+
+    private fun photoLatitude() = issuePlace().first + OVER_A_KILOMETRE_IN_DEGREES
+
+    /** A photo taken over 1 km north of the issue, sent by the reporter, with a camera time if [takenAt] is given. */
+    private fun upload(takenAt: Instant? = null): ResultActionsDsl {
+        val content =
+            jpegWithExif(
+                80,
+                40,
+                takenAt = takenAt?.atOffset(CAMERA_OFFSET)?.format(EXIF_TIME),
+                offset = takenAt?.let { CAMERA_OFFSET.id },
+                latitude = photoLatitude(),
+                longitude = issuePlace().second,
             )
-        val content = jpegWithExif(80, 40, latitude = latitude + KILOMETRE_IN_DEGREES, longitude = longitude)
         val result =
             mockMvc.multipart("/api/v1/issues/$ISSUE_ID/photos") {
                 file(MockMultipartFile("file", "photo.jpg", "image/jpeg", content))
@@ -166,24 +186,37 @@ class PhotoCheckVisibilityTest {
             header("Authorization", "Bearer $token")
         }
 
+    /** No body carries the digits of the photo latitude, under any name. */
+    private fun assertNoPlace(result: ResultActionsDsl) {
+        val digits = photoLatitude().toBigDecimal().setScale(3, RoundingMode.DOWN).toPlainString()
+        result.andReturn().response.contentAsString shouldNotContain digits
+    }
+
     private fun assertNoCheck(result: ResultActionsDsl) {
+        assertNoPlace(result)
         val body = result.andReturn().response.contentAsString
         listOf("\"check\"", "takenLocation", "latitude", "longitude", "distanceMeters").forEach { body shouldNotContain it }
     }
 
     @Test
     fun `should send the check when an admin or a support grant lists the photos`() {
+        upload(takenAt = Instant.now().minus(Duration.ofMinutes(MINUTES_BEFORE_UPLOAD.toLong())))
+        val timed = createdPhotos.last()
         upload()
-        val id = createdPhotos.single()
+        val untimed = createdPhotos.last()
 
         listOf(adminToken(), grantToken()).forEach { token ->
-            list(token).andExpect {
-                status { isOk() }
-                jsonPath("$[?(@.id == '$id')].check.place") { value("differs") }
-                jsonPath("$[?(@.id == '$id')].check.time") { value("unknown") }
-                jsonPath("$[?(@.id == '$id')].check.distanceMeters") { isNotEmpty() }
-                jsonPath("$[?(@.id == '$id')].check.minutesBeforeUpload") { isEmpty() }
-            }
+            val result =
+                list(token).andExpect {
+                    status { isOk() }
+                    jsonPath("$[?(@.id == '$timed')].check.place") { value("differs") }
+                    jsonPath("$[?(@.id == '$timed')].check.time") { value("matches") }
+                    jsonPath("$[?(@.id == '$timed')].check.distanceMeters") { isNotEmpty() }
+                    jsonPath("$[?(@.id == '$timed')].check.minutesBeforeUpload") { value(MINUTES_BEFORE_UPLOAD) }
+                    jsonPath("$[?(@.id == '$untimed')].check.time") { value("unknown") }
+                    jsonPath("$[?(@.id == '$untimed')].check.minutesBeforeUpload") { isEmpty() }
+                }
+            assertNoPlace(result)
         }
     }
 
