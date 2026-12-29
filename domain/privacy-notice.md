@@ -9,7 +9,7 @@ POPIA says that a person must know who holds their data, why, and what rights th
 ## Code names
 | Platform | Identifier |
 |---|---|
-| Kotlin | None yet; story B50 adds `PrivacyNotice`, `NoticeVersion` and `NoticeLanguage` |
+| Kotlin | `PrivacyNotice`, `NoticeVersion` and `NoticeLanguage`; served by `GET /api/v1/privacy-notice` |
 | Database | None: the text is a set of files, one for each language |
 | TypeScript | None yet; story W52 adds `PrivacyNotice` |
 | Dart | None yet; story M38 adds `PrivacyNotice` |

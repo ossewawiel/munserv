@@ -3,7 +3,7 @@ issue: 448
 story: B50
 title: "Anyone can read the privacy notice in three languages"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/privacy, backend/src/main/resources/privacy-notice, backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt, specs/contracts/openapi.json, domain]
 ui: false
@@ -15,8 +15,27 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/privacy/domain/PrivacyNotice.kt
+  - backend/src/main/kotlin/com/munserv/privacy/config/PrivacyNoticeProperties.kt
+  - backend/src/main/kotlin/com/munserv/privacy/service/PrivacyNoticeService.kt
+  - backend/src/main/kotlin/com/munserv/privacy/api/PrivacyNoticeController.kt
+  - backend/src/main/kotlin/com/munserv/privacy/api/PrivacyNoticeResponse.kt
+  - backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt
+  - backend/src/main/resources/application.yml
+  - backend/src/main/resources/privacy-notice/version.txt
+  - backend/src/main/resources/privacy-notice/en.txt
+  - backend/src/main/resources/privacy-notice/af.txt
+  - backend/src/main/resources/privacy-notice/zu.txt
+  - specs/contracts/openapi.json
+  - specs/contracts/types.md
+  - domain/privacy-notice.md
+  - domain/language.yaml
+  - infrastructure/CLAUDE.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/privacy/domain/PrivacyNoticeTest.kt
+  - backend/src/test/kotlin/com/munserv/privacy/service/PrivacyNoticeServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/privacy/api/PrivacyNoticeApiTest.kt
 ---
 
 # B50 · Anyone can read the privacy notice in three languages (Backend)
@@ -111,7 +130,7 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
   url: http://localhost:8080/actuator/health
   steps:
     - Stop the backend that runs now.
-    - '`cd backend && PRIVACY_NOTICE_LOCATION=file:/nowhere/ ./gradlew bootRun 2>&1 | grep -m1 "/nowhere/"`'
+    - '`cd backend && SPRING_PROFILES_ACTIVE=local PRIVACY_NOTICE_LOCATION=file:/nowhere/ ./gradlew bootRun 2>&1 | grep -m1 "/nowhere/"`'
   expect: One line names the missing file in the folder nowhere.
   covers: [AC4]
 ```

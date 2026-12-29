@@ -1305,6 +1305,21 @@
         },
         "type" : "object"
       },
+      "NoticeSectionResponse" : {
+        "properties" : {
+          "heading" : {
+            "description" : "Heading of the section",
+            "example" : "This is not the final text",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "Plain text; an empty line separates paragraphs",
+            "example" : "This text is a placeholder.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OnboardingChangePasswordRequest" : {
         "description" : "Password change request",
         "properties" : {
@@ -1690,6 +1705,34 @@
           "name" : {
             "description" : "Ward name",
             "example" : "Test Ward North",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PrivacyNoticeResponse" : {
+        "properties" : {
+          "language" : {
+            "description" : "Language of this text",
+            "enum" : [ "en", "af", "zu" ],
+            "example" : "en",
+            "type" : "string"
+          },
+          "sections" : {
+            "description" : "Sections in reading order",
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeSectionResponse"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "Title of the notice",
+            "example" : "Privacy notice (placeholder)",
+            "type" : "string"
+          },
+          "version" : {
+            "description" : "Version of the notice, the same in every language",
+            "example" : "placeholder-1",
             "type" : "string"
           }
         },
@@ -6941,6 +6984,47 @@
         "tags" : [ "Wards" ]
       }
     },
+    "/api/v1/privacy-notice" : {
+      "get" : {
+        "description" : "Public. The text of the notice in one language; English when no language is given.",
+        "operationId" : "getPrivacyNotice",
+        "parameters" : [ {
+          "description" : "en, af or zu; en when left out",
+          "in" : "query",
+          "name" : "language",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "en", "af", "zu" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrivacyNoticeResponse"
+                }
+              }
+            },
+            "description" : "The notice"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "A language the notice does not come in"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Read the privacy notice",
+        "tags" : [ "Privacy" ]
+      }
+    },
     "/api/v1/sectors" : {
       "get" : {
         "description" : "Retrieve all available sectors",
@@ -7491,6 +7575,9 @@
   }, {
     "description" : "Pod configuration and setup status endpoints. Requires pod_chief role.",
     "name" : "Pod Settings"
+  }, {
+    "description" : "The privacy notice of this pod",
+    "name" : "Privacy"
   }, {
     "description" : "Endpoints for managing sector configuration",
     "name" : "Sector Settings"
