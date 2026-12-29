@@ -56,6 +56,9 @@ munserv:
   cors:
     # Comma-separated Spring origin patterns allowed to call /api/**; a pod sets its own.
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:}"
+  privacy-notice:
+    # Folder with version.txt, en.txt, af.txt and zu.txt; a pod sets its own.
+    location: ${PRIVACY_NOTICE_LOCATION:classpath:/privacy-notice/}
   jwt:
     # Signs the login tokens, at least 32 bytes. No default: a pod must set its own.
     secret: ${JWT_SECRET}

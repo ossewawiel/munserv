@@ -282,7 +282,10 @@ concepts:
     definition: The text that tells a person what a pod does with their personal data, in every language that MunServ ships.
     file: privacy-notice.md
     code:
-      kotlin: []
+      kotlin:
+        - com.munserv.privacy.domain.PrivacyNotice
+        - com.munserv.privacy.domain.NoticeVersion
+        - com.munserv.privacy.domain.NoticeLanguage
       typescript: []
       dart: []
     values:

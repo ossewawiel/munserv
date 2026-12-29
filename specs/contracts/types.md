@@ -253,6 +253,16 @@ The pod's own account at the AI provider, pod chief only. See [`domain/ai-helper
 | new_issue | Verify new issue report |
 | fix_verification | Verify issue has been fixed |
 
+### NoticeLanguage
+@enum @generate(kotlin, typescript, dart)
+@serialization(snake_case)
+
+| Value | Description |
+|-------|-------------|
+| en | English |
+| af | Afrikaans |
+| zu | isiZulu |
+
 ---
 
 ## ID Types

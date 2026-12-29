@@ -13,7 +13,6 @@
 Ports 1025, 5432, 5433, 5434, 6379 and 8025 belong to other projects on the dev machine; do not reuse them. `python3 scripts/dev-seed.py` adds the accounts Flyway does not seed (a second member, a ground admin, a pending verification) through the API; it needs the mailpit profile. The accounts are listed in `scripts/console/accounts.yaml`.
 
 Read Mailpit through its API, or open its page on the PC:
-
 ```bash
 # Subject, recipient and time of the ten newest mails
 curl -s 'localhost:8026/api/v1/messages?limit=10' | python3 -c 'import json,sys; [print(m["Created"][:19], m["To"][0]["Address"], "|", m["Subject"]) for m in json.load(sys.stdin)["messages"]]'
@@ -62,6 +61,7 @@ A second, independent run of `origin/master` for demos, beside the dev stack. It
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | Photo store (from #409; until then photos stay in `backend/uploads`) | the local photo store, bucket `munserv-dev` |
 | `ADMIN_PORTAL_URL`, `APP_DOWNLOAD_URL`, `APP_NAME`; `FCM_SERVICE_ACCOUNT_FILE` | Links in emails; the path of the push key, see `docs/push.md` | localhost:3000; no push |
 | `MUNSERV_AUTH_LIMIT_*` | Limits of `/api/v1/auth`: `REQUESTS_PER_ADDRESS`, `ADDRESS_WINDOW`, `FAILURES_PER_ACCOUNT`, `ACCOUNT_WINDOW` | 60 in 1m from one address, 5 failures in 15m per account; local profile 600 from one address |
+| `PRIVACY_NOTICE_LOCATION` | A pod's privacy notice: a folder with `version.txt`, `en.txt`, `af.txt`, `zu.txt`, as `file:/path/` (see `domain/privacy-notice.md`) | the placeholder in the jar |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | Set it to `native` behind a proxy; without it every caller has the proxy's address and shares one limit | unset |
 
 ## CI

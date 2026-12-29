@@ -76,6 +76,9 @@ class SecurityConfig(
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/v1/sectors", "/api/v1/sectors/*")
                     .permitAll()
+                    // A person reads the privacy notice before they have an account
+                    .requestMatchers(HttpMethod.GET, "/api/v1/privacy-notice")
+                    .permitAll()
                     .requestMatchers("/uploads/**")
                     .permitAll()
                     // Swagger/OpenAPI documentation endpoints
