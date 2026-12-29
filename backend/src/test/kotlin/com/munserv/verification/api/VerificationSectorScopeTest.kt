@@ -240,6 +240,59 @@ class VerificationSectorScopeTest {
     }
 
     @Test
+    fun `should answer 403 and change nothing when an administrator of the area answers`() {
+        newGroundAdmin()
+        val sectorChiefId = UUID.fromString("550e8400-e29b-41d4-a716-446655440021")
+        val podChiefId = UUID.fromString("550e8400-e29b-41d4-a716-446655440031")
+
+        listOf(adminId, sectorChiefId, podChiefId).forEach { administratorId ->
+            val issueId = createFreshIssue()
+            val verificationId = requestedVerificationId(issueId)
+            val before = snapshot(issueId)
+
+            mockMvc
+                .post("/api/v1/issues/$issueId/verify") {
+                    header("Authorization", "Bearer ${jwtService.generateAccessToken(MemberId(administratorId), "admin")}")
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"verificationId":"$verificationId","result":"confirmed"}"""
+                }.andExpect {
+                    status { isForbidden() }
+                    jsonPath("$.error.message") { value("Not an active Ground Admin") }
+                }
+
+            snapshot(issueId) shouldBe before
+            before.first.single()["status"].toString() shouldBe "pending"
+        }
+    }
+
+    @Test
+    fun `should answer 403 and change nothing when a plain member answers`() {
+        newGroundAdmin()
+        val plainMember = newTarget()
+        val issueId = createFreshIssue()
+        val verificationId = requestedVerificationId(issueId)
+        val before = snapshot(issueId)
+
+        verifyAs(plainMember, issueId, verificationId).andExpect {
+            status { isForbidden() }
+            jsonPath("$.error.message") { value("Not an active Ground Admin") }
+        }
+
+        snapshot(issueId) shouldBe before
+    }
+
+    @Test
+    fun `should answer 404 when the verification does not exist`() {
+        val groundAdmin = newGroundAdmin()
+        val issueId = createFreshIssue()
+
+        verifyAs(groundAdmin, issueId, UUID.randomUUID().toString()).andExpect {
+            status { isNotFound() }
+            jsonPath("$.error.message") { value("Verification not found") }
+        }
+    }
+
+    @Test
     fun `should put the admin's text in every message when the request is unassigned`() {
         newGroundAdmin()
         newGroundAdmin()
