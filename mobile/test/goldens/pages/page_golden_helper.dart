@@ -29,7 +29,9 @@ class _UnreadCount extends UnreadCountNotifier {
 /// knows only this page, the safe area of the phone and a signed-in member.
 ///
 /// Set [tab] for a page that the app shows inside the tabs. A long page gets a
-/// taller surface through [height], so that the golden shows all of it.
+/// taller surface through [height], so that the golden shows all of it. Set
+/// [pushed] for a page that the app opens on top of another one, so that it
+/// shows the back arrow.
 Future<void> pumpPage(
   WidgetTester tester,
   Widget page, {
@@ -37,6 +39,7 @@ Future<void> pumpPage(
   List<Override> overrides = const [],
   double height = 844,
   NavDestination? tab,
+  bool pushed = false,
 }) async {
   const padding = FakeViewPadding(
     top: _statusBarHeight,
@@ -48,9 +51,15 @@ Future<void> pumpPage(
   addTearDown(tester.view.resetViewPadding);
 
   final router = GoRouter(
-    initialLocation: tab?.path ?? '/',
+    initialLocation: tab?.path ?? (pushed ? '/page' : '/'),
     routes: [
-      if (tab == null)
+      if (pushed)
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const SizedBox.shrink(),
+          routes: [GoRoute(path: 'page', builder: (context, state) => page)],
+        )
+      else if (tab == null)
         GoRoute(path: '/', builder: (context, state) => page)
       else
         StatefulShellRoute.indexedStack(

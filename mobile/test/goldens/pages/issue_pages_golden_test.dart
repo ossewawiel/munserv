@@ -35,6 +35,7 @@ void main() {
         MyReportsPage(now: Fixtures.now),
         dark: dark,
         height: 960,
+        pushed: true,
         overrides: [
           myIssuesProvider().overrideWith((ref) async => Fixtures.issuePage),
         ],
@@ -49,6 +50,7 @@ void main() {
         const IssueDetailPage(issueId: id),
         dark: dark,
         height: 1200,
+        pushed: true,
         overrides: [
           issueDetailProvider(
             id,
