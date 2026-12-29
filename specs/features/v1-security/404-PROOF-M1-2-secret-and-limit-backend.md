@@ -3,7 +3,7 @@ issue: 404
 story: PROOF-M1-2
 title: "Prove exit M1-2: no start without JWT_SECRET, and 429 past the limit"
 platform: backend
-status: pending
+status: completed
 depends_on: [395, 397]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv/shared/config]
 ui: false
