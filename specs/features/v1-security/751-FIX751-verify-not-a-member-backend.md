@@ -3,7 +3,7 @@ issue: 751
 story: FIX751
 title: "An administrator who submits a verification gets 403"
 platform: backend
-status: pending
+status: completed
 depends_on: [663]
 touches: [backend/src/main/kotlin/com/munserv/verification/service, backend/src/test/kotlin/com/munserv/verification]
 ui: false
@@ -15,8 +15,13 @@ design_artboards: []
 design_approved: false
 created_by: main session
 created_at: "2026-12-29"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/test/kotlin/com/munserv/verification/api/VerificationSectorScopeTest.kt
+tests_added:
+  - "VerificationSectorScopeTest: should answer 403 and change nothing when an administrator of the area answers"
+  - "VerificationSectorScopeTest: should answer 403 and change nothing when a plain member answers"
+  - "VerificationSectorScopeTest: should answer 404 when the verification does not exist"
 ---
 
 # FIX751 · An administrator who submits a verification gets 403 (Backend)
