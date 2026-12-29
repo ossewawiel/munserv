@@ -177,10 +177,12 @@ concepts:
     definition: Evidence attached to an issue; a stored image with a thumbnail, captured through the app.
     file: photo.md
     code:
-      kotlin: [com.munserv.photos.domain.IssuePhoto, com.munserv.photos.domain.PhotoId]
+      kotlin: [com.munserv.photos.domain.IssuePhoto, com.munserv.photos.domain.PhotoId, com.munserv.photos.domain.PhotoFacts, com.munserv.photos.domain.PhotoCheck, com.munserv.photos.domain.PhotoCheckResult]
       db: { tables: [issue_photos] }
       typescript: []
       dart: []
+    values:
+      photo_check_result: [matches, differs, unknown]
     relationships: { belongs_to: [issue] }
     synonyms_avoid: ["image", "attachment", "upload"]
 

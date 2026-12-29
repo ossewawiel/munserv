@@ -1,6 +1,7 @@
 package com.munserv.shared.types
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -83,6 +84,16 @@ class GeoPointTest {
         val point2 = GeoPoint(latitude = -26.1350, longitude = 27.9800)
 
         point1.hashCode() shouldBe point2.hashCode()
+    }
+
+    @Test
+    fun `should give the distance to another point in metres`() {
+        val from = GeoPoint(latitude = -26.0, longitude = 28.0)
+
+        // One degree of a great circle on the mean earth radius is 111 195.08 m
+        from.distanceTo(GeoPoint(latitude = -27.0, longitude = 28.0)) shouldBe (111_195.08 plusOrMinus 1.0)
+        GeoPoint(0.0, 0.0).distanceTo(GeoPoint(0.0, 1.0)) shouldBe (111_195.08 plusOrMinus 1.0)
+        from.distanceTo(from) shouldBe 0.0
     }
 
     @Test

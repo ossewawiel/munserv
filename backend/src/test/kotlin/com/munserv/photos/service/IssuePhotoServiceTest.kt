@@ -77,7 +77,16 @@ class IssuePhotoServiceTest {
     @BeforeEach
     fun setUp() {
         service =
-            IssuePhotoService(repository, storageService, validationService, issueService, verificationService, sectorScopeService, clock)
+            IssuePhotoService(
+                repository,
+                storageService,
+                validationService,
+                issueService,
+                verificationService,
+                sectorScopeService,
+                PhotoFactsReader(ZoneOffset.UTC),
+                clock,
+            )
         every { sectorScopeService.mayActIn(any(), any()) } returns true
         every { issueService.findById(issueId) } returns IssueResult.Success(issue)
         every { validationService.validate(any()) } returns ValidationResult.Valid
