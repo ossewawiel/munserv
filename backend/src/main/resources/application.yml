@@ -76,6 +76,22 @@ munserv:
         input-usd-per-million: "2"
         output-usd-per-million: "10"
         thinking: "low"
+    # What each helper asks with
+    helpers:
+      photo-check:
+        model: claude-haiku-5-5
+        max-answer-tokens: 300
+        timeout: 30s
+      report-suggestion:
+        model: claude-haiku-5-5
+        max-answer-tokens: 300
+        timeout: 6s
+      duplicate-hint:
+        model: claude-haiku-5-5
+        max-answer-tokens: 300
+        timeout: 30s
+    # True only for a pod with invented data: it takes the place of the privacy notice
+    invented-data-only: ${AI_INVENTED_DATA_ONLY:false}
 
 logging:
   level:

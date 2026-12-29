@@ -163,6 +163,69 @@ The pod's own account at the AI provider, pod chief only. See [`domain/ai-helper
 | none | No key is saved |
 | ready | A key is saved and can be read |
 | unreadable | The server secret changed or is gone; save the key again |
+| refused | The AI service refused the key; ends when a test works or a key is saved |
+
+### AiAccount spend and helpers
+
+| Field | Type | Notes |
+|-------|------|-------|
+| spentTodayUsd | decimal | What today's calls have cost; a day is a calendar day in the pod's time zone |
+| helpers.on | boolean | Whether the helpers ask the AI service |
+| helpers.reason | AiOffReason? | enum; absent when `on` is true |
+
+### AiOffReason
+@enum @serialization(snake_case)
+
+Where several hold, the first in this order is told.
+
+| Value | Description |
+|-------|-------------|
+| no_key | No key is saved |
+| key_unreadable | The saved key cannot be read |
+| privacy_notice | The privacy notice does not name Anthropic in every language |
+| key_refused | The AI service refused the key |
+| limit_reached | The daily AI limit has no room for the next call |
+
+### AiKeyTestResult
+@enum @serialization(snake_case)
+
+Answer of `POST /api/v1/pod/ai/key/test`, as `result`.
+
+| Value | Description |
+|-------|-------------|
+| works | The AI service answered |
+| no_key | No key is saved |
+| key_unreadable | The saved key cannot be read |
+| refused | The AI service refused the key |
+| no_credit | The account at the AI service has no credit |
+| limit_reached | The daily AI limit has no room for the test |
+| unreachable | The AI service did not answer, or was too busy |
+
+### AiHelper
+@enum @serialization(snake_case)
+
+Kept by the backend for each call; no route sends it.
+
+| Value | Description |
+|-------|-------------|
+| photo_check | The photo check |
+| report_suggestion | The report suggestion |
+| duplicate_hint | The duplicate hint |
+| key_test | The pod chief's test of the key |
+
+### AiCallResult
+@enum @serialization(snake_case)
+
+Kept by the backend for each call; no route sends it.
+
+| Value | Description |
+|-------|-------------|
+| answer | The service answered |
+| no_answer | The service declined, or cut the answer off |
+| key_refused | The service refused the key |
+| no_credit | No credit |
+| busy | The service was too busy |
+| failed | No usable reply |
 
 ---
 

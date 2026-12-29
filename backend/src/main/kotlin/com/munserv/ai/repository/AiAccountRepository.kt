@@ -1,6 +1,7 @@
 package com.munserv.ai.repository
 
 import com.munserv.ai.domain.AiAccount
+import com.munserv.ai.domain.CallOverLimit
 import com.munserv.ai.domain.DailyAiLimit
 import com.munserv.ai.domain.SealedBytes
 import com.munserv.ai.domain.StoredAiKey
@@ -9,6 +10,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.sql.Timestamp
+import java.time.Instant
+import java.time.LocalDate
 
 /** The `ai_accounts` table. It gets the key encrypted only, never as it was typed. */
 @Repository
@@ -19,7 +22,7 @@ class AiAccountRepository(
     fun find(podId: PodId): AiAccount =
         jdbc
             .query("SELECT * FROM ai_accounts WHERE pod_id = :podId", mapOf("podId" to podId.value)) { row, _ ->
-                AiAccount(podId, keyOf(row), DailyAiLimit(row.getLong("daily_limit_nano_usd")))
+                AiAccount(podId, keyOf(row), DailyAiLimit(row.getLong("daily_limit_nano_usd")), overLimitOf(row))
             }.firstOrNull() ?: AiAccount(podId, null, DailyAiLimit.DEFAULT)
 
     fun saveKey(
@@ -71,12 +74,53 @@ class AiAccountRepository(
         )
     }
 
+    /**
+     * Marks or clears the refusal of one key. The nonce is new with each save, so a late answer
+     * about an earlier key changes nothing.
+     */
+    fun setKeyRefused(
+        podId: PodId,
+        key: SealedBytes,
+        refusedAt: Instant?,
+    ) {
+        jdbc.update(
+            "UPDATE ai_accounts SET key_refused_at = :refusedAt WHERE pod_id = :podId AND key_nonce = :nonce",
+            mapOf("podId" to podId.value, "nonce" to key.nonce, "refusedAt" to refusedAt?.let(Timestamp::from)),
+        )
+    }
+
+    /** Keeps the call that did not fit, in place of an earlier one. */
+    fun saveOverLimit(
+        podId: PodId,
+        call: CallOverLimit,
+    ) {
+        jdbc.update(
+            "UPDATE ai_accounts SET limit_refused_day = :day, limit_refused_nano_usd = :highest WHERE pod_id = :podId",
+            mapOf("podId" to podId.value, "day" to call.day, "highest" to call.highestNanoUsd),
+        )
+    }
+
+    /** The limit, with the account locked until the transaction ends; null when the pod has no account. */
+    fun lockDailyLimit(podId: PodId): DailyAiLimit? =
+        jdbc
+            .query(
+                "SELECT daily_limit_nano_usd FROM ai_accounts WHERE pod_id = :podId FOR UPDATE",
+                mapOf("podId" to podId.value),
+            ) { row, _ -> DailyAiLimit(row.getLong("daily_limit_nano_usd")) }
+            .firstOrNull()
+
+    private fun overLimitOf(row: ResultSet): CallOverLimit? {
+        val day = row.getObject("limit_refused_day", LocalDate::class.java) ?: return null
+        return CallOverLimit(day, row.getLong("limit_refused_nano_usd"))
+    }
+
     private fun keyOf(row: ResultSet): StoredAiKey? {
         val ciphertext = row.getBytes("key_ciphertext") ?: return null
         return StoredAiKey(
             sealed = SealedBytes(ciphertext, row.getBytes("key_nonce")),
             lastFour = row.getString("key_last_four"),
             savedAt = row.getTimestamp("key_saved_at").toInstant(),
+            refusedAt = row.getTimestamp("key_refused_at")?.toInstant(),
         )
     }
 }

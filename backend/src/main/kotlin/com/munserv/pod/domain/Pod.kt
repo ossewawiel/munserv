@@ -2,6 +2,7 @@ package com.munserv.pod.domain
 
 import com.munserv.shared.types.PodId
 import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Domain entity representing a Pod (deployment instance).
@@ -21,6 +22,13 @@ data class Pod(
      * Whether setup has been completed.
      */
     val isSetupComplete: Boolean get() = setupCompletedAt != null
+
+    /** Where the pod's days begin and end; the default when the config names no known zone. */
+    val timeZone: ZoneId
+        get() {
+            val name = config[TIME_ZONE_KEY] as? String
+            return if (name in ZoneId.getAvailableZoneIds()) ZoneId.of(name) else DEFAULT_TIME_ZONE
+        }
 
     /**
      * Update the pod name and auto-generate display name.
@@ -57,6 +65,9 @@ data class Pod(
         )
 
     companion object {
+        private const val TIME_ZONE_KEY = "timezone"
+        val DEFAULT_TIME_ZONE: ZoneId = ZoneId.of("Africa/Johannesburg")
+
         /**
          * Generate display name from pod name.
          */

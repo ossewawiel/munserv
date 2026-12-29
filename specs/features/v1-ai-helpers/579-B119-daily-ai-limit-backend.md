@@ -3,7 +3,7 @@ issue: 579
 story: B119
 title: "No call to the AI service passes the pod's daily limit"
 platform: backend
-status: pending
+status: completed
 depends_on: [578, 448]
 touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/resources/db/migration, backend/src/main/resources/application.yml, specs/contracts/openapi.json, backend/src/main/kotlin/com/munserv/audit, infrastructure/ai.md, domain]
 ui: false
@@ -15,8 +15,35 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/ai/api/AiAccountController.kt
+  - backend/src/main/kotlin/com/munserv/ai/api/AiAccountDtos.kt
+  - backend/src/main/kotlin/com/munserv/ai/claude/ClaudeAdvisor.kt
+  - backend/src/main/kotlin/com/munserv/ai/config/AiProperties.kt
+  - backend/src/main/kotlin/com/munserv/ai/domain/AiAccount.kt
+  - backend/src/main/kotlin/com/munserv/ai/domain/AiCall.kt
+  - backend/src/main/kotlin/com/munserv/ai/domain/AiHelper.kt
+  - backend/src/main/kotlin/com/munserv/ai/repository/AiAccountRepository.kt
+  - backend/src/main/kotlin/com/munserv/ai/repository/AiCallRepository.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiAccountService.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiCalls.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiHelpersState.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiPrice.kt
+  - backend/src/main/kotlin/com/munserv/pod/domain/Pod.kt
+  - backend/src/main/kotlin/com/munserv/pod/service/PodService.kt
+  - backend/src/main/resources/application.yml
+  - backend/src/main/resources/db/migration/V045__create_ai_calls.sql
+  - backend/src/test/kotlin/com/munserv/ai/api/AiAccountTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/claude/ClaudeAdvisorTest.kt
+  - specs/contracts/openapi.json
+  - specs/contracts/types.md
+  - domain/ai-helper.md
+  - domain/language.yaml
+  - infrastructure/ai.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/ai/service/AiCallsTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/service/AiPriceTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/AiBoundaryTest.kt
 ---
 
 # B119 · No call to the AI service passes the pod's daily limit (Backend)

@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -88,6 +89,25 @@ class AiAccountController(
     @DeleteMapping("/key")
     fun removeKey(authentication: Authentication): ResponseEntity<*> = respond(service.removeKey(adminIdOf(authentication)))
 
+    @Operation(
+        operationId = "testAiKey",
+        summary = "Test the AI key",
+        description = "Asks the AI service for one word, within the daily limit. Writes an audit row.",
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "What the test found",
+                content = [Content(schema = Schema(implementation = AiKeyTestResponse::class))],
+            ),
+            ApiResponse(responseCode = "401", description = "Not authenticated"),
+            ApiResponse(responseCode = "403", description = "Not the pod chief"),
+        ],
+    )
+    @PostMapping("/key/test")
+    fun testKey(authentication: Authentication): ResponseEntity<*> = respond(service.testKey(adminIdOf(authentication)))
+
     @Operation(operationId = "setDailyAiLimit", summary = "Set the daily AI limit")
     @ApiResponses(
         value = [
@@ -114,6 +134,10 @@ class AiAccountController(
         when (result) {
             is AiAccountResult.Success -> {
                 ResponseEntity.ok(result.account.toResponse())
+            }
+
+            is AiAccountResult.Tested -> {
+                ResponseEntity.ok(AiKeyTestResponse(result.result))
             }
 
             is AiAccountResult.ValidationError -> {

@@ -1,6 +1,8 @@
 package com.munserv.ai.api
 
 import com.munserv.ai.domain.AiKeyState
+import com.munserv.ai.domain.AiKeyTestResult
+import com.munserv.ai.domain.AiOffReason
 import com.munserv.ai.service.AiAccountView
 import io.swagger.v3.oas.annotations.media.Schema
 import tools.jackson.core.JsonParser
@@ -57,7 +59,7 @@ data class SetDailyAiLimitRequest(
 )
 
 data class AiKeyResponse(
-    @field:Schema(description = "Whether there is a key, and whether it can be read")
+    @field:Schema(description = "Whether there is a key, whether it can be read, and whether the AI service refused it")
     val state: AiKeyState,
     @field:Schema(description = "Last four characters of the key; left out without a key", example = "wXyZ")
     val lastFour: String?,
@@ -71,11 +73,36 @@ data class AiAccountResponse(
     val canSaveKey: Boolean,
     @field:Schema(description = "Daily AI limit in US dollars", example = "1.00")
     val dailyLimitUsd: BigDecimal,
+    @field:Schema(description = "What today's calls have cost, in US dollars", example = "0.0123")
+    val spentTodayUsd: BigDecimal,
+    val helpers: AiHelpersResponse,
 )
+
+data class AiHelpersResponse(
+    @field:Schema(description = "Whether the AI helpers ask the service")
+    val on: Boolean,
+    @field:Schema(description = "Why they do not; left out when on is true")
+    val reason: AiOffReason?,
+)
+
+data class AiKeyTestResponse(
+    val result: AiKeyTestResult,
+)
+
+private const val NANO_SCALE = 9
+private const val CENT_SCALE = 2
+
+/** All the parts of a cent that there are, and never fewer than two decimals. */
+private fun spentUsd(nanoUsd: Long): BigDecimal {
+    val usd = BigDecimal.valueOf(nanoUsd, NANO_SCALE).stripTrailingZeros()
+    return usd.setScale(maxOf(usd.scale(), CENT_SCALE))
+}
 
 fun AiAccountView.toResponse() =
     AiAccountResponse(
         key = AiKeyResponse(keyState, lastFour, savedAt?.toString()),
         canSaveKey = canSaveKey,
         dailyLimitUsd = dailyLimit.toUsd(),
+        spentTodayUsd = spentUsd(spentTodayNanoUsd),
+        helpers = AiHelpersResponse(on = helpers.reason == null, reason = helpers.reason),
     )

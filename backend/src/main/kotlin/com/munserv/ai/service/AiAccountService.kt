@@ -6,6 +6,7 @@ import com.munserv.admin.repository.AdminRepository
 import com.munserv.ai.domain.AiAccount
 import com.munserv.ai.domain.AiKey
 import com.munserv.ai.domain.AiKeyState
+import com.munserv.ai.domain.AiKeyTestResult
 import com.munserv.ai.domain.DailyAiLimit
 import com.munserv.ai.domain.StoredAiKey
 import com.munserv.ai.repository.AiAccountRepository
@@ -26,9 +27,15 @@ data class AiAccountView(
     val savedAt: Instant?,
     val canSaveKey: Boolean,
     val dailyLimit: DailyAiLimit,
+    val spentTodayNanoUsd: Long,
+    val helpers: AiHelpersState,
 )
 
 sealed interface AiAccountResult {
+    data class Tested(
+        val result: AiKeyTestResult,
+    ) : AiAccountResult
+
     data class Success(
         val account: AiAccountView,
     ) : AiAccountResult
@@ -51,6 +58,8 @@ class AiAccountService(
     private val adminRepository: AdminRepository,
     private val auditService: AuditService,
     private val clock: Clock,
+    private val helpersState: AiHelpersStateReader,
+    private val calls: AiCalls,
 ) {
     fun account(actor: AdminId): AiAccountResult = asPodChief(actor) { _, podId -> success(podId) }
 
@@ -105,6 +114,14 @@ class AiAccountService(
             success(podId)
         }
 
+    // Not one transaction: none may be open while the service answers
+    fun testKey(actor: AdminId): AiAccountResult =
+        asPodChief(actor) { admin, podId ->
+            val result = calls.testKey(podId)
+            auditService.logAiAccountChange(AuditAction.AI_KEY_TESTED, admin.email, podId, mapOf("result" to result.wireValue))
+            AiAccountResult.Tested(result)
+        }
+
     private fun asPodChief(
         actor: AdminId,
         action: (Admin, PodId) -> AiAccountResult,
@@ -119,20 +136,14 @@ class AiAccountService(
 
     private fun viewOf(account: AiAccount): AiAccountView =
         AiAccountView(
-            keyState = stateOf(account),
+            keyState = helpersState.keyState(account),
             lastFour = account.key?.lastFour,
             savedAt = account.key?.savedAt,
             canSaveKey = cipher.hasSecret,
             dailyLimit = account.dailyLimit,
+            spentTodayNanoUsd = helpersState.spentTodayNanoUsd(account.podId),
+            helpers = helpersState.stateOf(account.podId),
         )
-
-    private fun stateOf(account: AiAccount): AiKeyState {
-        val key = account.key ?: return AiKeyState.NONE
-        return when (cipher.decrypt(key.sealed, account.podId)) {
-            is DecryptResult.Decrypted -> AiKeyState.READY
-            is DecryptResult.NoSecret, is DecryptResult.Unreadable -> AiKeyState.UNREADABLE
-        }
-    }
 
     private companion object {
         const val BAD_KEY = "An AI key starts with sk-ant-, has 20 to 300 characters and no space"
