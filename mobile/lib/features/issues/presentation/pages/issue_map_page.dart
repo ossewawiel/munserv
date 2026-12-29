@@ -167,7 +167,7 @@ class _IssueMapPageState extends ConsumerState<IssueMapPage> {
       floatingActionButton: _selectedIssue == null
           ? FloatingActionButton(
               heroTag: 'report_btn',
-              onPressed: () => context.push('/issues/report'),
+              onPressed: () => context.push('/report'),
               child: const Icon(Icons.add_a_photo),
             )
           : null,
