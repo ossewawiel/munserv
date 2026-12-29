@@ -84,6 +84,7 @@ private fun directory(
 
 private fun tiff(
     orientation: Int,
+    model: String?,
     exif: List<Entry>,
     gps: List<Entry>,
 ): ByteArray {
@@ -92,6 +93,7 @@ private fun tiff(
         gpsAt: Int,
     ) = directory(
         listOfNotNull(
+            model?.let { ascii(0x0110, it) },
             Entry(0x0112, SHORT, 1, bytes { writeShort(orientation) }),
             pointer(0x8769, exifAt).takeIf { exif.isNotEmpty() },
             pointer(0x8825, gpsAt).takeIf { gps.isNotEmpty() },
@@ -158,6 +160,7 @@ fun jpegWithExif(
     offset: String? = null,
     latitude: Double? = null,
     longitude: Double? = null,
+    model: String? = null,
 ): ByteArray {
     val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
     val graphics = image.createGraphics()
@@ -180,7 +183,7 @@ fun jpegWithExif(
             longitude?.let { ascii(3, if (it < 0) "W" else "E") },
             longitude?.let { coordinate(4, it) },
         )
-    val body = "Exif\u0000\u0000".toByteArray(Charsets.US_ASCII) + tiff(orientation, exif, gps)
+    val body = "Exif\u0000\u0000".toByteArray(Charsets.US_ASCII) + tiff(orientation, model, exif, gps)
     val app1 =
         bytes {
             writeShort(0xFFE1)

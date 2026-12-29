@@ -13,8 +13,43 @@
 exits:
   - id: M1-1
     text: 'The curl matrix passes on master: anonymous 401, stranger 403, no EXIF in a download.'
-    missing: 'an anonymous call to every route answers 401, a stranger gets 403, and a downloaded photo carries no EXIF'
-    waits_on: [379]
+    tests:
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/security/AccessMatrixExitTest.kt
+        name: 'should answer 401 to an anonymous call on every operation that is not on the public list'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/security/AccessMatrixExitTest.kt
+        name: 'should answer 403 to a plain member on every operation that is not open to members'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/security/AccessMatrixExitTest.kt
+        name: 'should answer 403 to a plain member on the issue and the photo of another member'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/security/AccessMatrixExitTest.kt
+        name: 'should answer 403 to an administrator of another sector on every operation that acts on one sector'
+      - suite: backend
+        file: backend/src/test/kotlin/com/munserv/shared/security/AccessMatrixExitTest.kt
+        name: 'should serve a photo and its thumbnail without the EXIF of the upload'
+    faults:
+      - file: backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt
+        find: '"/api/v1/sectors", "/api/v1/sectors/*"'
+        replace: '"/api/v1/sectors", "/api/v1/sectors/**"'
+      - file: backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt
+        find: '.hasRole("ADMIN")'
+        replace: '.authenticated()'
+      - file: backend/src/main/kotlin/com/munserv/issues/api/IssueController.kt
+        find: '@RequireRole(AdminRole.SECTOR_ADMIN)'
+        replace: ''
+      - file: backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+        find: 'is PhotoActor.Member -> actor.id == issue.reporterId'
+        replace: 'is PhotoActor.Member -> true'
+      - file: backend/src/main/kotlin/com/munserv/shared/security/SectorScopeService.kt
+        find: 'AdminLevel.SECTOR -> admin.sectorId == sectorId'
+        replace: 'AdminLevel.SECTOR -> true'
+      - file: backend/src/main/kotlin/com/munserv/photos/service/PhotoRewriter.kt
+        find: 'rewrite(bytes, OPAQUE, ::jpeg)'
+        replace: 'rewrite(bytes, OPAQUE) { bytes }'
+    missing: 'an administrator of another sector who submits a verification gets 403; the test leaves this one call out until the bug is fixed'
+    waits_on: [751]
   - id: M1-2
     text: 'The app refuses to start without `JWT_SECRET` outside local, and auth endpoints answer 429 past their limit.'
     tests:
