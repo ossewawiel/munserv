@@ -10,6 +10,8 @@ import com.munserv.messages.domain.MessageEntity
 import com.munserv.messages.domain.MessageRepository
 import com.munserv.shared.enums.MessageStatus
 import com.munserv.shared.enums.MessageType
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import org.springframework.context.annotation.Lazy
 import org.springframework.data.domain.PageRequest
@@ -31,6 +33,9 @@ class MessageService(
 ) {
     companion object {
         private const val MESSAGE_NOT_FOUND = "Message not found"
+        private const val RECIPIENT_TYPE_ADMIN = "admin"
+        private val ADMIN_ONLY_TYPES =
+            setOf(MessageType.GROUND_ADMIN_APPLICATION, MessageType.GROUND_ADMIN_STEPDOWN_REQUEST)
     }
 
     /**
@@ -152,8 +157,8 @@ class MessageService(
      * - Message hasn't already been actioned
      * - Action is valid for the message's action type
      *
-     * For Ground Admin invitation messages, delegates to GroundAdminService
-     * to process the acceptance/decline before marking the message as actioned.
+     * For Ground Admin invitation, application and step-down messages, delegates to
+     * GroundAdminService before marking the message as actioned.
      */
     @Transactional
     fun performAction(
@@ -176,6 +181,11 @@ class MessageService(
 
         if (!isValidAction(message.actionType, request.action)) {
             return MessageResult.ValidationError(listOf("Invalid action: ${request.action}"))
+        }
+
+        // Members still hold rows of these types from before they went to admins
+        if (message.type in ADMIN_ONLY_TYPES && message.recipientType != RECIPIENT_TYPE_ADMIN) {
+            return MessageResult.Forbidden("Only an admin can answer this message")
         }
 
         // Handle Ground Admin invitation actions
@@ -206,16 +216,22 @@ class MessageService(
                     }
                 }
 
-            // Map GroundAdminResult to MessageResult if failed
-            if (gaResult !is GroundAdminResult.Success) {
-                return when (gaResult) {
-                    is GroundAdminResult.NotFound -> MessageResult.NotFound(gaResult.message)
-                    is GroundAdminResult.Conflict -> MessageResult.Conflict(gaResult.message)
-                    is GroundAdminResult.ValidationError -> MessageResult.ValidationError(gaResult.errors)
-                    is GroundAdminResult.Forbidden -> MessageResult.ValidationError(listOf(gaResult.message))
-                    else -> MessageResult.ValidationError(listOf("Failed to process invitation"))
-                }
-            }
+            gaResult.toFailure()?.let { return it }
+        }
+
+        if (message.type == MessageType.GROUND_ADMIN_APPLICATION) {
+            decideApplication(message, request).toFailure()?.let { return it }
+        }
+
+        if (message.type == MessageType.GROUND_ADMIN_STEPDOWN_REQUEST && request.action == "approve") {
+            val memberId =
+                message.relatedEntityId
+                    ?: return MessageResult.ValidationError(listOf("Missing member ID"))
+
+            groundAdminService
+                .approveStepDown(holderOf(message), MemberId(memberId), message.createdAt)
+                .toFailure()
+                ?.let { return it }
         }
 
         message.markAsActioned(request.action)
@@ -223,6 +239,42 @@ class MessageService(
 
         return MessageResult.Success(MessageResponse.from(saved))
     }
+
+    /** The application message relates to the application and is sent by the applicant. */
+    private fun decideApplication(
+        message: MessageEntity,
+        request: MessageActionRequest,
+    ): GroundAdminResult {
+        val applicationId =
+            message.relatedEntityId?.let { GroundAdminApplicationId(it) }
+                ?: return GroundAdminResult.ValidationError(listOf("Missing application ID"))
+        val applicantId =
+            message.senderId?.let { MemberId(it) }
+                ?: return GroundAdminResult.ValidationError(listOf("Missing applicant ID"))
+        val actor = holderOf(message)
+
+        // isValidAction leaves only approve and reject for this type
+        if (request.action == "approve") {
+            return groundAdminService.approveApplication(actor, applicantId, applicationId)
+        }
+
+        val reason =
+            request.note?.takeIf { it.isNotBlank() }
+                ?: return GroundAdminResult.ValidationError(listOf("A reason is required to reject an application"))
+        return groundAdminService.declineApplication(actor, applicantId, applicationId, reason)
+    }
+
+    /** The admin who holds the message, as the actor of what the answer does. */
+    private fun holderOf(message: MessageEntity): AdminActor = AdminActor.Administrator(AdminId(message.recipientId))
+
+    private fun GroundAdminResult.toFailure(): MessageResult? =
+        when (this) {
+            is GroundAdminResult.Success -> null
+            is GroundAdminResult.NotFound -> MessageResult.NotFound(message)
+            is GroundAdminResult.Conflict -> MessageResult.Conflict(message)
+            is GroundAdminResult.ValidationError -> MessageResult.ValidationError(errors)
+            is GroundAdminResult.Forbidden -> MessageResult.Forbidden(message)
+        }
 
     /**
      * Creates and saves a new message.

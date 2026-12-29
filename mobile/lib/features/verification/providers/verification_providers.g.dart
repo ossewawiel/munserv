@@ -108,117 +108,6 @@ final class VerificationRepositoryProvider
 String _$verificationRepositoryHash() =>
     r'9411cf2c4600560178f4795eb67131e9cdd3f8e9';
 
-/// Pending verifications for current Ground Admin
-
-@ProviderFor(PendingVerificationsNotifier)
-final pendingVerificationsProvider = PendingVerificationsNotifierProvider._();
-
-/// Pending verifications for current Ground Admin
-final class PendingVerificationsNotifierProvider
-    extends
-        $AsyncNotifierProvider<
-          PendingVerificationsNotifier,
-          List<PendingVerification>
-        > {
-  /// Pending verifications for current Ground Admin
-  PendingVerificationsNotifierProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'pendingVerificationsProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$pendingVerificationsNotifierHash();
-
-  @$internal
-  @override
-  PendingVerificationsNotifier create() => PendingVerificationsNotifier();
-}
-
-String _$pendingVerificationsNotifierHash() =>
-    r'9b9d77e5c69648cf55e7dc89a3d492c25541db2c';
-
-/// Pending verifications for current Ground Admin
-
-abstract class _$PendingVerificationsNotifier
-    extends $AsyncNotifier<List<PendingVerification>> {
-  FutureOr<List<PendingVerification>> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref =
-        this.ref
-            as $Ref<
-              AsyncValue<List<PendingVerification>>,
-              List<PendingVerification>
-            >;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<
-                AsyncValue<List<PendingVerification>>,
-                List<PendingVerification>
-              >,
-              AsyncValue<List<PendingVerification>>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-/// Count of pending verifications
-
-@ProviderFor(pendingVerificationCount)
-final pendingVerificationCountProvider = PendingVerificationCountProvider._();
-
-/// Count of pending verifications
-
-final class PendingVerificationCountProvider
-    extends $FunctionalProvider<int, int, int>
-    with $Provider<int> {
-  /// Count of pending verifications
-  PendingVerificationCountProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'pendingVerificationCountProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$pendingVerificationCountHash();
-
-  @$internal
-  @override
-  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  int create(Ref ref) {
-    return pendingVerificationCount(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
-    );
-  }
-}
-
-String _$pendingVerificationCountHash() =>
-    r'f932f4f5003c67f3a3ba4a39154643ab6af37a40';
-
 /// Manages verification submission
 
 @ProviderFor(VerificationSubmitNotifier)
@@ -257,7 +146,7 @@ final class VerificationSubmitNotifierProvider
 }
 
 String _$verificationSubmitNotifierHash() =>
-    r'3c60e1acd59450a114328d6cc3880bb6a1276be3';
+    r'26d72560632e5257ba86cb562830ba2ad2bcf12e';
 
 /// Manages verification submission
 

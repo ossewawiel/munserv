@@ -1,7 +1,7 @@
 """The showcase stack: a second, independent run of origin/master for demos, beside the dev stack.
 
 It has its own detached git worktree (default `../munserv-demo`, tracking only origin/master), its
-own database in the shared PostGIS container, a backend started with `java -jar` under the `demo`
+own database server (`showcase-db`), a backend started with `java -jar` under the `demo`
 profile, and the web app built with `pnpm build` and served by `vite preview`. The dev services
 and the eyeball checkout are untouched. Four actions: update (move the worktree to origin/master),
 build (database, bootJar, web build; a job whose log is the `demo-build` log), start and stop.
@@ -29,7 +29,8 @@ BACKEND = "demo-backend"
 WEB = "demo-web"
 BUILD_LOG = "demo-build"
 SERVICES = (BACKEND, WEB)
-PHOTO_STORE = "photo-store"
+DATABASE_SERVICE = "showcase-db"
+PHOTO_SERVICE = "photo-store"
 JOB_SERVICE = "demo"
 RESET_KIND = "reset"
 BEHIND_MESSAGE = "Update the showcase first: it is behind origin/master"
@@ -114,8 +115,7 @@ def psql_env(settings: dict) -> dict:
 
 def database_commands(settings: dict) -> list[list[str]]:
     """The psql invocations that make the showcase database exist with the extensions Flyway needs. The
-    server's log is shared with development, so a reset cannot empty it, and an error there quotes the
-    values of a row. So this database writes no errors to it: the backend's own log has them."""
+    server's log is not emptied by a reset, and an error there quotes the values of a row. So this database writes no errors to it: the backend's own log has them."""
     name = settings["database"]
     if not _DB_NAME_RE.match(name):
         raise ApiError(f"invalid showcase database name: {name!r}", 400)
@@ -126,6 +126,17 @@ def database_commands(settings: dict) -> list[list[str]]:
         base + ["-d", name, "-c", 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS "uuid-ossp"',
                 "-c", f"ALTER DATABASE {name} SET log_min_messages = fatal"],
     ]
+
+
+def ensure_stores() -> None:
+    """The showcase's own database server, and the photo store that it shares with development."""
+    up = ["docker", "compose", "--profile", "showcase", "up", "-d", "--wait"]
+    try:
+        run_captured([*up, DATABASE_SERVICE], cwd=showcase_mail.COMPOSE_DIR)
+        # Development may be using it, started from another checkout: leave a running one as it is.
+        run_captured([*up, "--no-recreate", PHOTO_SERVICE], cwd=showcase_mail.COMPOSE_DIR)
+    except CommandError as e:
+        raise ApiError(f"The showcase's database or the photo store did not start: {e}", 409) from e
 
 
 def ensure_database(logf) -> bool:
@@ -176,8 +187,11 @@ def _run_build(job_id: str, main: Path) -> None:
             if not is_worktree(directory):
                 say("update: no worktree yet")
                 update()
+            # Until this build ends well, nothing counts as built: a broken one leaves half of each part.
+            state_file("built-sha").unlink(missing_ok=True)
             say(f"building {current_sha(directory)}")
             say("database")
+            ensure_stores()
             ok = ensure_database(logf)
             ok = ok and step("backend: bootJar", ["./gradlew", "bootJar"], directory / "backend")
             ok = ok and step("web: install", ["pnpm", "install", "--frozen-lockfile"], directory / "web")
@@ -261,7 +275,10 @@ def backend_command(jar: Path) -> str:
     app_link = f"MUNSERV_APP_DOWNLOAD_URL=http://{vpn_host()}:{cfg()['web_port']}/{APK_NAME} " if vpn_host() else ""
     hosts = dict.fromkeys(("localhost", "127.0.0.1", remote.host(), remote.hostname(), public_host()))
     origins = shlex.quote(",".join(f"http://{host}:*" for host in hosts))
-    return ('FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
+    # In local mode only this machine reaches it; a phone comes in through the tunnel's door.
+    address = "" if remote.enabled() else "SERVER_ADDRESS=127.0.0.1 "
+    return (f"{address}"
+            'FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
             f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
             f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{public_host()}:{cfg()['web_port']} "
             f"{app_link}"
@@ -274,7 +291,7 @@ def backend_command(jar: Path) -> str:
 def web_command() -> str:
     return (f"PREVIEW_API_TARGET=http://localhost:{cfg()['backend_port']} "
             f"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS={vpn_host() or remote.hostname()} "
-            f"pnpm exec vite preview --host {remote.listen_address()} --port {cfg()['web_port']} --strictPort")
+            f"pnpm exec vite preview --host {remote.listen_address() if remote.enabled() else '127.0.0.1'} --port {cfg()['web_port']} --strictPort")
 
 
 def require_startable(names: tuple[str, ...]) -> Path:
@@ -282,10 +299,8 @@ def require_startable(names: tuple[str, ...]) -> Path:
     jar = built_jar()
     if jar is None or not (checkout() / "web" / "dist").is_dir():
         raise ApiError("Build the showcase first", 409)
-    if BACKEND in names and not services.health_ok(f"tcp:{cfg()['db_port']}"):
-        raise ApiError("The database is down; start the db service first", 409)
-    if BACKEND in names and not services.health_ok(services.services_config()[PHOTO_STORE]["health"]):
-        raise ApiError("The photo store is down; start the photo-store service first", 409)
+    if BACKEND in names:
+        ensure_stores()
     return jar
 
 
@@ -364,4 +379,4 @@ def remote_block(local_caller: bool = False) -> dict:
     return {"urls": {"web": site, **app,
                      "swagger": f"http://{base}:{cfg()['backend_port']}{CONFIG.remote['swagger_path']}"},
             "mail": showcase_mail.link(local_caller),
-            "firewall": {"command": network.firewall_remedy_for_ports(active, ports(), subnet)}}
+            "firewall": {"command": network.firewall_remedy_for_ports(active, ports(), subnet) if remote.enabled() else ""}}

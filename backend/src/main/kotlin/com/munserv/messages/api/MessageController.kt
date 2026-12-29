@@ -184,6 +184,7 @@ class MessageController(
             }
 
             is MessageResult.Conflict,
+            is MessageResult.Forbidden,
             is MessageResult.ValidationError,
             -> {
                 throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
@@ -246,6 +247,7 @@ class MessageController(
             }
 
             is MessageResult.Conflict,
+            is MessageResult.Forbidden,
             is MessageResult.ValidationError,
             -> {
                 throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
@@ -270,6 +272,11 @@ class MessageController(
             ),
             ApiResponse(responseCode = "400", description = "Invalid action for message type"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Only an admin can answer this message, or it is outside the admin's area",
+                content = [Content(schema = Schema(implementation = ErrorResponse::class))],
+            ),
             ApiResponse(responseCode = "404", description = "Message not found"),
             ApiResponse(responseCode = "409", description = "Message already actioned"),
         ],
@@ -320,6 +327,12 @@ class MessageController(
                 ResponseEntity
                     .status(HttpStatus.CONFLICT)
                     .body(ErrorResponse(ErrorBody(ErrorCodes.CONFLICT, result.reason)))
+            }
+
+            is MessageResult.Forbidden -> {
+                ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(ErrorResponse(ErrorBody(ErrorCodes.FORBIDDEN, result.reason)))
             }
 
             is MessageResult.ValidationError -> {

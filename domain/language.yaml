@@ -207,7 +207,7 @@ concepts:
       kotlin: [com.munserv.verification.domain.IssueVerification, com.munserv.verification.domain.VerificationType, com.munserv.verification.domain.VerificationStatus, com.munserv.verification.domain.VerificationOutcome, com.munserv.shared.enums.VerificationReason, com.munserv.shared.enums.VerificationMode, com.munserv.verification.domain.IssueVerificationId]
       db: { tables: [issue_verifications], enums: [verification_mode, verification_reason] }
       typescript: [IssueVerification, VerificationType, VerificationStatus, VerificationResult, VerificationReason, VerificationMode]
-      dart: [VerificationType, VerificationResult, VerificationReason]
+      dart: [VerificationType, VerificationResult, VerificationReason, VerificationAnswer]
     values:
       verification_type: [existence, fix]
       verification_status: [pending, completed, expired]
@@ -322,9 +322,12 @@ concepts:
     definition: A part of MunServ that asks an AI service for advice; the photo check, the report suggestion and the duplicate hint.
     file: ai-helper.md
     code:
-      kotlin: []
+      kotlin: [com.munserv.ai.domain.AiAdvisor, com.munserv.ai.domain.AiKey, com.munserv.ai.domain.AiPicture, com.munserv.ai.domain.AiQuestion, com.munserv.ai.domain.AiReply, com.munserv.ai.domain.AiUsage, com.munserv.ai.domain.AiAccount, com.munserv.ai.domain.AiKeyState, com.munserv.ai.domain.DailyAiLimit, com.munserv.ai.service.AiAccountService]
+      db: { tables: [ai_accounts] }
       typescript: []
       dart: []
+    values:
+      ai_key_state: [none, ready, unreadable]
     relationships: { belongs_to: [pod] }
     synonyms_avoid: ["bot", "assistant", "the AI decided"]
 
@@ -338,7 +341,7 @@ concepts:
     synonyms_avoid: ["vendor", "third party", "operator (a person who runs a pod)"]
 
   audit:
-    definition: The append-only log of super user and support-access actions, and of the export and erasure of member data.
+    definition: The append-only log of super user and support-access actions, of the export and erasure of member data, and of changes to the pod's AI account.
     file: audit.md
     code:
       kotlin: [com.munserv.audit.domain.AuditLog, com.munserv.audit.domain.AuditAction, com.munserv.audit.domain.AuditActorType]
@@ -346,7 +349,7 @@ concepts:
       typescript: []
       dart: []
     values:
-      audit_action: [SUPER_USER_LOGIN_SUCCESS, SUPER_USER_LOGIN_FAILURE, POD_CHIEF_CREATED, SUPPORT_ACCESS_GRANTED, SUPPORT_ACCESS_REVOKED, SUPPORT_ACCESS_EXPIRED, SUPPORT_ACCESS_LOGIN, SUPPORT_ACCESS_ACTIVITY]
+      audit_action: [SUPER_USER_LOGIN_SUCCESS, SUPER_USER_LOGIN_FAILURE, POD_CHIEF_CREATED, SUPPORT_ACCESS_GRANTED, SUPPORT_ACCESS_REVOKED, SUPPORT_ACCESS_EXPIRED, SUPPORT_ACCESS_LOGIN, SUPPORT_ACCESS_ACTIVITY, AI_KEY_SAVED, AI_KEY_REMOVED, AI_LIMIT_CHANGED, AI_KEY_TESTED]
     synonyms_avoid: ["log (application logs are not the audit log)", "history (issue state history is a different record)"]
 
   support-grant:

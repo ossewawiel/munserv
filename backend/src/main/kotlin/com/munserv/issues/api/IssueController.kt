@@ -15,6 +15,7 @@ import com.munserv.shared.api.forbiddenError
 import com.munserv.shared.api.paginate
 import com.munserv.shared.api.toPaginationInfo
 import com.munserv.shared.security.RequireRole
+import com.munserv.shared.security.isAdmin
 import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
@@ -219,6 +220,8 @@ class IssueController(
     fun getIssue(
         @Parameter(description = "Issue UUID", required = true)
         @PathVariable id: String,
+        @Parameter(hidden = true)
+        authentication: Authentication?,
     ): ResponseEntity<*> {
         val issueId = IssueId(UUID.fromString(id))
 
@@ -226,7 +229,9 @@ class IssueController(
             is IssueResult.Success -> {
                 val photoUrls = photoService.getPhotoUrls(issueId)
                 val stateHistory = issueService.getStateHistory(issueId).map { it.toResponse() }
-                ResponseEntity.ok(result.issue.toDetailResponse(photoUrls, stateHistory))
+                ResponseEntity.ok(
+                    result.issue.toDetailResponse(photoUrls, stateHistory, showReporter = authentication.isAdmin()),
+                )
             }
 
             is IssueResult.NotFound -> {
@@ -262,6 +267,7 @@ class IssueController(
             ),
             ApiResponse(responseCode = "400", description = "Validation error"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
+            ApiResponse(responseCode = "403", description = "The sector is not the member's own"),
         ],
     )
     @PostMapping
@@ -324,10 +330,15 @@ class IssueController(
                     .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, result.errors.joinToString(", "))))
             }
 
+            is IssueResult.Unauthorized -> {
+                ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(forbiddenError(result.reason))
+            }
+
             // Exhaustive handling - these should never occur for create()
             is IssueResult.NotFound,
             is IssueResult.InvalidTransition,
-            is IssueResult.Unauthorized,
             -> {
                 throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
             }
@@ -385,7 +396,7 @@ class IssueController(
             is IssueResult.Success -> {
                 val photoUrls = photoService.getPhotoUrls(issueId)
                 val stateHistory = issueService.getStateHistory(issueId).map { it.toResponse() }
-                ResponseEntity.ok(result.issue.toDetailResponse(photoUrls, stateHistory))
+                ResponseEntity.ok(result.issue.toDetailResponse(photoUrls, stateHistory, showReporter = true))
             }
 
             is IssueResult.NotFound -> {

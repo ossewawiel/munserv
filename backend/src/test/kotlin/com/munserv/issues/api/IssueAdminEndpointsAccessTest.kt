@@ -62,6 +62,9 @@ class IssueAdminEndpointsAccessTest {
     private val podChiefId = AdminId.fromString("550e8400-e29b-41d4-a716-446655440031")
     private val testPodId = PodId.fromString("550e8400-e29b-41d4-a716-446655440000")
 
+    private val sectorAdminId = "550e8400-e29b-41d4-a716-446655440020"
+    private val sectorChiefId = "550e8400-e29b-41d4-a716-446655440021"
+
     private val memberToken get() = jwtService.generateAccessToken(MemberId(memberId), "member")
     private val createdIssues = mutableListOf<String>()
     private var createdGrantId: SupportGrantId? = null
@@ -112,13 +115,13 @@ class IssueAdminEndpointsAccessTest {
 
     private fun adminToken(id: String) = jwtService.generateAccessToken(MemberId(UUID.fromString(id)), "admin")
 
-    private fun grantToken(): String {
+    private fun grantToken(role: AdminRole = AdminRole.SECTOR_ADMIN): String {
         val grant =
             supportGrantRepository.save(
                 SupportGrant.create(
                     id = SupportGrantId.generate(),
                     podId = testPodId,
-                    grantedRole = AdminRole.SECTOR_ADMIN,
+                    grantedRole = role,
                     purpose = "Investigate duplicate issue reports in sector 3",
                     grantedBy = podChiefId,
                     grantedAt = Instant.now(),
@@ -155,11 +158,12 @@ class IssueAdminEndpointsAccessTest {
     private fun overrideState(
         issueId: String,
         token: String?,
+        state: String = "confirmed",
     ): ResultActionsDsl =
         mockMvc.post("/api/v1/issues/$issueId/override-state") {
             token?.let { header("Authorization", "Bearer $it") }
             contentType = MediaType.APPLICATION_JSON
-            content = """{"state":"fixed"}"""
+            content = """{"state":"$state"}"""
         }
 
     private fun stateOf(issueId: String): String? =
@@ -180,6 +184,13 @@ class IssueAdminEndpointsAccessTest {
     private fun confirmedChangedBy(issueId: String): UUID? =
         jdbc.queryForObject(
             "SELECT changed_by FROM issue_state_history WHERE issue_id = ? AND state = 'confirmed'::issue_state",
+            UUID::class.java,
+            UUID.fromString(issueId),
+        )
+
+    private fun confirmedGrantId(issueId: String): UUID? =
+        jdbc.queryForObject(
+            "SELECT changed_by_grant_id FROM issue_state_history WHERE issue_id = ? AND state = 'confirmed'::issue_state",
             UUID::class.java,
             UUID.fromString(issueId),
         )
@@ -256,9 +267,54 @@ class IssueAdminEndpointsAccessTest {
 
         requestVerification(createFreshIssue(), token).andExpect { status { isOk() } }
 
-        val overridden = createFreshIssue()
-        overrideState(overridden, token).andExpect { status { isOk() } }
-        stateOf(overridden) shouldBe "fixed"
+        // A sector admin is below the override floor.
+        if (adminId != sectorAdminId) {
+            val overridden = createFreshIssue()
+            overrideState(overridden, token).andExpect { status { isOk() } }
+            stateOf(overridden) shouldBe "confirmed"
+            confirmedChangedBy(overridden) shouldBe UUID.fromString(adminId)
+        }
+    }
+
+    @Test
+    fun `should answer 403 and change nothing when a sector admin calls override-state`() {
+        assertRefusedAndNothingChanged(adminToken(sectorAdminId), ::overrideState)
+    }
+
+    @Test
+    fun `should answer 422 and change nothing when a sector chief overrides to an illegal state`() {
+        val issueId = createFreshIssue()
+        requestVerification(issueId, adminToken(podChiefId.value.toString())).andExpect { status { isOk() } }
+        val state = stateOf(issueId)
+        val history = historyRows(issueId)
+        val verifications = verificationRows(issueId)
+        verifications.single()["status"] shouldBe "pending"
+
+        overrideState(issueId, adminToken(sectorChiefId), "closed").andExpect {
+            status { isUnprocessableContent() }
+            jsonPath("$.error.code") { value("INVALID_STATE_TRANSITION") }
+        }
+
+        stateOf(issueId) shouldBe state
+        historyRows(issueId) shouldBe history
+        verificationRows(issueId) shouldBe verifications
+    }
+
+    @Test
+    fun `should move the state, write history and expire pending verifications when a sector chief overrides`() {
+        val issueId = createFreshIssue()
+        requestVerification(issueId, adminToken(podChiefId.value.toString())).andExpect { status { isOk() } }
+        val history = historyRows(issueId)
+
+        overrideState(issueId, adminToken(sectorChiefId)).andExpect {
+            status { isOk() }
+            jsonPath("$.status") { value("updated") }
+        }
+
+        stateOf(issueId) shouldBe "confirmed"
+        historyRows(issueId).size shouldBe history.size + 1
+        confirmedChangedBy(issueId) shouldBe UUID.fromString(sectorChiefId)
+        verificationRows(issueId).single()["status"] shouldBe "expired"
     }
 
     @Test
@@ -270,14 +326,25 @@ class IssueAdminEndpointsAccessTest {
 
         stateOf(issueId) shouldBe "confirmed"
         confirmedChangedBy(issueId) shouldBe null
+        confirmedGrantId(issueId) shouldBe createdGrantId?.value
     }
 
     @Test
     fun `should answer 200 when a support grant calls request-verification or override-state`() {
-        val token = grantToken()
+        val sectorAdminGrant = grantToken()
+        requestVerification(createFreshIssue(), sectorAdminGrant).andExpect { status { isOk() } }
+        assertRefusedAndNothingChanged(sectorAdminGrant, ::overrideState)
+        SeedPodGrantLock.revokeIfActive(supportGrantRepository, createdGrantId)
 
-        requestVerification(createFreshIssue(), token).andExpect { status { isOk() } }
-        overrideState(createFreshIssue(), token).andExpect { status { isOk() } }
+        val sectorChiefGrant = grantToken(AdminRole.SECTOR_CHIEF)
+        val issueId = createFreshIssue()
+        requestVerification(issueId, sectorChiefGrant).andExpect { status { isOk() } }
+        overrideState(issueId, sectorChiefGrant).andExpect { status { isOk() } }
+
+        stateOf(issueId) shouldBe "confirmed"
+        confirmedChangedBy(issueId) shouldBe null
+        confirmedGrantId(issueId) shouldBe createdGrantId?.value
+        verificationRows(issueId).single()["status"] shouldBe "expired"
     }
 
     @Test

@@ -58,6 +58,7 @@ factory has no infra implementer: the main session implements these stories dire
 | I40 | As the project owner, I can put the showcase back to invented data with one command, so that a demo leaves nobody's data behind | `scripts/showcase-reset.py` empties the showcase's database and photos, starts it and seeds it ǀ It fails when an address outside the invented domains is left ǀ Development's data is never touched | 🟢 Done | [#571](https://github.com/ossewawiel/munserv/issues/571) |
 | I41 | As the project owner, I can open the showcase on a phone anywhere, so that I can show it outside my home | Every link of the showcase uses one private name ǀ The showcase site serves an app built for that name ǀ `infrastructure/docs/demo-vpn.md` gives every step | 🟢 Done | [#572](https://github.com/ossewawiel/munserv/issues/572) |
 | I42 | As the project owner, I can read the showcase's account email on my phone, so that I can show a registration from start to end | The showcase has its own mail catcher with a password ǀ The page opens on a phone ǀ A reset empties it | 🟢 Done | [#573](https://github.com/ossewawiel/munserv/issues/573) |
+| I43 | As the project owner, I can run the demo from my Windows PC, so that nothing depends on the laptop | One command starts the showcase on the PC and one stops it ǀ The tunnel's door reaches the site, the backend and the mail page, and nothing else ǀ The guides give the commands for the PC | 🟢 Done | [#717](https://github.com/ossewawiel/munserv/issues/717) |
 
 ## AI Helper Stories (v1 milestone M11)
 

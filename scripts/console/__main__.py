@@ -17,7 +17,7 @@ def main() -> int:
     parser.add_argument("--checkout", type=Path, default=None)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--remote", action="store_true", help="listen on the LAN, require the access token")
-    mode.add_argument("--local", action="store_true", help="listen on localhost only, no token")
+    mode.add_argument("--local", action="store_true", help="listen on localhost only")
     subcommands = parser.add_subparsers(dest="command")
     ensure_parser = subcommands.add_parser("ensure", help="check out a PR and start what it needs")
     ensure_parser.add_argument("pr", type=int)

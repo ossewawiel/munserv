@@ -33,6 +33,11 @@ class AppShapes {
 class AppTheme {
   AppTheme._();
 
+  static const double _minTextSize = 14;
+
+  /// The factor Flutter shrinks a floating field label by.
+  static const double _floatingLabelScale = 0.75;
+
   /// Build a complete M3 theme from pod configuration
   static ThemeData buildTheme({
     required PodConfig config,
@@ -47,6 +52,7 @@ class AppTheme {
       brightness: brightness,
       colorScheme: colorScheme,
       textTheme: textTheme,
+      fontFamily: AppTypography.bodyFamily,
 
       // Custom splash factory for terracotta-tinted feedback
       splashFactory: InkSparkle.splashFactory,
@@ -66,7 +72,6 @@ class AppTheme {
         surfaceTintColor: colorScheme.surfaceTint,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: colorScheme.onSurface,
-          fontWeight: FontWeight.w600,
         ),
       ),
 
@@ -115,6 +120,10 @@ class AppTheme {
         ),
         labelStyle: textTheme.bodyLarge?.copyWith(
           color: colorScheme.onSurfaceVariant,
+        ),
+        floatingLabelStyle: textTheme.bodyLarge?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: _minTextSize / _floatingLabelScale,
         ),
       ),
 
@@ -196,12 +205,9 @@ class AppTheme {
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return textTheme.labelMedium?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            );
+            return textTheme.labelSmall?.copyWith(color: colorScheme.onSurface);
           }
-          return textTheme.labelMedium?.copyWith(
+          return textTheme.labelSmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           );
         }),
@@ -392,7 +398,7 @@ class AppTheme {
       badgeTheme: BadgeThemeData(
         backgroundColor: colorScheme.error,
         textColor: colorScheme.onError,
-        textStyle: textTheme.labelSmall,
+        textStyle: textTheme.bodySmall,
       ),
     );
   }

@@ -18,7 +18,7 @@ It is the thing the whole system tracks: from a member's photo to a municipal fi
 | Field | Meaning |
 |---|---|
 | `sectorId` | The sector of the member who reported it; a member can only report in their own sector |
-| `reporterId` | The first member who reported it; hidden from other members |
+| `reporterId` | The first member who reported it; only administrators and support grants receive it |
 | `reportCount` | How many members have reported this same problem, counting the members of merged reports; feeds [heat](heat.md) |
 | `location`, `address` | GPS point plus an optional reverse-geocoded address |
 | `state` | See [issue-state](issue-state.md) |
@@ -26,9 +26,9 @@ It is the thing the whole system tracks: from a member's photo to a municipal fi
 
 ## Invariants
 - An issue is created in state `reported` with heat 10.
-- A state change writes an `issue_state_history` row with the actor and an optional note.
+- A state change writes an `issue_state_history` row with the actor (an admin, a ground admin or a support grant) and an optional note.
 - Every new report makes an issue of its own. An administrator who sees that two issues are the same problem merges them (see below; stories B93 to B96).
-- Reporter identity is visible to admins only.
+- Reporter identity is visible to admins only: the API leaves `reporterId` out for every member, the reporter included.
 - When the reporter is [erased](personal-data.md), the issue stays with its state, heat and history, and its reporter has no name any more.
 - An issue that is `fixed`, `closed` or `rejected` is deleted when its [retention period](personal-data.md) ends (story B58). An open issue is not.
 - The app keeps a copy of the member's own issue list on the phone. The **last sync** is the time the server last sent that list; the app shows it with the copy.

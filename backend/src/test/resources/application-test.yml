@@ -1,4 +1,11 @@
 # Test environment configuration
 # Database: provided by Testcontainers (PostGIS) via TestContainersConfig + @ServiceConnection.
 # Requires a running Docker daemon. No local docker-compose database is needed for tests.
+munserv:
+  jwt:
+    secret: test-only-token-secret-of-32-bytes-or-more
+  auth-limit:
+    # Every test calls from one address; AuthRateLimitTest sets the real limits.
+    requests-per-address: 100000
+    failures-per-account: 100000
 spring:

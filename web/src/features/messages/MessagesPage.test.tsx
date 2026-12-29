@@ -44,6 +44,19 @@ const welcome: Message = {
   metadata: { tasks: [...WELCOME_TASKS], role: 'pod_admin' },
 };
 
+const stepdownRequest: Message = {
+  id: 'msg-stepdown',
+  type: 'ground_admin_stepdown_request',
+  title: 'Step-down request',
+  body: 'Sipho Dlamini asks to step down as ground admin.',
+  recipientId: 'admin-1',
+  recipientType: 'admin',
+  senderType: 'member',
+  status: 'read',
+  actionType: 'approve_reject',
+  createdAt: '2026-01-19T12:00:00Z',
+};
+
 // Ids sent to PATCH /messages/:id/read; reset in beforeEach.
 let readCalls: string[] = [];
 
@@ -107,5 +120,35 @@ describe('MessagesPage', () => {
     await user.click(await screen.findByRole('button', { name: /Welcome to MunServ/ }));
 
     await waitFor(() => expect(readCalls).toContain('msg-welcome'));
+  });
+
+  it('should reject a step-down request with the reason', async () => {
+    let current: Message = stepdownRequest;
+    let actionBody: unknown;
+    server.use(
+      http.get('*/messages', () =>
+        HttpResponse.json({ items: [current], total: 1, page: 1, unreadCount: 0 })
+      ),
+      http.get('*/messages/:id', () => HttpResponse.json(current)),
+      http.post('*/messages/:id/action', async ({ request }) => {
+        actionBody = await request.json();
+        current = { ...stepdownRequest, status: 'actioned', actionResult: 'rejected' };
+        return HttpResponse.json(current);
+      })
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Reject' }));
+    await user.type(screen.getByLabelText('Please provide a reason'), 'Not eligible');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() =>
+      expect(actionBody).toEqual({ action: 'reject', note: 'Not eligible' })
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
+    );
+    expect(screen.getByText('rejected')).toBeInTheDocument();
   });
 });

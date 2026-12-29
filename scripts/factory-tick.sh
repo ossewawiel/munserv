@@ -7,11 +7,15 @@
 # Order: lock -> the owner's switches from GitHub (scripts/switchboard.py: pause, resume, approve, first)
 # -> pause file -> hours window -> fast-forward master -> bob-core refreshed (the implementers'
 # gate) and bob-doctor run (the tick stops on any problem it reports; the version is recorded) -> requirement rows synced from
-# GitHub -> daily budget -> on RETRO_WEEKDAY,
+# GitHub -> daily budget -> room in the Claude plan (scripts/usage_gate.py) -> on RETRO_WEEKDAY,
 # the day's first tick runs `/factory-retro` once (Opus, capped at RETRO_BUDGET_USD) -> clerk picks up
 # to STORIES_PER_TICK dispatchable stories (Haiku, structured output) -> one `/factory story <n>` run
 # per story (Sonnet), each capped at the smaller of RUN_BUDGET_USD and what is left of today's budget.
 # Every Claude run appends its total_cost_usd to the ledger; today's sum is the budget gate.
+#
+# The plan's 5-hour window and weekly limit are checked before the clerk and before each story. When one is used
+# faster than its line, the tick waits up to USAGE_MAX_WAIT_MINUTES for room, else it ends and a later tick
+# goes on. A run that meets a limit half-way waits for the reset when that is at most USAGE_RUN_WAIT_MINUTES away.
 #
 # Settings live in one file, ~/.config/munserv-factory/tick.env (template:
 # infrastructure/systemd/tick.env.example). Another host needs its own copy and something that starts the tick.
@@ -21,8 +25,9 @@
 # Env:   MUNSERV_FACTORY_CONFIG (default ~/.config/munserv-factory),
 #        MUNSERV_FACTORY_STATE (default ~/.local/state/munserv-factory),
 #        DOCKER_WAIT_SECONDS (when set, wait this long for Docker, then stop; factory-tick-wsl.sh sets it)
-# Exit:  0 on a tick that ran or skipped on purpose (pause, lock, hours, budget, nothing ready),
-#        1 when the switches cannot be read or applied, Docker does not answer, master cannot be fast-forwarded or the clerk fails,
+# Exit:  0 on a tick that ran or skipped on purpose (pause, lock, hours, budget, no room in the plan, nothing ready),
+#        1 when the switches cannot be read or applied, Docker does not answer, master cannot be fast-forwarded,
+#          the plan's usage or the pieces marked priority:critical cannot be read, or the clerk fails,
 #        2 on usage.
 set -euo pipefail
 
@@ -65,6 +70,10 @@ RETRO_WEEKDAY="${RETRO_WEEKDAY-1}"
 RETRO_BUDGET_USD="${RETRO_BUDGET_USD:-5}"
 RETRO_MODEL="${RETRO_MODEL:-opus}"
 RETRO_MAX_TURNS="${RETRO_MAX_TURNS:-120}"
+# The lines themselves (USAGE_5H_START and so on) have their defaults in scripts/usage_gate.py.
+USAGE_CHECK="${USAGE_CHECK:-1}"
+USAGE_MAX_WAIT_MINUTES="${USAGE_MAX_WAIT_MINUTES:-45}"
+USAGE_RUN_WAIT_MINUTES="${USAGE_RUN_WAIT_MINUTES:-180}"
 
 mkdir -p "$STATE_DIR"
 exec 9>"$STATE_DIR/tick.lock"
@@ -242,6 +251,61 @@ if jq -en "$left <= 0" >/dev/null; then
   exit 0
 fi
 
+# Bash takes a value such as 45m for a broken sum, and the wait would then have no end.
+[[ "$USAGE_MAX_WAIT_MINUTES" =~ ^(0|[1-9][0-9]{0,3})$ ]] \
+  || stop "USAGE_MAX_WAIT_MINUTES=$USAGE_MAX_WAIT_MINUTES in tick.env is not a whole number of minutes"
+[[ "$USAGE_RUN_WAIT_MINUTES" =~ ^[1-9][0-9]{0,3}$ ]] \
+  || stop "USAGE_RUN_WAIT_MINUTES=$USAGE_RUN_WAIT_MINUTES in tick.env is not a whole number of minutes above 0"
+# Claude Code's own wait for a limit to reset (code.claude.com/docs/en/errors.md, "Tune retry behavior"), for
+# the long runs only; the clerk fails at once instead. With MAX_USAGE_LIMIT_WAIT a reset that is further away,
+# such as the week's, ends the run at once with a report. Without it the time limit of the tick would end it silently.
+run_wait_ms="$((USAGE_RUN_WAIT_MINUTES * 60000))"
+WAIT_AT_LIMIT=(env CLAUDE_CODE_RETRY_WATCHDOG=1
+  CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS="$run_wait_ms"
+  CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS="$run_wait_ms"
+  CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS=600000)
+
+# usage_room -- waits for room in the Claude plan; returns 1 when it comes too late for this tick, or the owner paused.
+# Sets usage_text for the reports and usage_used ({"five_hour": 4, "seven_day": 21}) for the ledger.
+usage_text=""
+usage_used=null
+usage_waited=0
+usage_room() {
+  ((USAGE_CHECK)) || return 0
+  local answer wait
+  while :; do
+    answer="$(python3 "$SCRIPT_REPO/scripts/usage_gate.py")" || stop "${answer:-scripts/usage_gate.py failed}"
+    usage_text="$(jq -r .text <<<"$answer")"
+    usage_used="$(jq -c .used <<<"$answer")"
+    echo "factory-tick: usage: $usage_text"
+    [[ "$(jq -r .room <<<"$answer")" == true ]] && return 0
+    wait="$(jq -r .wait_seconds <<<"$answer")"
+    ((DRY_RUN || usage_waited + wait > USAGE_MAX_WAIT_MINUTES * 60)) && return 1
+    echo "factory-tick: too fast for the plan, waiting $((wait / 60)) minutes"
+    sleep "$wait"
+    usage_waited=$((usage_waited + wait))
+    if [[ -e "$PAUSE_FILE" ]]; then
+      usage_text="paused during the wait for room"
+      return 1
+    fi
+  done
+}
+throttled_today() {
+  [[ -f "$LEDGER" ]] && jq -enR --arg d "$(date +%F)" \
+    'first(inputs | fromjson? | select(.date == $d and .kind == "throttle")) // false' "$LEDGER" >/dev/null
+}
+
+room_or_end() {
+  usage_room && return 0
+  echo "factory-tick: no room in the plan, a later tick goes on"
+  ((DRY_RUN)) && exit 0
+  # One comment a day: a full week would otherwise repeat it every tick.
+  throttled_today || log_to_issue "**Tick $TICK_ID waits for room in the Claude plan:** $usage_text. Later ticks look again."
+  record throttle --arg reason "$usage_text" --argjson used "$usage_used"
+  exit 0
+}
+room_or_end
+
 # Weekly retro, once per RETRO_WEEKDAY: any retro line in today's ledger (run, failed or capped) means
 # it was tried, and a last-retro of today means someone ran it by hand. A failed retro never stops the tick.
 retro_tried_today() {
@@ -257,7 +321,7 @@ if [[ -n "$RETRO_WEEKDAY" && "$(date +%u)" == "$RETRO_WEEKDAY" ]] && ! retro_tri
     echo "factory-tick: /factory-retro (budget \$$retro_budget)"
     mkdir -p "$STATE_DIR/runs"
     rc=0
-    out="$(OTEL_RESOURCE_ATTRIBUTES="story.id=retro" claude -p "/factory-retro" --model "$RETRO_MODEL" \
+    out="$(OTEL_RESOURCE_ATTRIBUTES="story.id=retro" "${WAIT_AT_LIMIT[@]}" claude -p "/factory-retro" --model "$RETRO_MODEL" \
       --max-turns "$RETRO_MAX_TURNS" --output-format json --max-budget-usd "$retro_budget" \
       --permission-mode acceptEdits </dev/null)" || rc=$?
     printf '%s\n' "$out" >"$STATE_DIR/runs/$TICK_ID-retro.json"
@@ -267,6 +331,7 @@ if [[ -n "$RETRO_WEEKDAY" && "$(date +%u)" == "$RETRO_WEEKDAY" ]] && ! retro_tri
       <<<"$out" 2>/dev/null | head -c 300 || true)"
     record retro --argjson exit "$rc" --argjson total_cost_usd "$cost" --arg subtype "$subtype" --arg summary "$summary"
     log_to_issue "**Tick $TICK_ID retro** - $subtype, \$$cost: ${summary:-no PR line in the report}"
+    room_or_end
   fi
   left="$(left_today)"
   if jq -en "$left <= 0" >/dev/null; then
@@ -284,12 +349,19 @@ SCHEMA="$(jq -cn --argjson max "$STORIES_PER_TICK" '{
   required: ["stories", "reason"],
   additionalProperties: false
 }')"
+# `gh issue list` shows the 30 newest unless it gets a limit, so an older piece stays out of sight. The
+# marked ones are looked up here and named, because they are what a person asked for.
+critical="$(gh issue list --state open --label priority:critical --label status:ready --limit 300 --json number \
+  --jq '[.[].number] | sort | map("#\(.)") | join(", ")')" || stop "the pieces marked priority:critical cannot be read from GitHub"
 SELECT_PROMPT="Pick up to $STORIES_PER_TICK story issues the factory can implement now, unattended. \
 Use the selection rules of \`run\` step 2 in .claude/skills/factory/SKILL.md, with these limits: \
 the issue is open and labelled status:ready; it has a handoff specs/features/*/<issue>-*-<platform>.md \
 with status: pending; every depends_on issue is closed; its touches folders do not overlap a story \
 labelled status:in-progress; it has no open PR; a handoff with ui: true has design_approved: true. \
 Skip a story without a handoff and a ui story without approval: both wait on a person. \
+Give every \`gh issue list\` the option --limit 300: without it, it hides all but the 30 newest. \
+Labelled priority:critical and status:ready now: ${critical:-none}. When you leave one of those out, start \
+the reason with its number and the limit it missed. \
 Order: an issue labelled priority:critical first, then backend before web before mobile, then by priority label, then oldest issue first. \
 Return the issue numbers in stories (an empty list when nothing qualifies) and one line in reason."
 
@@ -344,12 +416,17 @@ for id in $(jq -r '.[]' <<<"$picks"); do
     record skip --arg reason "daily budget reached" --argjson story "$id"
     break
   fi
+  if ! usage_room; then
+    lines+=("#$id not dispatched, no room in the Claude plan: $usage_text")
+    record throttle --arg reason "$usage_text" --argjson used "$usage_used" --argjson story "$id"
+    break
+  fi
   run_budget="$(jq -n --argjson a "$RUN_BUDGET_USD" --argjson b "$left" '[$a, $b] | min')"
   echo "factory-tick: /factory story $id (budget \$$run_budget)"
   rc=0
   # acceptEdits lets implementers edit their worktrees, except under .claude/. Shell commands outside the
   # allow list are denied, never prompted for and never bypassed.
-  out="$(OTEL_RESOURCE_ATTRIBUTES="story.id=$id" claude -p "/factory story $id" --model "$STORY_MODEL" \
+  out="$(OTEL_RESOURCE_ATTRIBUTES="story.id=$id" "${WAIT_AT_LIMIT[@]}" claude -p "/factory story $id" --model "$STORY_MODEL" \
     --max-turns "$STORY_MAX_TURNS" --output-format json --max-budget-usd "$run_budget" \
     --permission-mode acceptEdits </dev/null)" || rc=$?
   printf '%s\n' "$out" >"$STATE_DIR/runs/$TICK_ID-$id.json"
@@ -368,6 +445,7 @@ for id in $(jq -r '.[]' <<<"$picks"); do
       --argjson duration_ms "$(jq '.duration_ms // 0' <<<"$out")" \
       --arg session_id "$(jq -r '.session_id // ""' <<<"$out")" \
       --argjson permission_denials "$denied" \
+      --argjson usage_before "$usage_used" \
       --arg summary "$summary"
     reports+=$'\n\n'"<details><summary>#$id report</summary>"$'\n\n'"$(jq -r '.result // "" | .[0:20000]' <<<"$out")"
     if [[ "$denied" != "[]" ]]; then

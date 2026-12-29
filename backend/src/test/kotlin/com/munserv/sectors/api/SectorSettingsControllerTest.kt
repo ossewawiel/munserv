@@ -10,6 +10,7 @@ import com.munserv.sectors.service.SectorSettingsResult
 import com.munserv.sectors.service.SectorSettingsService
 import com.munserv.sectors.service.UpdateSectorSettingsCommand
 import com.munserv.shared.enums.VerificationMode
+import com.munserv.shared.security.AdminActor
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
@@ -101,7 +102,7 @@ class SectorSettingsControllerTest {
         @Test
         fun `should return 200 with settings when sector exists`() {
             val settings = createTestSettings()
-            every { settingsService.getSettings(any()) } returns SectorSettingsResult.Success(settings)
+            every { settingsService.getSettingsAs(any(), any()) } returns SectorSettingsResult.Success(settings)
 
             mockMvc
                 .get("/api/v1/sectors/$testSectorId/settings") {
@@ -118,12 +119,26 @@ class SectorSettingsControllerTest {
                     jsonPath("$.minimumGroundAdmins") { value(2) }
                 }
 
-            verify { settingsService.getSettings(SectorId(testSectorId)) }
+            verify { settingsService.getSettingsAs(AdminActor.Administrator(testAdminId), SectorId(testSectorId)) }
+        }
+
+        @Test
+        fun `should return 403 when the sector is outside the admin's area`() {
+            every { settingsService.getSettingsAs(any(), any()) } returns
+                SectorSettingsResult.Forbidden("Sector is outside your area")
+
+            mockMvc
+                .get("/api/v1/sectors/$testSectorId/settings") {
+                    header("Authorization", "Bearer $sectorChiefToken")
+                }.andExpect {
+                    status { isForbidden() }
+                    jsonPath("$.error.code") { value("FORBIDDEN") }
+                }
         }
 
         @Test
         fun `should return 404 when sector not found`() {
-            every { settingsService.getSettings(any()) } returns
+            every { settingsService.getSettingsAs(any(), any()) } returns
                 SectorSettingsResult.SectorNotFound(SectorId(testSectorId))
 
             mockMvc
@@ -150,6 +165,7 @@ class SectorSettingsControllerTest {
             every {
                 settingsService.updateSettings(
                     any(),
+                    any(),
                     capture(commandSlot),
                 )
             } returns SectorSettingsResult.Success(updatedSettings)
@@ -172,12 +188,12 @@ class SectorSettingsControllerTest {
                     jsonPath("$.daysFixedBeforeClosed") { value(14) }
                 }
 
-            verify { settingsService.updateSettings(SectorId(testSectorId), any()) }
+            verify { settingsService.updateSettings(AdminActor.Administrator(testAdminId), SectorId(testSectorId), any()) }
         }
 
         @Test
         fun `should return 400 when validation fails`() {
-            every { settingsService.updateSettings(any(), any()) } returns
+            every { settingsService.updateSettings(any(), any(), any()) } returns
                 SectorSettingsResult.ValidationError(
                     listOf(
                         "daysFixedBeforeClosed must be at least 1",
@@ -203,7 +219,7 @@ class SectorSettingsControllerTest {
 
         @Test
         fun `should return 404 when sector not found on update`() {
-            every { settingsService.updateSettings(any(), any()) } returns
+            every { settingsService.updateSettings(any(), any(), any()) } returns
                 SectorSettingsResult.SectorNotFound(SectorId(testSectorId))
 
             mockMvc
@@ -229,6 +245,7 @@ class SectorSettingsControllerTest {
             every {
                 settingsService.updateSettings(
                     any(),
+                    any(),
                     capture(commandSlot),
                 )
             } returns SectorSettingsResult.Success(updatedSettings)
@@ -253,7 +270,7 @@ class SectorSettingsControllerTest {
         fun `should accept all verification modes`() {
             for (mode in VerificationMode.entries) {
                 val updatedSettings = createTestSettings(newIssueVerificationMode = mode)
-                every { settingsService.updateSettings(any(), any()) } returns
+                every { settingsService.updateSettings(any(), any(), any()) } returns
                     SectorSettingsResult.Success(updatedSettings)
 
                 mockMvc

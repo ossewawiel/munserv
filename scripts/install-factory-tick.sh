@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
-# Installs the factory tick and enables it: a systemd user timer on Linux (no sudo), a Windows scheduled
-# task in WSL, because WSL stops when nothing runs in it and a timer inside it would stop too.
+# Installs the factory tick: an enabled systemd user timer on Linux (no sudo), a Windows scheduled task in WSL,
+# because WSL stops when nothing runs in it and a timer inside it would stop too. The Windows task stays
+# switched off, so that the owner starts each run, unless you ask for the schedule.
 #
 # Copies infrastructure/systemd/tick.env.example to ~/.config/munserv-factory/tick.env when that
 # file does not exist yet, then writes the units or the task from their templates. Rerun it after changing
 # the hours in tick.env, after the checkout moves, after the toolchain PATH changes, or after
 # factory-tick-windows.ps1 changes: the Windows task runs a copy of it.
 #
-# Usage: scripts/install-factory-tick.sh [--disabled]
-#        --disabled (WSL only) registers the task without starting it on its hours.
+# Usage: scripts/install-factory-tick.sh [--on-schedule]
+#        --on-schedule (WSL only) switches the task on, so that it starts on the hours of tick.env.
 set -euo pipefail
 
-DISABLED=0
+ON_SCHEDULE=0
 case "${1:-}" in
   "") ;;
-  --disabled) DISABLED=1 ;;
-  *) echo "usage: $0 [--disabled]" >&2; exit 2 ;;
+  --on-schedule) ON_SCHEDULE=1 ;;
+  *) echo "usage: $0 [--on-schedule]" >&2; exit 2 ;;
 esac
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,14 +38,14 @@ EVERY="${TICK_EVERY_HOURS:-2}"
 
 if [[ -n "${WSL_DISTRO_NAME:-}" ]]; then
   windows_args=(-Distro "$WSL_DISTRO_NAME" -Repo "$DIR" -FirstHour "$FIRST" -LastHour "$LAST" -EveryHours "$EVERY")
-  ((DISABLED)) && windows_args+=(-Disabled)
+  ((ON_SCHEDULE)) && windows_args+=(-OnSchedule)
   /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
     -File "$(wslpath -w "$DIR/scripts/install-factory-tick-windows.ps1")" "${windows_args[@]}"
   echo "Output: ${XDG_STATE_HOME:-$HOME/.local/state}/munserv-factory/tick.log"
   exit 0
 fi
-if ((DISABLED)); then
-  echo "--disabled works in WSL only; on Linux: systemctl --user disable --now munserv-factory.timer" >&2
+if ((ON_SCHEDULE)); then
+  echo "--on-schedule is for WSL; on Linux the timer always follows the hours of tick.env" >&2
   exit 2
 fi
 

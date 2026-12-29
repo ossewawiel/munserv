@@ -11,7 +11,7 @@ import com.munserv.shared.api.ErrorCodes
 import com.munserv.shared.api.ErrorResponse
 import com.munserv.shared.api.forbiddenError
 import com.munserv.shared.api.unauthorizedError
-import com.munserv.shared.security.JwtAuthenticationFilter
+import com.munserv.shared.security.isAdmin
 import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.MemberId
 import io.swagger.v3.oas.annotations.Operation
@@ -245,14 +245,12 @@ class PhotoController(
     }
 }
 
-private val ADMIN_AUTHORITIES = setOf("ROLE_ADMIN", JwtAuthenticationFilter.SUPPORT_GRANT_AUTHORITY)
-
 /**
  * Map the request's authentication to a photo actor; null when unauthenticated or the subject is not a UUID.
  */
 private fun Authentication?.toPhotoActor(): PhotoActor? {
     val auth = this ?: return null
-    if (auth.authorities.any { it.authority in ADMIN_AUTHORITIES }) return auth.toAdminActor()?.let { PhotoActor.Admin(it) }
+    if (auth.isAdmin()) return auth.toAdminActor()?.let { PhotoActor.Admin(it) }
     val subject = auth.principal as? String ?: return null
     return runCatching { MemberId.fromString(subject) }.getOrNull()?.let { PhotoActor.Member(it) }
 }

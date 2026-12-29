@@ -7,6 +7,8 @@ import com.munserv.auth.domain.Password
 import com.munserv.auth.repository.MemberRepository
 import com.munserv.sectors.service.SectorService
 import com.munserv.shared.email.EmailService
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
@@ -21,6 +23,7 @@ import java.time.Clock
 class RegistrationService(
     private val memberRepository: MemberRepository,
     private val sectorService: SectorService,
+    private val sectorScopeService: SectorScopeService,
     private val emailService: EmailService,
     private val clock: Clock,
 ) {
@@ -78,10 +81,17 @@ class RegistrationService(
      * Generates temporary password and sends welcome email.
      */
     @Transactional
-    fun approveMember(memberId: MemberId): RegistrationResult {
+    fun approveMember(
+        actor: AdminActor,
+        memberId: MemberId,
+    ): RegistrationResult {
         val member =
             memberRepository.findById(memberId)
                 ?: return RegistrationResult.MemberNotFound
+
+        if (!sectorScopeService.mayActIn(actor, member.sectorId)) {
+            return RegistrationResult.Forbidden(OUTSIDE_AREA)
+        }
 
         // Must be pending approval
         if (member.status != MemberStatus.PendingApproval) {
@@ -118,10 +128,17 @@ class RegistrationService(
      * Deletes the member record.
      */
     @Transactional
-    fun rejectMember(memberId: MemberId): RegistrationResult {
+    fun rejectMember(
+        actor: AdminActor,
+        memberId: MemberId,
+    ): RegistrationResult {
         val member =
             memberRepository.findById(memberId)
                 ?: return RegistrationResult.MemberNotFound
+
+        if (!sectorScopeService.mayActIn(actor, member.sectorId)) {
+            return RegistrationResult.Forbidden(OUTSIDE_AREA)
+        }
 
         // Must be pending approval
         if (member.status != MemberStatus.PendingApproval) {
@@ -134,6 +151,10 @@ class RegistrationService(
         // Delete the record
         memberRepository.delete(memberId)
         return RegistrationResult.Rejected(memberId)
+    }
+
+    private companion object {
+        const val OUTSIDE_AREA = "Member is outside your area"
     }
 }
 
@@ -172,6 +193,10 @@ sealed interface RegistrationResult {
     data object MemberNotFound : RegistrationResult
 
     data object InvalidSector : RegistrationResult
+
+    data class Forbidden(
+        val message: String,
+    ) : RegistrationResult
 
     data class InvalidStatus(
         val current: String,

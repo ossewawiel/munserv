@@ -14,6 +14,10 @@ import com.munserv.groundadmin.domain.ApplicationStatus
 import com.munserv.groundadmin.domain.ApplicationType
 import com.munserv.groundadmin.repository.GroundAdminApplicationRepository
 import com.munserv.issues.repository.IssueRepository
+import com.munserv.shared.api.forbiddenError
+import com.munserv.shared.api.unauthorizedError
+import com.munserv.shared.security.SectorScopeService
+import com.munserv.shared.security.toAdminActor
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
 import io.swagger.v3.oas.annotations.Operation
@@ -28,6 +32,7 @@ import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.Authentication
 import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -56,6 +61,7 @@ class AdminController(
     private val issueRepository: IssueRepository,
     private val registrationService: RegistrationService,
     private val applicationRepository: GroundAdminApplicationRepository,
+    private val sectorScopeService: SectorScopeService,
     private val clock: Clock,
 ) {
     /**
@@ -151,7 +157,10 @@ class AdminController(
             ),
             ApiResponse(responseCode = "400", description = "Invalid status value"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
-            ApiResponse(responseCode = "403", description = "Forbidden - requires admin role"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - requires admin role, or outside the caller's sector or ward",
+            ),
         ],
     )
     @GetMapping("/members")
@@ -180,8 +189,11 @@ class AdminController(
         @Min(1, message = "Limit must be at least 1")
         @Max(100, message = "Limit cannot exceed 100")
         limit: Int,
+        @Parameter(hidden = true) authentication: Authentication?,
     ): ResponseEntity<*> {
         val id = SectorId.fromString(sectorId)
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
+        if (!sectorScopeService.mayActIn(actor, id)) return forbiddenResponse(SECTOR_OUTSIDE_AREA)
 
         // Parse and validate status if provided
         val memberStatus =
@@ -324,15 +336,21 @@ class AdminController(
                 content = [Content(schema = Schema(implementation = PendingCountResponse::class))],
             ),
             ApiResponse(responseCode = "401", description = "Unauthorized"),
-            ApiResponse(responseCode = "403", description = "Forbidden - requires admin role"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - requires admin role, or outside the caller's sector or ward",
+            ),
         ],
     )
     @GetMapping("/members/pending-count")
     fun getPendingMemberCount(
         @Parameter(description = "Sector UUID", required = true)
         @RequestParam sectorId: String,
-    ): ResponseEntity<PendingCountResponse> {
+        @Parameter(hidden = true) authentication: Authentication?,
+    ): ResponseEntity<*> {
         val id = SectorId.fromString(sectorId)
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
+        if (!sectorScopeService.mayActIn(actor, id)) return forbiddenResponse(SECTOR_OUTSIDE_AREA)
         val count = memberRepository.findBySectorIdAndStatus(id, MemberStatus.PendingApproval).size
         return ResponseEntity.ok(PendingCountResponse(count))
     }
@@ -356,7 +374,10 @@ class AdminController(
             ),
             ApiResponse(responseCode = "400", description = "Invalid status"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
-            ApiResponse(responseCode = "403", description = "Forbidden - requires admin role"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - requires admin role, or outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Member not found"),
             ApiResponse(responseCode = "502", description = "Approval email not sent; the member stays pending"),
         ],
@@ -365,8 +386,11 @@ class AdminController(
     fun approveMember(
         @Parameter(description = "Member UUID to approve")
         @PathVariable id: String,
-    ): ResponseEntity<*> =
-        when (val result = registrationService.approveMember(MemberId(UUID.fromString(id)))) {
+        @Parameter(hidden = true) authentication: Authentication?,
+    ): ResponseEntity<*> {
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
+
+        return when (val result = registrationService.approveMember(actor, MemberId(UUID.fromString(id)))) {
             is RegistrationResult.Approved -> {
                 ResponseEntity.ok(
                     MemberApprovedResponse(
@@ -404,7 +428,12 @@ class AdminController(
             -> {
                 ResponseEntity.internalServerError().build<Unit>()
             }
+
+            is RegistrationResult.Forbidden -> {
+                forbiddenResponse(result.message)
+            }
         }
+    }
 
     /**
      * DELETE /api/v1/admin/members/{id}
@@ -421,7 +450,10 @@ class AdminController(
             ApiResponse(responseCode = "204", description = "Member rejected"),
             ApiResponse(responseCode = "400", description = "Invalid status"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
-            ApiResponse(responseCode = "403", description = "Forbidden - requires admin role"),
+            ApiResponse(
+                responseCode = "403",
+                description = "Forbidden - requires admin role, or outside the caller's sector or ward",
+            ),
             ApiResponse(responseCode = "404", description = "Member not found"),
         ],
     )
@@ -429,8 +461,11 @@ class AdminController(
     fun rejectMember(
         @Parameter(description = "Member UUID to reject")
         @PathVariable id: String,
-    ): ResponseEntity<*> =
-        when (val result = registrationService.rejectMember(MemberId(UUID.fromString(id)))) {
+        @Parameter(hidden = true) authentication: Authentication?,
+    ): ResponseEntity<*> {
+        val actor = authentication.toAdminActor() ?: return unauthorizedResponse()
+
+        return when (val result = registrationService.rejectMember(actor, MemberId(UUID.fromString(id)))) {
             is RegistrationResult.Rejected -> {
                 ResponseEntity.noContent().build<Unit>()
             }
@@ -460,5 +495,19 @@ class AdminController(
             -> {
                 ResponseEntity.internalServerError().build<Unit>()
             }
+
+            is RegistrationResult.Forbidden -> {
+                forbiddenResponse(result.message)
+            }
         }
+    }
+
+    private fun unauthorizedResponse(): ResponseEntity<*> = ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(unauthorizedError())
+
+    private fun forbiddenResponse(message: String): ResponseEntity<*> =
+        ResponseEntity.status(HttpStatus.FORBIDDEN).body(forbiddenError(message))
+
+    private companion object {
+        const val SECTOR_OUTSIDE_AREA = "Sector is outside your area"
+    }
 }

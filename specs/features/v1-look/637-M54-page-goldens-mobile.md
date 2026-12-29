@@ -4,7 +4,7 @@ story: M54
 title: "The goldens see the first nine pages, whole and in both themes"
 platform: mobile
 status: pending
-depends_on: [480]
+depends_on: [480, 719]
 touches: [mobile/test/goldens, mobile/lib/features/issues/presentation/widgets]
 ui: true
 user_facing: true

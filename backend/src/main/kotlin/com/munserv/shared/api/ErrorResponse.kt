@@ -43,6 +43,7 @@ object ErrorCodes {
     const val INVALID_STATE_TRANSITION = "INVALID_STATE_TRANSITION"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
     const val EMAIL_NOT_SENT = "EMAIL_NOT_SENT"
+    const val TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS"
 }
 
 /**

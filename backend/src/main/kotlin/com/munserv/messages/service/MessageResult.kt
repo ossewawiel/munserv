@@ -29,6 +29,13 @@ sealed interface MessageResult {
     ) : MessageResult
 
     /**
+     * The recipient holds the message but may not answer it.
+     */
+    data class Forbidden(
+        val reason: String,
+    ) : MessageResult
+
+    /**
      * Validation errors occurred (e.g., invalid action for message type).
      */
     data class ValidationError(

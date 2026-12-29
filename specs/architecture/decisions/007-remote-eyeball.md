@@ -18,4 +18,5 @@ Eyeball needs the services of a PR running on the developer laptop, but the test
 ✅ Handoffs are unchanged: the console rewrites `localhost` to the public host when it shows them.
 ⚠️ Dev seed passwords such as `super_user` / `super123` are reachable from the subnet through the proxy. Acceptable only on a trusted intranet.
 ⚠️ The token protects the console only. Web and backend ports have no token; the firewall rule is the barrier.
+⚠️ On WSL, Docker Desktop delivers a container's call to `host.docker.internal` as a call from 127.0.0.1. There the console trusts no address: loopback needs the token too, in both modes, and local mode is the default (2026-12-28, #717).
 ⚠️ Never expose these ports beyond the subnet. The firewall rule is scoped to the machine's /24 and must be run once by a person with sudo.

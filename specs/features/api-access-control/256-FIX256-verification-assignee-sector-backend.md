@@ -3,7 +3,7 @@ issue: 256
 story: FIX256
 title: "Verifications stay with ground admins of the issue's sector, and the admin's message reaches them"
 platform: backend
-status: pending
+status: completed
 depends_on: [258]
 touches: [backend/src/main/kotlin/com/munserv/verification, backend/src/main/kotlin/com/munserv/messages, specs/contracts/openapi.json, domain/verification.md]
 ui: false
@@ -14,8 +14,16 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/messages/service/MessageFactory.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/main/kotlin/com/munserv/verification/api/VerificationController.kt
+  - specs/contracts/openapi.json
+  - domain/verification.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/verification/api/VerificationSectorScopeTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/service/VerificationServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/messages/service/MessageFactoryTest.kt
 ---
 
 # #256 · Verifications stay in the issue's sector (Backend)

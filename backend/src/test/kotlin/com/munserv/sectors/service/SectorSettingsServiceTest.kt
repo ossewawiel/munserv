@@ -4,6 +4,9 @@ import com.munserv.sectors.domain.SectorSettings
 import com.munserv.sectors.repository.SectorRepository
 import com.munserv.sectors.repository.SectorSettingsRepository
 import com.munserv.shared.enums.VerificationMode
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.SectorId
 import com.munserv.shared.types.SectorSettingsId
 import io.kotest.matchers.collections.shouldContainAnyOf
@@ -27,6 +30,9 @@ class SectorSettingsServiceTest {
     private lateinit var sectorRepository: SectorRepository
     private lateinit var clock: Clock
     private lateinit var service: SectorSettingsService
+    private lateinit var sectorScopeService: SectorScopeService
+
+    private val actor = AdminActor.Administrator(AdminId(UUID.randomUUID()))
 
     private val fixedInstant = Instant.parse("2025-01-15T10:00:00Z")
     private val testSectorId = SectorId(UUID.fromString("550e8400-e29b-41d4-a716-446655440001"))
@@ -37,7 +43,39 @@ class SectorSettingsServiceTest {
         settingsRepository = mockk()
         sectorRepository = mockk()
         clock = Clock.fixed(fixedInstant, ZoneId.of("UTC"))
-        service = SectorSettingsService(settingsRepository, sectorRepository, clock)
+        sectorScopeService = mockk()
+        every { sectorScopeService.mayActIn(any(), any()) } returns true
+        service = SectorSettingsService(settingsRepository, sectorRepository, sectorScopeService, clock)
+    }
+
+    @Nested
+    inner class OutsideTheArea {
+        @BeforeEach
+        fun refuse() {
+            every { sectorScopeService.mayActIn(actor, testSectorId) } returns false
+        }
+
+        @Test
+        fun `should return Forbidden and read nothing when getting settings outside the area`() {
+            val result = service.getSettingsAs(actor, testSectorId)
+
+            result shouldBe SectorSettingsResult.Forbidden("Sector is outside your area")
+            verify(exactly = 0) { sectorRepository.existsById(any()) }
+            verify(exactly = 0) { settingsRepository.findBySectorId(any()) }
+            verify(exactly = 0) { settingsRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Forbidden before validation when updating settings outside the area`() {
+            val command = UpdateSectorSettingsCommand(daysFixedBeforeClosed = 0)
+
+            val result = service.updateSettings(actor, testSectorId, command)
+
+            result shouldBe SectorSettingsResult.Forbidden("Sector is outside your area")
+            verify(exactly = 0) { sectorRepository.existsById(any()) }
+            verify(exactly = 0) { settingsRepository.findBySectorId(any()) }
+            verify(exactly = 0) { settingsRepository.save(any()) }
+        }
     }
 
     private fun createTestSettings(
@@ -116,7 +154,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.newIssueVerificationMode shouldBe VerificationMode.ADMIN_ASSIGNS
@@ -136,7 +174,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.fixVerificationMode shouldBe VerificationMode.NEAREST_AUTO
@@ -155,7 +193,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.daysFixedBeforeClosed shouldBe 14
@@ -174,7 +212,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.minimumGroundAdmins shouldBe 5
@@ -196,7 +234,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.newIssueVerificationMode shouldBe VerificationMode.FIRST_COME
@@ -224,7 +262,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.newIssueVerificationMode shouldBe VerificationMode.ADMIN_ASSIGNS
@@ -245,7 +283,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns null
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             // Default values except the one being updated
@@ -260,7 +298,7 @@ class SectorSettingsServiceTest {
             val command = UpdateSectorSettingsCommand(daysFixedBeforeClosed = 14)
             every { sectorRepository.existsById(testSectorId) } returns false
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.SectorNotFound>()
         }
@@ -270,7 +308,7 @@ class SectorSettingsServiceTest {
             val command = UpdateSectorSettingsCommand(daysFixedBeforeClosed = 0)
             every { sectorRepository.existsById(testSectorId) } returns true
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             val error = result.shouldBeInstanceOf<SectorSettingsResult.ValidationError>()
             error.errors.shouldContainAnyOf("daysFixedBeforeClosed must be at least 1")
@@ -281,7 +319,7 @@ class SectorSettingsServiceTest {
             val command = UpdateSectorSettingsCommand(daysFixedBeforeClosed = 400)
             every { sectorRepository.existsById(testSectorId) } returns true
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             val error = result.shouldBeInstanceOf<SectorSettingsResult.ValidationError>()
             error.errors.shouldContainAnyOf("daysFixedBeforeClosed must be at most 365")
@@ -292,7 +330,7 @@ class SectorSettingsServiceTest {
             val command = UpdateSectorSettingsCommand(minimumGroundAdmins = -1)
             every { sectorRepository.existsById(testSectorId) } returns true
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             val error = result.shouldBeInstanceOf<SectorSettingsResult.ValidationError>()
             error.errors.shouldContainAnyOf("minimumGroundAdmins cannot be negative")
@@ -303,7 +341,7 @@ class SectorSettingsServiceTest {
             val command = UpdateSectorSettingsCommand(minimumGroundAdmins = 150)
             every { sectorRepository.existsById(testSectorId) } returns true
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             val error = result.shouldBeInstanceOf<SectorSettingsResult.ValidationError>()
             error.errors.shouldContainAnyOf("minimumGroundAdmins must be at most 100")
@@ -319,7 +357,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.daysFixedBeforeClosed shouldBe 1
@@ -335,7 +373,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.daysFixedBeforeClosed shouldBe 365
@@ -351,7 +389,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.minimumGroundAdmins shouldBe 0
@@ -367,7 +405,7 @@ class SectorSettingsServiceTest {
             every { settingsRepository.findBySectorId(testSectorId) } returns existingSettings
             every { settingsRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             result.shouldBeInstanceOf<SectorSettingsResult.Success>()
             savedSlot.captured.minimumGroundAdmins shouldBe 100
@@ -382,7 +420,7 @@ class SectorSettingsServiceTest {
                 )
             every { sectorRepository.existsById(testSectorId) } returns true
 
-            val result = service.updateSettings(testSectorId, command)
+            val result = service.updateSettings(actor, testSectorId, command)
 
             val error = result.shouldBeInstanceOf<SectorSettingsResult.ValidationError>()
             error.errors shouldHaveSize 2

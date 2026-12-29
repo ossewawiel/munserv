@@ -230,7 +230,7 @@ class IssuesApiContractTest {
                     jsonPath("$.location.longitude") { isNumber() }
                     jsonPath("$.heat") { isNumber() }
                     jsonPath("$.sectorId") { isNotEmpty() }
-                    jsonPath("$.reporterId") { isNotEmpty() }
+                    jsonPath("$.reporterId") { doesNotExist() }
                     jsonPath("$.reportCount") { isNumber() }
                     jsonPath("$.createdAt") { isNotEmpty() }
                     jsonPath("$.updatedAt") { isNotEmpty() }
@@ -271,7 +271,7 @@ class IssuesApiContractTest {
             content.contains("\"photoUrls\"") shouldBe true
             content.contains("\"stateHistory\"") shouldBe true
             content.contains("\"sectorId\"") shouldBe true
-            content.contains("\"reporterId\"") shouldBe true
+            content.contains("\"reporterId\"") shouldBe false
             content.contains("\"reportCount\"") shouldBe true
             content.contains("\"createdAt\"") shouldBe true
             content.contains("\"updatedAt\"") shouldBe true

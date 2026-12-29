@@ -5,6 +5,8 @@ import com.munserv.issues.domain.Issue
 import com.munserv.issues.domain.IssueId
 import com.munserv.issues.domain.IssueState
 import com.munserv.issues.repository.IssueRepository
+import com.munserv.issues.service.IssueResult
+import com.munserv.issues.service.IssueService
 import com.munserv.messages.service.MessageFactory
 import com.munserv.messages.service.MessageService
 import com.munserv.sectors.service.SectorSettingsResult
@@ -48,9 +50,12 @@ class VerificationService(
     private val sectorSettingsService: SectorSettingsService,
     private val messageService: MessageService,
     private val sectorScopeService: SectorScopeService,
+    private val issueService: IssueService,
 ) {
     private companion object {
         const val OUTSIDE_AREA = "Issue is outside your area"
+        const val OUTSIDE_SECTOR = "This issue is outside your sector"
+        const val ASSIGNEE_NOT_ELIGIBLE = "assignTo must be an active ground admin in the issue's sector"
     }
 
     /** Pending verification counts in the sector, unassigned and per assignee, in one query. */
@@ -86,6 +91,11 @@ class VerificationService(
             return validationError
         }
 
+        val assignTo = request.assignTo?.let { activeGroundAdminOf(issue.sectorId, it) }
+        if (request.assignTo != null && assignTo == null) {
+            return VerificationResult.ValidationError(listOf(ASSIGNEE_NOT_ELIGIBLE))
+        }
+
         if (verificationRepository.existsByIssueIdAndVerificationTypeAndStatus(
                 issueId,
                 request.toVerificationType(),
@@ -95,7 +105,6 @@ class VerificationService(
             return VerificationResult.Conflict("Pending verification already exists")
         }
 
-        val assignTo = request.assignTo?.let { MemberId.fromString(it) }
         val verification =
             when (request.toVerificationType()) {
                 VerificationType.EXISTENCE -> IssueVerification.createExistenceVerification(issueId, assignTo)
@@ -103,7 +112,7 @@ class VerificationService(
             }
         val saved = verificationRepository.save(verification)
 
-        sendVerificationMessages(issue, saved, assignTo, request.message)
+        sendVerificationMessages(issue, saved, assignTo, adminMessage = request.message)
 
         return VerificationResult.Success(IssueVerificationResponse.from(saved))
     }
@@ -189,6 +198,14 @@ class VerificationService(
             return VerificationResult.Forbidden("Not an active Ground Admin")
         }
 
+        val issue =
+            issueRepository.findById(issueId)
+                ?: return VerificationResult.NotFound("Issue not found")
+
+        if (member.sectorId != issue.sectorId) {
+            return VerificationResult.Forbidden(OUTSIDE_SECTOR)
+        }
+
         if (verification.assignedTo != null && verification.assignedTo != verifiedBy) {
             return VerificationResult.Forbidden("This verification is assigned to another Ground Admin")
         }
@@ -203,7 +220,7 @@ class VerificationService(
             )
         verificationRepository.save(completed)
 
-        updateIssueState(completed)
+        updateIssueState(completed, verifiedBy)
 
         return VerificationResult.Success(IssueVerificationResponse.from(completed, member.fullName))
     }
@@ -279,34 +296,41 @@ class VerificationService(
     // ==================== Admin Override ====================
 
     /**
-     * Admin directly changes issue state (bypassing verification).
+     * An admin moves an issue without waiting for a Ground Admin. The issue service checks the area and the legal
+     * transition and writes the history; pending verifications expire only when it accepts the move.
      */
     @Transactional
     fun adminOverrideState(
         issueId: IssueId,
         newState: IssueState,
         actor: AdminActor,
-    ): VerificationResult {
-        val issue =
-            issueRepository.findById(issueId)
-                ?: return VerificationResult.NotFound("Issue not found")
+    ): VerificationResult =
+        when (val result = issueService.updateState(issueId, newState, actor)) {
+            is IssueResult.Success -> {
+                expirePendingVerifications(issueId)
+                VerificationResult.Success(Unit)
+            }
 
-        if (!sectorScopeService.mayActIn(actor, issue.sectorId)) {
-            return VerificationResult.Forbidden(OUTSIDE_AREA)
+            is IssueResult.NotFound -> {
+                VerificationResult.NotFound("Issue not found")
+            }
+
+            is IssueResult.InvalidTransition -> {
+                VerificationResult.InvalidTransition(result.from, result.to)
+            }
+
+            is IssueResult.Unauthorized -> {
+                VerificationResult.Forbidden(result.reason)
+            }
+
+            is IssueResult.ValidationError -> {
+                VerificationResult.ValidationError(result.errors)
+            }
         }
 
-        val pendingVerifications =
-            verificationRepository.findByIssueIdAndStatus(
-                issueId,
-                VerificationStatus.PENDING,
-            )
-        val expiredVerifications = pendingVerifications.map { it.expire() }
-        verificationRepository.saveAll(expiredVerifications)
-
-        val updated = issue.withState(newState)
-        issueRepository.save(updated)
-
-        return VerificationResult.Success(Unit)
+    private fun expirePendingVerifications(issueId: IssueId) {
+        val pending = verificationRepository.findByIssueIdAndStatus(issueId, VerificationStatus.PENDING)
+        verificationRepository.saveAll(pending.map { it.expire() })
     }
 
     // ==================== Private Helpers ====================
@@ -333,24 +357,38 @@ class VerificationService(
             }
         }
 
-    @Suppress("UNUSED_PARAMETER")
+    /** The member behind [assignTo] when they can answer for the sector; null for any other value. */
+    private fun activeGroundAdminOf(
+        sectorId: SectorId,
+        assignTo: String,
+    ): MemberId? {
+        val id = runCatching { MemberId.fromString(assignTo) }.getOrNull() ?: return null
+        val member = memberRepository.findById(id) ?: return null
+        val eligible =
+            member.sectorId == sectorId &&
+                member.isGroundAdmin &&
+                member.groundAdminStatus == GroundAdminStatus.ACTIVE
+        return id.takeIf { eligible }
+    }
+
     private fun sendVerificationMessages(
         issue: Issue,
         verification: IssueVerification,
         assignTo: MemberId?,
-        customMessage: String?,
+        adminMessage: String?,
     ) {
         if (assignTo != null) {
-            val message = createVerificationMessage(issue, verification, assignTo.value)
+            val message = createVerificationMessage(issue, verification, assignTo.value, adminMessage)
             messageService.createMessage(message)
         } else {
-            notifyAllGroundAdmins(issue, verification)
+            notifyAllGroundAdmins(issue, verification, adminMessage)
         }
     }
 
     private fun notifyAllGroundAdmins(
         issue: Issue,
         verification: IssueVerification,
+        adminMessage: String? = null,
     ) {
         val groundAdmins =
             memberRepository.findBySectorIdAndIsGroundAdminAndGroundAdminStatus(
@@ -360,7 +398,7 @@ class VerificationService(
             )
 
         groundAdmins.forEach { ga ->
-            val message = createVerificationMessage(issue, verification, ga.id.value)
+            val message = createVerificationMessage(issue, verification, ga.id.value, adminMessage)
             messageService.createMessage(message)
         }
     }
@@ -369,43 +407,50 @@ class VerificationService(
         issue: Issue,
         verification: IssueVerification,
         recipientId: java.util.UUID,
+        adminMessage: String?,
     ) = if (verification.isExistenceVerification) {
         MessageFactory.verifyNewIssue(
             recipientId = recipientId,
             issueId = issue.id.value,
-            issueType = issue.type.toApiString(),
+            issueType = issue.type,
             issueDescription = issue.description,
             verificationId = verification.id.value,
+            adminMessage = adminMessage,
         )
     } else {
         MessageFactory.verifyFix(
             recipientId = recipientId,
             issueId = issue.id.value,
-            issueType = issue.type.toApiString(),
+            issueType = issue.type,
             verificationId = verification.id.value,
+            adminMessage = adminMessage,
         )
     }
 
-    private fun updateIssueState(verification: IssueVerification) {
-        val issue = issueRepository.findById(verification.issueId) ?: return
+    private fun updateIssueState(
+        verification: IssueVerification,
+        verifiedBy: MemberId,
+    ) {
+        val newState =
+            when {
+                verification.isExistenceVerification && verification.outcome == VerificationOutcome.CONFIRMED -> {
+                    IssueState.Confirmed
+                }
 
-        when {
-            verification.isExistenceVerification && verification.outcome == VerificationOutcome.CONFIRMED -> {
-                val updated = issue.withState(IssueState.Confirmed)
-                issueRepository.save(updated)
-            }
+                verification.isExistenceVerification && verification.outcome == VerificationOutcome.NOT_FOUND -> {
+                    IssueState.Rejected
+                }
 
-            verification.isExistenceVerification && verification.outcome == VerificationOutcome.NOT_FOUND -> {
-                val updated = issue.withState(IssueState.Rejected)
-                issueRepository.save(updated)
-            }
+                verification.isFixVerification && verification.outcome == VerificationOutcome.NOT_FIXED -> {
+                    IssueState.Reopened
+                }
 
-            verification.isFixVerification && verification.outcome == VerificationOutcome.NOT_FIXED -> {
-                val updated = issue.withState(IssueState.Reopened)
-                issueRepository.save(updated)
+                // A confirmed fix stays fixed, and cannot_verify changes nothing.
+                else -> {
+                    return
+                }
             }
-            // RESULT_CONFIRMED for fix verification: stay in FIXED, will auto-close later
-            // RESULT_CANNOT_VERIFY: no state change, may need to reassign
-        }
+        // The answer stays stored when the issue has moved on and the move is no longer legal.
+        issueService.applyVerificationOutcome(verification.issueId, newState, verifiedBy)
     }
 }

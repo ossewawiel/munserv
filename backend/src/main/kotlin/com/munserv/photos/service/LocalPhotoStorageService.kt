@@ -15,18 +15,14 @@ import java.nio.file.Paths
 class LocalPhotoStorageService(
     private val uploadDir: String,
     private val baseUrl: String,
-    private val thumbnailer: PhotoThumbnailer = PhotoThumbnailer(),
+    private val rewriter: PhotoRewriter = PhotoRewriter(),
 ) : PhotoStorageService {
     private val logger = LoggerFactory.getLogger(LocalPhotoStorageService::class.java)
 
     companion object {
         private const val UPLOADS_PATH = "/uploads"
-        private val CONTENT_TYPE_TO_EXT =
-            mapOf(
-                "image/jpeg" to "jpg",
-                "image/png" to "png",
-                "image/webp" to "webp",
-            )
+        private const val PHOTO_EXTENSION = "jpg"
+        private const val LOGO_EXTENSION = "png"
     }
 
     init {
@@ -41,25 +37,34 @@ class LocalPhotoStorageService(
     override fun store(
         file: MultipartFile,
         photoId: PhotoId,
+    ): UploadResult = write(file, photoId, PHOTO_EXTENSION, rewriter::photo)
+
+    override fun storeLogo(
+        file: MultipartFile,
+        photoId: PhotoId,
+    ): UploadResult = write(file, photoId, LOGO_EXTENSION, rewriter::logo)
+
+    /** Writes what [rewrite] makes of the upload, never the upload itself. */
+    private fun write(
+        file: MultipartFile,
+        photoId: PhotoId,
+        extension: String,
+        rewrite: (ByteArray) -> RewriteResult,
     ): UploadResult {
-        val extension =
-            getExtension(file)
-                ?: return UploadResult.ValidationError(listOf("Unsupported content type: ${file.contentType}"))
         val filename = "${photoId.value}.$extension"
         val thumbnailName = "${photoId.value}-thumb.jpg"
         val targetPath = Paths.get(uploadDir, filename)
         val thumbnailPath = Paths.get(uploadDir, thumbnailName)
         return try {
-            val bytes = file.bytes
-            when (val thumbnail = thumbnailer.thumbnail(bytes)) {
-                is ThumbnailResult.Unreadable -> {
-                    logger.debug("Rejected photo ${photoId.value}: ${thumbnail.reason}")
+            when (val rewritten = rewrite(file.bytes)) {
+                is RewriteResult.Unreadable -> {
+                    logger.debug("Rejected photo ${photoId.value}: ${rewritten.reason}")
                     UploadResult.ValidationError(listOf("File is not a readable image"))
                 }
 
-                is ThumbnailResult.Success -> {
-                    Files.write(targetPath, bytes)
-                    Files.write(thumbnailPath, thumbnail.jpeg)
+                is RewriteResult.Success -> {
+                    Files.write(targetPath, rewritten.image)
+                    Files.write(thumbnailPath, rewritten.thumbnail)
                     logger.debug("Stored photo: $filename at $targetPath")
                     UploadResult.Success(url = generateUrl(filename), thumbnailUrl = generateUrl(thumbnailName))
                 }
@@ -109,12 +114,6 @@ class LocalPhotoStorageService(
     }
 
     override fun generateUrl(filename: String): String = "$baseUrl$UPLOADS_PATH/$filename"
-
-    /**
-     * Extension for the validated content type; the client filename is never read.
-     * Null when the type is not jpeg, png or webp.
-     */
-    fun getExtension(file: MultipartFile): String? = file.contentType?.let { CONTENT_TYPE_TO_EXT[it] }
 
     /**
      * Get the full path to the uploads directory.

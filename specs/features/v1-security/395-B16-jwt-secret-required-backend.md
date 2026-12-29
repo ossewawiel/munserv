@@ -3,7 +3,7 @@ issue: 395
 story: B16
 title: "The backend refuses to start without its own token secret"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/resources/application.yml, backend/src/test/resources/application-test.yml, backend/src/main/kotlin/com/munserv/auth/service, infrastructure/CLAUDE.md, specs/operations/environments.md]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [backend/src/main/kotlin/com/munserv/auth/service/JwtService.kt, backend/src/main/resources/application.yml, backend/src/test/kotlin/com/munserv/auth/service/JwtSecretConfigTest.kt, backend/src/test/kotlin/com/munserv/shared/config/SecurityConfigTest.kt, backend/src/test/resources/application-test.yml, infrastructure/CLAUDE.md, specs/operations/environments.md]
+tests_added: [backend/src/test/kotlin/com/munserv/auth/service/JwtSecretConfigTest.kt, "SecurityConfigTest: should answer 401 when the token is signed with the old built-in secret"]
 ---
 
 # B16 · The backend refuses to start without its own token secret (Backend)

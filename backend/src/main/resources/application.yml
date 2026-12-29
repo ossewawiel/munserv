@@ -56,24 +56,30 @@ munserv:
   cors:
     # Comma-separated Spring origin patterns allowed to call /api/**; a pod sets its own.
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:}"
-
-jwt:
-  secret: ${JWT_SECRET:dev-secret-key-change-in-production-must-be-at-least-256-bits}
-  access-token-expiry: 86400000    # 24 hours in milliseconds
-  refresh-token-expiry: 7776000000 # 90 days in milliseconds
-  temp-token-expiry: 600000        # 10 minutes in milliseconds
-
-otp:
-  expiry-seconds: 300  # 5 minutes
-  length: 6
-  log-to-console: true  # Development only - log OTP instead of sending SMS
+  jwt:
+    # Signs the login tokens, at least 32 bytes. No default: a pod must set its own.
+    secret: ${JWT_SECRET}
+  ai:
+    base-url: ${AI_BASE_URL:https://api.anthropic.com}
+    # Encrypts the pods' AI keys: 32 bytes in Base64. No default: without it no key can be saved.
+    key-secret: ${AI_KEY_SECRET:}
+    # What a model costs, and how much it thinks. Quoted: YAML reads a bare off as false.
+    models:
+      claude-haiku-5-5:
+        input-usd-per-million: "0.10"
+        output-usd-per-million: "0.50"
+        thinking: "off"
+      claude-sonnet-5-6:
+        input-usd-per-million: "2"
+        output-usd-per-million: "10"
+        thinking: "low"
 
 logging:
   level:
-    com.munserv: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
-    org.springframework.web.servlet.DispatcherServlet: DEBUG
+    # A pod's log holds no personal data: the debug levels belong to the local profile.
+    root: INFO
+    # Below INFO, Tomcat logs the raw bytes of a request, an AI key or a password among them.
+    org.apache.coyote: INFO
 
 management:
   health:
@@ -91,3 +97,18 @@ munserv:
   cors:
     # The console adds the LAN origin of a remote eyeball through CORS_ALLOWED_ORIGIN_PATTERNS.
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}"
+  jwt:
+    secret: ${JWT_SECRET:local-development-only-token-secret-not-for-a-pod}
+  otp:
+    # No SMS is sent: a developer reads the one-time code from the log.
+    log-codes: true
+  auth-limit:
+    # The probe checks send many requests from one address.
+    requests-per-address: 600
+
+logging:
+  level:
+    com.munserv: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.springframework.web.servlet.DispatcherServlet: DEBUG

@@ -28,7 +28,7 @@ class IssueStateBadge extends StatelessWidget {
       child: Text(
         state.displayName,
         style:
-            (compact ? theme.textTheme.labelSmall : theme.textTheme.labelMedium)
+            (compact ? theme.textTheme.bodySmall : theme.textTheme.labelMedium)
                 ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
         overflow: TextOverflow.ellipsis,
         maxLines: 1,

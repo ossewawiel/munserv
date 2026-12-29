@@ -251,6 +251,43 @@
         },
         "type" : "object"
       },
+      "AiAccountResponse" : {
+        "properties" : {
+          "canSaveKey" : {
+            "description" : "False when the server has no AI_KEY_SECRET",
+            "type" : "boolean"
+          },
+          "dailyLimitUsd" : {
+            "description" : "Daily AI limit in US dollars",
+            "example" : 1.0,
+            "type" : "number"
+          },
+          "key" : {
+            "$ref" : "#/components/schemas/AiKeyResponse"
+          }
+        },
+        "type" : "object"
+      },
+      "AiKeyResponse" : {
+        "properties" : {
+          "lastFour" : {
+            "description" : "Last four characters of the key; left out without a key",
+            "example" : "wXyZ",
+            "type" : [ "null", "string" ]
+          },
+          "savedAt" : {
+            "description" : "When the key was saved; left out without a key",
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "state" : {
+            "description" : "Whether there is a key, and whether it can be read",
+            "enum" : [ "none", "ready", "unreadable" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApproveApplicationRequest" : {
         "properties" : {
           "applicationId" : {
@@ -593,6 +630,29 @@
         },
         "type" : "object"
       },
+      "ErrorBody" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "details" : {
+            "additionalProperties" : { },
+            "type" : [ "null", "object" ]
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ErrorResponse" : {
+        "properties" : {
+          "error" : {
+            "$ref" : "#/components/schemas/ErrorBody"
+          }
+        },
+        "type" : "object"
+      },
       "GeoPointResponse" : {
         "description" : "Geographic coordinates",
         "properties" : {
@@ -803,7 +863,7 @@
             "type" : "integer"
           },
           "reporterId" : {
-            "type" : "string"
+            "type" : [ "null", "string" ]
           },
           "sectorId" : {
             "type" : "string"
@@ -1662,6 +1722,16 @@
         },
         "type" : "object"
       },
+      "SaveAiKeyRequest" : {
+        "properties" : {
+          "key" : {
+            "description" : "API key of the pod's account at the AI provider",
+            "example" : "sk-ant-api03-...",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SectorDashboardStatsResponse" : {
         "description" : "Sector dashboard statistics",
         "properties" : {
@@ -1783,6 +1853,16 @@
               "$ref" : "#/components/schemas/SectorResponse"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SetDailyAiLimitRequest" : {
+        "properties" : {
+          "dailyLimitUsd" : {
+            "description" : "Most the pod spends in a day, in US dollars, 0.10 to 100.00",
+            "example" : 2.5,
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -2389,7 +2469,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           }
         },
         "security" : [ {
@@ -2427,7 +2507,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PendingCountResponse"
+                  "type" : "object"
                 }
               }
             },
@@ -2437,11 +2517,11 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PendingCountResponse"
+                  "type" : "object"
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           }
         },
         "security" : [ {
@@ -2503,7 +2583,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -2575,7 +2655,7 @@
                 }
               }
             },
-            "description" : "Forbidden - requires admin role"
+            "description" : "Forbidden - requires admin role, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -3178,6 +3258,9 @@
               }
             },
             "description" : "Invalid credentials"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Admin login",
@@ -3227,6 +3310,9 @@
               }
             },
             "description" : "Invalid current password"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "security" : [ {
@@ -3268,6 +3354,9 @@
               }
             },
             "description" : "Invalid phone number format"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Check phone registration",
@@ -3308,6 +3397,9 @@
               }
             },
             "description" : "Invalid phone number or PIN format"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Complete registration",
@@ -3358,6 +3450,9 @@
               }
             },
             "description" : "Account suspended"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Member login",
@@ -3388,6 +3483,9 @@
               }
             },
             "description" : "Not authenticated"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "security" : [ {
@@ -3440,6 +3538,9 @@
               }
             },
             "description" : "Account pending or suspended"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Member login with email and password",
@@ -3480,6 +3581,9 @@
               }
             },
             "description" : "Invalid or expired refresh token"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Refresh token",
@@ -3530,6 +3634,9 @@
               }
             },
             "description" : "Phone number already registered"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Request OTP",
@@ -3579,6 +3686,9 @@
               }
             },
             "description" : "Email already registered"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Register member via web form",
@@ -3629,6 +3739,9 @@
               }
             },
             "description" : "Invalid or expired OTP"
+          },
+          "429" : {
+            "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
         },
         "summary" : "Verify OTP",
@@ -3841,6 +3954,16 @@
               }
             },
             "description" : "Unauthorized - invalid or missing token"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The sector is not the member's own"
           }
         },
         "security" : [ {
@@ -4044,7 +4167,7 @@
     },
     "/api/v1/issues/{issueId}/override-state" : {
       "post" : {
-        "description" : "Admin directly changes issue state, bypassing verification. Skips the legal transition check and expires pending verifications.",
+        "description" : "A sector chief or higher moves the issue to a legal next state without a ground admin. Writes the state history and expires pending verifications.",
         "operationId" : "overrideIssueState",
         "parameters" : [ {
           "description" : "Issue UUID",
@@ -4095,7 +4218,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role, or the issue is outside the caller's sector or ward"
+            "description" : "Requires a sector chief or higher, or the issue is outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4106,6 +4229,16 @@
               }
             },
             "description" : "Issue not found"
+          },
+          "422" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Invalid state transition"
           }
         },
         "security" : [ {
@@ -4296,6 +4429,16 @@
               }
             },
             "description" : "Verification requested"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Invalid type, wrong issue state, or assignTo is not an active ground admin in the issue's sector"
           },
           "401" : {
             "content" : {
@@ -4895,7 +5038,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -4978,7 +5121,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5061,7 +5204,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role, or member not in your sector"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5153,7 +5296,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5236,7 +5379,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5329,7 +5472,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or member outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -5542,6 +5685,16 @@
               }
             },
             "description" : "Unauthorized - invalid or missing token"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Only an admin can answer this message, or it is outside the admin's area"
           },
           "404" : {
             "content" : {
@@ -6054,6 +6207,223 @@
         } ],
         "summary" : "Update an administrator",
         "tags" : [ "Pod Administrators" ]
+      }
+    },
+    "/api/v1/pod/ai" : {
+      "get" : {
+        "description" : "The state of the AI key, never the key, and the daily AI limit.",
+        "operationId" : "getAiAccount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "The account"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Read the AI account",
+        "tags" : [ "AI account" ]
+      }
+    },
+    "/api/v1/pod/ai/key" : {
+      "delete" : {
+        "operationId" : "removeAiKey",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "The pod has no key"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Remove the AI key",
+        "tags" : [ "AI account" ]
+      },
+      "put" : {
+        "operationId" : "saveAiKey",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveAiKeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "Key saved"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not an AI key"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The server has no AI_KEY_SECRET (reason secret_missing)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Save or replace the AI key",
+        "tags" : [ "AI account" ]
+      }
+    },
+    "/api/v1/pod/ai/limit" : {
+      "put" : {
+        "operationId" : "setDailyAiLimit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetDailyAiLimitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "Limit saved"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Outside 0.10 to 100.00 US dollars"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Set the daily AI limit",
+        "tags" : [ "AI account" ]
       }
     },
     "/api/v1/pod/dashboard" : {
@@ -6647,7 +7017,7 @@
                 }
               }
             },
-            "description" : "Requires an admin role"
+            "description" : "Requires an admin role, or sector outside the caller's sector or ward"
           }
         },
         "security" : [ {
@@ -6700,7 +7070,7 @@
                 }
               }
             },
-            "description" : "Access denied to this sector"
+            "description" : "Forbidden - requires sector chief, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -6781,7 +7151,7 @@
                 }
               }
             },
-            "description" : "Access denied to this sector"
+            "description" : "Forbidden - requires sector chief, or outside the caller's sector or ward"
           },
           "404" : {
             "content" : {
@@ -7044,6 +7414,9 @@
     "bearerAuth" : [ ]
   } ],
   "tags" : [ {
+    "description" : "The pod's own account at the AI provider. Pod chief only.",
+    "name" : "AI account"
+  }, {
     "description" : "Admin dashboard and reporting endpoints. Requires admin role.",
     "name" : "Admin"
   }, {

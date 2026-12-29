@@ -6,6 +6,8 @@ import 'package:munserv_mobile/features/issues/presentation/widgets/issue_timeli
 import 'package:munserv_mobile/shared/models/issue_state.dart';
 import 'package:munserv_mobile/shared/theme/colors.dart';
 
+import '../../../../support/server_time.dart';
+
 void main() {
   group('IssueTimeline', () {
     final testHistory = [
@@ -53,6 +55,25 @@ void main() {
       // Check formatted dates
       expect(find.text('12/1/2025 10:30'), findsOneWidget);
       expect(find.text('13/1/2025 14:15'), findsOneWidget);
+    });
+
+    testWidgets('displays timestamps in the time of the phone', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: IssueTimeline(
+              history: [
+                StateHistoryEntry(
+                  state: IssueState.reported,
+                  changedAt: ServerTime('2026-12-01T22:30:00Z'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('2/12/2026 00:30'), findsOneWidget);
     });
 
     testWidgets('displays notes when provided', (tester) async {

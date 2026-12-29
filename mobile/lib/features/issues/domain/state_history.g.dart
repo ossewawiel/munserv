@@ -44,7 +44,6 @@ _IssueDetail _$IssueDetailFromJson(Map<String, dynamic> json) => _IssueDetail(
       .map((e) => e as String)
       .toList(),
   sectorId: json['sectorId'] as String,
-  reporterId: json['reporterId'] as String,
   reportCount: (json['reportCount'] as num).toInt(),
   createdAt: DateTime.parse(json['createdAt'] as String),
   updatedAt: DateTime.parse(json['updatedAt'] as String),
@@ -66,7 +65,6 @@ Map<String, dynamic> _$IssueDetailToJson(_IssueDetail instance) =>
       'heat': instance.heat,
       'photoUrls': instance.photoUrls,
       'sectorId': instance.sectorId,
-      'reporterId': instance.reporterId,
       'reportCount': instance.reportCount,
       'createdAt': instance.createdAt.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),

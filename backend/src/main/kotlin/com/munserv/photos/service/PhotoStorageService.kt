@@ -9,13 +9,19 @@ import org.springframework.web.multipart.MultipartFile
  */
 interface PhotoStorageService {
     /**
-     * Store a file and return URLs.
+     * Store a new JPEG made from an uploaded photo, and return URLs.
      *
-     * @param file The multipart file to store
+     * @param file The multipart file to rewrite
      * @param photoId The unique ID for this photo
      * @return UploadResult with URLs on success, error otherwise
      */
     fun store(
+        file: MultipartFile,
+        photoId: PhotoId,
+    ): UploadResult
+
+    /** Like [store], but the new file is a PNG that keeps the transparency of a logo. */
+    fun storeLogo(
         file: MultipartFile,
         photoId: PhotoId,
     ): UploadResult

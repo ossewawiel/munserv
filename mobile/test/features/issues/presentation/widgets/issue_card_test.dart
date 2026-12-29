@@ -7,6 +7,8 @@ import 'package:munserv_mobile/shared/models/issue.dart';
 import 'package:munserv_mobile/shared/models/issue_state.dart';
 import 'package:munserv_mobile/shared/models/issue_type.dart';
 
+import '../../../../support/server_time.dart';
+
 void main() {
   final testIssue = IssueSummary(
     id: 'test-1',
@@ -19,6 +21,37 @@ void main() {
   );
 
   group('IssueCard', () {
+    testWidgets('shows the day of the phone for an old issue', (tester) async {
+      final issue = testIssue.copyWith(
+        createdAt: ServerTime('2026-12-01T22:30:00Z'),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: IssueCard(issue: issue)),
+        ),
+      );
+
+      expect(find.text('2/12/2026'), findsOneWidget);
+    });
+
+    testWidgets('shows the age of a new issue from the server', (tester) async {
+      final halfAnHourAgo = DateTime.now().toUtc().subtract(
+        const Duration(minutes: 30),
+      );
+      final issue = testIssue.copyWith(
+        createdAt: ServerTime(halfAnHourAgo.toIso8601String()),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: IssueCard(issue: issue)),
+        ),
+      );
+
+      expect(find.text('30m ago'), findsOneWidget);
+    });
+
     testWidgets('displays issue information', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

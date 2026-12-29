@@ -85,7 +85,7 @@ class StepIndicator extends StatelessWidget {
           const SizedBox(height: Spacing.xs),
           Text(
             labels![stepIndex],
-            style: textTheme.labelSmall?.copyWith(
+            style: textTheme.bodySmall?.copyWith(
               color: isActive ? colors.primary : colors.onSurfaceVariant,
               fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
             ),

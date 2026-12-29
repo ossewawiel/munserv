@@ -7,6 +7,8 @@ import com.munserv.issues.domain.IssueStateHistoryEntry
 import com.munserv.issues.domain.IssueStateHistoryId
 import com.munserv.issues.repository.IssueRepository
 import com.munserv.issues.repository.IssueStateHistoryRepository
+import com.munserv.members.service.MemberResult
+import com.munserv.members.service.MemberService
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.MemberId
@@ -24,6 +26,7 @@ class IssueService(
     private val repository: IssueRepository,
     private val stateHistoryRepository: IssueStateHistoryRepository,
     private val sectorScopeService: SectorScopeService,
+    private val memberService: MemberService,
     private val clock: Clock,
 ) {
     companion object {
@@ -61,11 +64,16 @@ class IssueService(
     fun findOpenIssues(): List<Issue> = repository.findOpenIssues()
 
     /**
-     * Create a new issue.
+     * Create a new issue. A member may report only in their own sector.
      * Records initial "reported" state in history.
      */
     @Transactional
     fun create(command: CreateIssueCommand): IssueResult {
+        val reporter = memberService.findById(command.reporterId)
+        if (reporter !is MemberResult.Success || reporter.member.sectorId != command.sectorId) {
+            return IssueResult.Unauthorized("You can only report issues in your own sector")
+        }
+
         val now = Instant.now(clock)
         val issue =
             Issue(
@@ -120,29 +128,54 @@ class IssueService(
             return IssueResult.Unauthorized("Issue is outside your area")
         }
 
+        return transition(issue, newState) { entry ->
+            when (actor) {
+                is AdminActor.Administrator -> entry.copy(changedBy = actor.id, note = note)
+                is AdminActor.SupportGrant -> entry.copy(changedByGrant = actor.id, note = note)
+            }
+        }
+    }
+
+    /**
+     * Move an issue because a ground admin answered a verification.
+     * There is no area check: the verification service has already decided who may answer.
+     */
+    @Transactional
+    fun applyVerificationOutcome(
+        id: IssueId,
+        newState: IssueState,
+        verifiedBy: MemberId,
+    ): IssueResult {
+        val issue =
+            repository.findByIdForUpdate(id)
+                ?: return IssueResult.NotFound(id)
+
+        return transition(issue, newState) { it.copy(changedByMember = verifiedBy) }
+    }
+
+    /** Check the move, save the locked issue and record it in history under the actor [signed] adds. */
+    private fun transition(
+        issue: Issue,
+        newState: IssueState,
+        signed: (IssueStateHistoryEntry) -> IssueStateHistoryEntry,
+    ): IssueResult {
         if (!issue.canTransitionTo(newState)) {
             return IssueResult.InvalidTransition(issue.state, newState)
         }
 
         val now = Instant.now(clock)
-        val updatedIssue =
-            issue
-                .withState(newState)
-                .withUpdatedAt(now)
+        val savedIssue = repository.save(issue.withState(newState).withUpdatedAt(now))
 
-        val savedIssue = repository.save(updatedIssue)
-
-        // Record state change in history
-        val historyEntry =
+        val unsigned =
             IssueStateHistoryEntry(
                 id = IssueStateHistoryId.generate(),
-                issueId = id,
+                issueId = issue.id,
                 state = newState,
                 changedAt = now,
-                changedBy = (actor as? AdminActor.Administrator)?.id,
-                note = note,
+                changedBy = null,
+                note = null,
             )
-        stateHistoryRepository.save(historyEntry)
+        stateHistoryRepository.save(signed(unsigned))
 
         return IssueResult.Success(savedIssue)
     }

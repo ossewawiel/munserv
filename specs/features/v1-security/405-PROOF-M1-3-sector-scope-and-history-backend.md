@@ -3,7 +3,7 @@ issue: 405
 story: PROOF-M1-3
 title: "Prove exit M1-3: other sectors are refused, and verification outcomes leave a record"
 platform: backend
-status: pending
+status: completed
 depends_on: [254, 255, 257, 379]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv/integration]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv/integration/SectorScopeAndHistoryExitTest.kt]
+tests_added: [backend/src/test/kotlin/com/munserv/integration/SectorScopeAndHistoryExitTest.kt]
 ---
 
 # PROOF-M1-3 · Other sectors are refused, and verification outcomes leave a record (Backend)

@@ -8,6 +8,8 @@ import com.munserv.issues.domain.IssueId
 import com.munserv.issues.domain.IssueState
 import com.munserv.issues.domain.IssueType
 import com.munserv.issues.repository.IssueRepository
+import com.munserv.issues.service.IssueResult
+import com.munserv.issues.service.IssueService
 import com.munserv.messages.service.MessageService
 import com.munserv.sectors.domain.SectorSettings
 import com.munserv.sectors.service.SectorSettingsResult
@@ -49,6 +51,7 @@ class VerificationServiceTest {
     private lateinit var messageService: MessageService
     private lateinit var sectorScopeService: SectorScopeService
     private lateinit var service: VerificationService
+    private lateinit var issueService: IssueService
 
     private val sectorId = SectorId.generate()
     private val issueId = IssueId.generate()
@@ -66,6 +69,8 @@ class VerificationServiceTest {
         messageService = mockk(relaxed = true)
         sectorScopeService = mockk()
         every { sectorScopeService.mayActIn(any(), any()) } returns true
+        issueService = mockk()
+        every { issueService.applyVerificationOutcome(any(), any(), any()) } returns IssueResult.NotFound(issueId)
         service =
             VerificationService(
                 verificationRepository = verificationRepository,
@@ -74,6 +79,7 @@ class VerificationServiceTest {
                 sectorSettingsService = sectorSettingsService,
                 messageService = messageService,
                 sectorScopeService = sectorScopeService,
+                issueService = issueService,
             )
     }
 
@@ -247,14 +253,61 @@ class VerificationServiceTest {
 
             result.shouldBeInstanceOf<VerificationResult.Conflict>()
         }
+
+        @Test
+        fun `should return ValidationError and save nothing when the assignee is a ground admin of another sector`() {
+            val request = RequestVerificationRequest(type = "existence", assignTo = memberId.toString())
+            every { issueRepository.findById(issueId) } returns createTestIssue()
+            every { memberRepository.findById(memberId) } returns
+                createTestMember(sectorId = SectorId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+
+            val result = service.requestVerification(issueId, request, actor)
+
+            val refused = result.shouldBeInstanceOf<VerificationResult.ValidationError>()
+            refused.errors shouldBe listOf("assignTo must be an active ground admin in the issue's sector")
+            verify(exactly = 0) { verificationRepository.save(any()) }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
+
+        @Test
+        fun `should message the assignee when the assignee is an active ground admin of the sector`() {
+            val request = RequestVerificationRequest(type = "existence", assignTo = memberId.toString())
+            every { issueRepository.findById(issueId) } returns createTestIssue()
+            every { memberRepository.findById(memberId) } returns
+                createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            every { verificationRepository.save(any()) } answers { firstArg() }
+
+            val result = service.requestVerification(issueId, request, actor)
+
+            result.shouldBeInstanceOf<VerificationResult.Success>()
+            verify(exactly = 1) { messageService.createMessage(match { it.recipientId == memberId.value }) }
+        }
     }
 
     @Nested
     inner class SubmitVerification {
+        @BeforeEach
+        fun givenTheIssue() {
+            every { issueRepository.findById(issueId) } returns createTestIssue()
+        }
+
+        @Test
+        fun `should return Forbidden and save nothing when the ground admin belongs to another sector`() {
+            val request = SubmitVerificationRequest(verificationId = verificationId.toString(), result = "confirmed")
+            every { verificationRepository.findById(verificationId) } returns createTestVerification()
+            every { memberRepository.findById(memberId) } returns
+                createTestMember(sectorId = SectorId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+
+            val result = service.submitVerification(issueId, request, memberId)
+
+            result.shouldBeInstanceOf<VerificationResult.Forbidden>()
+            verify(exactly = 0) { verificationRepository.save(any()) }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
+
         @Test
         fun `should complete verification and update issue state to Confirmed`() {
             val verification = createTestVerification()
-            val issue = createTestIssue(state = IssueState.Reported)
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
             val request =
                 SubmitVerificationRequest(
@@ -265,20 +318,17 @@ class VerificationServiceTest {
             every { verificationRepository.findById(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
             every { verificationRepository.save(any()) } answers { firstArg() }
-            every { issueRepository.findById(issueId) } returns issue
-            every { issueRepository.save(any()) } answers { firstArg() }
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
             verify { verificationRepository.save(match { it.outcome == VerificationOutcome.CONFIRMED }) }
-            verify { issueRepository.save(match { it.state == IssueState.Confirmed }) }
+            verify { issueService.applyVerificationOutcome(issueId, IssueState.Confirmed, memberId) }
         }
 
         @Test
         fun `should update issue state to Rejected when not found`() {
             val verification = createTestVerification()
-            val issue = createTestIssue(state = IssueState.Reported)
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
             val request =
                 SubmitVerificationRequest(
@@ -289,19 +339,16 @@ class VerificationServiceTest {
             every { verificationRepository.findById(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
             every { verificationRepository.save(any()) } answers { firstArg() }
-            every { issueRepository.findById(issueId) } returns issue
-            every { issueRepository.save(any()) } answers { firstArg() }
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
-            verify { issueRepository.save(match { it.state == IssueState.Rejected }) }
+            verify { issueService.applyVerificationOutcome(issueId, IssueState.Rejected, memberId) }
         }
 
         @Test
         fun `should update issue state to Reopened when fix not verified`() {
             val verification = createTestVerification(type = VerificationType.FIX)
-            val issue = createTestIssue(state = IssueState.Fixed)
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
             val request =
                 SubmitVerificationRequest(
@@ -312,13 +359,11 @@ class VerificationServiceTest {
             every { verificationRepository.findById(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
             every { verificationRepository.save(any()) } answers { firstArg() }
-            every { issueRepository.findById(issueId) } returns issue
-            every { issueRepository.save(any()) } answers { firstArg() }
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
-            verify { issueRepository.save(match { it.state == IssueState.Reopened }) }
+            verify { issueService.applyVerificationOutcome(issueId, IssueState.Reopened, memberId) }
         }
 
         @Test
@@ -496,48 +541,58 @@ class VerificationServiceTest {
 
     @Nested
     inner class AdminOverrideState {
-        @Test
-        fun `should update issue state and expire pending verifications`() {
-            val issue = createTestIssue(state = IssueState.Reported)
-            val pendingVerification = createTestVerification()
+        private fun givenUpdateStateReturns(result: IssueResult) {
+            every { issueService.updateState(issueId, IssueState.Confirmed, actor) } returns result
+        }
 
-            every { issueRepository.findById(issueId) } returns issue
+        private fun verifyNothingExpired() {
+            verify(exactly = 0) { verificationRepository.saveAll(any<List<IssueVerification>>()) }
+        }
+
+        @Test
+        fun `should expire pending verifications when the transition is legal`() {
+            givenUpdateStateReturns(IssueResult.Success(createTestIssue(state = IssueState.Confirmed)))
             every {
-                verificationRepository.findByIssueIdAndStatus(
-                    issueId,
-                    VerificationStatus.PENDING,
-                )
-            } returns listOf(pendingVerification)
+                verificationRepository.findByIssueIdAndStatus(issueId, VerificationStatus.PENDING)
+            } returns listOf(createTestVerification())
             every { verificationRepository.saveAll(any<List<IssueVerification>>()) } answers { firstArg() }
-            every { issueRepository.save(any()) } answers { firstArg() }
 
             val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
             verify { verificationRepository.saveAll(match { it.all { v -> v.status == VerificationStatus.EXPIRED } }) }
-            verify { issueRepository.save(match { it.state == IssueState.Confirmed }) }
         }
 
         @Test
-        fun `should return Forbidden and change nothing when the issue is outside the actor's area`() {
-            every { issueRepository.findById(issueId) } returns createTestIssue(state = IssueState.Reported)
-            every { sectorScopeService.mayActIn(actor, sectorId) } returns false
+        fun `should return InvalidTransition and expire nothing when the transition is illegal`() {
+            givenUpdateStateReturns(IssueResult.InvalidTransition(IssueState.Reported, IssueState.Confirmed))
+
+            val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
+
+            val refused = result.shouldBeInstanceOf<VerificationResult.InvalidTransition>()
+            refused.from shouldBe IssueState.Reported
+            refused.to shouldBe IssueState.Confirmed
+            verifyNothingExpired()
+        }
+
+        @Test
+        fun `should return Forbidden and expire nothing when the issue is outside the area`() {
+            givenUpdateStateReturns(IssueResult.Unauthorized("Issue is outside your area"))
 
             val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<VerificationResult.Forbidden>()
-            verify(exactly = 0) { verificationRepository.saveAll(any<List<IssueVerification>>()) }
-            verify(exactly = 0) { issueRepository.save(any()) }
-            verify(exactly = 0) { messageService.createMessage(any()) }
+            verifyNothingExpired()
         }
 
         @Test
         fun `should return NotFound when issue not found`() {
-            every { issueRepository.findById(issueId) } returns null
+            givenUpdateStateReturns(IssueResult.NotFound(issueId))
 
             val result = service.adminOverrideState(issueId, IssueState.Confirmed, actor)
 
             result.shouldBeInstanceOf<VerificationResult.NotFound>()
+            verifyNothingExpired()
         }
     }
 

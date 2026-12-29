@@ -686,6 +686,7 @@ class AuthController(
             is RegistrationResult.Rejected,
             is RegistrationResult.MemberNotFound,
             is RegistrationResult.InvalidStatus,
+            is RegistrationResult.Forbidden,
             -> {
                 ResponseEntity.internalServerError().build<Unit>()
             }

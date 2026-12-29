@@ -228,29 +228,25 @@ Card(
 
 ### 4.1 Font Family
 
-**Primary Font:** Source Sans 3 (Google Fonts)
+The typefaces of `design/direction.md`, both under the SIL Open Font License, ship in `mobile/assets/fonts/`. The app downloads no font.
+
+- **Titles:** Overpass 800
+- **Everything else:** Atkinson Hyperlegible Next 400, 600 and 700
 
 ### 4.2 Type Scale
 
-| Style | Size | Weight | Letter Spacing |
-|-------|------|--------|----------------|
-| displayLarge | 57sp | 400 | -0.25 |
-| displayMedium | 45sp | 400 | 0 |
-| displaySmall | 36sp | 400 | 0 |
-| headlineLarge | 32sp | **700** | 0 |
-| headlineMedium | 28sp | **700** | 0 |
-| headlineSmall | 24sp | **700** | 0 |
-| titleLarge | 24sp | 500 | 0 |
-| titleMedium | 18sp | 500 | 0.15 |
-| titleSmall | 16sp | 500 | 0.1 |
-| bodyLarge | 18sp | 400 | 0.5 |
-| bodyMedium | 16sp | 400 | 0.25 |
-| bodySmall | 14sp | 400 | 0.4 |
-| labelLarge | 16sp | 500 | 0.1 |
-| labelMedium | 14sp | 500 | 0.5 |
-| labelSmall | 13sp | 500 | 0.5 |
+| Style | Typeface | Size | Weight | Line height |
+|-------|----------|------|--------|-------------|
+| display*, headline* | Overpass | 30sp | 800 | 1.1 |
+| titleLarge | Overpass | 19sp | 800 | 1.1 |
+| titleMedium, titleSmall | Atkinson | 16sp | 700 | default |
+| bodyLarge, bodyMedium | Atkinson | 16sp | 400 | 1.4 |
+| bodySmall | Atkinson | 14sp | 400 | 1.4 |
+| labelLarge | Atkinson | 16sp | 700 | default |
+| labelMedium | Atkinson | 14sp | 600 | default |
+| labelSmall | Atkinson | 13sp | 600 | default |
 
-> **Note:** Headlines use weight 700 (bold) for stronger visual hierarchy.
+Letter spacing is 0. Nothing is smaller than 14sp, except `labelSmall`, which is for the labels of the tabs only.
 
 ## 5. Spacing Scale
 

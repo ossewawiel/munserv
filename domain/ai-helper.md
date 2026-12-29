@@ -22,7 +22,13 @@ The helpers are **on** when the pod has a working AI key and its [privacy notice
 They are **paused** while the daily AI limit is used up or the provider refuses the key. Nothing new shows then. A photo check or a duplicate hint for a photo that arrives in a pause waits for at most 48 hours; a report suggestion does not wait.
 
 ## Code names
-None yet. Stories B117 to B124 add the package `com.munserv.ai`, and the names here and in `language.yaml`.
+All in the backend package `com.munserv.ai`. Stories B118 to B124 add their names here and in `language.yaml`.
+- `AiAdvisor`: the one way to ask the AI service. Nothing outside the package knows which company answers.
+- `AiKey`: the AI key. `AiPicture`: the small copy of a photo that is sent.
+- `AiQuestion` and `AiReply`: one question and what came of it. `AiUsage`: the tokens a call is billed for.
+- `AiAccount`: the pod's AI account, changed through `AiAccountService`. `DailyAiLimit`: the daily AI limit. Table `ai_accounts`.
+- `AiKeyState`: `none`, `ready` or `unreadable` (the server secret changed or is gone, so the key must be saved again).
+- `AI_KEY_SECRET`: the server setting that encrypts the AI keys. See `infrastructure/ai.md`.
 
 ## Invariants
 - An AI helper only advises. It never rejects a report, hides a photo, merges issues, or changes a state or heat.
@@ -33,6 +39,8 @@ None yet. Stories B117 to B124 add the package `com.munserv.ai`, and the names h
 - Automated tests use a fake service and spend nothing.
 - Saving, testing or removing the AI key, or changing the limit, writes an [audit](audit.md) row without the key.
 - A pod with real residents keeps the helpers off until its privacy notice names the AI provider.
+- Only the [pod chief](admin-role.md) reads or changes the AI account; a [support grant](support-grant.md) cannot.
+- The AI key is encrypted with a server secret that is not in the database, and no answer gives it back.
 
 ## Relationships
 - Belongs to a [pod](pod.md). Reads the [photo](photo.md) and type of an [issue](issue.md).

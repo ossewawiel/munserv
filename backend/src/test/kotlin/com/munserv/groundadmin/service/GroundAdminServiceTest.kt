@@ -7,6 +7,7 @@ import com.munserv.auth.domain.Member
 import com.munserv.auth.domain.MemberStatus
 import com.munserv.auth.repository.MemberRepository
 import com.munserv.groundadmin.api.GroundAdminInfoResponse
+import com.munserv.groundadmin.api.GroundAdminListResponse
 import com.munserv.groundadmin.domain.ApplicationStatus
 import com.munserv.groundadmin.domain.ApplicationType
 import com.munserv.groundadmin.domain.GroundAdminApplication
@@ -18,6 +19,8 @@ import com.munserv.sectors.domain.Sector
 import com.munserv.sectors.repository.SectorRepository
 import com.munserv.shared.enums.GroundAdminStatus
 import com.munserv.shared.enums.MessageType
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
@@ -49,6 +52,8 @@ class GroundAdminServiceTest {
     private val sectorId = SectorId.generate()
     private val memberId = MemberId.generate()
     private val adminId = MemberId.generate()
+    private val actor = AdminActor.Administrator(AdminId(adminId.value))
+    private lateinit var sectorScopeService: SectorScopeService
 
     @BeforeEach
     fun setup() {
@@ -61,8 +66,11 @@ class GroundAdminServiceTest {
         verificationService = mockk()
         every { verificationService.pendingCountsForSector(any()) } returns SectorPendingCounts.NONE
         every { verificationService.countCompletedBy(any()) } returns 0L
+        sectorScopeService = mockk()
+        every { sectorScopeService.mayActIn(any(), any()) } returns true
         service =
             GroundAdminService(
+                sectorScopeService = sectorScopeService,
                 applicationRepository = applicationRepository,
                 memberRepository = memberRepository,
                 adminRepository = adminRepository,
@@ -150,7 +158,7 @@ class GroundAdminServiceTest {
             every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
-            every { memberRepository.findAdminsBySectorId(sectorId) } returns emptyList()
+            every { adminRepository.findBySectorId(sectorId) } returns emptyList()
 
             val result = service.apply(memberId)
 
@@ -194,18 +202,18 @@ class GroundAdminServiceTest {
         @Test
         fun `should notify sector admins when application created`() {
             val member = createTestMember()
-            val admin = createTestMember(id = adminId)
             val messageSlot = slot<MessageEntity>()
 
             every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
-            every { memberRepository.findAdminsBySectorId(sectorId) } returns listOf(admin)
+            every { adminRepository.findBySectorId(sectorId) } returns listOf(createTestAdmin())
             every { messageService.createMessage(capture(messageSlot)) } answers { firstArg() }
 
             service.apply(memberId)
 
-            verify { messageService.createMessage(any()) }
+            messageSlot.captured.recipientId shouldBe adminId.value
+            messageSlot.captured.recipientType shouldBe "admin"
         }
     }
 
@@ -350,11 +358,14 @@ class GroundAdminServiceTest {
             every { applicationRepository.findById(applicationId) } returns invitation
             every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.save(any()) } answers { firstArg() }
+            val messageSlot = slot<MessageEntity>()
+            every { messageService.createMessage(capture(messageSlot)) } answers { firstArg() }
 
             val result = service.declineInvitation(memberId, applicationId, "Not interested")
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
-            verify { messageService.createMessage(any()) }
+            messageSlot.captured.recipientId shouldBe adminId.value
+            messageSlot.captured.recipientType shouldBe "admin"
         }
     }
 
@@ -372,46 +383,97 @@ class GroundAdminServiceTest {
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
 
-            val result = service.invite(adminId, memberId, "Welcome!")
+            val result = service.invite(actor, memberId, "Welcome!")
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
             verify { messageService.createMessage(any()) }
         }
 
         @Test
-        fun `should return NotFound when admin not found`() {
-            every { adminRepository.findById(AdminId(adminId.value)) } returns null
-
-            val result = service.invite(adminId, memberId, null)
-
-            result.shouldBeInstanceOf<GroundAdminResult.NotFound>()
-        }
-
-        @Test
         fun `should return Conflict when member already ground admin`() {
-            val admin = createTestAdmin()
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
 
-            every { adminRepository.findById(AdminId(adminId.value)) } returns admin
             every { memberRepository.findById(memberId) } returns member
 
-            val result = service.invite(adminId, memberId, null)
+            val result = service.invite(actor, memberId, null)
 
             result.shouldBeInstanceOf<GroundAdminResult.Conflict>()
         }
+    }
+
+    @Nested
+    inner class OutsideArea {
+        private val applicationId = GroundAdminApplicationId.generate()
+
+        @BeforeEach
+        fun refuse() {
+            every { sectorScopeService.mayActIn(actor, sectorId) } returns false
+        }
+
+        private fun givenMember() {
+            // Not a ground admin: a refused caller must not learn that
+            every { memberRepository.findById(memberId) } returns createTestMember()
+        }
+
+        private fun givenApplication(type: ApplicationType) {
+            every { applicationRepository.findById(applicationId) } returns createTestApplication(id = applicationId, type = type)
+        }
+
+        private fun assertRefused(result: GroundAdminResult) {
+            result shouldBe GroundAdminResult.Forbidden("Member is outside your area")
+            verify(exactly = 0) { applicationRepository.save(any()) }
+            verify(exactly = 0) { memberRepository.save(any()) }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
 
         @Test
-        fun `should return Forbidden when member in different sector`() {
-            val otherSectorId = SectorId.generate()
-            val admin = createTestAdmin()
-            val member = createTestMember(sectorId = otherSectorId)
+        fun `should return Forbidden when inviting a member outside the area`() {
+            givenMember()
 
-            every { adminRepository.findById(AdminId(adminId.value)) } returns admin
-            every { memberRepository.findById(memberId) } returns member
+            assertRefused(service.invite(actor, memberId, null))
+        }
 
-            val result = service.invite(adminId, memberId, null)
+        @Test
+        fun `should return Forbidden when revoking an invitation outside the area`() {
+            givenApplication(ApplicationType.INVITATION)
 
-            result.shouldBeInstanceOf<GroundAdminResult.Forbidden>()
+            assertRefused(service.revokeInvitation(actor, memberId, applicationId))
+        }
+
+        @Test
+        fun `should return Forbidden when approving an application outside the area`() {
+            givenApplication(ApplicationType.APPLICATION)
+
+            assertRefused(service.approveApplication(actor, memberId, applicationId))
+        }
+
+        @Test
+        fun `should return Forbidden when declining an application outside the area`() {
+            givenApplication(ApplicationType.APPLICATION)
+
+            assertRefused(service.declineApplication(actor, memberId, applicationId, "reason"))
+        }
+
+        @Test
+        fun `should return Forbidden when revoking a member outside the area`() {
+            givenMember()
+
+            assertRefused(service.revoke(actor, memberId, "reason"))
+        }
+
+        @Test
+        fun `should return Forbidden when updating the status of a member outside the area`() {
+            givenMember()
+
+            assertRefused(service.updateStatus(actor, memberId, GroundAdminStatus.ON_HOLD))
+        }
+
+        @Test
+        fun `should return Forbidden and read no members when listing a sector outside the area`() {
+            val result = service.listGroundAdmins(actor, sectorId)
+
+            result shouldBe GroundAdminResult.Forbidden("Sector is outside your area")
+            verify(exactly = 0) { memberRepository.findBySectorIdAndIsGroundAdmin(any(), any()) }
         }
     }
 
@@ -428,7 +490,7 @@ class GroundAdminServiceTest {
             every { applicationRepository.save(any()) } answers { firstArg() }
             every { memberRepository.save(any()) } answers { firstArg() }
 
-            val result = service.approveApplication(adminId, memberId, applicationId)
+            val result = service.approveApplication(actor, memberId, applicationId)
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
             verify { memberRepository.save(match { it.isGroundAdmin }) }
@@ -441,7 +503,7 @@ class GroundAdminServiceTest {
 
             every { applicationRepository.findById(applicationId) } returns null
 
-            val result = service.approveApplication(adminId, memberId, applicationId)
+            val result = service.approveApplication(actor, memberId, applicationId)
 
             result.shouldBeInstanceOf<GroundAdminResult.NotFound>()
         }
@@ -454,7 +516,7 @@ class GroundAdminServiceTest {
 
             every { applicationRepository.findById(applicationId) } returns application
 
-            val result = service.approveApplication(adminId, memberId, applicationId)
+            val result = service.approveApplication(actor, memberId, applicationId)
 
             result.shouldBeInstanceOf<GroundAdminResult.NotFound>()
         }
@@ -470,7 +532,7 @@ class GroundAdminServiceTest {
             every { applicationRepository.findById(applicationId) } returns application
             every { applicationRepository.save(any()) } answers { firstArg() }
 
-            val result = service.declineApplication(adminId, memberId, applicationId, "Insufficient activity")
+            val result = service.declineApplication(actor, memberId, applicationId, "Insufficient activity")
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
             verify { messageService.createMessage(any()) }
@@ -486,7 +548,7 @@ class GroundAdminServiceTest {
             every { memberRepository.findById(memberId) } returns member
             every { memberRepository.save(any()) } answers { firstArg() }
 
-            val result = service.revoke(adminId, memberId, "Performance issues")
+            val result = service.revoke(actor, memberId, "Performance issues")
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
             verify { memberRepository.save(match { it.groundAdminStatus == GroundAdminStatus.INACTIVE && !it.isCurrentGroundAdmin }) }
@@ -499,7 +561,7 @@ class GroundAdminServiceTest {
 
             every { memberRepository.findById(memberId) } returns member
 
-            val result = service.revoke(adminId, memberId, "reason")
+            val result = service.revoke(actor, memberId, "reason")
 
             result.shouldBeInstanceOf<GroundAdminResult.Conflict>()
         }
@@ -514,7 +576,7 @@ class GroundAdminServiceTest {
             every { memberRepository.findById(memberId) } returns member
             every { memberRepository.save(any()) } answers { firstArg() }
 
-            val result = service.updateStatus(adminId, memberId, GroundAdminStatus.ON_HOLD)
+            val result = service.updateStatus(actor, memberId, GroundAdminStatus.ON_HOLD)
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
             verify { memberRepository.save(match { it.groundAdminStatus == GroundAdminStatus.ON_HOLD }) }
@@ -527,7 +589,7 @@ class GroundAdminServiceTest {
             every { memberRepository.findById(memberId) } returns member
             every { memberRepository.save(any()) } answers { firstArg() }
 
-            val result = service.updateStatus(adminId, memberId, GroundAdminStatus.ACTIVE)
+            val result = service.updateStatus(actor, memberId, GroundAdminStatus.ACTIVE)
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
             verify { memberRepository.save(match { it.groundAdminStatus == GroundAdminStatus.ACTIVE }) }
@@ -535,7 +597,7 @@ class GroundAdminServiceTest {
 
         @Test
         fun `should return ValidationError and not save when status set to INACTIVE`() {
-            val result = service.updateStatus(adminId, memberId, GroundAdminStatus.INACTIVE)
+            val result = service.updateStatus(actor, memberId, GroundAdminStatus.INACTIVE)
 
             result.shouldBeInstanceOf<GroundAdminResult.ValidationError>()
             verify(exactly = 0) { memberRepository.save(any()) }
@@ -547,7 +609,7 @@ class GroundAdminServiceTest {
 
             every { memberRepository.findById(memberId) } returns member
 
-            val result = service.updateStatus(adminId, memberId, GroundAdminStatus.ON_HOLD)
+            val result = service.updateStatus(actor, memberId, GroundAdminStatus.ON_HOLD)
 
             result.shouldBeInstanceOf<GroundAdminResult.Conflict>()
         }
@@ -558,15 +620,17 @@ class GroundAdminServiceTest {
         @Test
         fun `should notify sector admins`() {
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
-            val admin = createTestMember(id = adminId)
+            val messageSlot = slot<MessageEntity>()
 
             every { memberRepository.findById(memberId) } returns member
-            every { memberRepository.findAdminsBySectorId(sectorId) } returns listOf(admin)
+            every { adminRepository.findBySectorId(sectorId) } returns listOf(createTestAdmin())
+            every { messageService.createMessage(capture(messageSlot)) } answers { firstArg() }
 
             val result = service.requestStepDown(memberId, "Personal reasons")
 
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
-            verify { messageService.createMessage(any()) }
+            messageSlot.captured.recipientId shouldBe adminId.value
+            messageSlot.captured.recipientType shouldBe "admin"
         }
 
         @Test
@@ -582,7 +646,83 @@ class GroundAdminServiceTest {
     }
 
     @Nested
+    inner class ApproveStepDown {
+        private fun givenMember(member: Member?) {
+            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.save(any()) } answers { firstArg() }
+        }
+
+        private fun assertEndsRole(status: GroundAdminStatus) {
+            givenMember(createTestMember(isGroundAdmin = true, groundAdminStatus = status))
+
+            val result = service.approveStepDown(actor, memberId, Instant.now())
+
+            result shouldBe GroundAdminResult.Success(mapOf("status" to "inactive"))
+            verify {
+                memberRepository.save(
+                    match { it.isGroundAdmin && it.groundAdminStatus == GroundAdminStatus.INACTIVE && it.groundAdminSince != null },
+                )
+            }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
+
+        @Test
+        fun `should end the role of an active ground admin without a message`() = assertEndsRole(GroundAdminStatus.ACTIVE)
+
+        @Test
+        fun `should end the role of a ground admin on hold`() = assertEndsRole(GroundAdminStatus.ON_HOLD)
+
+        @Test
+        fun `should return NotFound and save nothing when the member does not exist`() {
+            givenMember(null)
+
+            val result = service.approveStepDown(actor, memberId, Instant.now())
+
+            result shouldBe GroundAdminResult.NotFound("Member not found")
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Conflict and save nothing when the role has ended`() {
+            givenMember(createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.INACTIVE))
+
+            val result = service.approveStepDown(actor, memberId, Instant.now())
+
+            result shouldBe GroundAdminResult.Conflict("Member is not a Ground Admin")
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Conflict and save nothing when the request is from an earlier term`() {
+            val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            givenMember(member)
+
+            val result = service.approveStepDown(actor, memberId, requireNotNull(member.groundAdminSince).minusSeconds(1))
+
+            result shouldBe GroundAdminResult.Conflict("Step-down request is from an earlier term")
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return Forbidden and save nothing when the sector is outside the admin's area`() {
+            val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
+            givenMember(member)
+            every { sectorScopeService.mayActIn(actor, member.sectorId) } returns false
+
+            val result = service.approveStepDown(actor, memberId, Instant.now())
+
+            result.shouldBeInstanceOf<GroundAdminResult.Forbidden>()
+            verify(exactly = 0) { memberRepository.save(any()) }
+        }
+    }
+
+    @Nested
     inner class ListGroundAdmins {
+        private fun listed(status: GroundAdminStatus? = null): GroundAdminListResponse =
+            (service.listGroundAdmins(actor, sectorId, status) as GroundAdminResult.Success)
+                .data
+                .shouldBeInstanceOf<GroundAdminListResponse>()
+
         @Test
         fun `should return list of ground admins in sector`() {
             val ga1 = createTestMember(id = MemberId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
@@ -590,7 +730,7 @@ class GroundAdminServiceTest {
 
             every { memberRepository.findBySectorIdAndIsGroundAdmin(sectorId, true) } returns listOf(ga1, ga2)
 
-            val result = service.listGroundAdmins(sectorId)
+            val result = listed()
 
             result.items.size shouldBe 2
             result.total shouldBe 2
@@ -608,7 +748,7 @@ class GroundAdminServiceTest {
                 )
             } returns listOf(ga)
 
-            val result = service.listGroundAdmins(sectorId, GroundAdminStatus.ON_HOLD)
+            val result = listed(GroundAdminStatus.ON_HOLD)
 
             result.items.size shouldBe 1
         }
@@ -621,7 +761,7 @@ class GroundAdminServiceTest {
             every { verificationService.pendingCountsForSector(sectorId) } returns
                 SectorPendingCounts(unassigned = 2, byAssignee = mapOf(ga1.id to 3L))
 
-            val result = service.listGroundAdmins(sectorId)
+            val result = listed()
 
             result.items.map { it.memberId to it.pendingVerifications } shouldBe
                 listOf(ga1.id.toString() to 5, ga2.id.toString() to 2)
@@ -635,7 +775,7 @@ class GroundAdminServiceTest {
             every { verificationService.pendingCountsForSector(sectorId) } returns
                 SectorPendingCounts(unassigned = 2, byAssignee = mapOf(ended.id to 4L))
 
-            val result = service.listGroundAdmins(sectorId)
+            val result = listed()
 
             result.items.map { it.memberId to it.pendingVerifications } shouldBe
                 listOf(active.id.toString() to 2, ended.id.toString() to 0)
@@ -649,7 +789,7 @@ class GroundAdminServiceTest {
             every { verificationService.pendingCountsForSector(sectorId) } returns
                 SectorPendingCounts(unassigned = 1, byAssignee = emptyMap())
 
-            val result = service.listGroundAdmins(sectorId)
+            val result = listed()
 
             result.items.map { it.pendingVerifications } shouldBe listOf(1, 1, 1)
             verify(exactly = 1) { verificationService.pendingCountsForSector(sectorId) }

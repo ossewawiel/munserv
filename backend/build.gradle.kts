@@ -54,6 +54,9 @@ dependencies {
     // Image decoding (WebP reader for ImageIO)
     implementation("com.twelvemonkeys.imageio:imageio-webp:3.12.0")
 
+    // Reads the orientation of an upload, and later the photo facts
+    implementation("com.drewnoakes:metadata-extractor:2.22.0")
+
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test") {
         exclude(group = "org.mockito")

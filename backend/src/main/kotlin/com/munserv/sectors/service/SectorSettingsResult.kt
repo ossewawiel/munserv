@@ -23,6 +23,13 @@ sealed interface SectorSettingsResult {
     ) : SectorSettingsResult
 
     /**
+     * The sector is outside the actor's area.
+     */
+    data class Forbidden(
+        val message: String,
+    ) : SectorSettingsResult
+
+    /**
      * Validation errors occurred.
      */
     data class ValidationError(

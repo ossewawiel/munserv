@@ -1,9 +1,9 @@
 ---
-issue: 380
+issue: 701
 story: FIX380M
 title: "The app opens an issue whose response holds no reporter id"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches: [mobile/lib/shared/models, mobile/lib/features/issues/domain]
 ui: false
@@ -14,15 +14,29 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/lib/features/issues/domain/state_history.dart
+  - mobile/lib/features/issues/domain/state_history.freezed.dart
+  - mobile/lib/features/issues/domain/state_history.g.dart
+  - mobile/lib/shared/models/issue.dart
+  - mobile/lib/shared/models/issue.freezed.dart
+  - mobile/lib/shared/models/issue.g.dart
+  - mobile/test/features/issues/data/issue_api_test.dart
+  - mobile/test/features/issues/data/issue_repository_test.dart
+  - mobile/test/features/issues/domain/paginated_issues_test.dart
+  - mobile/test/features/issues/domain/state_history_test.dart
+  - mobile/test/features/issues/providers/issue_providers_test.dart
+  - mobile/test/goldens/fixtures.dart
+tests_added:
+  - "mobile/test/features/issues/domain/state_history_test.dart: IssueDetail parses a response without reporterId"
+  - "mobile/test/features/issues/data/issue_api_test.dart: getIssueFull parses a response without reporterId"
 ---
 
-# #380 · The app opens an issue whose response holds no reporter id (Mobile)
+# #701 · The app opens an issue whose response holds no reporter id (Mobile)
 
 Read `domain/README.md` and `domain/issue.md` first. This handoff is complete on its own. The evidence is in `379-sector-scope-reporter-and-inbox-investigation.md`; read it only if a step surprises you.
 
-This is the first of two handoffs for #380. It must merge **before** the backend half, FIX380B, stops sending `reporterId` to members. Write `Refs #380` in the PR body, not `Closes`.
+This is the phone half of #380, with its own issue so the factory can pick it up. It must merge **before** the backend half, FIX380B, stops sending `reporterId` to members. Write `Closes #701` and `Refs #380` in the PR body.
 
 ## Outcome
 The issue detail and verify screens work whether or not the backend sends `reporterId`; today a response without it fails to parse and the member sees an error.

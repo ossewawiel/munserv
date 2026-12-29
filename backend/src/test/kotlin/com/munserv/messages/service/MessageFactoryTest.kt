@@ -1,5 +1,6 @@
 package com.munserv.messages.service
 
+import com.munserv.issues.domain.IssueType
 import com.munserv.shared.enums.MessageStatus
 import com.munserv.shared.enums.MessageType
 import io.kotest.matchers.shouldBe
@@ -200,14 +201,14 @@ class MessageFactoryTest {
                 MessageFactory.verifyNewIssue(
                     recipientId = recipientId,
                     issueId = issueId,
-                    issueType = "Pothole",
+                    issueType = IssueType.POTHOLE,
                     issueDescription = "Large pothole on Main St",
                     verificationId = verificationId,
                 )
 
             message.type shouldBe MessageType.VERIFY_NEW_ISSUE
-            message.title shouldBe "Verify Issue: Pothole"
-            message.body shouldContain "Pothole"
+            message.title shouldBe "Verify Issue: pothole"
+            message.body shouldContain "A new pothole has been reported and needs verification."
             message.body shouldContain "Large pothole on Main St"
             message.recipientType shouldBe "member"
             message.senderType shouldBe "system"
@@ -222,13 +223,21 @@ class MessageFactoryTest {
                 MessageFactory.verifyNewIssue(
                     recipientId = recipientId,
                     issueId = issueId,
-                    issueType = "Water Leak",
+                    issueType = IssueType.WATER_LEAK,
                     issueDescription = null,
                     verificationId = verificationId,
                 )
 
-            message.body shouldContain "Water Leak"
-            message.body shouldContain "verification"
+            message.title shouldBe "Verify Issue: water leak"
+            message.body shouldContain "A new water leak has been reported and needs verification."
+        }
+
+        @Test
+        fun `should say issue in the text when a new issue is of type other`() {
+            val message = MessageFactory.verifyNewIssue(recipientId, issueId, IssueType.OTHER, null, verificationId)
+
+            message.title shouldBe "Verify Issue: other"
+            message.body shouldContain "A new issue has been reported and needs verification."
         }
     }
 
@@ -240,17 +249,24 @@ class MessageFactoryTest {
                 MessageFactory.verifyFix(
                     recipientId = recipientId,
                     issueId = issueId,
-                    issueType = "Broken Streetlight",
+                    issueType = IssueType.STREET_LIGHT,
                     verificationId = verificationId,
                 )
 
             message.type shouldBe MessageType.VERIFY_FIX
-            message.title shouldBe "Verify Fix: Broken Streetlight"
-            message.body shouldContain "Broken Streetlight"
-            message.body shouldContain "fixed"
+            message.title shouldBe "Verify Fix: street light"
+            message.body shouldContain "The street light has been marked as fixed."
             message.actionType shouldBe "confirm_verify"
             message.relatedEntityId shouldBe issueId
             message.relatedEntityType shouldBe "issue"
+        }
+
+        @Test
+        fun `should say issue in the text when a fixed issue is of type other`() {
+            val message = MessageFactory.verifyFix(recipientId, issueId, IssueType.OTHER, verificationId)
+
+            message.title shouldBe "Verify Fix: other"
+            message.body shouldContain "The issue has been marked as fixed."
         }
     }
 
@@ -335,6 +351,37 @@ class MessageFactoryTest {
             tasks.size() shouldBe 3
             tasks.forEach { it.asString().shouldNotBeBlank() }
             metadata.get("role").asString() shouldBe "pod_admin"
+        }
+    }
+
+    @Nested
+    inner class AdministratorText {
+        private val suffix = "\n\nMessage from your administrator: The gate code is 1234"
+
+        private fun newIssue(adminMessage: String?) =
+            MessageFactory.verifyNewIssue(recipientId, issueId, IssueType.POTHOLE, "Deep", verificationId, adminMessage)
+
+        private fun fix(adminMessage: String?) =
+            MessageFactory.verifyFix(recipientId, issueId, IssueType.POTHOLE, verificationId, adminMessage)
+
+        @Test
+        fun `should end the new issue body with the text when there is one`() {
+            newIssue("The gate code is 1234").body shouldBe newIssue(null).body + suffix
+        }
+
+        @Test
+        fun `should leave the new issue body unchanged when the text is blank`() {
+            newIssue("  ").body shouldBe newIssue(null).body
+        }
+
+        @Test
+        fun `should end the fix body with the text when there is one`() {
+            fix("The gate code is 1234").body shouldBe fix(null).body + suffix
+        }
+
+        @Test
+        fun `should leave the fix body unchanged when the text is blank`() {
+            fix("  ").body shouldBe fix(null).body
         }
     }
 }

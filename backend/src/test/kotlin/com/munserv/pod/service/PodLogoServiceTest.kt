@@ -40,7 +40,7 @@ class PodLogoServiceTest {
     fun `should return the stored url when the file is valid`() {
         val file = createMockFile()
         every { validation.validate(file) } returns ValidationResult.Valid
-        every { storage.store(file, any()) } returns
+        every { storage.storeLogo(file, any()) } returns
             UploadResult.Success(
                 url = "http://localhost:8080/uploads/logo.png",
                 thumbnailUrl = "http://localhost:8080/uploads/logo-thumb.png",
@@ -50,7 +50,7 @@ class PodLogoServiceTest {
 
         result.shouldBeInstanceOf<PodLogoResult.Success>()
         (result as PodLogoResult.Success).logoUrl shouldBe "http://localhost:8080/uploads/logo.png"
-        verify { storage.store(file, any<PhotoId>()) }
+        verify { storage.storeLogo(file, any<PhotoId>()) }
     }
 
     @Test
@@ -63,14 +63,14 @@ class PodLogoServiceTest {
 
         result.shouldBeInstanceOf<PodLogoResult.ValidationError>()
         (result as PodLogoResult.ValidationError).errors shouldBe listOf("Invalid content type: text/plain")
-        verify(exactly = 0) { storage.store(any(), any()) }
+        verify(exactly = 0) { storage.storeLogo(any(), any()) }
     }
 
     @Test
     fun `should return a storage error when the file cannot be written`() {
         val file = createMockFile()
         every { validation.validate(file) } returns ValidationResult.Valid
-        every { storage.store(file, any()) } returns UploadResult.StorageError("Disk full")
+        every { storage.storeLogo(file, any()) } returns UploadResult.StorageError("Disk full")
 
         val result = service.uploadLogo(file)
 

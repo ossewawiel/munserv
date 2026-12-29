@@ -32,7 +32,7 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 ### Running the App
 
 ```bash
-./gradlew bootRun
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 # Runs on http://localhost:8080
 ```
 
@@ -48,7 +48,7 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 
 | Command | Description |
 |---------|-------------|
-| `./gradlew bootRun` | Start dev server (port 8080) |
+| `SPRING_PROFILES_ACTIVE=local ./gradlew bootRun` | Start dev server (port 8080); without the profile it needs its own `JWT_SECRET` |
 | `./gradlew build` | Build project |
 | `./gradlew test` | Run all tests |
 | `./gradlew check` | Run tests + linting |

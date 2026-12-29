@@ -68,9 +68,7 @@ class QuickActionCard extends StatelessWidget {
               const SizedBox(height: Spacing.sm),
               Text(
                 label,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+                style: theme.textTheme.labelLarge,
                 textAlign: TextAlign.center,
               ),
             ],

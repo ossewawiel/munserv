@@ -41,7 +41,7 @@ class IssueTypeBadge extends StatelessWidget {
             Flexible(
               child: Text(
                 type.displayName,
-                style: theme.textTheme.labelSmall?.copyWith(
+                style: theme.textTheme.bodySmall?.copyWith(
                   color: visuals.color,
                   fontWeight: FontWeight.w600,
                 ),

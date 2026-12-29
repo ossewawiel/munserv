@@ -64,6 +64,35 @@ class AuditService(
     }
 
     /**
+     * Log a change to the pod's AI account by the pod chief.
+     *
+     * @param details What changed; nothing of an AI key may ever be in it
+     */
+    fun logAiAccountChange(
+        action: AuditAction,
+        podChiefEmail: String,
+        podId: PodId,
+        details: Map<String, Any>? = null,
+    ) {
+        val log =
+            AuditLog(
+                id = UUID.randomUUID(),
+                podId = podId,
+                action = action,
+                actorEmail = podChiefEmail,
+                actorType = AuditActorType.POD_CHIEF,
+                targetType = "AI_ACCOUNT",
+                targetId = podId.value,
+                details = details,
+                ipAddress = null,
+                userAgent = null,
+                createdAt = Instant.now(clock),
+            )
+
+        repository.save(log)
+    }
+
+    /**
      * Log Pod Chief creation.
      *
      * @param superUserEmail Email of the super user who created the Pod Chief
@@ -231,6 +260,47 @@ class AuditService(
                 details = null,
                 ipAddress = ipAddress,
                 userAgent = userAgent,
+                createdAt = Instant.now(clock),
+            )
+
+        repository.save(log)
+    }
+
+    /**
+     * Log one change request made under a support grant.
+     *
+     * @param superUserEmail Email of the super user acting under the grant
+     * @param grantId ID of the support access grant being used
+     * @param podId The pod being accessed
+     * @param method HTTP method of the request
+     * @param path Request path, without the query string (it can hold personal data)
+     * @param status HTTP status the request was answered with
+     */
+    fun logSupportAccessActivity(
+        superUserEmail: String,
+        grantId: UUID,
+        podId: PodId,
+        method: String,
+        path: String,
+        status: Int,
+    ) {
+        val log =
+            AuditLog(
+                id = UUID.randomUUID(),
+                podId = podId,
+                action = AuditAction.SUPPORT_ACCESS_ACTIVITY,
+                actorEmail = superUserEmail,
+                actorType = AuditActorType.SUPER_USER,
+                targetType = "SUPPORT_GRANT",
+                targetId = grantId,
+                details =
+                    mapOf(
+                        "method" to method,
+                        "path" to path,
+                        "status" to status,
+                    ),
+                ipAddress = null,
+                userAgent = null,
                 createdAt = Instant.now(clock),
             )
 

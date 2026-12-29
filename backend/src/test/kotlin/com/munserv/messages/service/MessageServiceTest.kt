@@ -8,6 +8,8 @@ import com.munserv.messages.domain.MessageEntity
 import com.munserv.messages.domain.MessageRepository
 import com.munserv.shared.enums.MessageStatus
 import com.munserv.shared.enums.MessageType
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -18,6 +20,9 @@ import io.mockk.verify
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import java.time.Instant
@@ -46,14 +51,16 @@ class MessageServiceTest {
         actionType: String? = "accept_decline",
         type: MessageType = MessageType.GROUND_ADMIN_INVITATION,
         relatedEntityId: UUID? = null,
+        holder: String = recipientType,
+        senderId: UUID? = UUID.randomUUID(),
     ) = MessageEntity(
         id = id,
         type = type,
         title = "Test Title",
         body = "Test Body",
         recipientId = recipientId,
-        recipientType = recipientType,
-        senderId = UUID.randomUUID(),
+        recipientType = holder,
+        senderId = senderId,
         senderType = "admin",
         status = status,
         actionType = actionType,
@@ -351,20 +358,14 @@ class MessageServiceTest {
         @Test
         fun `should accept 'approve' for approve_reject action type`() {
             // Use GA application type (not invitation) which uses approve_reject
-            val message =
-                createTestMessage(
-                    type = MessageType.GROUND_ADMIN_APPLICATION,
-                    actionType = "approve_reject",
-                )
-
-            every { repository.findById(message.id) } returns Optional.of(message)
-            every { repository.save(any()) } answers { firstArg() }
+            val message = givenApplication()
+            every { groundAdminService.approveApplication(any(), any(), any()) } returns GroundAdminResult.Success()
 
             val result =
                 service.performAction(
                     message.id,
                     recipientId,
-                    recipientType,
+                    "admin",
                     MessageActionRequest("approve"),
                 )
 
@@ -621,6 +622,220 @@ class MessageServiceTest {
             result.shouldBeInstanceOf<MessageResult.Success>()
             verify(exactly = 0) { groundAdminService.acceptInvitation(any(), any()) }
             verify(exactly = 0) { groundAdminService.declineInvitation(any(), any(), any()) }
+        }
+
+        private fun givenStepDownRequest(
+            relatedEntityId: UUID? = UUID.randomUUID(),
+            holder: String = "admin",
+        ): MessageEntity {
+            val message =
+                createTestMessage(
+                    type = MessageType.GROUND_ADMIN_STEPDOWN_REQUEST,
+                    actionType = "approve_reject",
+                    relatedEntityId = relatedEntityId,
+                    holder = holder,
+                )
+            every { repository.findById(message.id) } returns Optional.of(message)
+            every { repository.save(any()) } answers { firstArg() }
+            return message
+        }
+
+        @Test
+        fun `should end the role and mark the message when a step-down is approved`() {
+            val memberId = UUID.randomUUID()
+            val message = givenStepDownRequest(memberId)
+            every { groundAdminService.approveStepDown(actor, MemberId(memberId), message.createdAt) } returns
+                GroundAdminResult.Success()
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result.shouldBeInstanceOf<MessageResult.Success>()
+            verify { groundAdminService.approveStepDown(actor, MemberId(memberId), message.createdAt) }
+            verify { repository.save(match { it.status == MessageStatus.ACTIONED }) }
+        }
+
+        @Test
+        fun `should leave the message unsaved when ending the role conflicts`() {
+            val message = givenStepDownRequest()
+            every { groundAdminService.approveStepDown(any(), any(), any()) } returns
+                GroundAdminResult.Conflict("Member is not a Ground Admin")
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result shouldBe MessageResult.Conflict("Member is not a Ground Admin")
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should not end the role when a step-down is rejected`() {
+            val message = givenStepDownRequest()
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("reject"))
+
+            result.shouldBeInstanceOf<MessageResult.Success>()
+            verify(exactly = 0) { groundAdminService.approveStepDown(any(), any(), any()) }
+        }
+
+        @Test
+        fun `should leave the message unsaved when the holder may not end the role`() {
+            val message = givenStepDownRequest()
+            every { groundAdminService.approveStepDown(any(), any(), any()) } returns
+                GroundAdminResult.Forbidden("Member is outside your area")
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result shouldBe MessageResult.Forbidden("Member is outside your area")
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should refuse an approval when the step-down request names no member`() {
+            val message = givenStepDownRequest(relatedEntityId = null)
+
+            val result = service.performAction(message.id, recipientId, "admin", MessageActionRequest("approve"))
+
+            result.shouldBeInstanceOf<MessageResult.ValidationError>()
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should return Forbidden when a member holds a step-down request`() {
+            val message = givenStepDownRequest(holder = recipientType)
+
+            val result = service.performAction(message.id, recipientId, recipientType, MessageActionRequest("approve"))
+
+            result.shouldBeInstanceOf<MessageResult.Forbidden>()
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        private val actor = AdminActor.Administrator(AdminId(recipientId))
+
+        private fun givenApplication(
+            relatedEntityId: UUID? = UUID.randomUUID(),
+            senderId: UUID? = UUID.randomUUID(),
+            holder: String = "admin",
+        ): MessageEntity {
+            val message =
+                createTestMessage(
+                    type = MessageType.GROUND_ADMIN_APPLICATION,
+                    actionType = "approve_reject",
+                    relatedEntityId = relatedEntityId,
+                    senderId = senderId,
+                    holder = holder,
+                )
+            every { repository.findById(message.id) } returns Optional.of(message)
+            every { repository.save(any()) } answers { firstArg() }
+            return message
+        }
+
+        private fun answer(
+            message: MessageEntity,
+            action: String,
+            note: String? = null,
+        ) = service.performAction(message.id, recipientId, message.recipientType, MessageActionRequest(action, note))
+
+        @Test
+        fun `should approve the application and mark the message when an admin approves`() {
+            val applicantId = UUID.randomUUID()
+            val applicationId = UUID.randomUUID()
+            val message = givenApplication(applicationId, applicantId)
+            every { groundAdminService.approveApplication(any(), any(), any()) } returns GroundAdminResult.Success()
+
+            val result = answer(message, "approve")
+
+            result.shouldBeInstanceOf<MessageResult.Success>()
+            verify {
+                groundAdminService.approveApplication(actor, MemberId(applicantId), GroundAdminApplicationId(applicationId))
+            }
+            verify { repository.save(match { it.status == MessageStatus.ACTIONED }) }
+        }
+
+        @Test
+        fun `should decline the application with the note when an admin rejects`() {
+            val applicantId = UUID.randomUUID()
+            val applicationId = UUID.randomUUID()
+            val message = givenApplication(applicationId, applicantId)
+            every { groundAdminService.declineApplication(any(), any(), any(), any()) } returns GroundAdminResult.Success()
+
+            val result = answer(message, "reject", "Too few reports")
+
+            result.shouldBeInstanceOf<MessageResult.Success>()
+            verify {
+                groundAdminService.declineApplication(
+                    actor,
+                    MemberId(applicantId),
+                    GroundAdminApplicationId(applicationId),
+                    "Too few reports",
+                )
+            }
+            verify { repository.save(match { it.status == MessageStatus.ACTIONED }) }
+        }
+
+        @ParameterizedTest
+        @NullSource
+        @ValueSource(strings = ["   "])
+        fun `should refuse a rejection of an application without a reason`(note: String?) {
+            val message = givenApplication()
+
+            val result = answer(message, "reject", note)
+
+            result.shouldBeInstanceOf<MessageResult.ValidationError>()
+            verify(exactly = 0) { groundAdminService.declineApplication(any(), any(), any(), any()) }
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should refuse an answer when the application message names no application`() {
+            val message = givenApplication(relatedEntityId = null)
+
+            val result = answer(message, "approve")
+
+            result.shouldBeInstanceOf<MessageResult.ValidationError>()
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should refuse an answer when the application message names no applicant`() {
+            val message = givenApplication(senderId = null)
+
+            val result = answer(message, "approve")
+
+            result.shouldBeInstanceOf<MessageResult.ValidationError>()
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should leave the message unsaved when the application is already decided`() {
+            val message = givenApplication()
+            every { groundAdminService.approveApplication(any(), any(), any()) } returns
+                GroundAdminResult.Conflict("Cannot approve this application")
+
+            val result = answer(message, "approve")
+
+            result shouldBe MessageResult.Conflict("Cannot approve this application")
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should return Forbidden when the admin's area does not hold the application`() {
+            val message = givenApplication()
+            every { groundAdminService.declineApplication(any(), any(), any(), any()) } returns
+                GroundAdminResult.Forbidden("Member is outside your area")
+
+            val result = answer(message, "reject", "Not mine")
+
+            result shouldBe MessageResult.Forbidden("Member is outside your area")
+            verify(exactly = 0) { repository.save(any()) }
+        }
+
+        @Test
+        fun `should return Forbidden when a member holds an application message`() {
+            val message = givenApplication(holder = recipientType)
+
+            val result = answer(message, "approve")
+
+            result.shouldBeInstanceOf<MessageResult.Forbidden>()
+            verify(exactly = 0) { repository.save(any()) }
         }
     }
 

@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Issue {
 
- String get id; IssueType get type; IssueState get state; GeoPoint get location; String? get address; String? get description; int get heat; List<String> get photoUrls; String get sectorId; String get reporterId; int get reportCount; DateTime get createdAt; DateTime get updatedAt;
+ String get id; IssueType get type; IssueState get state; GeoPoint get location; String? get address; String? get description; int get heat; List<String> get photoUrls; String get sectorId; int get reportCount; DateTime get createdAt; DateTime get updatedAt;
 /// Create a copy of Issue
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $IssueCopyWith<Issue> get copyWith => _$IssueCopyWithImpl<Issue>(this as Issue, 
 @override
 bool operator ==(Object other) {
   final _this = this as Issue;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Issue&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.heat, _this.heat) || other.heat == _this.heat)&&const DeepCollectionEquality().equals(other.photoUrls, _this.photoUrls)&&(identical(other.sectorId, _this.sectorId) || other.sectorId == _this.sectorId)&&(identical(other.reporterId, _this.reporterId) || other.reporterId == _this.reporterId)&&(identical(other.reportCount, _this.reportCount) || other.reportCount == _this.reportCount)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Issue&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.heat, _this.heat) || other.heat == _this.heat)&&const DeepCollectionEquality().equals(other.photoUrls, _this.photoUrls)&&(identical(other.sectorId, _this.sectorId) || other.sectorId == _this.sectorId)&&(identical(other.reportCount, _this.reportCount) || other.reportCount == _this.reportCount)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Issue;
-  return Object.hash(runtimeType,_this.id,_this.type,_this.state,_this.location,_this.address,_this.description,_this.heat,const DeepCollectionEquality().hash(_this.photoUrls),_this.sectorId,_this.reporterId,_this.reportCount,_this.createdAt,_this.updatedAt);
+  return Object.hash(runtimeType,_this.id,_this.type,_this.state,_this.location,_this.address,_this.description,_this.heat,const DeepCollectionEquality().hash(_this.photoUrls),_this.sectorId,_this.reportCount,_this.createdAt,_this.updatedAt);
 }
 
 @override
 String toString() {
   final _this = this as Issue;
-  return 'Issue(id: ${_this.id}, type: ${_this.type}, state: ${_this.state}, location: ${_this.location}, address: ${_this.address}, description: ${_this.description}, heat: ${_this.heat}, photoUrls: ${_this.photoUrls}, sectorId: ${_this.sectorId}, reporterId: ${_this.reporterId}, reportCount: ${_this.reportCount}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
+  return 'Issue(id: ${_this.id}, type: ${_this.type}, state: ${_this.state}, location: ${_this.location}, address: ${_this.address}, description: ${_this.description}, heat: ${_this.heat}, photoUrls: ${_this.photoUrls}, sectorId: ${_this.sectorId}, reportCount: ${_this.reportCount}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $IssueCopyWith<$Res>  {
   factory $IssueCopyWith(Issue value, $Res Function(Issue) _then) = _$IssueCopyWithImpl;
 @useResult
 $Res call({
- String id, IssueType type, IssueState state, GeoPoint location, String? address, String? description, int heat, List<String> photoUrls, String sectorId, String reporterId, int reportCount, DateTime createdAt, DateTime updatedAt
+ String id, IssueType type, IssueState state, GeoPoint location, String? address, String? description, int heat, List<String> photoUrls, String sectorId, int reportCount, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -71,7 +71,7 @@ class _$IssueCopyWithImpl<$Res>
 
 /// Create a copy of Issue
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? state = null,Object? location = null,Object? address = freezed,Object? description = freezed,Object? heat = null,Object? photoUrls = null,Object? sectorId = null,Object? reporterId = null,Object? reportCount = null,Object? createdAt = null,Object? updatedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? state = null,Object? location = null,Object? address = freezed,Object? description = freezed,Object? heat = null,Object? photoUrls = null,Object? sectorId = null,Object? reportCount = null,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(Issue(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -82,7 +82,6 @@ as String?,description: freezed == description ? _self.description : description
 as String?,heat: null == heat ? _self.heat : heat // ignore: cast_nullable_to_non_nullable
 as int,photoUrls: null == photoUrls ? _self.photoUrls : photoUrls // ignore: cast_nullable_to_non_nullable
 as List<String>,sectorId: null == sectorId ? _self.sectorId : sectorId // ignore: cast_nullable_to_non_nullable
-as String,reporterId: null == reporterId ? _self.reporterId : reporterId // ignore: cast_nullable_to_non_nullable
 as String,reportCount: null == reportCount ? _self.reportCount : reportCount // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
@@ -180,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  IssueType type,  IssueState state,  GeoPoint location,  String? address,  String? description,  int heat,  List<String> photoUrls,  String sectorId,  String reporterId,  int reportCount,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  IssueType type,  IssueState state,  GeoPoint location,  String? address,  String? description,  int heat,  List<String> photoUrls,  String sectorId,  int reportCount,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Issue() when $default != null:
-return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_that.description,_that.heat,_that.photoUrls,_that.sectorId,_that.reporterId,_that.reportCount,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_that.description,_that.heat,_that.photoUrls,_that.sectorId,_that.reportCount,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -201,10 +200,10 @@ return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  IssueType type,  IssueState state,  GeoPoint location,  String? address,  String? description,  int heat,  List<String> photoUrls,  String sectorId,  String reporterId,  int reportCount,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  IssueType type,  IssueState state,  GeoPoint location,  String? address,  String? description,  int heat,  List<String> photoUrls,  String sectorId,  int reportCount,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Issue():
-return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_that.description,_that.heat,_that.photoUrls,_that.sectorId,_that.reporterId,_that.reportCount,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_that.description,_that.heat,_that.photoUrls,_that.sectorId,_that.reportCount,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -221,10 +220,10 @@ return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  IssueType type,  IssueState state,  GeoPoint location,  String? address,  String? description,  int heat,  List<String> photoUrls,  String sectorId,  String reporterId,  int reportCount,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  IssueType type,  IssueState state,  GeoPoint location,  String? address,  String? description,  int heat,  List<String> photoUrls,  String sectorId,  int reportCount,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Issue() when $default != null:
-return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_that.description,_that.heat,_that.photoUrls,_that.sectorId,_that.reporterId,_that.reportCount,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_that.description,_that.heat,_that.photoUrls,_that.sectorId,_that.reportCount,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -236,7 +235,7 @@ return $default(_that.id,_that.type,_that.state,_that.location,_that.address,_th
 @JsonSerializable()
 
 class _Issue extends Issue {
-  const _Issue({required this.id, required this.type, required this.state, required this.location, this.address, this.description, required this.heat, required  List<String> photoUrls, required this.sectorId, required this.reporterId, required this.reportCount, required this.createdAt, required this.updatedAt}): _photoUrls = photoUrls,super._();
+  const _Issue({required this.id, required this.type, required this.state, required this.location, this.address, this.description, required this.heat, required  List<String> photoUrls, required this.sectorId, required this.reportCount, required this.createdAt, required this.updatedAt}): _photoUrls = photoUrls,super._();
   factory _Issue.fromJson(Map<String, dynamic> json) => _$IssueFromJson(json);
 
 @override final  String id;
@@ -254,7 +253,6 @@ class _Issue extends Issue {
 }
 
 @override final  String sectorId;
-@override final  String reporterId;
 @override final  int reportCount;
 @override final  DateTime createdAt;
 @override final  DateTime updatedAt;
@@ -272,18 +270,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Issue&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.state, state) || other.state == state)&&(identical(other.location, location) || other.location == location)&&(identical(other.address, address) || other.address == address)&&(identical(other.description, description) || other.description == description)&&(identical(other.heat, heat) || other.heat == heat)&&const DeepCollectionEquality().equals(other.photoUrls, _photoUrls)&&(identical(other.sectorId, sectorId) || other.sectorId == sectorId)&&(identical(other.reporterId, reporterId) || other.reporterId == reporterId)&&(identical(other.reportCount, reportCount) || other.reportCount == reportCount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Issue&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.state, state) || other.state == state)&&(identical(other.location, location) || other.location == location)&&(identical(other.address, address) || other.address == address)&&(identical(other.description, description) || other.description == description)&&(identical(other.heat, heat) || other.heat == heat)&&const DeepCollectionEquality().equals(other.photoUrls, _photoUrls)&&(identical(other.sectorId, sectorId) || other.sectorId == sectorId)&&(identical(other.reportCount, reportCount) || other.reportCount == reportCount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,type,state,location,address,description,heat,const DeepCollectionEquality().hash(_photoUrls),sectorId,reporterId,reportCount,createdAt,updatedAt);
+    return Object.hash(runtimeType,id,type,state,location,address,description,heat,const DeepCollectionEquality().hash(_photoUrls),sectorId,reportCount,createdAt,updatedAt);
 }
 
 @override
 String toString() {
-    return 'Issue(id: $id, type: $type, state: $state, location: $location, address: $address, description: $description, heat: $heat, photoUrls: $photoUrls, sectorId: $sectorId, reporterId: $reporterId, reportCount: $reportCount, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'Issue(id: $id, type: $type, state: $state, location: $location, address: $address, description: $description, heat: $heat, photoUrls: $photoUrls, sectorId: $sectorId, reportCount: $reportCount, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -294,7 +292,7 @@ abstract mixin class _$IssueCopyWith<$Res> implements $IssueCopyWith<$Res> {
   factory _$IssueCopyWith(_Issue value, $Res Function(_Issue) _then) = __$IssueCopyWithImpl;
 @override @useResult
 $Res call({
- String id, IssueType type, IssueState state, GeoPoint location, String? address, String? description, int heat, List<String> photoUrls, String sectorId, String reporterId, int reportCount, DateTime createdAt, DateTime updatedAt
+ String id, IssueType type, IssueState state, GeoPoint location, String? address, String? description, int heat, List<String> photoUrls, String sectorId, int reportCount, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -311,7 +309,7 @@ class __$IssueCopyWithImpl<$Res>
 
 /// Create a copy of Issue
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? state = null,Object? location = null,Object? address = freezed,Object? description = freezed,Object? heat = null,Object? photoUrls = null,Object? sectorId = null,Object? reporterId = null,Object? reportCount = null,Object? createdAt = null,Object? updatedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? state = null,Object? location = null,Object? address = freezed,Object? description = freezed,Object? heat = null,Object? photoUrls = null,Object? sectorId = null,Object? reportCount = null,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_Issue(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -322,7 +320,6 @@ as String?,description: freezed == description ? _self.description : description
 as String?,heat: null == heat ? _self.heat : heat // ignore: cast_nullable_to_non_nullable
 as int,photoUrls: null == photoUrls ? _self._photoUrls : photoUrls // ignore: cast_nullable_to_non_nullable
 as List<String>,sectorId: null == sectorId ? _self.sectorId : sectorId // ignore: cast_nullable_to_non_nullable
-as String,reporterId: null == reporterId ? _self.reporterId : reporterId // ignore: cast_nullable_to_non_nullable
 as String,reportCount: null == reportCount ? _self.reportCount : reportCount // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable

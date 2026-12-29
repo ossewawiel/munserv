@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/models/issue.dart';
 import '../../../../shared/theme/typography.dart';
+import '../../../../shared/utils/formatters.dart';
 import 'heat_indicator.dart';
 import 'issue_state_badge.dart';
 import 'issue_type_icon.dart';
@@ -113,9 +114,7 @@ class IssueCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             issue.type.displayName,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: theme.textTheme.titleSmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -347,6 +346,6 @@ class IssueCard extends StatelessWidget {
     if (diff.inDays < 7) {
       return '${diff.inDays}d ago';
     }
-    return '${date.day}/${date.month}/${date.year}';
+    return formatDate(date);
   }
 }

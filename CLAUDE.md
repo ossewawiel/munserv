@@ -24,7 +24,7 @@ On every platform:
 | What | Command | Where |
 |---|---|---|
 | Dev database | `cd infrastructure/docker && docker compose up -d` | localhost:5435 |
-| Backend | `cd backend && ./gradlew bootRun` | localhost:8080, Swagger at `/swagger-ui.html`; mail needs `SPRING_PROFILES_ACTIVE=local,mailpit` |
+| Backend | `cd backend && SPRING_PROFILES_ACTIVE=local ./gradlew bootRun` | localhost:8080, Swagger at `/swagger-ui.html`; mail needs `SPRING_PROFILES_ACTIVE=local,mailpit` |
 | Web | `cd web && pnpm dev` | localhost:3000, login `admin@ward42.example.com` / `admin123` |
 | Mobile | `cd mobile && flutter run` | the emulator reaches the backend on 10.0.2.2:8080 |
 | More accounts | `python3 scripts/dev-seed.py` | listed in `scripts/console/accounts.yaml` |
@@ -51,7 +51,7 @@ The Operation V1 site (https://claude.ai/artifact/3y9tTBbG7o2a7NLm8MnVut, source
 - Decide technical questions yourself, with a sensible default, and say what you chose.
 
 ## When a person must act
-The factory runs on the Windows PC, in WSL (`README.md`, "Factory tick"). The console, the demo and the phone checks still live on the Linux laptop, which the user reaches through a terminal only: no desktop and no browser on it. Do every step you can yourself. When a step needs the user (sudo, a secret, an interactive login, a judgement), end your message with the exact commands in one fenced `bash` block, in run order, each under a one-line `#` comment. Never point the user at a `localhost` URL or a desktop app on the laptop: give a `curl` command, or a LAN link that `scripts/eyeball-up.sh` prints. Links on github.com and claude.ai are fine. Plan steps, reports and Eyeball blocks follow the same rule.
+The factory runs on the Windows PC, in WSL (`README.md`, "Factory tick"), and only when the user asks for a run: never start one or switch its schedule on yourself. The Linux laptop is out of use since 2026-12-28: never send the user there, and leave nothing waiting for it. The demo runs on the PC, in Ubuntu: `scripts/showcase.py start` (`infrastructure/docs/demo-vpn.md`). The PC has a desktop and a browser, and a session on it runs the checks of a merged story against a throwaway copy of the system: its own database container and Mailpit, `SPRING_PROFILES_ACTIVE=local,mailpit`, removed afterwards. Do every step you can yourself. When a step needs the user (sudo, a secret, an interactive login, a judgement), end your message with the exact commands in one fenced `bash` block, in run order, each under a one-line `#` comment. The user often reads on a phone, so prefer links on github.com and claude.ai. Give a `localhost` link only for something that runs on the PC at that moment, and say so. Plan steps, reports and Eyeball blocks follow the same rule.
 
 ## The factory
 `/factory` runs delivery through the agents in `.claude/agents/`. Each builds, plans or reviews one handoff from `specs/features/<feature>/`. Opus plans, designs, investigates and reviews; Sonnet builds; Haiku keeps the books. A person's judgement goes into the handoff before the build, not into the build.

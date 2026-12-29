@@ -6,6 +6,7 @@ import com.munserv.admin.domain.OnboardingStatus
 import com.munserv.admin.repository.AdminRepository
 import com.munserv.audit.domain.AuditActorType
 import com.munserv.audit.service.AuditService
+import com.munserv.bootstrap.config.BootstrapConfig
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.PodId
 import com.munserv.support.domain.SupportGrant
@@ -84,7 +85,37 @@ class SupportAccessServiceTest {
     @BeforeEach
     fun setUp() {
         clearAllMocks()
-        service = SupportAccessService(supportGrantRepository, adminRepository, auditService, clock)
+        val bootstrapConfig = BootstrapConfig(enabled = true, email = "support@example.com")
+        service = SupportAccessService(supportGrantRepository, adminRepository, auditService, bootstrapConfig, clock)
+    }
+
+    @Nested
+    inner class AuditActivity {
+        @Test
+        fun `should audit activity under the configured super user email`() {
+            val grant =
+                SupportGrant.create(
+                    id = SupportGrantId.generate(),
+                    podId = testPodId,
+                    grantedRole = AdminRole.POD_ADMIN,
+                    purpose = "Investigate duplicate issue reports",
+                    grantedBy = podChiefId,
+                    grantedAt = fixedInstant,
+                )
+
+            service.auditActivity(grant, "DELETE", "/api/v1/issues/1", 204)
+
+            verify {
+                auditService.logSupportAccessActivity(
+                    "support@example.com",
+                    grant.id.value,
+                    testPodId,
+                    "DELETE",
+                    "/api/v1/issues/1",
+                    204,
+                )
+            }
+        }
     }
 
     @Nested

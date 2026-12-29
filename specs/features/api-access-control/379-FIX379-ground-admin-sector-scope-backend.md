@@ -3,7 +3,7 @@ issue: 379
 story: FIX379
 title: "Admins manage ground admins only in their own area"
 platform: backend
-status: pending
+status: completed
 depends_on: [254, 267, FIX379B]
 touches: [backend/src/main/kotlin/com/munserv/groundadmin, specs/contracts/openapi.json, domain/admin-role.md, domain/ground-admin.md]
 ui: false
@@ -14,8 +14,20 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt
+  - backend/src/main/kotlin/com/munserv/groundadmin/api/GroundAdminController.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminEndpointsAccessTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/GroundAdminControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/service/GroundAdminServiceTest.kt
+  - specs/contracts/openapi.json
+  - domain/admin-role.md
+  - domain/ground-admin.md
+tests_added:
+  - "GroundAdminEndpointsAccessTest: should answer 403 and change nothing when a sector role acts on another sector"
+  - "GroundAdminEndpointsAccessTest: should answer 403 and change nothing when a ward role acts outside the ward"
+  - "GroundAdminEndpointsAccessTest: should answer 200 in every sector when the token is a pod role"
+  - "GroundAdminServiceTest.OutsideArea: one refusal per admin action (7)"
 ---
 
 # #379 · Admins manage ground admins only in their own area (Backend)
