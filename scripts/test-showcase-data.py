@@ -147,10 +147,12 @@ class SeedBackend:
 
 
 def run_seed() -> type[SeedBackend]:
+    """The seed as showcase.seed_once() runs it: on the showcase's port, where it saves no AI key."""
     spec = importlib.util.spec_from_file_location("dev_seed", ROOT / "scripts/dev-seed.py")
     seed = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(seed)
-    with mock.patch.object(seed, "Api", SeedBackend), mock.patch.object(sys, "argv", ["dev-seed.py"]), \
+    command = ["dev-seed.py", "--base-url", f"http://localhost:{CONFIG.showcase['backend_port']}"]
+    with mock.patch.object(seed, "Api", SeedBackend), mock.patch.object(sys, "argv", command), \
             contextlib.redirect_stdout(io.StringIO()):
         if seed.main() != 0:
             raise RuntimeError("dev-seed.py did not finish")
