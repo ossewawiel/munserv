@@ -251,6 +251,43 @@
         },
         "type" : "object"
       },
+      "AiAccountResponse" : {
+        "properties" : {
+          "canSaveKey" : {
+            "description" : "False when the server has no AI_KEY_SECRET",
+            "type" : "boolean"
+          },
+          "dailyLimitUsd" : {
+            "description" : "Daily AI limit in US dollars",
+            "example" : 1.0,
+            "type" : "number"
+          },
+          "key" : {
+            "$ref" : "#/components/schemas/AiKeyResponse"
+          }
+        },
+        "type" : "object"
+      },
+      "AiKeyResponse" : {
+        "properties" : {
+          "lastFour" : {
+            "description" : "Last four characters of the key; left out without a key",
+            "example" : "wXyZ",
+            "type" : [ "null", "string" ]
+          },
+          "savedAt" : {
+            "description" : "When the key was saved; left out without a key",
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "state" : {
+            "description" : "Whether there is a key, and whether it can be read",
+            "enum" : [ "none", "ready", "unreadable" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApproveApplicationRequest" : {
         "properties" : {
           "applicationId" : {
@@ -1685,6 +1722,16 @@
         },
         "type" : "object"
       },
+      "SaveAiKeyRequest" : {
+        "properties" : {
+          "key" : {
+            "description" : "API key of the pod's account at the AI provider",
+            "example" : "sk-ant-api03-...",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SectorDashboardStatsResponse" : {
         "description" : "Sector dashboard statistics",
         "properties" : {
@@ -1806,6 +1853,16 @@
               "$ref" : "#/components/schemas/SectorResponse"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SetDailyAiLimitRequest" : {
+        "properties" : {
+          "dailyLimitUsd" : {
+            "description" : "Most the pod spends in a day, in US dollars, 0.10 to 100.00",
+            "example" : 2.5,
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -6152,6 +6209,223 @@
         "tags" : [ "Pod Administrators" ]
       }
     },
+    "/api/v1/pod/ai" : {
+      "get" : {
+        "description" : "The state of the AI key, never the key, and the daily AI limit.",
+        "operationId" : "getAiAccount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "The account"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Read the AI account",
+        "tags" : [ "AI account" ]
+      }
+    },
+    "/api/v1/pod/ai/key" : {
+      "delete" : {
+        "operationId" : "removeAiKey",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "The pod has no key"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Remove the AI key",
+        "tags" : [ "AI account" ]
+      },
+      "put" : {
+        "operationId" : "saveAiKey",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveAiKeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "Key saved"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not an AI key"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The server has no AI_KEY_SECRET (reason secret_missing)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Save or replace the AI key",
+        "tags" : [ "AI account" ]
+      }
+    },
+    "/api/v1/pod/ai/limit" : {
+      "put" : {
+        "operationId" : "setDailyAiLimit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetDailyAiLimitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAccountResponse"
+                }
+              }
+            },
+            "description" : "Limit saved"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Outside 0.10 to 100.00 US dollars"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Set the daily AI limit",
+        "tags" : [ "AI account" ]
+      }
+    },
     "/api/v1/pod/dashboard" : {
       "get" : {
         "description" : "Returns aggregated statistics for the entire pod including issues, members, and administrative units.",
@@ -7140,6 +7414,9 @@
     "bearerAuth" : [ ]
   } ],
   "tags" : [ {
+    "description" : "The pod's own account at the AI provider. Pod chief only.",
+    "name" : "AI account"
+  }, {
     "description" : "Admin dashboard and reporting endpoints. Requires admin role.",
     "name" : "Admin"
   }, {

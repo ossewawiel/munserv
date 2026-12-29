@@ -138,6 +138,27 @@ when the super user logs in under an active grant instead of via bootstrap. See
 | grantedRole | AdminRole | The role carried by the minted token, never super_user |
 | expiresAt | DateTime | The grant's own, server-owned, sliding expiry |
 
+## AiAccount
+
+The pod's own account at the AI provider, pod chief only. See [`domain/ai-helper.md`](../../domain/ai-helper.md).
+
+| Field | Type | Notes |
+|-------|------|-------|
+| key.state | AiKeyState | enum |
+| key.lastFour | string? | Last four characters of the key; absent for `none`. The key itself is never sent |
+| key.savedAt | DateTime? | ISO 8601; absent for `none` |
+| canSaveKey | boolean | False when the server has no `AI_KEY_SECRET` |
+| dailyLimitUsd | decimal | 0.10 to 100.00, whole cents; 1.00 without a choice |
+
+### AiKeyState
+@enum @serialization(snake_case)
+
+| Value | Description |
+|-------|-------------|
+| none | No key is saved |
+| ready | A key is saved and can be read |
+| unreadable | The server secret changed or is gone; save the key again |
+
 ---
 
 ## Enums

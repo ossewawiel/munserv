@@ -64,6 +64,35 @@ class AuditService(
     }
 
     /**
+     * Log a change to the pod's AI account by the pod chief.
+     *
+     * @param details What changed; nothing of an AI key may ever be in it
+     */
+    fun logAiAccountChange(
+        action: AuditAction,
+        podChiefEmail: String,
+        podId: PodId,
+        details: Map<String, Any>? = null,
+    ) {
+        val log =
+            AuditLog(
+                id = UUID.randomUUID(),
+                podId = podId,
+                action = action,
+                actorEmail = podChiefEmail,
+                actorType = AuditActorType.POD_CHIEF,
+                targetType = "AI_ACCOUNT",
+                targetId = podId.value,
+                details = details,
+                ipAddress = null,
+                userAgent = null,
+                createdAt = Instant.now(clock),
+            )
+
+        repository.save(log)
+    }
+
+    /**
      * Log Pod Chief creation.
      *
      * @param superUserEmail Email of the super user who created the Pod Chief
