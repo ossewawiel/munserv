@@ -1351,6 +1351,17 @@
         },
         "type" : "object"
       },
+      "OfferedAiHelpersResponse" : {
+        "description" : "Which AI helpers the app can use now",
+        "properties" : {
+          "reportSuggestion" : {
+            "description" : "Whether a photo can get a suggestion",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "OnboardingChangePasswordRequest" : {
         "description" : "Password change request",
         "properties" : {
@@ -1805,6 +1816,22 @@
             "type" : "string"
           },
           "tokenType" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReportSuggestionResponse" : {
+        "description" : "What a photo seems to show. The member confirms, changes or ignores it",
+        "properties" : {
+          "description" : {
+            "description" : "One or two sentences, at most 200 characters",
+            "example" : "A deep pothole in the left lane.",
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "Issue type",
+            "example" : "pothole",
             "type" : "string"
           }
         },
@@ -3334,6 +3361,38 @@
         "tags" : [ "Admin Management" ]
       }
     },
+    "/api/v1/ai-helpers" : {
+      "get" : {
+        "operationId" : "getAiHelpers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferedAiHelpersResponse"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferedAiHelpersResponse"
+                }
+              }
+            },
+            "description" : "Unauthorized - invalid or missing token"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Which AI helpers are on",
+        "tags" : [ "AI helpers" ]
+      }
+    },
     "/api/v1/auth/admin/login" : {
       "post" : {
         "description" : "Authenticate administrator with email and password. Under an active grant profile.admin.role is the granted role, never super_user, and profile.supportGrant carries the grant (null otherwise). tokens.expiresAt is the token's expiry, supportGrant.expiresAt the grant's sliding expiry. 401 also when the pod is not bootstrap-eligible and has no active grant.",
@@ -4137,6 +4196,88 @@
           "bearerAuth" : [ ]
         } ],
         "summary" : "List my issues",
+        "tags" : [ "Issues" ]
+      }
+    },
+    "/api/v1/issues/suggestion" : {
+      "post" : {
+        "description" : "For members, before the report exists. Nothing of the photo or the answer is kept.",
+        "operationId" : "suggestReport",
+        "parameters" : [ {
+          "description" : "Language of the description",
+          "in" : "query",
+          "name" : "language",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "en", "af", "zu" ],
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "description" : "Photo (JPEG, PNG or WebP, max 5MB)",
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportSuggestionResponse"
+                }
+              }
+            },
+            "description" : "A suggestion"
+          },
+          "204" : {
+            "description" : "No suggestion"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "No image, or another language"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Unauthorized - invalid or missing token"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not a member"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Suggest an issue type and a description from a photo",
         "tags" : [ "Issues" ]
       }
     },
@@ -7610,6 +7751,9 @@
   "tags" : [ {
     "description" : "The pod's own account at the AI provider. Pod chief only.",
     "name" : "AI account"
+  }, {
+    "description" : "What the AI helpers offer",
+    "name" : "AI helpers"
   }, {
     "description" : "Admin dashboard and reporting endpoints. Requires admin role.",
     "name" : "Admin"

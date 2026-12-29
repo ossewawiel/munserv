@@ -3,7 +3,7 @@ issue: 583
 story: B123
 title: "The server suggests an issue type and a description from a photo"
 platform: backend
-status: pending
+status: blocked
 depends_on: [579, 397, 398, 595]
 touches: [backend/src/main/kotlin/com/munserv/ai, backend/src/main/resources/ai, backend/src/main/resources/application.yml, specs/contracts/openapi.json, domain]
 ui: false
@@ -15,8 +15,18 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/ai/suggestion/ReportSuggester.kt
+  - backend/src/main/kotlin/com/munserv/ai/api/ReportSuggestionController.kt
+  - backend/src/main/kotlin/com/munserv/ai/api/AiHelpersController.kt
+  - backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt
+  - backend/src/main/resources/ai/report-suggestion.md
+  - backend/src/main/resources/application.yml
+  - specs/contracts/openapi.json
+  - domain/ai-helper.md
+  - domain/language.yaml
+tests_added:
+  - backend/src/test/kotlin/com/munserv/ai/suggestion/ReportSuggestionTest.kt
 ---
 
 # B123 · The server suggests an issue type and a description from a photo (Backend)

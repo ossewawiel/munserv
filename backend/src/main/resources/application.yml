@@ -92,6 +92,8 @@ munserv:
         timeout: 30s
     # True only for a pod with invented data: it takes the place of the privacy notice
     invented-data-only: ${AI_INVENTED_DATA_ONLY:false}
+    # Report suggestions one member gets in an hour; the daily limit holds beside it
+    suggestions-per-member-per-hour: 10
 
 logging:
   level:
