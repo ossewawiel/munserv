@@ -279,17 +279,14 @@ class _PhotoStepState extends State<_PhotoStep> {
     '.webp',
   ];
 
-  Future<void> _pickAndValidatePhoto(
-    BuildContext context,
-    ImageSource source,
-  ) async {
+  Future<void> _pickAndValidatePhoto(BuildContext context) async {
     // Capture context-dependent values before async gap
     final l10n = S.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     final picker = ImagePicker();
     final image = await picker.pickImage(
-      source: source,
+      source: ImageSource.camera,
       maxWidth: 1920,
       maxHeight: 1920,
       imageQuality: 85,
@@ -372,22 +369,12 @@ class _PhotoStepState extends State<_PhotoStep> {
                   ),
                 ),
                 if (widget.photoPaths.length < 5)
-                  _AddPhotoTile(
-                    onCamera: () =>
-                        _pickAndValidatePhoto(context, ImageSource.camera),
-                    onGallery: () =>
-                        _pickAndValidatePhoto(context, ImageSource.gallery),
-                  ),
+                  _AddPhotoTile(onTap: () => _pickAndValidatePhoto(context)),
               ],
             ),
           ] else ...[
-            // Initial state - large buttons
-            _PhotoPickerButtons(
-              onCamera: () =>
-                  _pickAndValidatePhoto(context, ImageSource.camera),
-              onGallery: () =>
-                  _pickAndValidatePhoto(context, ImageSource.gallery),
-            ),
+            // Initial state - large button
+            _TakePhotoButton(onTap: () => _pickAndValidatePhoto(context)),
           ],
         ],
       ),
@@ -435,17 +422,16 @@ class _PhotoTile extends StatelessWidget {
 }
 
 class _AddPhotoTile extends StatelessWidget {
-  final VoidCallback onCamera;
-  final VoidCallback onGallery;
+  final VoidCallback onTap;
 
-  const _AddPhotoTile({required this.onCamera, required this.onGallery});
+  const _AddPhotoTile({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return GestureDetector(
-      onTap: () => _showOptions(context),
+      onTap: onTap,
       child: Container(
         width: ThumbnailSizes.lg,
         height: ThumbnailSizes.lg,
@@ -457,84 +443,39 @@ class _AddPhotoTile extends StatelessWidget {
       ),
     );
   }
-
-  void _showOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: const Text('Take Photo'),
-              onTap: () {
-                Navigator.pop(context);
-                onCamera();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
-              onTap: () {
-                Navigator.pop(context);
-                onGallery();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
-class _PhotoPickerButtons extends StatelessWidget {
-  final VoidCallback onCamera;
-  final VoidCallback onGallery;
+class _TakePhotoButton extends StatelessWidget {
+  final VoidCallback onTap;
 
-  const _PhotoPickerButtons({required this.onCamera, required this.onGallery});
+  const _TakePhotoButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Column(
-      children: [
-        // Camera button - prominent
-        SizedBox(
-          height: 200,
-          child: Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onCamera,
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.camera_alt,
-                      size: IconSizes.xxl,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: Spacing.md),
-                    Text('Take Photo', style: theme.textTheme.titleMedium),
-                  ],
+    return SizedBox(
+      height: 200,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.camera_alt,
+                  size: IconSizes.xxl,
+                  color: theme.colorScheme.primary,
                 ),
-              ),
+                const SizedBox(height: Spacing.md),
+                Text('Take Photo', style: theme.textTheme.titleMedium),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: Spacing.md),
-        // Gallery button
-        OutlinedButton.icon(
-          onPressed: onGallery,
-          icon: const Icon(Icons.photo_library),
-          label: const Text('Choose from Gallery'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
