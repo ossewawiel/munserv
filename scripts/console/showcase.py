@@ -278,6 +278,9 @@ def backend_command(jar: Path) -> str:
     # In local mode only this machine reaches it; a phone comes in through the tunnel's door.
     address = "" if remote.enabled() else "SERVER_ADDRESS=127.0.0.1 "
     return (f"{address}"
+            # The real AI service, with a key that the owner saves (infrastructure/ai.md). Nobody here is real.
+            """AI_KEY_SECRET="$(sed -n 's/^AI_KEY_SECRET=//p' "$HOME/.config/munserv/ai.env" 2>/dev/null)" """
+            "AI_INVENTED_DATA_ONLY=true "
             'FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" '
             f"CORS_ALLOWED_ORIGIN_PATTERNS={origins} "
             f"MUNSERV_APP_ADMIN_PORTAL_URL=http://{public_host()}:{cfg()['web_port']} "

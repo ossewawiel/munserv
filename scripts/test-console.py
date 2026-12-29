@@ -38,9 +38,21 @@ from console.server import Handler  # noqa: E402
 os.environ.pop("WSL_DISTRO_NAME", None)
 remote.KERNEL_RELEASE_FILE = ROOT / "no-such-file"
 
-_spec = importlib.util.spec_from_file_location("showcase_cli", Path(__file__).resolve().parent / "showcase.py")
-showcase_cli = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(showcase_cli)
+
+def _script(name: str):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_") + "_cli", ROOT / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+showcase_cli = _script("showcase")
+dev_seed = _script("dev-seed")
+# scripts/test-fake-ai.py has no step of its own in CI
+_fake_ai_tests = _script("test-fake-ai")
+FakeAiTests = _fake_ai_tests.FakeAiTests
+FakeAiProcessTests = _fake_ai_tests.FakeAiProcessTests
+SaveAiKeyTests = _fake_ai_tests.SaveAiKeyTests
 
 
 def head_feature_names() -> list[str]:
@@ -1185,6 +1197,56 @@ class PushSetupTests(unittest.TestCase):
                      "munserv-demo-firebase-adminsdk-ab1.json"):
             result = subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT)
             self.assertEqual(result.returncode, 0, path)
+
+
+class AiSetupTests(unittest.TestCase):
+    def backends(self) -> dict[str, str]:
+        return {"development": services.services_config()["backend"]["start"],
+                "showcase": showcase.backend_command(Path("/w/app.jar"))}
+
+    def test_only_the_development_backend_asks_the_fake_service(self) -> None:
+        commands = self.backends()
+        self.assertIn(" AI_BASE_URL=http://localhost:8097 ", commands["development"])
+        self.assertNotIn("AI_BASE_URL", commands["showcase"])
+        for name, command in commands.items():
+            self.assertIn(" AI_INVENTED_DATA_ONLY=true ", command, name)
+
+    def test_both_backends_get_the_secret_from_the_file_and_run_without_it(self) -> None:
+        secret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+        for name, command in self.backends().items():
+            setting = re.search(r'AI_KEY_SECRET="\$\([^)]*\)"', command)
+            self.assertIsNotNone(setting, name)
+            self.assertNotIn(secret, command)
+            with tempfile.TemporaryDirectory() as home:
+                show = [shutil.which("sh"), "-c", f"{setting.group()} env | grep ^AI_KEY_SECRET="]
+                env = {**os.environ, "HOME": home}
+                self.assertEqual(subprocess.run(show, env=env, capture_output=True, text=True).stdout, "AI_KEY_SECRET=\n")
+                file = Path(home) / ".config" / "munserv" / "ai.env"
+                file.parent.mkdir(parents=True)
+                file.write_text(f"AI_KEY_SECRET={secret}\n", encoding="utf-8", newline="\n")
+                self.assertEqual(subprocess.run(show, env=env, capture_output=True, text=True).stdout,
+                                 f"AI_KEY_SECRET={secret}\n")
+
+    def test_the_seed_gives_a_made_up_key_to_the_development_backend_only(self) -> None:
+        self.assertTrue(dev_seed.is_dev_backend("http://localhost:8080"))
+        self.assertFalse(dev_seed.is_dev_backend("http://localhost:8090"))
+        self.assertFalse(dev_seed.is_dev_backend("http://showcase.munserv.internal:8080"))
+
+    def test_the_seed_leaves_a_saved_key_alone(self) -> None:
+        for account, saves in (({"key": {"state": "none"}, "canSaveKey": True}, 1),
+                               ({"key": {"state": "none"}, "canSaveKey": False}, 0),
+                               ({"key": {"state": "ready"}, "canSaveKey": True}, 0),
+                               ({"key": {"state": "refused"}, "canSaveKey": True}, 0)):
+            with self.subTest(account=account), patch("builtins.print"):
+                calls = []
+                api = SimpleNamespace(expect=lambda *a, **_k: calls.append(a[1]) or account)
+                dev_seed.ensure_ai_key(api, "token")
+                self.assertEqual(calls.count("PUT"), saves)
+
+    def test_a_reset_says_that_the_key_is_gone(self) -> None:
+        with patch.object(showcase_reset, "check_people", return_value="12 people, all invented"):
+            steps = dict(showcase_reset.reset_steps(Path("/w"), ShowcaseResetTests.SETTINGS, None))
+            self.assertIn("save-ai-key.py", steps["check the people"]())
 
 
 class LocalFilesTests(unittest.TestCase):
