@@ -23,7 +23,7 @@
 
 | ID | Story | Acceptance Criteria | Status | Issue |
 |----|-------|---------------------|--------|-------|
-| M10 | As an administrator, I get reports with photos taken on the spot, because the app's report page no longer offers the phone's gallery | Without a photo, the report page offers Take Photo and no gallery choice ǀ With one to four photos, a tap on the add tile opens the camera at once, without a menu ǀ The limit of five photos, removing a photo, and the messages for a photo that is too large or of the wrong format work as before | 🔴 Pending | [#400](https://github.com/ossewawiel/munserv/issues/400) |
+| M10 | As an administrator, I get reports with photos taken on the spot, because the app's report page no longer offers the phone's gallery | Without a photo, the report page offers Take Photo and no gallery choice ǀ With one to four photos, a tap on the add tile opens the camera at once, without a menu ǀ The limit of five photos, removing a photo, and the messages for a photo that is too large or of the wrong format work as before | 🟢 Done | [#400](https://github.com/ossewawiel/munserv/issues/400) |
 
 ## Photos That Survive Stories (v1 milestone M2)
 
