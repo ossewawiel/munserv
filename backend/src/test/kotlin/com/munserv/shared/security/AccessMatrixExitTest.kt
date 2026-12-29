@@ -100,9 +100,6 @@ private val OPEN_TO_ADMINISTRATORS =
         "GET /admin/reports/heat" to "its area belongs to milestone M10",
     )
 
-/** Must answer 403 to an administrator of another sector, and does not yet. The exit is not proven while a line stands here. */
-private val WAITS_ON_A_BUG = mapOf("POST /issues/{issueId}/verify" to "#751: answers 404")
-
 /** Who may make a call that the administrator of another sector may not. */
 private enum class Insider { ADMINISTRATOR, POD_CHIEF, REPORTER, GROUND_ADMIN }
 
@@ -468,7 +465,7 @@ class AccessMatrixExitTest {
         operations.map { it.name } shouldContainAll ON_ONE_SECTOR.keys + OPEN_TO_ADMINISTRATORS.keys
 
         assertSoftly {
-            operations.filter { it.name in ON_ONE_SECTOR && it.name !in WAITS_ON_A_BUG }.forEach { operation ->
+            operations.filter { it.name in ON_ONE_SECTOR }.forEach { operation ->
                 val sectorCall = ON_ONE_SECTOR.getValue(operation.name)
                 val rows = rowsOfTheOtherSector()
 
