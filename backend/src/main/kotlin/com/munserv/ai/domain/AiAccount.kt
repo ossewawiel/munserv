@@ -16,6 +16,8 @@ class StoredAiKey(
     val sealed: SealedBytes,
     val lastFour: String,
     val savedAt: Instant,
+    /** When the service refused this key; null again after a test that works. */
+    val refusedAt: Instant? = null,
 )
 
 /** The most a pod spends on AI in a day, in billionths of a US dollar. */

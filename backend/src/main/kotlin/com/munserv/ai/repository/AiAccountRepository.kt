@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.sql.Timestamp
+import java.time.Instant
 
 /** The `ai_accounts` table. It gets the key encrypted only, never as it was typed. */
 @Repository
@@ -71,12 +72,37 @@ class AiAccountRepository(
         )
     }
 
+    /**
+     * Marks or clears the refusal of one key. The nonce is new with each save, so a late answer
+     * about an earlier key changes nothing.
+     */
+    fun setKeyRefused(
+        podId: PodId,
+        key: SealedBytes,
+        refusedAt: Instant?,
+    ) {
+        jdbc.update(
+            "UPDATE ai_accounts SET key_refused_at = :refusedAt WHERE pod_id = :podId AND key_nonce = :nonce",
+            mapOf("podId" to podId.value, "nonce" to key.nonce, "refusedAt" to refusedAt?.let(Timestamp::from)),
+        )
+    }
+
+    /** The limit, with the account locked until the transaction ends; null when the pod has no account. */
+    fun lockDailyLimit(podId: PodId): DailyAiLimit? =
+        jdbc
+            .query(
+                "SELECT daily_limit_nano_usd FROM ai_accounts WHERE pod_id = :podId FOR UPDATE",
+                mapOf("podId" to podId.value),
+            ) { row, _ -> DailyAiLimit(row.getLong("daily_limit_nano_usd")) }
+            .firstOrNull()
+
     private fun keyOf(row: ResultSet): StoredAiKey? {
         val ciphertext = row.getBytes("key_ciphertext") ?: return null
         return StoredAiKey(
             sealed = SealedBytes(ciphertext, row.getBytes("key_nonce")),
             lastFour = row.getString("key_last_four"),
             savedAt = row.getTimestamp("key_saved_at").toInstant(),
+            refusedAt = row.getTimestamp("key_refused_at")?.toInstant(),
         )
     }
 }

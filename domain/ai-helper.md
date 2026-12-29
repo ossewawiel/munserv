@@ -28,7 +28,12 @@ All in the backend package `com.munserv.ai`. Stories B118 to B124 add their name
 - `AiQuestion` and `AiReply`: one question and what came of it. `AiUsage`: the tokens a call is billed for.
 - `AiAccount`: the pod's AI account, changed through `AiAccountService`. `DailyAiLimit`: the daily AI limit. Table `ai_accounts`.
 - `AiKeyState`: `none`, `ready` or `unreadable` (the server secret changed or is gone, so the key must be saved again).
-- `AI_KEY_SECRET`: the server setting that encrypts the AI keys. See `infrastructure/ai.md`.
+- `AiCalls`: the one door to `AiAdvisor`. It holds every call to the daily AI limit. Table `ai_calls`, which names no member, issue or photo.
+- `AiHelper`: `photo_check`, `report_suggestion`, `duplicate_hint`, and `key_test` for the pod chief's test of the key.
+- `AiHelpersState`: on, paused or off, with an `AiOffReason`: `no_key`, `key_unreadable`, `privacy_notice`, `key_refused` or `limit_reached`.
+- `AiKeyTestResult`: `works`, `no_key`, `key_unreadable`, `refused`, `no_credit`, `limit_reached` or `unreachable`.
+- `AiCallResult`: what came of a call: `answer`, `no_answer`, `key_refused`, `no_credit`, `busy` or `failed`.
+- `AI_KEY_SECRET`: the server setting that encrypts the AI keys. `AI_INVENTED_DATA_ONLY`: the server setting of a pod without real residents. See `infrastructure/ai.md`.
 
 ## Invariants
 - An AI helper only advises. It never rejects a report, hides a photo, merges issues, or changes a state or heat.
