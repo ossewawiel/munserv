@@ -11,6 +11,7 @@ import com.munserv.ai.domain.AiOffReason
 import com.munserv.ai.domain.AiQuestion
 import com.munserv.ai.domain.AiReply
 import com.munserv.ai.domain.AiUsage
+import com.munserv.ai.domain.CallOverLimit
 import com.munserv.ai.domain.SealedBytes
 import com.munserv.ai.repository.AiAccountRepository
 import com.munserv.ai.repository.AiCallRepository
@@ -139,7 +140,10 @@ class AiCalls(
         return Sent.Replied(reply)
     }
 
-    /** Null when the limit has no room. The lock on the account makes calls take their turn here. */
+    /**
+     * Null when the limit has no room. The lock on the account makes calls take their turn here.
+     * A test of the key asks for little, so one that does not fit says nothing about the helpers.
+     */
     private fun setAside(
         podId: PodId,
         helper: AiHelper,
@@ -150,6 +154,7 @@ class AiCalls(
             val limit = accounts.lockDailyLimit(podId)
             val day = helpersState.today(podId)
             if (limit == null || ledger.spentNanoUsd(podId, day) + highestNanoUsd > limit.nanoUsd) {
+                if (helper != AiHelper.KEY_TEST) accounts.saveOverLimit(podId, CallOverLimit(day, highestNanoUsd))
                 null
             } else {
                 ledger.setAside(podId, helper, model, day, highestNanoUsd)

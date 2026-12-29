@@ -332,7 +332,7 @@ concepts:
       typescript: []
       dart: []
     values:
-      ai_key_state: [none, ready, unreadable]
+      ai_key_state: [none, ready, unreadable, refused]
       ai_helper: [photo_check, report_suggestion, duplicate_hint, key_test]
       ai_off_reason: [no_key, key_unreadable, privacy_notice, key_refused, limit_reached]
       ai_key_test_result: [works, no_key, key_unreadable, refused, no_credit, limit_reached, unreachable]

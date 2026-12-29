@@ -154,10 +154,10 @@ class ClaudeAdvisorTest {
     }
 
     @Test
-    fun `should give Failed that may cost when the answer cannot be read`() {
+    fun `should give NoAnswer with its usage when the answer is empty`() {
         fake.answerWith(FakeResponse(stopReason = "end_turn", answer = ""))
 
-        advisor.ask(key, question(HAIKU)) shouldBe AiReply.Failed(mayCost = true)
+        advisor.ask(key, question(HAIKU)) shouldBe AiReply.NoAnswer(AiUsage(1200, 34))
     }
 
     @Test

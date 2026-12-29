@@ -303,8 +303,8 @@
             "type" : [ "null", "string" ]
           },
           "state" : {
-            "description" : "Whether there is a key, and whether it can be read",
-            "enum" : [ "none", "ready", "unreadable" ],
+            "description" : "Whether there is a key, whether it can be read, and whether the AI service refused it",
+            "enum" : [ "none", "ready", "unreadable", "refused" ],
             "type" : "string"
           }
         },

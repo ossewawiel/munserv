@@ -19,6 +19,11 @@ CREATE TABLE ai_calls (
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- The last call of a helper that did not fit under the daily limit: its day in the pod's time zone, and its highest cost
+ALTER TABLE ai_accounts
+    ADD COLUMN limit_refused_day      DATE,
+    ADD COLUMN limit_refused_nano_usd BIGINT;
+
 CREATE INDEX idx_ai_calls_pod_day ON ai_calls (pod_id, day);
 
 CREATE TRIGGER update_ai_calls_updated_at
@@ -27,4 +32,5 @@ CREATE TRIGGER update_ai_calls_updated_at
     EXECUTE FUNCTION update_updated_at_column();
 
 -- DOWN (rollback)
+-- ALTER TABLE ai_accounts DROP COLUMN limit_refused_day, DROP COLUMN limit_refused_nano_usd;
 -- DROP TABLE ai_calls;

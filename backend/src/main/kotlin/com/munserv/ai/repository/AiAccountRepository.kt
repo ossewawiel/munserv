@@ -1,6 +1,7 @@
 package com.munserv.ai.repository
 
 import com.munserv.ai.domain.AiAccount
+import com.munserv.ai.domain.CallOverLimit
 import com.munserv.ai.domain.DailyAiLimit
 import com.munserv.ai.domain.SealedBytes
 import com.munserv.ai.domain.StoredAiKey
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
+import java.time.LocalDate
 
 /** The `ai_accounts` table. It gets the key encrypted only, never as it was typed. */
 @Repository
@@ -20,7 +22,7 @@ class AiAccountRepository(
     fun find(podId: PodId): AiAccount =
         jdbc
             .query("SELECT * FROM ai_accounts WHERE pod_id = :podId", mapOf("podId" to podId.value)) { row, _ ->
-                AiAccount(podId, keyOf(row), DailyAiLimit(row.getLong("daily_limit_nano_usd")))
+                AiAccount(podId, keyOf(row), DailyAiLimit(row.getLong("daily_limit_nano_usd")), overLimitOf(row))
             }.firstOrNull() ?: AiAccount(podId, null, DailyAiLimit.DEFAULT)
 
     fun saveKey(
@@ -87,6 +89,17 @@ class AiAccountRepository(
         )
     }
 
+    /** Keeps the call that did not fit, in place of an earlier one. */
+    fun saveOverLimit(
+        podId: PodId,
+        call: CallOverLimit,
+    ) {
+        jdbc.update(
+            "UPDATE ai_accounts SET limit_refused_day = :day, limit_refused_nano_usd = :highest WHERE pod_id = :podId",
+            mapOf("podId" to podId.value, "day" to call.day, "highest" to call.highestNanoUsd),
+        )
+    }
+
     /** The limit, with the account locked until the transaction ends; null when the pod has no account. */
     fun lockDailyLimit(podId: PodId): DailyAiLimit? =
         jdbc
@@ -95,6 +108,11 @@ class AiAccountRepository(
                 mapOf("podId" to podId.value),
             ) { row, _ -> DailyAiLimit(row.getLong("daily_limit_nano_usd")) }
             .firstOrNull()
+
+    private fun overLimitOf(row: ResultSet): CallOverLimit? {
+        val day = row.getObject("limit_refused_day", LocalDate::class.java) ?: return null
+        return CallOverLimit(day, row.getLong("limit_refused_nano_usd"))
+    }
 
     private fun keyOf(row: ResultSet): StoredAiKey? {
         val ciphertext = row.getBytes("key_ciphertext") ?: return null

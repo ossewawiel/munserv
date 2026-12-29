@@ -18,6 +18,7 @@ created_at: "2026-12-25"
 files_changed:
   - backend/src/main/kotlin/com/munserv/ai/api/AiAccountController.kt
   - backend/src/main/kotlin/com/munserv/ai/api/AiAccountDtos.kt
+  - backend/src/main/kotlin/com/munserv/ai/claude/ClaudeAdvisor.kt
   - backend/src/main/kotlin/com/munserv/ai/config/AiProperties.kt
   - backend/src/main/kotlin/com/munserv/ai/domain/AiAccount.kt
   - backend/src/main/kotlin/com/munserv/ai/domain/AiCall.kt
@@ -32,6 +33,7 @@ files_changed:
   - backend/src/main/kotlin/com/munserv/pod/service/PodService.kt
   - backend/src/main/resources/application.yml
   - backend/src/main/resources/db/migration/V045__create_ai_calls.sql
+  - backend/src/test/kotlin/com/munserv/ai/api/AiAccountTest.kt
   - backend/src/test/kotlin/com/munserv/ai/claude/ClaudeAdvisorTest.kt
   - specs/contracts/openapi.json
   - specs/contracts/types.md

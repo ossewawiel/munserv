@@ -6,6 +6,7 @@ import com.munserv.ai.FakeResponse
 import com.munserv.ai.config.AiProperties
 import com.munserv.ai.domain.AiAdvisor
 import com.munserv.ai.domain.AiHelper
+import com.munserv.ai.domain.AiKeyState
 import com.munserv.ai.domain.AiKeyTestResult
 import com.munserv.ai.domain.AiOffReason
 import com.munserv.ai.domain.AiQuestion
@@ -150,6 +151,8 @@ class AiCallsTest {
 
     private fun ask(calls: AiCalls = calls()) = calls.ask(AiHelper.PHOTO_CHECK, question)
 
+    private fun keyState() = stateReader().keyState(accounts.find(POD))
+
     private fun setLimit(nanoUsd: Long) {
         jdbc.update("UPDATE ai_accounts SET daily_limit_nano_usd = ?", nanoUsd)
     }
@@ -272,11 +275,42 @@ class AiCallsTest {
     }
 
     @Test
+    fun `should say limit_reached while a call does not fit, though the spend is below the limit`() {
+        val highest = price.highestCostNanoUsd(question)
+        val nextDay = noon.plus(Duration.ofDays(1))
+        // Room for the first call, and after it no longer for a second
+        setLimit(highest)
+        ask().shouldBeInstanceOf<AiOutcome.Answer>()
+        stateReader().stateOf(POD) shouldBe AiHelpersState.On
+
+        ask() shouldBe AiOutcome.NotAsked(AiOffReason.LIMIT_REACHED)
+
+        stateReader().spentTodayNanoUsd(POD) shouldBe 137_000L
+        stateReader().stateOf(POD) shouldBe AiHelpersState.Paused(AiOffReason.LIMIT_REACHED)
+        stateReader(at = nextDay).stateOf(POD) shouldBe AiHelpersState.On
+        setLimit(highest + 137_000)
+        stateReader().stateOf(POD) shouldBe AiHelpersState.On
+        ask().shouldBeInstanceOf<AiOutcome.Answer>()
+        fake.requests shouldHaveSize 2
+    }
+
+    @Test
+    fun `should leave the helpers on when only a test of the key does not fit`() {
+        setLimit(1)
+
+        calls().testKey(POD) shouldBe AiKeyTestResult.LIMIT_REACHED
+
+        stateReader().stateOf(POD) shouldBe AiHelpersState.On
+        fake.requests.shouldBeEmpty()
+    }
+
+    @Test
     fun `should say what a test of the key found and write an audit row for each`() {
         val cases =
             mapOf(
                 FakeResponse() to "works",
                 FakeResponse(stopReason = "max_tokens") to "works",
+                FakeResponse(answer = "") to "works",
                 FakeResponse(status = 401) to "refused",
                 FakeResponse(status = 402) to "no_credit",
                 FakeResponse(status = 529) to "unreachable",
@@ -304,6 +338,7 @@ class AiCallsTest {
         ask() shouldBe AiOutcome.NotAsked(AiOffReason.KEY_REFUSED)
         costs() shouldBe listOf(0L)
         stateReader().stateOf(POD) shouldBe AiHelpersState.Paused(AiOffReason.KEY_REFUSED)
+        keyState() shouldBe AiKeyState.REFUSED
         fake.reset()
         refusedWith(AiOffReason.KEY_REFUSED)
 
@@ -314,6 +349,7 @@ class AiCallsTest {
         fake.answerWith(FakeResponse())
         calls(invented = false).testKey(POD) shouldBe AiKeyTestResult.WORKS
         stateReader().stateOf(POD) shouldBe AiHelpersState.On
+        keyState() shouldBe AiKeyState.READY
 
         fake.answerWith(FakeResponse(status = 403))
         ask()

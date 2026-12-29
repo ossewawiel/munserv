@@ -59,7 +59,7 @@ data class SetDailyAiLimitRequest(
 )
 
 data class AiKeyResponse(
-    @field:Schema(description = "Whether there is a key, and whether it can be read")
+    @field:Schema(description = "Whether there is a key, whether it can be read, and whether the AI service refused it")
     val state: AiKeyState,
     @field:Schema(description = "Last four characters of the key; left out without a key", example = "wXyZ")
     val lastFour: String?,

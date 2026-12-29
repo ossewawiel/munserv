@@ -57,16 +57,17 @@ class AiHelpersStateReader(
 ) {
     fun stateOf(podId: PodId): AiHelpersState {
         val account = accounts.find(podId)
+        val today = today(podId)
         val holding =
             listOfNotNull(
                 when (keyState(account)) {
                     AiKeyState.NONE -> AiOffReason.NO_KEY
                     AiKeyState.UNREADABLE -> AiOffReason.KEY_UNREADABLE
+                    AiKeyState.REFUSED -> AiOffReason.KEY_REFUSED
                     AiKeyState.READY -> null
                 },
                 AiOffReason.PRIVACY_NOTICE.takeUnless { properties.inventedDataOnly || noticeNamesProvider() },
-                AiOffReason.KEY_REFUSED.takeIf { account.key?.refusedAt != null },
-                AiOffReason.LIMIT_REACHED.takeIf { spentTodayNanoUsd(podId) >= account.dailyLimit.nanoUsd },
+                AiOffReason.LIMIT_REACHED.takeIf { account.limitReached(ledger.spentNanoUsd(podId, today), today) },
             )
         return AiHelpersState.of(holding.toSet())
     }
@@ -74,7 +75,7 @@ class AiHelpersStateReader(
     fun keyState(account: AiAccount): AiKeyState {
         val key = account.key ?: return AiKeyState.NONE
         return when (cipher.decrypt(key.sealed, account.podId)) {
-            is DecryptResult.Decrypted -> AiKeyState.READY
+            is DecryptResult.Decrypted -> if (key.refusedAt == null) AiKeyState.READY else AiKeyState.REFUSED
             is DecryptResult.NoSecret, is DecryptResult.Unreadable -> AiKeyState.UNREADABLE
         }
     }

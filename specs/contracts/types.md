@@ -163,6 +163,7 @@ The pod's own account at the AI provider, pod chief only. See [`domain/ai-helper
 | none | No key is saved |
 | ready | A key is saved and can be read |
 | unreadable | The server secret changed or is gone; save the key again |
+| refused | The AI service refused the key; ends when a test works or a key is saved |
 
 ### AiAccount spend and helpers
 
@@ -183,7 +184,7 @@ Where several hold, the first in this order is told.
 | key_unreadable | The saved key cannot be read |
 | privacy_notice | The privacy notice does not name Anthropic in every language |
 | key_refused | The AI service refused the key |
-| limit_reached | The daily AI limit is used up |
+| limit_reached | The daily AI limit has no room for the next call |
 
 ### AiKeyTestResult
 @enum @serialization(snake_case)

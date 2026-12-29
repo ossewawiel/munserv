@@ -19,7 +19,7 @@ Each pod uses its own account at the AI provider. The pod chief manages it in Po
 
 The helpers are **on** when the pod has a working AI key and its [privacy notice](privacy-notice.md) names the AI provider in every language. A pod with invented data only, such as the demo, has a server setting that takes the place of the second condition. There is no other switch: removing the key turns them off.
 
-They are **paused** while the daily AI limit is used up or the provider refuses the key. Nothing new shows then. A photo check or a duplicate hint for a photo that arrives in a pause waits for at most 48 hours; a report suggestion does not wait.
+They are **paused** while the daily AI limit has no room for the next call, or while the provider refuses the key. Nothing new shows then. A photo check or a duplicate hint for a photo that arrives in a pause waits for at most 48 hours; a report suggestion does not wait.
 
 ## Code names
 All in the backend package `com.munserv.ai`. Stories B118 to B124 add their names here and in `language.yaml`.
@@ -27,7 +27,7 @@ All in the backend package `com.munserv.ai`. Stories B118 to B124 add their name
 - `AiKey`: the AI key. `AiPicture`: the small copy of a photo that is sent.
 - `AiQuestion` and `AiReply`: one question and what came of it. `AiUsage`: the tokens a call is billed for.
 - `AiAccount`: the pod's AI account, changed through `AiAccountService`. `DailyAiLimit`: the daily AI limit. Table `ai_accounts`.
-- `AiKeyState`: `none`, `ready` or `unreadable` (the server secret changed or is gone, so the key must be saved again).
+- `AiKeyState`: `none`, `ready`, `unreadable` (the server secret changed or is gone, so the key must be saved again) or `refused` (by the provider, until a test works or a key is saved).
 - `AiCalls`: the one door to `AiAdvisor`. It holds every call to the daily AI limit. Table `ai_calls`, which names no member, issue or photo.
 - `AiHelper`: `photo_check`, `report_suggestion`, `duplicate_hint`, and `key_test` for the pod chief's test of the key.
 - `AiHelpersState`: on, paused or off, with an `AiOffReason`: `no_key`, `key_unreadable`, `privacy_notice`, `key_refused` or `limit_reached`.

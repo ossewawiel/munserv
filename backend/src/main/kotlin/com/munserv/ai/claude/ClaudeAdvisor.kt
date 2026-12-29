@@ -152,7 +152,7 @@ class ClaudeAdvisor(
         val usage = AiUsage(message.usage.inputTokens, message.usage.outputTokens)
         if (message.stopReason != END_TURN) return AiReply.NoAnswer(usage)
         val json = message.content.firstNotNullOfOrNull { it.text }
-        return if (json.isNullOrBlank()) AiReply.Failed(mayCost = true) else AiReply.Answer(json, usage)
+        return if (json.isNullOrBlank()) AiReply.NoAnswer(usage) else AiReply.Answer(json, usage)
     }
 
     private fun refusalOf(status: Int): AiReply =
