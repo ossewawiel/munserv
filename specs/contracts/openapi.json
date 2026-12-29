@@ -1486,9 +1486,45 @@
         },
         "type" : "object"
       },
+      "PhotoCheckResponse" : {
+        "description" : "Time and place of a photo compared with the report",
+        "properties" : {
+          "distanceMeters" : {
+            "description" : "Metres from the issue; left out when the place is unknown",
+            "example" : 42,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "minutesBeforeUpload" : {
+            "description" : "Minutes before the upload, negative after it; left out when the time is unknown",
+            "example" : 2880,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "place" : {
+            "description" : "Place result: matches within 250 m of the issue",
+            "enum" : [ "matches", "differs", "unknown" ],
+            "type" : "string"
+          },
+          "time" : {
+            "description" : "Time result: matches from 24 hours before the upload to 10 minutes after it",
+            "enum" : [ "matches", "differs", "unknown" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PhotoResponse" : {
         "description" : "Photo metadata",
         "properties" : {
+          "check" : {
+            "description" : "The photo check. Administrators only; left out for members",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/PhotoCheckResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "createdAt" : {
             "description" : "Upload timestamp",
             "example" : "2025-01-15T10:30:00Z",

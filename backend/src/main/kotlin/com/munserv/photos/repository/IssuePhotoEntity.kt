@@ -2,11 +2,17 @@ package com.munserv.photos.repository
 
 import com.munserv.issues.domain.IssueId
 import com.munserv.photos.domain.IssuePhoto
+import com.munserv.photos.domain.PhotoFacts
 import com.munserv.photos.domain.PhotoId
+import com.munserv.shared.types.GeoPoint
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import org.locationtech.jts.geom.Coordinate
+import org.locationtech.jts.geom.GeometryFactory
+import org.locationtech.jts.geom.Point
+import org.locationtech.jts.geom.PrecisionModel
 import java.time.Instant
 import java.util.UUID
 
@@ -29,6 +35,10 @@ class IssuePhotoEntity(
     val sortOrder: Int,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant,
+    @Column(name = "taken_at")
+    val takenAt: Instant? = null,
+    @Column(name = "taken_location", columnDefinition = "geography(Point,4326)")
+    val takenLocation: Point? = null,
 ) {
     /**
      * Convert JPA entity to domain model.
@@ -41,9 +51,16 @@ class IssuePhotoEntity(
             thumbnailUrl = thumbnailUrl,
             sortOrder = sortOrder,
             createdAt = createdAt,
+            facts =
+                PhotoFacts(
+                    takenAt = takenAt,
+                    takenLocation = takenLocation?.let { GeoPoint(latitude = it.y, longitude = it.x) },
+                ),
         )
 
     companion object {
+        private val geometryFactory = GeometryFactory(PrecisionModel(), 4326)
+
         /**
          * Convert domain model to JPA entity.
          */
@@ -55,6 +72,11 @@ class IssuePhotoEntity(
                 thumbnailUrl = photo.thumbnailUrl,
                 sortOrder = photo.sortOrder,
                 createdAt = photo.createdAt,
+                takenAt = photo.facts.takenAt,
+                takenLocation =
+                    photo.facts.takenLocation?.let {
+                        geometryFactory.createPoint(Coordinate(it.longitude, it.latitude))
+                    },
             )
     }
 }

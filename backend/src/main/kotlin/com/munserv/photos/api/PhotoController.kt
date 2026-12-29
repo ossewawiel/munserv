@@ -1,7 +1,10 @@
 package com.munserv.photos.api
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.munserv.issues.domain.IssueId
 import com.munserv.photos.domain.IssuePhoto
+import com.munserv.photos.domain.PhotoCheck
+import com.munserv.photos.domain.PhotoCheckResult
 import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.service.IssuePhotoService
 import com.munserv.photos.service.PhotoActor
@@ -51,19 +54,42 @@ data class PhotoResponse(
     val sortOrder: Int,
     @field:Schema(description = "Upload timestamp", example = "2025-01-15T10:30:00Z")
     val createdAt: String,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    @field:Schema(description = "The photo check. Administrators only; left out for members")
+    val check: PhotoCheckResponse? = null,
 )
 
 /**
- * Convert domain to response.
+ * Response DTO for the time and place part of the photo check. It never holds the place itself.
  */
-fun IssuePhoto.toResponse() =
+@Schema(description = "Time and place of a photo compared with the report")
+data class PhotoCheckResponse(
+    @field:Schema(description = "Place result: matches within 250 m of the issue")
+    val place: PhotoCheckResult,
+    @field:Schema(description = "Time result: matches from 24 hours before the upload to 10 minutes after it")
+    val time: PhotoCheckResult,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    @field:Schema(description = "Metres from the issue; left out when the place is unknown", example = "42")
+    val distanceMeters: Int?,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    @field:Schema(description = "Minutes before the upload, negative after it; left out when the time is unknown", example = "2880")
+    val minutesBeforeUpload: Long?,
+)
+
+/**
+ * Convert domain to response. The check is left out unless the caller passes it.
+ */
+fun IssuePhoto.toResponse(check: PhotoCheck? = null) =
     PhotoResponse(
         id = id.value.toString(),
         url = url,
         thumbnailUrl = thumbnailUrl,
         sortOrder = sortOrder,
         createdAt = createdAt.toString(),
+        check = check?.toResponse(),
     )
+
+private fun PhotoCheck.toResponse() = PhotoCheckResponse(place, time, distanceMeters, minutesBeforeUpload)
 
 /**
  * REST controller for photo endpoints.
@@ -177,10 +203,16 @@ class PhotoController(
     fun getPhotosForIssue(
         @Parameter(description = "Issue UUID", required = true, example = "550e8400-e29b-41d4-a716-446655440001")
         @PathVariable issueId: String,
+        @Parameter(hidden = true) authentication: Authentication?,
     ): ResponseEntity<List<PhotoResponse>> {
         val issueIdValue = IssueId(UUID.fromString(issueId))
-        val photos = photoService.getPhotosForIssue(issueIdValue)
-        return ResponseEntity.ok(photos.map { it.toResponse() })
+        val photos =
+            if (authentication.isAdmin()) {
+                photoService.getPhotosWithChecks(issueIdValue).map { (photo, check) -> photo.toResponse(check) }
+            } else {
+                photoService.getPhotosForIssue(issueIdValue).map { it.toResponse() }
+            }
+        return ResponseEntity.ok(photos)
     }
 
     /**

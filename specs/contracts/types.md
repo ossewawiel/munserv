@@ -74,7 +74,12 @@
 |-------|------|-------|
 | id | PhotoId | UUID |
 | url | string | Storage URL |
-| thumbnail | string | Thumbnail URL |
+| thumbnailUrl | string | Thumbnail URL |
+| sortOrder | int | Display order |
+| createdAt | DateTime | ISO 8601 upload time |
+| check | PhotoCheck | optional; only when an administrator or a support grant lists the photos |
+
+`PhotoCheck`: `place` and `time` are `photo_check_result` (`matches`, `differs`, `unknown`); `distanceMeters` (int, left out when the place is unknown); `minutesBeforeUpload` (int, left out when the time is unknown, negative when taken after the upload). The place a photo was taken is never sent.
 
 ## Message
 

@@ -14,4 +14,5 @@ data class IssuePhoto(
     val thumbnailUrl: String,
     val sortOrder: Int,
     val createdAt: Instant,
+    val facts: PhotoFacts = PhotoFacts.NONE,
 )

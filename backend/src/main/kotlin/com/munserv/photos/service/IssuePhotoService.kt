@@ -5,7 +5,9 @@ import com.munserv.issues.domain.IssueId
 import com.munserv.issues.service.IssueResult
 import com.munserv.issues.service.IssueService
 import com.munserv.photos.domain.IssuePhoto
+import com.munserv.photos.domain.PhotoCheck
 import com.munserv.photos.domain.PhotoId
+import com.munserv.photos.domain.checkAgainst
 import com.munserv.photos.repository.IssuePhotoRepository
 import com.munserv.shared.security.SectorScopeService
 import com.munserv.verification.service.VerificationService
@@ -28,6 +30,7 @@ class IssuePhotoService(
     private val issueService: IssueService,
     private val verificationService: VerificationService,
     private val sectorScopeService: SectorScopeService,
+    private val factsReader: PhotoFactsReader,
     private val clock: Clock,
 ) {
     private val logger = LoggerFactory.getLogger(IssuePhotoService::class.java)
@@ -66,6 +69,9 @@ class IssuePhotoService(
         // Generate a new photo ID
         val photoId = PhotoId.generate()
 
+        // Read from the upload: the stored copy holds none of them
+        val facts = factsReader.read(file.bytes)
+
         // Store the file
         val uploadResult = storageService.store(file, photoId)
         if (uploadResult !is UploadResult.Success) {
@@ -88,6 +94,7 @@ class IssuePhotoService(
                 thumbnailUrl = uploadResult.thumbnailUrl,
                 sortOrder = sortOrder,
                 createdAt = Instant.now(clock),
+                facts = facts,
             )
 
         val savedPhoto = repository.save(photo)
@@ -100,6 +107,14 @@ class IssuePhotoService(
      * Get all photos for an issue, ordered by sort order.
      */
     fun getPhotosForIssue(issueId: IssueId): List<IssuePhoto> = repository.findByIssueId(issueId)
+
+    /** The photos of an issue, each with its photo check; without one when the issue is unknown. */
+    fun getPhotosWithChecks(issueId: IssueId): List<Pair<IssuePhoto, PhotoCheck?>> {
+        val issue = (issueService.findById(issueId) as? IssueResult.Success)?.issue
+        return getPhotosForIssue(issueId).map { photo ->
+            photo to issue?.let { photo.facts.checkAgainst(it.location, photo.createdAt) }
+        }
+    }
 
     /**
      * Get photo URLs for an issue.

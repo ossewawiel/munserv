@@ -3,7 +3,7 @@ issue: 399
 story: B20
 title: "The photo check compares a photo's time and place with the report"
 platform: backend
-status: pending
+status: completed
 depends_on: [398, 726, 255, FIX380B]
 touches: [backend/src/main/kotlin/com/munserv/photos, backend/src/main/kotlin/com/munserv/shared/types, backend/src/main/resources/db/migration, specs/contracts/openapi.json, specs/contracts/types.md, domain/language.yaml, domain/photo.md]
 ui: false
@@ -15,8 +15,26 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/photos/api/PhotoController.kt
+  - backend/src/main/kotlin/com/munserv/photos/domain/IssuePhoto.kt
+  - backend/src/main/kotlin/com/munserv/photos/domain/PhotoCheck.kt
+  - backend/src/main/kotlin/com/munserv/photos/domain/PhotoFacts.kt
+  - backend/src/main/kotlin/com/munserv/photos/repository/IssuePhotoEntity.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoFactsReader.kt
+  - backend/src/main/kotlin/com/munserv/shared/types/GeoPoint.kt
+  - backend/src/main/resources/db/migration/V044__add_photo_facts.sql
+  - backend/src/test/kotlin/com/munserv/photos/service/IssuePhotoServiceTest.kt
+  - domain/language.yaml
+  - domain/photo.md
+  - specs/contracts/openapi.json
+  - specs/contracts/types.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/photos/domain/PhotoCheckTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoFactsReaderTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoCheckVisibilityTest.kt
+  - backend/src/test/kotlin/com/munserv/shared/types/GeoPointTest.kt
 ---
 
 # B20 · The photo check compares a photo's time and place with the report (Backend)

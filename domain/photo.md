@@ -9,8 +9,9 @@ A report without a photo is an opinion. Photos carry the location and time of th
 ## Code names
 | Platform | Identifier |
 |---|---|
-| Kotlin | `com.munserv.photos.domain.IssuePhoto`, `PhotoId`, `PhotoValidationService` |
-| Database | `issue_photos` (`url`, `thumbnail_url`, `sort_order`) |
+| Kotlin | `com.munserv.photos.domain.IssuePhoto`, `PhotoId`, `PhotoValidationService`, `PhotoFacts`, `PhotoCheck`, `PhotoCheckResult` |
+| Database | `issue_photos` (`url`, `thumbnail_url`, `sort_order`, `taken_at`, `taken_location`) |
+| API | `check` on a photo (`place`, `time`, `distanceMeters`, `minutesBeforeUpload`) |
 | TypeScript | photo URLs on `Issue` |
 | Dart | photo URLs on `Issue`; gallery and camera pages |
 
