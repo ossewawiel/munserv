@@ -21,8 +21,8 @@ class IssuePhotoEntityTest {
         IssuePhotoEntity(
             id = testPhotoUuid,
             issueId = testIssueUuid,
-            url = "http://localhost:8080/uploads/photo.jpg",
-            thumbnailUrl = "http://localhost:8080/uploads/photo-thumb.jpg",
+            fileName = "photo.jpg",
+            thumbnailFileName = "photo-thumb.jpg",
             sortOrder = 1,
             createdAt = testCreatedAt,
         )
@@ -31,8 +31,8 @@ class IssuePhotoEntityTest {
         IssuePhoto(
             id = PhotoId(testPhotoUuid),
             issueId = IssueId(testIssueUuid),
-            url = "http://localhost:8080/uploads/photo.jpg",
-            thumbnailUrl = "http://localhost:8080/uploads/photo-thumb.jpg",
+            fileName = "photo.jpg",
+            thumbnailFileName = "photo-thumb.jpg",
             sortOrder = 1,
             createdAt = testCreatedAt,
         )
@@ -46,8 +46,8 @@ class IssuePhotoEntityTest {
 
             domain.id.value shouldBe testPhotoUuid
             domain.issueId.value shouldBe testIssueUuid
-            domain.url shouldBe "http://localhost:8080/uploads/photo.jpg"
-            domain.thumbnailUrl shouldBe "http://localhost:8080/uploads/photo-thumb.jpg"
+            domain.fileName shouldBe "photo.jpg"
+            domain.thumbnailFileName shouldBe "photo-thumb.jpg"
             domain.sortOrder shouldBe 1
             domain.createdAt shouldBe testCreatedAt
         }
@@ -62,8 +62,8 @@ class IssuePhotoEntityTest {
 
             entity.id shouldBe testPhotoUuid
             entity.issueId shouldBe testIssueUuid
-            entity.url shouldBe "http://localhost:8080/uploads/photo.jpg"
-            entity.thumbnailUrl shouldBe "http://localhost:8080/uploads/photo-thumb.jpg"
+            entity.fileName shouldBe "photo.jpg"
+            entity.thumbnailFileName shouldBe "photo-thumb.jpg"
             entity.sortOrder shouldBe 1
             entity.createdAt shouldBe testCreatedAt
         }

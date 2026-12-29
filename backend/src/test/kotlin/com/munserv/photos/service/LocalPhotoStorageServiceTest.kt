@@ -22,15 +22,10 @@ class LocalPhotoStorageServiceTest {
     lateinit var tempDir: Path
 
     private lateinit var service: LocalPhotoStorageService
-    private val baseUrl = "http://localhost:8080"
 
     @BeforeEach
     fun setUp() {
-        service =
-            LocalPhotoStorageService(
-                uploadDir = tempDir.toString(),
-                baseUrl = baseUrl,
-            )
+        service = LocalPhotoStorageService(uploadDir = tempDir.toString())
     }
 
     private fun imageBytes(format: String): ByteArray {
@@ -60,8 +55,8 @@ class LocalPhotoStorageServiceTest {
 
             result shouldBe
                 UploadResult.Success(
-                    url = "$baseUrl/uploads/${photoId.value}.jpg",
-                    thumbnailUrl = "$baseUrl/uploads/${photoId.value}-thumb.jpg",
+                    fileName = "${photoId.value}.jpg",
+                    thumbnailFileName = "${photoId.value}-thumb.jpg",
                 )
             storedFileNames() shouldBe listOf("${photoId.value}-thumb.jpg", "${photoId.value}.jpg")
             formatOf("${photoId.value}.jpg") shouldBe PhotoFormat.JPEG
@@ -73,7 +68,7 @@ class LocalPhotoStorageServiceTest {
 
             val result = service.storeLogo(createMockFile(), photoId)
 
-            result.shouldBeInstanceOf<UploadResult.Success>().url shouldBe "$baseUrl/uploads/${photoId.value}.png"
+            result.shouldBeInstanceOf<UploadResult.Success>().fileName shouldBe "${photoId.value}.png"
             storedFileNames() shouldBe listOf("${photoId.value}-thumb.jpg", "${photoId.value}.png")
             formatOf("${photoId.value}.png") shouldBe PhotoFormat.PNG
         }
@@ -116,14 +111,6 @@ class LocalPhotoStorageServiceTest {
         @Test
         fun `should return false when file does not exist`() {
             service.delete(PhotoId.generate()) shouldBe false
-        }
-    }
-
-    @Nested
-    inner class GenerateUrl {
-        @Test
-        fun `should generate URL with base URL and upload path`() {
-            service.generateUrl("abc123.jpg") shouldBe "$baseUrl/uploads/abc123.jpg"
         }
     }
 }

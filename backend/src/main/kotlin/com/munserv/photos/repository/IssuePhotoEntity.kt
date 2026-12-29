@@ -27,10 +27,10 @@ class IssuePhotoEntity(
     val id: UUID,
     @Column(name = "issue_id", nullable = false)
     val issueId: UUID,
-    @Column(nullable = false)
-    val url: String,
-    @Column(name = "thumbnail_url", nullable = false)
-    val thumbnailUrl: String,
+    @Column(name = "file_name", nullable = false)
+    val fileName: String,
+    @Column(name = "thumbnail_file_name", nullable = false)
+    val thumbnailFileName: String,
     @Column(name = "sort_order", nullable = false)
     val sortOrder: Int,
     @Column(name = "created_at", nullable = false)
@@ -47,8 +47,8 @@ class IssuePhotoEntity(
         IssuePhoto(
             id = PhotoId(id),
             issueId = IssueId(issueId),
-            url = url,
-            thumbnailUrl = thumbnailUrl,
+            fileName = fileName,
+            thumbnailFileName = thumbnailFileName,
             sortOrder = sortOrder,
             createdAt = createdAt,
             facts =
@@ -68,8 +68,8 @@ class IssuePhotoEntity(
             IssuePhotoEntity(
                 id = photo.id.value,
                 issueId = photo.issueId.value,
-                url = photo.url,
-                thumbnailUrl = photo.thumbnailUrl,
+                fileName = photo.fileName,
+                thumbnailFileName = photo.thumbnailFileName,
                 sortOrder = photo.sortOrder,
                 createdAt = photo.createdAt,
                 takenAt = photo.facts.takenAt,

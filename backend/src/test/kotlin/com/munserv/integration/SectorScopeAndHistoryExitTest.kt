@@ -237,7 +237,11 @@ class SectorScopeAndHistoryExitTest {
         giveGroundAdminTheRole()
         val issue = report(reporter, sector)
         val photo = UUID.randomUUID()
-        jdbc.update("INSERT INTO issue_photos (id, issue_id, url, thumbnail_url, sort_order) VALUES (?, ?, 'u', 't', 0)", photo, issue)
+        jdbc.update(
+            "INSERT INTO issue_photos (id, issue_id, file_name, thumbnail_file_name, sort_order) VALUES (?, ?, 'u', 't', 0)",
+            photo,
+            issue,
+        )
         val applicant = insertMember(UUID.randomUUID())
         val invited = insertMember(UUID.randomUUID())
         val application = insertApplication(applicant, "application")

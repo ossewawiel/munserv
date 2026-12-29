@@ -27,8 +27,6 @@ class StorageConfig(
     private val storageType: String,
     @Value("\${storage.local.upload-dir:./uploads}")
     private val uploadDir: String,
-    @Value("\${server.port:8080}")
-    private val serverPort: Int,
 ) : WebMvcConfigurer {
     private val logger = LoggerFactory.getLogger(StorageConfig::class.java)
 
@@ -38,35 +36,23 @@ class StorageConfig(
      * R2 storage can be added in the future.
      */
     @Bean
-    fun photoStorageService(): PhotoStorageService {
-        val baseUrl = "http://localhost:$serverPort"
-
-        return when (storageType) {
+    fun photoStorageService(): PhotoStorageService =
+        when (storageType) {
             "local" -> {
                 logger.info("Configuring local photo storage at $uploadDir")
-                LocalPhotoStorageService(
-                    uploadDir = uploadDir,
-                    baseUrl = baseUrl,
-                )
+                LocalPhotoStorageService(uploadDir = uploadDir)
             }
 
             "r2" -> {
                 logger.warn("R2 storage not yet implemented, falling back to local")
-                LocalPhotoStorageService(
-                    uploadDir = uploadDir,
-                    baseUrl = baseUrl,
-                )
+                LocalPhotoStorageService(uploadDir = uploadDir)
             }
 
             else -> {
                 logger.warn("Unknown storage type '$storageType', using local")
-                LocalPhotoStorageService(
-                    uploadDir = uploadDir,
-                    baseUrl = baseUrl,
-                )
+                LocalPhotoStorageService(uploadDir = uploadDir)
             }
         }
-    }
 
     /**
      * Create the photo validation service bean.

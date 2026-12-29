@@ -1,6 +1,7 @@
 package com.munserv.pod.service
 
 import com.munserv.photos.domain.PhotoId
+import com.munserv.photos.service.PhotoLinks
 import com.munserv.photos.service.PhotoStorageService
 import com.munserv.photos.service.PhotoValidationService
 import com.munserv.photos.service.UploadResult
@@ -20,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile
 class PodLogoService(
     private val photoStorageService: PhotoStorageService,
     private val photoValidationService: PhotoValidationService,
+    private val links: PhotoLinks,
 ) {
     fun uploadLogo(file: MultipartFile): PodLogoResult {
         val validationResult = photoValidationService.validate(file)
@@ -28,7 +30,7 @@ class PodLogoService(
         }
 
         return when (val uploadResult = photoStorageService.storeLogo(file, PhotoId.generate())) {
-            is UploadResult.Success -> PodLogoResult.Success(uploadResult.url)
+            is UploadResult.Success -> PodLogoResult.Success(links.linkTo(uploadResult.fileName))
             is UploadResult.ValidationError -> PodLogoResult.ValidationError(uploadResult.errors)
             is UploadResult.StorageError -> PodLogoResult.StorageError(uploadResult.message)
         }

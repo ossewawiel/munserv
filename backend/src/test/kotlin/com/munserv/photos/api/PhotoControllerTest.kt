@@ -7,6 +7,7 @@ import com.munserv.photos.domain.IssuePhoto
 import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.service.IssuePhotoService
 import com.munserv.photos.service.PhotoActor
+import com.munserv.photos.service.PhotoLinks
 import com.munserv.photos.service.PhotoResult
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.types.AdminId
@@ -46,6 +47,9 @@ class PhotoControllerTest {
     @MockkBean
     private lateinit var photoService: IssuePhotoService
 
+    @Autowired
+    private lateinit var links: PhotoLinks
+
     private lateinit var memberToken: String
     private lateinit var adminToken: String
 
@@ -58,8 +62,8 @@ class PhotoControllerTest {
         IssuePhoto(
             id = testPhotoId,
             issueId = testIssueId,
-            url = "http://localhost:8080/uploads/test-photo.jpg",
-            thumbnailUrl = "http://localhost:8080/uploads/test-photo-thumb.jpg",
+            fileName = "test-photo.jpg",
+            thumbnailFileName = "test-photo-thumb.jpg",
             sortOrder = 1,
             createdAt = Instant.parse("2026-01-15T10:30:00Z"),
         )
@@ -135,8 +139,8 @@ class PhotoControllerTest {
                     status { isCreated() }
                     content { contentType(MediaType.APPLICATION_JSON) }
                     jsonPath("$.id") { value(testPhotoId.value.toString()) }
-                    jsonPath("$.url") { value(testPhoto.url) }
-                    jsonPath("$.thumbnailUrl") { value(testPhoto.thumbnailUrl) }
+                    jsonPath("$.url") { value("http://localhost:8080/uploads/test-photo.jpg") }
+                    jsonPath("$.thumbnailUrl") { value("http://localhost:8080/uploads/test-photo-thumb.jpg") }
                     jsonPath("$.sortOrder") { value(1) }
                 }
 
@@ -220,7 +224,7 @@ class PhotoControllerTest {
                     testPhoto.copy(
                         id = PhotoId.generate(),
                         sortOrder = 2,
-                        url = "http://localhost:8080/uploads/test-photo-2.jpg",
+                        fileName = "test-photo-2.jpg",
                     ),
                 )
 
@@ -350,11 +354,11 @@ class PhotoControllerTest {
     inner class PhotoResponseMapping {
         @Test
         fun `toResponse should correctly map IssuePhoto to PhotoResponse`() {
-            val response = testPhoto.toResponse()
+            val response = testPhoto.toResponse(links)
 
             response.id shouldBe testPhotoId.value.toString()
-            response.url shouldBe testPhoto.url
-            response.thumbnailUrl shouldBe testPhoto.thumbnailUrl
+            response.url shouldBe "http://localhost:8080/uploads/test-photo.jpg"
+            response.thumbnailUrl shouldBe "http://localhost:8080/uploads/test-photo-thumb.jpg"
             response.sortOrder shouldBe testPhoto.sortOrder
             response.createdAt shouldBe testPhoto.createdAt.toString()
         }

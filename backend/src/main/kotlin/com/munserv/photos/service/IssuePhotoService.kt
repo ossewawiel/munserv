@@ -32,6 +32,7 @@ class IssuePhotoService(
     private val sectorScopeService: SectorScopeService,
     private val factsReader: PhotoFactsReader,
     private val clock: Clock,
+    private val links: PhotoLinks,
 ) {
     private val logger = LoggerFactory.getLogger(IssuePhotoService::class.java)
 
@@ -90,8 +91,8 @@ class IssuePhotoService(
             IssuePhoto(
                 id = photoId,
                 issueId = issueId,
-                url = uploadResult.url,
-                thumbnailUrl = uploadResult.thumbnailUrl,
+                fileName = uploadResult.fileName,
+                thumbnailFileName = uploadResult.thumbnailFileName,
                 sortOrder = sortOrder,
                 createdAt = Instant.now(clock),
                 facts = facts,
@@ -119,12 +120,13 @@ class IssuePhotoService(
     /**
      * Get photo URLs for an issue.
      */
-    fun getPhotoUrls(issueId: IssueId): List<String> = repository.findByIssueId(issueId).map { it.url }
+    fun getPhotoUrls(issueId: IssueId): List<String> = repository.findByIssueId(issueId).map { links.linkTo(it.fileName) }
 
     /**
      * Get the first photo's thumbnail URL for an issue.
      */
-    fun getThumbnailUrl(issueId: IssueId): String? = repository.findByIssueId(issueId).firstOrNull()?.thumbnailUrl
+    fun getThumbnailUrl(issueId: IssueId): String? =
+        repository.findByIssueId(issueId).firstOrNull()?.let { links.linkTo(it.thumbnailFileName) }
 
     /**
      * Delete a photo. Only the reporter of its issue or an admin may delete.
