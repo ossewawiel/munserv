@@ -22,7 +22,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 
@@ -66,19 +66,18 @@ class ReportSuggestionController(
     )
     @PostMapping("/suggestion", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun suggestReport(
-        @Parameter(description = "Photo (JPEG, PNG or WebP, max 5MB)", required = true)
-        @RequestParam("file", required = false) file: MultipartFile?,
-        @Parameter(description = "Language of the description", required = true, schema = Schema(allowableValues = ["en", "af", "zu"]))
-        @RequestParam("language", required = false) language: String?,
+        @Parameter(description = "Photo (JPEG, PNG or WebP, max 5MB). Above 4 megapixels there is no suggestion")
+        @RequestPart("file") file: MultipartFile,
+        @Parameter(description = "Language of the description", schema = Schema(allowableValues = ["en", "af", "zu"]))
+        @RequestPart("language") language: String,
         @Parameter(hidden = true)
         @AuthenticationPrincipal memberId: String,
     ): ResponseEntity<*> {
-        val spoken = language?.let { NoticeLanguage.fromWire(it) } ?: return invalid("language must be en, af or zu")
-        val photo = file ?: return invalid(NO_IMAGE)
-        return when (val result = suggester.suggest(MemberId.fromString(memberId), photo.bytes, spoken)) {
+        val spoken = NoticeLanguage.fromWire(language) ?: return invalid("language must be en, af or zu")
+        return when (val result = suggester.suggest(MemberId.fromString(memberId), file.bytes, spoken)) {
             is SuggestionResult.Suggested -> ResponseEntity.ok(result.suggestion.toResponse())
             is SuggestionResult.Nothing -> ResponseEntity.noContent().build<Unit>()
-            is SuggestionResult.NotAPicture -> invalid(NO_IMAGE)
+            is SuggestionResult.NotAPicture -> invalid("file must be a JPEG, PNG or WebP image")
         }
     }
 
@@ -86,8 +85,4 @@ class ReportSuggestionController(
         ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, message)))
-
-    private companion object {
-        const val NO_IMAGE = "file must be a JPEG, PNG or WebP image"
-    }
 }

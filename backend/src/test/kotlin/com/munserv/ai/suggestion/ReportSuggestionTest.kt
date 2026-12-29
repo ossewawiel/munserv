@@ -1,13 +1,10 @@
 package com.munserv.ai.suggestion
 
 import ch.qos.logback.classic.Level
-import ch.qos.logback.classic.Logger
-import ch.qos.logback.classic.spi.ILoggingEvent
-import ch.qos.logback.classic.spi.ThrowableProxyUtil
-import ch.qos.logback.core.read.ListAppender
 import com.munserv.TestContainersConfig
 import com.munserv.ai.FakeClaude
 import com.munserv.ai.FakeResponse
+import com.munserv.ai.LogCapture
 import com.munserv.auth.service.JwtService
 import com.munserv.photos.jpegWithExif
 import com.munserv.photos.service.PhotoFormat
@@ -22,7 +19,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -31,6 +27,7 @@ import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.mock.web.MockMultipartFile
+import org.springframework.mock.web.MockPart
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -38,16 +35,22 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import javax.imageio.ImageIO
 
 private const val TEST_SECRET = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 private const val SECTOR_ID = "550e8400-e29b-41d4-a716-446655440001"
 private const val POD_CHIEF_ID = "550e8400-e29b-41d4-a716-446655440031"
 private const val ROUTE = "/api/v1/issues/suggestion"
 private const val HELPERS = "/api/v1/ai-helpers"
+private const val CALLS_AT_ONCE = 30
 private const val TEXT = "A deep zQrArE pothole in the left lane."
 
 @SpringBootTest
@@ -132,6 +135,15 @@ class ReportSuggestionTest {
             model = "Phone",
         )
 
+    private fun image(
+        width: Int,
+        height: Int,
+        format: String,
+    ): ByteArray =
+        ByteArrayOutputStream()
+            .also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), format, it) }
+            .toByteArray()
+
     private fun suggest(
         token: String? = token(newMember(), "member"),
         language: String? = "en",
@@ -139,7 +151,7 @@ class ReportSuggestionTest {
     ): MockHttpServletResponse {
         val request = MockMvcRequestBuilders.multipart(ROUTE)
         bytes?.let { request.file(MockMultipartFile("file", "photo.jpg", "image/jpeg", it)) }
-        language?.let { request.param("language", it) }
+        language?.let { request.part(MockPart("language", it.toByteArray())) }
         token?.let { request.header("Authorization", "Bearer $it") }
         return mockMvc.perform(request).andReturn().response
     }
@@ -180,6 +192,7 @@ class ReportSuggestionTest {
         val answers =
             listOf(
                 suggest(bytes = "no image".toByteArray()),
+                suggest(bytes = image(64, 48, "gif")),
                 suggest(bytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0, 0)),
                 suggest(bytes = null),
                 suggest(language = "fr"),
@@ -209,6 +222,13 @@ class ReportSuggestionTest {
         suggest().contentAsString shouldBe """{"type":"pothole","description":"$first"}"""
     }
 
+    @Test
+    fun `should leave out control and format characters`() {
+        serviceSays(description = """A\u0000 deep\n\u001b hole\u202e in the\u200b road.""")
+
+        suggest().contentAsString shouldBe """{"type":"pothole","description":"A deep hole in the road."}"""
+    }
+
     // AC2
     @Test
     fun `should answer 204 when the answer is no suggestion`() {
@@ -217,6 +237,8 @@ class ReportSuggestionTest {
             "sinkhole" to TEXT,
             "pothole" to "a".repeat(400),
             "pothole" to "  ",
+            "pothole" to """\u0000\u200b""",
+            "pothole" to "...",
         ).forEach { (type, description) ->
             serviceSays(type, description)
 
@@ -269,6 +291,17 @@ class ReportSuggestionTest {
         Duration.ofNanos(System.nanoTime() - start).toMillis() shouldBeLessThan 7_000L
     }
 
+    // AC3, a picture that takes long to make smaller
+    @Test
+    fun `should ask nothing for a photo of more than 4 megapixels`() {
+        serviceSays()
+
+        suggest(bytes = image(2400, 1800, "jpg")).shouldBeNothing()
+        fake.requests.shouldBeEmpty()
+
+        suggest(bytes = image(2200, 1650, "jpg")).status shouldBe 200
+    }
+
     // AC4
     @Test
     fun `should give one member at most 10 suggestions an hour`() {
@@ -281,6 +314,22 @@ class ReportSuggestionTest {
         suggest().status shouldBe 200
     }
 
+    @Test
+    fun `should give one member at most 10 suggestions when the calls come at the same moment`() {
+        serviceSays()
+        val member = token(newMember(), "member")
+        val bytes = photo()
+
+        val statuses =
+            Executors.newFixedThreadPool(CALLS_AT_ONCE).use { pool ->
+                pool.invokeAll(List(CALLS_AT_ONCE) { Callable { suggest(token = member, bytes = bytes).status } }).map { it.get() }
+            }
+
+        statuses.count { it == 200 } shouldBe 10
+        statuses.count { it == 204 } shouldBe CALLS_AT_ONCE - 10
+        fake.requests.size shouldBe 10
+    }
+
     // AC5
     @Test
     fun `should keep nothing but the row of the call`() {
@@ -289,27 +338,48 @@ class ReportSuggestionTest {
         val token = token(member, "member")
         val rowsBefore = rowCounts()
         val filesBefore = temporaryFiles()
-        val root = LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME) as Logger
-        val previous = root.level
-        val appender = ListAppender<ILoggingEvent>().apply { start() }
-        root.level = Level.DEBUG
-        root.addAppender(appender)
-        try {
-            suggest(token = token).status shouldBe 200
-        } finally {
-            root.detachAppender(appender)
-            root.level = previous
-        }
-
         val log =
-            appender.list.toList().joinToString("\n") { event ->
-                event.formattedMessage + event.throwableProxy?.let { ThrowableProxyUtil.asString(it) }.orEmpty()
+            LogCapture(Level.DEBUG).use { capture ->
+                suggest(token = token).status shouldBe 200
+                capture.text()
             }
+
         log shouldNotContain "zQrArE"
         log shouldNotContain member.toString()
+        fake.requests.single().body shouldNotContain member.toString()
         rowCounts() shouldBe rowsBefore + ("ai_calls" to rowsBefore.getValue("ai_calls") + 1)
         Files.list(uploads).use { it.count().toInt() } shouldBeLessThan 1
         (temporaryFiles() - filesBefore).filter { isPhoto(it) }.shouldBeEmpty()
+    }
+
+    // AC5
+    @Test
+    fun `should log neither the text nor the member when there is no suggestion`() {
+        val member = newMember()
+        val token = token(member, "member")
+        val answers =
+            listOf(
+                FakeResponse(answer = "zQrArE is not json"),
+                FakeResponse(answer = """{"type":"zQrArE","description":"zQrArE"}"""),
+                FakeResponse(answer = """{"type":"pothole","description":"${"zQrArE ".repeat(60)}"}"""),
+                FakeResponse(status = 500, answer = "zQrArE"),
+            )
+
+        val log =
+            LogCapture(Level.DEBUG).use { capture ->
+                answers.forEach {
+                    fake.answerWith(it)
+                    suggest(token = token).shouldBeNothing()
+                }
+                suggest(token = token, bytes = "zQrArE".toByteArray()).status shouldBe 400
+                serviceSays()
+                repeat(10) { suggest(token = token) }
+                suggest(token = token).shouldBeNothing()
+                capture.text()
+            }
+
+        log shouldNotContain "zQrArE"
+        log shouldNotContain member.toString()
     }
 
     private fun rowCounts(): Map<String, Long> =

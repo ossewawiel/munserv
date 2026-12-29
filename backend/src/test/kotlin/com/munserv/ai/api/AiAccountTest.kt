@@ -1,12 +1,8 @@
 package com.munserv.ai.api
 
-import ch.qos.logback.classic.Level
-import ch.qos.logback.classic.Logger
-import ch.qos.logback.classic.spi.ILoggingEvent
-import ch.qos.logback.classic.spi.ThrowableProxyUtil
-import ch.qos.logback.core.read.ListAppender
 import com.munserv.TestContainersConfig
 import com.munserv.admin.domain.AdminRole
+import com.munserv.ai.LogCapture
 import com.munserv.auth.service.JwtService
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
@@ -22,7 +18,6 @@ import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.ResourceLock
-import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
@@ -53,28 +48,6 @@ private const val LIMIT = "$ACCOUNT/limit"
 private const val KEY_TEST = "$KEY/test"
 private const val RARE_PART = "zQrArEtExT7"
 private const val RARE_KEY = "sk-ant-$RARE_PART-0000000000-wXyZ"
-
-/** Keeps every log line of every logger, down to TRACE. */
-private class LogCapture : AutoCloseable {
-    private val root = LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME) as Logger
-    private val previous = root.level
-    private val appender = ListAppender<ILoggingEvent>().apply { start() }
-
-    init {
-        root.level = Level.TRACE
-        root.addAppender(appender)
-    }
-
-    fun text(): String =
-        appender.list.toList().joinToString("\n") { event ->
-            event.formattedMessage + event.throwableProxy?.let { ThrowableProxyUtil.asString(it) }.orEmpty()
-        }
-
-    override fun close() {
-        root.detachAppender(appender)
-        root.level = previous
-    }
-}
 
 @SpringBootTest
 @AutoConfigureMockMvc

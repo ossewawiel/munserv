@@ -4203,27 +4203,23 @@
       "post" : {
         "description" : "For members, before the report exists. Nothing of the photo or the answer is kept.",
         "operationId" : "suggestReport",
-        "parameters" : [ {
-          "description" : "Language of the description",
-          "in" : "query",
-          "name" : "language",
-          "required" : true,
-          "schema" : {
-            "enum" : [ "en", "af", "zu" ],
-            "type" : "string"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
               "schema" : {
                 "properties" : {
                   "file" : {
-                    "description" : "Photo (JPEG, PNG or WebP, max 5MB)",
+                    "description" : "Photo (JPEG, PNG or WebP, max 5MB). Above 4 megapixels there is no suggestion",
                     "format" : "binary",
+                    "type" : "string"
+                  },
+                  "language" : {
+                    "description" : "Language of the description",
+                    "enum" : [ "en", "af", "zu" ],
                     "type" : "string"
                   }
                 },
+                "required" : [ "file", "language" ],
                 "type" : "object"
               }
             }

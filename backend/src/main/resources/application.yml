@@ -22,6 +22,8 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 10MB
+      # An upload stays in memory. In a file, a stopped server would leave the photo and its place behind
+      file-size-threshold: 5MB
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5435/munserv_dev}

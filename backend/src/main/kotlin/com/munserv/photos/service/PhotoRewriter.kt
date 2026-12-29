@@ -50,6 +50,8 @@ class PhotoRewriter(
     init {
         // Registers the WebP reader when ImageIO runs inside the Spring Boot jar
         ImageIO.scanForPlugins()
+        // By default ImageIO writes what it reads to a temporary file, with the place in the EXIF
+        ImageIO.setUseCache(false)
     }
 
     /** A JPEG on white, with its JPEG thumbnail. */
