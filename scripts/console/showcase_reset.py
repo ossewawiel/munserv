@@ -21,6 +21,7 @@ from .config import ROOT
 from .gitops import ApiError, is_worktree
 
 RESET_LOG = "demo-reset"
+AI_KEY_GONE = "The AI key went with the database: save it again with python3 scripts/save-ai-key.py"
 CHECK_KIND = "check"
 
 _DATABASE_RE = re.compile(r"[a-z_][a-z0-9_]*_demo")
@@ -185,7 +186,7 @@ def reset_steps(main: Path, settings: dict, logf: TextIO) -> list[tuple[str, Cal
         ("start the showcase", lambda: showcase.start(main, seed=False)),
         ("wait for the site", lambda: _wait_for_port(settings["web_port"], True, "the showcase site did not start")),
         ("seed it", lambda: _seed(main)),
-        ("check the people", lambda: check_people(settings)),
+        ("check the people", lambda: f"{check_people(settings)}. {AI_KEY_GONE}"),
     ]
 
 

@@ -3,7 +3,7 @@ issue: 595
 story: I32
 title: "The PC plays the AI service, and the showcase is ready for a real key"
 platform: infra
-status: pending
+status: completed
 depends_on: [579]
 touches: [scripts, infrastructure/ai.md]
 ui: false
@@ -15,8 +15,8 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed: [scripts/fake-ai.py, scripts/save-ai-key.py, scripts/dev-seed.py, scripts/console/services.yaml, scripts/console/showcase.py, scripts/console/showcase_reset.py, infrastructure/ai.md, infrastructure/CLAUDE.md]
+tests_added: [scripts/test-fake-ai.py, scripts/test-console.py]
 ---
 
 # I32 · The PC plays the AI service, and the showcase is ready for a real key (Infra)

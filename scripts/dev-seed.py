@@ -7,7 +7,9 @@ at --base-url, makes sure that:
     (register, admin approves, the temporary password from the approval is changed);
   * `ground_admin` is an active ground admin (apply, admin approves);
   * one pending, unassigned verification exists in that sector, so the ground admin has
-    something to answer in the mobile app.
+    something to answer in the mobile app;
+  * the pod has an AI key, a made-up one for scripts/fake-ai.py. Only on the development backend,
+    localhost:8080: the showcase asks the real service and waits for the owner's key.
 
 Approval sends an e-mail, so the backend must run with the mailpit profile
 (SPRING_PROFILES_ACTIVE=local,mailpit) and Mailpit must be up (infrastructure/docker).
@@ -35,6 +37,9 @@ ACCOUNTS_FILE = Path(__file__).resolve().parent / "console" / "accounts.yaml"
 SECTOR_ID = "550e8400-e29b-41d4-a716-446655440001"
 SECTOR_CENTER = (-26.1367, 27.9833)
 SEED_ADDRESS = "Dev seed, Northcliff"
+MADE_UP_AI_KEY = "sk-ant-test-0000000000000000wXyZ"
+DEV_HOSTS = ("localhost", "127.0.0.1")
+DEV_PORT = 8080
 TEMP_PASSWORD = re.compile(r"Temporary password: (\S+)", re.IGNORECASE)
 
 
@@ -183,6 +188,22 @@ def ensure_pending_verification(api: Api, admin: str, ground_admin: str) -> None
                     f"(a 500 here is issue #166): {'; '.join(answers) or 'no reported issues'}")
 
 
+def is_dev_backend(base_url: str) -> bool:
+    url = urllib.parse.urlsplit(base_url)
+    return url.hostname in DEV_HOSTS and url.port == DEV_PORT
+
+
+def ensure_ai_key(api: Api, pod_chief: str) -> None:
+    account = api.expect(200, "GET", "/pod/ai", token=pod_chief)
+    if account["key"]["state"] != "none":
+        print("  AI key: already saved")
+    elif not account["canSaveKey"]:
+        print("  AI key: already without one, because the backend has no AI_KEY_SECRET (infrastructure/ai.md)")
+    else:
+        api.expect(200, "PUT", "/pod/ai/key", {"key": MADE_UP_AI_KEY}, token=pod_chief)
+        print("  AI key: a made-up one saved")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--base-url", default="http://localhost:8080")
@@ -197,6 +218,8 @@ def main() -> int:
         ground_admin = ensure_member(api, admin, accounts["ground_admin"])
         ensure_ground_admin(api, admin, accounts["ground_admin"], ground_admin)
         ensure_pending_verification(api, admin, ground_admin)
+        if is_dev_backend(args.base_url):
+            ensure_ai_key(api, admin_token(api, accounts["pod_chief"]))
     except SeedError as err:
         print(f"dev-seed: {err}", file=sys.stderr)
         return 1

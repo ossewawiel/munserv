@@ -33,7 +33,7 @@ Backend tests do not use this database; they start their own PostGIS container t
 | Service | Port |
 |---|---|
 | PostgreSQL (host, maps to 5432) | 5435 |
-| Mailpit SMTP / UI | 1026 / 8026 |
+| Mailpit SMTP / UI; stand-in for the AI service (`scripts/fake-ai.py`, [`ai.md`](ai.md)) | 1026 / 8026; 8097 |
 | Photo store (S3) | 9010 |
 | Backend API | 8080 |
 | Mock API | 3001 |
