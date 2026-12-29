@@ -27,7 +27,7 @@ class MyReportsPage extends ConsumerWidget {
         data: (paginated) {
           if (paginated.items.isEmpty) {
             return EmptyState.noReports(
-              onReport: () => context.push('/issues/report'),
+              onReport: () => context.push('/report'),
             );
           }
 
@@ -57,7 +57,7 @@ class MyReportsPage extends ConsumerWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/issues/report'),
+        onPressed: () => context.push('/report'),
         icon: const Icon(Icons.add_a_photo),
         label: const Text('Report'),
       ),

@@ -3,7 +3,7 @@ issue: 741
 story: FIX741
 title: "The Report and map buttons on Issues and My Reports open their pages"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches: [mobile/lib/features/issues/presentation/pages, mobile/test/features/issues/presentation/pages]
 ui: false
@@ -13,8 +13,15 @@ eyeball_exempt: []
 design_canvas: ""
 design_artboards: []
 design_approved: false
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/lib/features/issues/presentation/pages/issue_list_page.dart
+  - mobile/lib/features/issues/presentation/pages/issue_map_page.dart
+  - mobile/lib/features/issues/presentation/pages/my_reports_page.dart
+tests_added:
+  - mobile/test/features/issues/presentation/pages/issue_list_page_test.dart
+  - mobile/test/features/issues/presentation/pages/issue_map_page_test.dart
+  - mobile/test/features/issues/presentation/pages/my_reports_page_test.dart
+  - mobile/test/features/issues/presentation/pages/routed_page_helper.dart
 ---
 
 # FIX741 · The Report and map buttons on Issues and My Reports open their pages (Mobile)

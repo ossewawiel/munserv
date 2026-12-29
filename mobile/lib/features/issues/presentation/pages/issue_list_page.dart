@@ -28,7 +28,7 @@ class IssueListPage extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.map),
-            onPressed: () => context.push('/issues/map'),
+            onPressed: () => context.push('/map'),
             tooltip: 'Map View',
           ),
         ],
@@ -83,7 +83,7 @@ class IssueListPage extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/issues/report'),
+        onPressed: () => context.push('/report'),
         icon: const Icon(Icons.add_a_photo),
         label: const Text('Report'),
       ),
