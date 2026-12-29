@@ -3,7 +3,7 @@ issue: 400
 story: M10
 title: "The report page takes photos with the camera only"
 platform: mobile
-status: pending
+status: completed
 depends_on: []
 touches: [mobile/lib/features/issues/presentation/pages]
 ui: false
@@ -15,8 +15,11 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/lib/features/issues/presentation/pages/report_issue_page.dart
+  - mobile/test/features/issues/presentation/pages/report_issue_page_test.dart
+tests_added:
+  - mobile/test/features/issues/presentation/pages/report_issue_page_test.dart
 ---
 
 # M10 · The report page takes photos with the camera only (Mobile)
