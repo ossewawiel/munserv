@@ -76,7 +76,9 @@ private val OPEN_TO_MEMBERS =
         "POST /issues" to "a member reports in their own sector",
         "POST /issues/{issueId}/photos" to "the reporter adds photos; another member gets 403, tested below",
         "DELETE /photos/{photoId}" to "the reporter deletes a photo; another member gets 403, tested below",
+        "POST /issues/suggestion" to "a member asks for a suggestion for their own photo; nothing is stored",
         "POST /issues/{issueId}/verify" to "a ground admin is a member; a plain member gets 403, tested below",
+        "GET /ai-helpers" to "every signed-in caller may ask which helpers are on",
         "GET /members/me" to "their own profile",
         "GET /members/me/pending-verifications" to "their own list, empty for a plain member",
         "GET /members/me/ground-admin" to "their own status",
@@ -89,6 +91,12 @@ private val OPEN_TO_MEMBERS =
         "PATCH /messages/{id}/read" to "their own messages",
         "POST /messages/{id}/action" to "their own messages",
     )
+
+/**
+ * In a list above or below, but not in the contract yet: the code and this proof never share a branch, so the list goes
+ * first. Take a route out once its story has merged.
+ */
+private val ANNOUNCED = setOf("POST /issues/suggestion", "GET /ai-helpers") // #583
 
 /** For every administrator, and not checked for the sector here. */
 private val OPEN_TO_ADMINISTRATORS =
@@ -405,7 +413,7 @@ class AccessMatrixExitTest {
     @Test
     fun `should answer 401 to an anonymous call on every operation that is not on the public list`() {
         val operations = operationsOfTheContract()
-        operations.map { it.name } shouldContainAll PUBLIC.keys
+        operations.map { it.name } shouldContainAll PUBLIC.keys - ANNOUNCED
 
         assertSoftly {
             operations.forEach { operation ->
@@ -426,7 +434,7 @@ class AccessMatrixExitTest {
     @Test
     fun `should answer 403 to a plain member on every operation that is not open to members`() {
         val operations = operationsOfTheContract()
-        operations.map { it.name } shouldContainAll OPEN_TO_MEMBERS.keys
+        operations.map { it.name } shouldContainAll OPEN_TO_MEMBERS.keys - ANNOUNCED
         val member = tokenOf(insertMember(SECTOR), "member")
 
         assertSoftly {
@@ -462,7 +470,7 @@ class AccessMatrixExitTest {
     @Test
     fun `should answer 403 to an administrator of another sector on every operation that acts on one sector`() {
         val operations = operationsOfTheContract()
-        operations.map { it.name } shouldContainAll ON_ONE_SECTOR.keys + OPEN_TO_ADMINISTRATORS.keys
+        operations.map { it.name } shouldContainAll ON_ONE_SECTOR.keys + OPEN_TO_ADMINISTRATORS.keys - ANNOUNCED
 
         assertSoftly {
             operations.filter { it.name in ON_ONE_SECTOR }.forEach { operation ->
