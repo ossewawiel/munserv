@@ -262,8 +262,30 @@
             "example" : 1.0,
             "type" : "number"
           },
+          "helpers" : {
+            "$ref" : "#/components/schemas/AiHelpersResponse"
+          },
           "key" : {
             "$ref" : "#/components/schemas/AiKeyResponse"
+          },
+          "spentTodayUsd" : {
+            "description" : "What today's calls have cost, in US dollars",
+            "example" : 0.0123,
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "AiHelpersResponse" : {
+        "properties" : {
+          "on" : {
+            "description" : "Whether the AI helpers ask the service",
+            "type" : "boolean"
+          },
+          "reason" : {
+            "description" : "Why they do not; left out when on is true",
+            "enum" : [ "no_key", "key_unreadable", "privacy_notice", "key_refused", "limit_reached" ],
+            "type" : [ "null", "string" ]
           }
         },
         "type" : "object"
@@ -281,8 +303,17 @@
             "type" : [ "null", "string" ]
           },
           "state" : {
-            "description" : "Whether there is a key, and whether it can be read",
-            "enum" : [ "none", "ready", "unreadable" ],
+            "description" : "Whether there is a key, whether it can be read, and whether the AI service refused it",
+            "enum" : [ "none", "ready", "unreadable", "refused" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AiKeyTestResponse" : {
+        "properties" : {
+          "result" : {
+            "enum" : [ "works", "no_key", "key_unreadable", "refused", "no_credit", "limit_reached", "unreachable" ],
             "type" : "string"
           }
         },
@@ -6440,6 +6471,49 @@
           "bearerAuth" : [ ]
         } ],
         "summary" : "Save or replace the AI key",
+        "tags" : [ "AI account" ]
+      }
+    },
+    "/api/v1/pod/ai/key/test" : {
+      "post" : {
+        "description" : "Asks the AI service for one word, within the daily limit. Writes an audit row.",
+        "operationId" : "testAiKey",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiKeyTestResponse"
+                }
+              }
+            },
+            "description" : "What the test found"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not the pod chief"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Test the AI key",
         "tags" : [ "AI account" ]
       }
     },

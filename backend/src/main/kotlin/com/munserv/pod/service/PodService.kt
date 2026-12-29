@@ -1,5 +1,6 @@
 package com.munserv.pod.service
 
+import com.munserv.pod.domain.Pod
 import com.munserv.pod.domain.PodSettings
 import com.munserv.pod.domain.PodSetupStatus
 import com.munserv.pod.domain.SetupStep
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Service layer for pod operations.
@@ -21,6 +23,11 @@ class PodService(
     private val setupStepRepository: PodSetupStepRepository,
     private val clock: Clock,
 ) {
+    /** The deployment's one pod (ADR 008); null before there is one. */
+    fun currentPodId(): PodId? = podRepository.findCurrent()?.id
+
+    fun timeZone(podId: PodId): ZoneId = podRepository.findById(podId)?.timeZone ?: Pod.DEFAULT_TIME_ZONE
+
     /**
      * Get the setup status for a pod.
      * Returns Complete if all required steps are done, otherwise Incomplete with missing steps.

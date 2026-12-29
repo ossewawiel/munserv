@@ -4,6 +4,8 @@ import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import com.munserv.ai.FakeClaude
 import com.munserv.ai.FakeResponse
+import com.munserv.ai.config.AiCallSettings
+import com.munserv.ai.config.AiHelperSettings
 import com.munserv.ai.config.AiModel
 import com.munserv.ai.config.AiProperties
 import com.munserv.ai.config.AiThinking
@@ -35,6 +37,11 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.time.Duration
 import java.util.Base64
+
+private val anyCall = AiCallSettings("claude-haiku-5-5", 300, Duration.ofSeconds(10))
+
+// The adapter reads none of them
+private val helpers = AiHelperSettings(anyCall, anyCall, anyCall)
 
 @ExtendWith(OutputCaptureExtension::class)
 class ClaudeAdvisorTest {
@@ -147,10 +154,10 @@ class ClaudeAdvisorTest {
     }
 
     @Test
-    fun `should give Failed that may cost when the answer cannot be read`() {
+    fun `should give NoAnswer with its usage when the answer is empty`() {
         fake.answerWith(FakeResponse(stopReason = "end_turn", answer = ""))
 
-        advisor.ask(key, question(HAIKU)) shouldBe AiReply.Failed(mayCost = true)
+        advisor.ask(key, question(HAIKU)) shouldBe AiReply.NoAnswer(AiUsage(1200, 34))
     }
 
     @Test
@@ -200,7 +207,7 @@ class ClaudeAdvisorTest {
     @Configuration(proxyBeanMethods = false)
     class AdvisorOnly {
         @Bean
-        fun claudeAdvisor(environment: Environment) = ClaudeAdvisor(AiProperties("http://localhost", emptyMap()), environment)
+        fun claudeAdvisor(environment: Environment) = ClaudeAdvisor(AiProperties("http://localhost", emptyMap(), helpers), environment)
     }
 
     private fun advisor(
@@ -214,6 +221,7 @@ class ClaudeAdvisorTest {
                     HAIKU to AiModel(BigDecimal("0.10"), BigDecimal("0.50"), AiThinking.OFF),
                     SONNET to AiModel(BigDecimal("2"), BigDecimal("10"), AiThinking.LOW),
                 ),
+            helpers = helpers,
         ),
         environment,
     )

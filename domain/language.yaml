@@ -327,12 +327,16 @@ concepts:
     definition: A part of MunServ that asks an AI service for advice; the photo check, the report suggestion and the duplicate hint.
     file: ai-helper.md
     code:
-      kotlin: [com.munserv.ai.domain.AiAdvisor, com.munserv.ai.domain.AiKey, com.munserv.ai.domain.AiPicture, com.munserv.ai.domain.AiQuestion, com.munserv.ai.domain.AiReply, com.munserv.ai.domain.AiUsage, com.munserv.ai.domain.AiAccount, com.munserv.ai.domain.AiKeyState, com.munserv.ai.domain.DailyAiLimit, com.munserv.ai.service.AiAccountService]
-      db: { tables: [ai_accounts] }
+      kotlin: [com.munserv.ai.domain.AiAdvisor, com.munserv.ai.domain.AiKey, com.munserv.ai.domain.AiPicture, com.munserv.ai.domain.AiQuestion, com.munserv.ai.domain.AiReply, com.munserv.ai.domain.AiUsage, com.munserv.ai.domain.AiAccount, com.munserv.ai.domain.AiKeyState, com.munserv.ai.domain.DailyAiLimit, com.munserv.ai.service.AiAccountService, com.munserv.ai.service.AiCalls, com.munserv.ai.domain.AiHelper, com.munserv.ai.service.AiHelpersState,com.munserv.ai.domain.AiOffReason, com.munserv.ai.domain.AiKeyTestResult, com.munserv.ai.domain.AiCallResult]
+      db: { tables: [ai_accounts, ai_calls] }
       typescript: []
       dart: []
     values:
-      ai_key_state: [none, ready, unreadable]
+      ai_key_state: [none, ready, unreadable, refused]
+      ai_helper: [photo_check, report_suggestion, duplicate_hint, key_test]
+      ai_off_reason: [no_key, key_unreadable, privacy_notice, key_refused, limit_reached]
+      ai_key_test_result: [works, no_key, key_unreadable, refused, no_credit, limit_reached, unreachable]
+      ai_call_result: [answer, no_answer, key_refused, no_credit, busy, failed]
     relationships: { belongs_to: [pod] }
     synonyms_avoid: ["bot", "assistant", "the AI decided"]
 

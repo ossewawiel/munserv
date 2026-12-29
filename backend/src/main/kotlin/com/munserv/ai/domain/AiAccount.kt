@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonValue
 import com.munserv.shared.types.PodId
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 
 /** An encrypted AI key with the nonce it was encrypted with. */
 class SealedBytes(
@@ -16,6 +17,8 @@ class StoredAiKey(
     val sealed: SealedBytes,
     val lastFour: String,
     val savedAt: Instant,
+    /** When the service refused this key; null again after a test that works. */
+    val refusedAt: Instant? = null,
 )
 
 /** The most a pod spends on AI in a day, in billionths of a US dollar. */
@@ -42,12 +45,31 @@ value class DailyAiLimit(
     }
 }
 
+/** A call of a helper that did not go out, because its highest cost did not fit under the daily limit. */
+data class CallOverLimit(
+    val day: LocalDate,
+    val highestNanoUsd: Long,
+)
+
 /** A pod's own account at the AI provider. */
 data class AiAccount(
     val podId: PodId,
     val key: StoredAiKey?,
     val dailyLimit: DailyAiLimit,
-)
+    val lastOverLimit: CallOverLimit? = null,
+) {
+    /**
+     * True when the limit has no room on [today]. The spend mostly stops just short of the limit, so a call
+     * that did not fit counts too, until the day ends, the limit goes up or a settled call makes room.
+     */
+    fun limitReached(
+        spentNanoUsd: Long,
+        today: LocalDate,
+    ): Boolean {
+        val needed = lastOverLimit?.takeIf { it.day == today }?.highestNanoUsd ?: 0
+        return spentNanoUsd >= dailyLimit.nanoUsd || spentNanoUsd + needed > dailyLimit.nanoUsd
+    }
+}
 
 enum class AiKeyState(
     @get:JsonValue val wireValue: String,
@@ -55,4 +77,5 @@ enum class AiKeyState(
     NONE("none"),
     READY("ready"),
     UNREADABLE("unreadable"),
+    REFUSED("refused"),
 }

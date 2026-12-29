@@ -33,6 +33,7 @@ import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.TestPropertySource
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.request
@@ -49,6 +50,7 @@ private const val POD_CHIEF_ID = "550e8400-e29b-41d4-a716-446655440031"
 private const val ACCOUNT = "/api/v1/pod/ai"
 private const val KEY = "$ACCOUNT/key"
 private const val LIMIT = "$ACCOUNT/limit"
+private const val KEY_TEST = "$KEY/test"
 private const val RARE_PART = "zQrArEtExT7"
 private const val RARE_KEY = "sk-ant-$RARE_PART-0000000000-wXyZ"
 
@@ -78,7 +80,7 @@ private class LogCapture : AutoCloseable {
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestContainersConfig::class)
-@TestPropertySource(properties = ["munserv.ai.key-secret=$TEST_SECRET"])
+@TestPropertySource(properties = ["munserv.ai.key-secret=$TEST_SECRET", "munserv.ai.invented-data-only=true"])
 @ResourceLock(SeedPodGrantLock.KEY)
 class AiAccountTest {
     @Autowired
@@ -102,6 +104,7 @@ class AiAccountTest {
 
     @AfterEach
     fun cleanUp() {
+        jdbc.update("DELETE FROM ai_calls")
         jdbc.update("DELETE FROM ai_accounts")
         jdbc.update("DELETE FROM audit_logs WHERE action::text LIKE 'AI\\_%'")
     }
@@ -143,6 +146,9 @@ class AiAccountTest {
             jsonPath("$.key.lastFour") { doesNotExist() }
             jsonPath("$.key.savedAt") { doesNotExist() }
             jsonPath("$.canSaveKey") { value(true) }
+            jsonPath("$.spentTodayUsd") { value(0.0) }
+            jsonPath("$.helpers.on") { value(false) }
+            jsonPath("$.helpers.reason") { value("no_key") }
             content { string(org.hamcrest.Matchers.containsString("\"dailyLimitUsd\":1.00")) }
         }
 
@@ -215,11 +221,37 @@ class AiAccountTest {
             call(HttpMethod.GET, ACCOUNT, token = other).andExpect { status { isForbidden() } }
             call(HttpMethod.PUT, KEY, """{"key": "$RARE_KEY"}""", other).andExpect { status { isForbidden() } }
             call(HttpMethod.DELETE, KEY, token = other).andExpect { status { isForbidden() } }
+            call(HttpMethod.POST, KEY_TEST, token = other).andExpect { status { isForbidden() } }
             call(HttpMethod.PUT, LIMIT, """{"dailyLimitUsd": 2}""", other).andExpect { status { isForbidden() } }
         }
 
         (rows() to auditRows()) shouldBe before
         jdbc.update("DELETE FROM support_grants WHERE id = ?", grant.id.value)
+    }
+
+    @Test
+    fun `should tell the pod chief today's cost, the state of the helpers and what a test found`() {
+        call(HttpMethod.POST, KEY_TEST).andExpect {
+            status { isOk() }
+            content { json("{\"result\": \"no_key\"}", JsonCompareMode.STRICT) }
+        }
+
+        save().andExpect { status { isOk() } }
+        jdbc.update(
+            "INSERT INTO ai_calls (id, pod_id, helper, model, day, reserved_nano_usd, cost_nano_usd) " +
+                "SELECT gen_random_uuid(), id, 'photo_check', 'claude-haiku-5-5', (now() AT TIME ZONE 'Africa/Johannesburg')::date, " +
+                "2000000, 137000 FROM pods WHERE id = ?::uuid",
+            POD_ID,
+        )
+        call(HttpMethod.GET, ACCOUNT).andExpect {
+            status { isOk() }
+            jsonPath("$.spentTodayUsd") { value(0.000137) }
+            jsonPath("$.helpers.on") { value(true) }
+            jsonPath("$.helpers.reason") { doesNotExist() }
+        }
+
+        jdbc.update("UPDATE ai_accounts SET key_refused_at = now()")
+        call(HttpMethod.GET, ACCOUNT).andExpect { jsonPath("$.key.state") { value("refused") } }
     }
 
     @Test
