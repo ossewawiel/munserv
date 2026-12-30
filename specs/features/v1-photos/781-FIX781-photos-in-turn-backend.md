@@ -3,7 +3,7 @@ issue: 781
 story: FIX781
 title: "Only a few photos are decoded at the same moment"
 platform: backend
-status: pending
+status: completed
 depends_on: [730]
 touches: [backend/src/main/kotlin/com/munserv/photos/service, backend/src/main/kotlin/com/munserv/ai, backend/src/test/kotlin/com/munserv/photos/service, backend/src/test/kotlin/com/munserv/ai]
 ui: false
@@ -15,8 +15,19 @@ design_artboards: []
 design_approved: false
 created_by: main session
 created_at: "2026-12-30"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoTurns.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoRewriter.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/S3PhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/config/StorageConfig.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiPictureMaker.kt
+  - backend/src/main/kotlin/com/munserv/ai/suggestion/ReportSuggester.kt
+tests_added:
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoTurnsTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoRewriterTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/S3PhotoStorageServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/service/AiPictureMakerTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/suggestion/ReportSuggesterTest.kt
 ---
 
 # FIX781 · Only a few photos are decoded at the same moment (Backend)

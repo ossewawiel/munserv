@@ -9,6 +9,7 @@ import com.munserv.ai.service.AiHelpersState
 import com.munserv.ai.service.AiHelpersStateReader
 import com.munserv.ai.service.AiOutcome
 import com.munserv.ai.service.AiPictureMaker
+import com.munserv.ai.service.PictureResult
 import com.munserv.issues.domain.IssueType
 import com.munserv.photos.service.PhotoFormat
 import com.munserv.pod.service.PodService
@@ -21,8 +22,6 @@ import org.springframework.stereotype.Service
 import tools.jackson.databind.ObjectMapper
 import java.time.Clock
 import java.time.Duration
-import java.util.concurrent.Semaphore
-import java.util.concurrent.TimeUnit
 import kotlin.time.TimeSource
 import kotlin.time.toJavaDuration
 
@@ -93,7 +92,6 @@ class ReportSuggester(
     @Value("\${munserv.ai.suggestions-per-member-per-hour}") private val perHour: Int,
 ) {
     private val asked = WindowCounter(Duration.ofHours(1), clock)
-    private val making = Semaphore(PICTURES_AT_ONCE)
     private val instructions = ClassPathResource("ai/report-suggestion.md").getContentAsString(Charsets.UTF_8)
 
     fun isOn(): Boolean = podService.currentPodId()?.let { helpersState.stateOf(it) } == AiHelpersState.On
@@ -108,16 +106,12 @@ class ReportSuggester(
         // Counted before the work and the call, so that calls at the same moment cannot pass the limit
         if (asked.take(member.value.toString()) > perHour) return SuggestionResult.Nothing
         val pixels = pictures.pixelsOf(photo) ?: return SuggestionResult.NotAPicture
-        if (pixels > MAX_PIXELS || !making.tryAcquire(WAIT_FOR_TURN.toMillis(), TimeUnit.MILLISECONDS)) {
-            return SuggestionResult.Nothing
+        if (pixels > MAX_PIXELS) return SuggestionResult.Nothing
+        return when (val made = pictures.make(photo)) {
+            is PictureResult.Made -> ask(made.picture, language, started)
+            is PictureResult.NotAPicture -> SuggestionResult.NotAPicture
+            is PictureResult.Busy -> SuggestionResult.Nothing
         }
-        val picture =
-            try {
-                pictures.make(photo)
-            } finally {
-                making.release()
-            }
-        return if (picture == null) SuggestionResult.NotAPicture else ask(picture, language, started)
     }
 
     /** The picture and the call share one time limit, so the call gets what the picture left. */
@@ -171,9 +165,6 @@ class ReportSuggester(
         /** The app sends a copy of 1000 pixels. Four megapixels leave room for another client. */
         const val MAX_PIXELS = 4_000_000L
 
-        /** Each picture takes tens of megabytes while it is made smaller. */
-        const val PICTURES_AT_ONCE = 4
-        val WAIT_FOR_TURN: Duration = Duration.ofSeconds(2)
         val SHORTEST_CALL: Duration = Duration.ofSeconds(1)
         val ANSWER_SCHEMA: Map<String, Any> =
             mapOf(
