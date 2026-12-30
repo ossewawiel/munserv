@@ -22,6 +22,10 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 10MB
+      # An upload stays in memory. In a file, a stopped server would leave the photo and its place behind
+      file-size-threshold: 5MB
+      # Read only once a route takes it, so that a caller who is refused fills no memory
+      resolve-lazily: true
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5435/munserv_dev}
@@ -103,6 +107,8 @@ munserv:
         timeout: 30s
     # True only for a pod with invented data: it takes the place of the privacy notice
     invented-data-only: ${AI_INVENTED_DATA_ONLY:false}
+    # Report suggestions one member gets in an hour; the daily limit holds beside it
+    suggestions-per-member-per-hour: 10
 
 logging:
   level:

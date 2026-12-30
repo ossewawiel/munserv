@@ -89,6 +89,9 @@ class SecurityConfig(
                     .requestMatchers("/swagger-resources/**", "/webjars/**")
                     .permitAll()
                     // Protected endpoints require authentication
+                    // Only a member is about to report
+                    .requestMatchers(HttpMethod.POST, "/api/v1/issues/suggestion")
+                    .hasRole("MEMBER")
                     .requestMatchers("/api/v1/issues/**")
                     .authenticated()
                     .requestMatchers("/api/v1/members/**")

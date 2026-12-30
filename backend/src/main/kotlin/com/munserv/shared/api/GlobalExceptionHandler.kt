@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.multipart.MaxUploadSizeExceededException
+import org.springframework.web.multipart.support.MissingServletRequestPartException
 import org.springframework.web.servlet.resource.NoResourceFoundException
 
 @RestControllerAdvice
@@ -66,6 +67,17 @@ class GlobalExceptionHandler {
                 validationError(
                     "Missing required parameter: ${ex.parameterName}",
                     mapOf("parameter" to ex.parameterName),
+                ),
+            )
+
+    @ExceptionHandler(MissingServletRequestPartException::class)
+    fun handleMissingPart(ex: MissingServletRequestPartException): ResponseEntity<ErrorResponse> =
+        ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(
+                validationError(
+                    "Missing required part: ${ex.requestPartName}",
+                    mapOf("part" to ex.requestPartName),
                 ),
             )
 
