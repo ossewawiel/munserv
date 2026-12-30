@@ -38,6 +38,7 @@ The photo check is a hint and never proof, because a sender can change what a fi
 - A photo is deleted when its [retention period](personal-data.md) ends (story B58). Erasure of the reporter keeps the photo and clears the photo facts.
 - Uploaded through the app's camera flow; gallery uploads are not allowed for now.
 - Maximum 5 MB per file; JPEG, PNG or WebP.
+- At most 60,000,000 pixels for JPEG and PNG, and 4,000,000 for WebP, whose reader needs far more memory.
 - The first bytes of the file say what it is. The name and type that the sender gives play no part.
 - The server decodes each photo and writes it again as a JPEG, upright, longest edge at most 2048 px, under a name it makes itself. The sender's file is never stored, and no stored file holds EXIF.
 - Each photo has a JPEG thumbnail, longest edge 320 px, written next to it on upload.

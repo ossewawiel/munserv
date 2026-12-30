@@ -5,7 +5,6 @@ import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import javax.imageio.IIOImage
@@ -38,6 +37,9 @@ class PhotoRewriter(
         const val PHOTO_MAX_EDGE = 2048
         const val THUMBNAIL_MAX_EDGE = 320
         const val MAX_SOURCE_PIXELS = 60_000_000L
+
+        // The WebP reader makes the whole picture, at about 28 bytes of heap for each pixel
+        const val MAX_WEBP_PIXELS = 4_000_000L
         private const val JPEG_QUALITY = 0.85f
         private const val UPRIGHT = 1
         private const val LAST_ORIENTATION = 8
@@ -66,15 +68,17 @@ class PhotoRewriter(
         encode: (BufferedImage) -> ByteArray,
     ): RewriteResult =
         try {
-            ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
+            photoInputOf(bytes).use { input ->
                 val readers = ImageIO.getImageReaders(input)
-                if (!readers.hasNext()) {
+                if (!webpFrameFits(bytes)) {
+                    RewriteResult.Unreadable("The WebP picture does not fit its canvas")
+                } else if (!readers.hasNext()) {
                     RewriteResult.Unreadable("No image reader for these bytes")
                 } else {
                     val reader = readers.next()
                     try {
                         reader.input = input
-                        render(reader, orientationOf(bytes), imageType, encode)
+                        render(reader, bytes, imageType, encode)
                     } finally {
                         reader.dispose()
                     }
@@ -89,14 +93,15 @@ class PhotoRewriter(
 
     private fun render(
         reader: ImageReader,
-        orientation: Int,
+        bytes: ByteArray,
         imageType: Int,
         encode: (BufferedImage) -> ByteArray,
     ): RewriteResult {
         val width = reader.getWidth(0)
         val height = reader.getHeight(0)
-        if (width.toLong() * height > MAX_SOURCE_PIXELS) {
-            return RewriteResult.Unreadable("Image has more than $MAX_SOURCE_PIXELS pixels")
+        val maxPixels = if (PhotoFormat.of(bytes) == PhotoFormat.WEBP) MAX_WEBP_PIXELS else MAX_SOURCE_PIXELS
+        if (width.toLong() * height > maxPixels) {
+            return RewriteResult.Unreadable("Image has more than $maxPixels pixels")
         }
 
         // Skips pixels while reading, so the picture in memory stays under twice the target
@@ -105,7 +110,7 @@ class PhotoRewriter(
         val source = reader.read(0, param)
 
         val (targetWidth, targetHeight) = fit(width, height, maxEdge)
-        val image = draw(source, targetWidth, targetHeight, orientation, imageType)
+        val image = draw(source, targetWidth, targetHeight, orientationOf(bytes), imageType)
         return RewriteResult.Success(encode(image), thumbnailOf(image))
     }
 

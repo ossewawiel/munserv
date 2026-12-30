@@ -2,6 +2,7 @@ package com.munserv.ai.service
 
 import com.drew.imaging.ImageMetadataReader
 import com.drew.metadata.exif.ExifDirectoryBase
+import com.munserv.photos.service.webpOnCanvas
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -39,6 +40,16 @@ class AiPictureMakerTest {
     @Test
     fun `should give nothing for bytes that are no image`() {
         maker.make("not an image".toByteArray()).shouldBeNull()
+    }
+
+    @Test
+    fun `should count no pixels of a webp whose picture is larger than its canvas`() {
+        maker.pixelsOf(webpOnCanvas(100, 100, 7600, 7600)).shouldBeNull()
+    }
+
+    @Test
+    fun `should count the pixels of a webp whose picture fits its canvas`() {
+        maker.pixelsOf(webpOnCanvas(300, 200, 300, 200)) shouldBe 60_000L
     }
 
     @Test

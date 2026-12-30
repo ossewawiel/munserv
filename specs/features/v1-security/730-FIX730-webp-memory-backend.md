@@ -3,7 +3,7 @@ issue: 730
 story: FIX730
 title: "Reading a large WebP upload takes little memory"
 platform: backend
-status: pending
+status: completed
 depends_on: [726, 399, 583]
 touches: [backend/src/main/kotlin/com/munserv/photos/service, backend/src/main/kotlin/com/munserv/ai/service/AiPictureMaker.kt, backend/src/test/kotlin/com/munserv/photos/service, backend/src/test/kotlin/com/munserv/ai/service, domain/photo.md]
 ui: false
@@ -15,8 +15,30 @@ design_artboards: []
 design_approved: false
 created_by: main session
 created_at: "2026-12-29"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoInput.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoRewriter.kt
+  - backend/src/main/kotlin/com/munserv/ai/service/AiPictureMaker.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/WebpFiles.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoRewriterTest.kt
+  - backend/src/test/kotlin/com/munserv/ai/service/AiPictureMakerTest.kt
+  - domain/photo.md
+tests_added:
+  - "PhotoRewriterTest: should refuse a webp of 7000 by 7000 in little memory"
+  - "PhotoRewriterTest: should read a webp of 2000 by 2000 in little memory"
+  - "PhotoRewriterTest: should refuse a webp of 2001 by 2000 in little memory"
+  - "PhotoRewriterTest: should refuse a webp that ends before its picture is complete"
+  - "PhotoRewriterTest: should refuse a webp picture larger than its canvas in little memory"
+  - "PhotoRewriterTest: should refuse a logo whose webp picture is larger than its canvas"
+  - "PhotoRewriterTest: should read a webp whose picture has the size of its canvas"
+  - "PhotoRewriterTest: should refuse a webp with a chunk that ends past the end of the file"
+  - "PhotoRewriterTest: should refuse an animated webp"
+  - "PhotoRewriterTest: should refuse a webp that hides a large picture inside its canvas chunk"
+  - "PhotoRewriterTest: should skip the padding byte of a chunk as the reader does"
+  - "PhotoRewriterTest: should refuse a webp with two pictures"
+  - "PhotoRewriterTest: should refuse a webp with two alpha chunks"
+  - "AiPictureMakerTest: should count no pixels of a webp whose picture is larger than its canvas"
+  - "AiPictureMakerTest: should count the pixels of a webp whose picture fits its canvas"
 ---
 
 # FIX730 · Reading a large WebP upload takes little memory (Backend)
