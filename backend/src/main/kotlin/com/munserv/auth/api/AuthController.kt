@@ -526,6 +526,7 @@ class AuthController(
                 responseCode = "401",
                 description = "Invalid or expired refresh token, or account_deleted when the member is deleted",
             ),
+            ApiResponse(responseCode = "403", description = "account_suspended when the member is suspended"),
         ],
     )
     @PostMapping("/refresh")
@@ -549,6 +550,12 @@ class AuthController(
                     .body(ErrorResponse("account_deleted", "This account has been deleted"))
             }
 
+            is AuthResult.AccountSuspended -> {
+                ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(ErrorResponse("account_suspended", "Your account has been suspended"))
+            }
+
             // Exhaustive handling - these should never occur for refreshToken()
             is AuthResult.OtpSent,
             is AuthResult.OtpVerified,
@@ -565,7 +572,6 @@ class AuthController(
             is AuthResult.SupportGrantLoginSuccess,
             is AuthResult.LoggedOut,
             is AuthResult.InvalidCredentials,
-            is AuthResult.AccountSuspended,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
