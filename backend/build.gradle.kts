@@ -96,6 +96,7 @@ tasks.withType<Test> {
     maxHeapSize = "1g"
     // Two JVMs share the test classes. The factory's gate stops a run that takes longer than 570 seconds.
     maxParallelForks = 2
+    inputs.property("measured", System.getenv("GITHUB_RUN_ID") ?: "here")
     // The contract test reads this file. Without the input a hand edit leaves :test UP-TO-DATE or FROM-CACHE.
     inputs
         .files("../specs/contracts/openapi.json")
