@@ -1,6 +1,8 @@
 package com.munserv.members.api
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.munserv.auth.domain.Member
+import com.munserv.privacy.domain.NoticeVersion
 import io.swagger.v3.oas.annotations.media.Schema
 
 /**
@@ -38,13 +40,19 @@ data class MemberProfileResponse(
     val status: String,
     @field:Schema(description = "Registration timestamp", example = "2025-01-15T10:00:00Z")
     val createdAt: String,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    @field:Schema(
+        description = "Current privacy notice version, present while the member has no consent for it",
+        example = "placeholder-1",
+    )
+    val noticeToAccept: String? = null,
 )
 
 /**
  * Extension function to convert domain Member to API response.
  * Phone number is masked for privacy.
  */
-fun Member.toResponse(): MemberProfileResponse =
+fun Member.toResponse(noticeToAccept: NoticeVersion?): MemberProfileResponse =
     MemberProfileResponse(
         id = id.value.toString(),
         firstName = firstName,
@@ -59,6 +67,7 @@ fun Member.toResponse(): MemberProfileResponse =
         sectorId = sectorId.value.toString(),
         status = status.toString(),
         createdAt = createdAt.toString(),
+        noticeToAccept = noticeToAccept?.value,
     )
 
 /**

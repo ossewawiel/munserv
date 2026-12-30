@@ -47,4 +47,49 @@ class ConsentServiceTest {
         consent.acceptedAt shouldBe now
         verify(exactly = 1) { repository.save(consent) }
     }
+
+    @Test
+    fun `should store the consent when the current version is accepted`() {
+        val memberId = MemberId.generate()
+        val saved = slot<Consent>()
+        every { repository.saveIfAbsent(capture(saved)) } returns true
+
+        val result = service.accept(memberId, current, NoticeLanguage.AF)
+
+        result shouldBe AcceptResult.Accepted
+        saved.captured.memberId shouldBe memberId
+        saved.captured.noticeVersion shouldBe current
+        saved.captured.noticeLanguage shouldBe NoticeLanguage.AF
+        saved.captured.acceptedAt shouldBe now
+    }
+
+    @Test
+    fun `should answer accepted when the consent is already there`() {
+        every { repository.saveIfAbsent(any()) } returns false
+
+        service.accept(MemberId.generate(), current, NoticeLanguage.EN) shouldBe AcceptResult.Accepted
+    }
+
+    @Test
+    fun `should store nothing when an old version is accepted`() {
+        service.accept(MemberId.generate(), old, NoticeLanguage.EN) shouldBe AcceptResult.Outdated
+
+        verify(exactly = 0) { repository.saveIfAbsent(any()) }
+    }
+
+    @Test
+    fun `should name the current version when the member has no consent for it`() {
+        val memberId = MemberId.generate()
+        every { repository.existsFor(memberId, current) } returns false
+
+        service.versionToAccept(memberId) shouldBe current
+    }
+
+    @Test
+    fun `should name no version when the member accepted the current one`() {
+        val memberId = MemberId.generate()
+        every { repository.existsFor(memberId, current) } returns true
+
+        service.versionToAccept(memberId) shouldBe null
+    }
 }

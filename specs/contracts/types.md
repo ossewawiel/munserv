@@ -12,6 +12,7 @@
 | role | MemberRole | enum |
 | sectorId | SectorId | Assigned sector |
 | createdAt | DateTime | ISO 8601 |
+| noticeToAccept | string | Current privacy notice version, on `GET /members/me` only and left out once the member has a consent for it; accept it with `POST /members/me/consents` |
 
 ## Issue
 

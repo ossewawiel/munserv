@@ -8,6 +8,7 @@ import com.munserv.privacy.domain.NoticeVersion
 import com.munserv.shared.types.MemberId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
@@ -50,6 +51,39 @@ class ConsentRepositoryTest {
     fun `should find nothing when the member has no consent`() {
         repository.findByMemberId(insertMember()).shouldBeEmpty()
     }
+
+    @Test
+    fun `should keep the first consent when the same version is saved again`() {
+        val memberId = insertMember()
+        val first = consent(memberId, "placeholder-1")
+
+        repository.saveIfAbsent(first) shouldBe true
+        repository.saveIfAbsent(consent(memberId, "placeholder-1")) shouldBe false
+
+        repository.findByMemberId(memberId) shouldContainExactly listOf(first)
+    }
+
+    @Test
+    fun `should say a consent exists only for the accepted version`() {
+        val memberId = insertMember()
+        repository.saveIfAbsent(consent(memberId, "1"))
+
+        repository.existsFor(memberId, version("1")) shouldBe true
+        repository.existsFor(memberId, version("2")) shouldBe false
+    }
+
+    private fun version(raw: String) = requireNotNull(NoticeVersion.parse(raw))
+
+    private fun consent(
+        memberId: MemberId,
+        raw: String,
+    ) = Consent(
+        id = ConsentId.generate(),
+        memberId = memberId,
+        noticeVersion = version(raw),
+        noticeLanguage = NoticeLanguage.EN,
+        acceptedAt = Instant.parse("2026-01-05T10:00:00Z"),
+    )
 
     private fun insertMember(): MemberId {
         val id = UUID.randomUUID()
