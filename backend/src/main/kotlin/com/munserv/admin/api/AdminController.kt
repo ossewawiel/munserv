@@ -424,6 +424,7 @@ class AdminController(
             is RegistrationResult.Rejected,
             is RegistrationResult.EmailAlreadyRegistered,
             is RegistrationResult.InvalidSector,
+            is RegistrationResult.NoticeOutdated,
             is RegistrationResult.ValidationError,
             -> {
                 ResponseEntity.internalServerError().build<Unit>()
@@ -491,6 +492,7 @@ class AdminController(
             is RegistrationResult.Approved,
             is RegistrationResult.EmailAlreadyRegistered,
             is RegistrationResult.InvalidSector,
+            is RegistrationResult.NoticeOutdated,
             is RegistrationResult.ValidationError,
             -> {
                 ResponseEntity.internalServerError().build<Unit>()

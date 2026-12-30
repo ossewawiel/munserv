@@ -631,14 +631,40 @@ class AuthController(
                 description = "Registration submitted",
                 content = [Content(schema = Schema(implementation = WebRegisterResponse::class))],
             ),
-            ApiResponse(responseCode = "400", description = "Validation error"),
-            ApiResponse(responseCode = "409", description = "Email already registered"),
+            ApiResponse(
+                responseCode = "400",
+                description = "Validation error, only one of the two notice fields, or an unknown notice language",
+            ),
+            ApiResponse(responseCode = "409", description = "Email already registered, or notice_outdated"),
         ],
     )
     @PostMapping("/register/web")
     fun registerWeb(
         @Valid @RequestBody request: WebRegisterRequest,
     ): ResponseEntity<*> {
+        val notice =
+            when (val fields = request.noticeFields()) {
+                is NoticeFields.Absent -> {
+                    null
+                }
+
+                is NoticeFields.Accepted -> {
+                    fields.notice
+                }
+
+                is NoticeFields.UnknownVersion -> {
+                    return noticeOutdated()
+                }
+
+                is NoticeFields.Incomplete -> {
+                    return invalidRequest("noticeVersion and noticeLanguage must be sent together")
+                }
+
+                is NoticeFields.UnknownLanguage -> {
+                    return invalidRequest("Unknown notice language")
+                }
+            }
+
         val command =
             WebRegistrationCommand(
                 email = request.email,
@@ -648,6 +674,7 @@ class AuthController(
                 address = request.address,
                 location = GeoPoint(request.latitude, request.longitude),
                 sectorId = SectorId(UUID.fromString(request.sectorId)),
+                notice = notice,
             )
 
         return when (val result = registrationService.registerMember(command)) {
@@ -677,9 +704,11 @@ class AuthController(
             }
 
             is RegistrationResult.ValidationError -> {
-                ResponseEntity
-                    .badRequest()
-                    .body(ErrorResponse("validation_error", result.errors.joinToString(", ")))
+                invalidRequest(result.errors.joinToString(", "))
+            }
+
+            is RegistrationResult.NoticeOutdated -> {
+                noticeOutdated()
             }
 
             is RegistrationResult.Approved,
@@ -692,6 +721,14 @@ class AuthController(
             }
         }
     }
+
+    private fun invalidRequest(message: String): ResponseEntity<ErrorResponse> =
+        ResponseEntity.badRequest().body(ErrorResponse("validation_error", message))
+
+    private fun noticeOutdated(): ResponseEntity<ErrorResponse> =
+        ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ErrorResponse("notice_outdated", "The privacy notice has changed. Please read it again."))
 
     /**
      * Member login with email and password.
