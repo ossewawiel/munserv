@@ -92,8 +92,10 @@ allOpen {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    // Spring keeps every test context in the one test JVM, and Gradle's 512 MB no longer holds them.
+    // Spring keeps every test context in its test JVM, and Gradle's 512 MB no longer holds them.
     maxHeapSize = "1g"
+    // Two JVMs share the test classes. The factory's gate stops a run that takes longer than 570 seconds.
+    maxParallelForks = 2
     // The contract test reads this file. Without the input a hand edit leaves :test UP-TO-DATE or FROM-CACHE.
     inputs
         .files("../specs/contracts/openapi.json")
