@@ -5,7 +5,7 @@ import org.springframework.web.multipart.MultipartFile
 
 /**
  * Interface for photo storage operations.
- * Allows switching between local storage and cloud storage (R2).
+ * A file is known by its name alone.
  */
 interface PhotoStorageService {
     /**
@@ -26,11 +26,13 @@ interface PhotoStorageService {
         photoId: PhotoId,
     ): UploadResult
 
+    /** The bytes of a stored file. */
+    fun read(fileName: String): PhotoFileResult
+
     /**
-     * Delete a stored photo.
+     * Delete stored files. A name that is not there counts as deleted.
      *
-     * @param photoId The ID of the photo to delete
-     * @return true if deleted, false if not found
+     * @return false if one of them could not be deleted
      */
-    fun delete(photoId: PhotoId): Boolean
+    fun delete(fileNames: List<String>): Boolean
 }

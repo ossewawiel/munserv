@@ -166,6 +166,14 @@ class IssuePhotoServiceTest {
 
             service.uploadPhoto(issueId, file, admin) shouldBe PhotoResult.IssueNotFound(issueId)
         }
+
+        @Test
+        fun `should return StorageError and save no row when the photo cannot be stored`() {
+            every { storageService.store(any(), any()) } returns UploadResult.StorageError("Failed to store photo")
+
+            service.uploadPhoto(issueId, file, admin) shouldBe PhotoResult.StorageError("Failed to store photo")
+            verify(exactly = 0) { repository.save(any()) }
+        }
     }
 
     @Nested
@@ -173,7 +181,7 @@ class IssuePhotoServiceTest {
         @Test
         fun `should return Success when the reporter deletes`() {
             service.deletePhoto(photoId, PhotoActor.Member(reporterId)).shouldBeInstanceOf<PhotoResult.Success>()
-            verify { storageService.delete(photoId) }
+            verify { storageService.delete(listOf(photo.fileName, photo.thumbnailFileName)) }
             verify { repository.deleteById(photoId) }
         }
 

@@ -58,7 +58,7 @@ A second, independent run of `origin/master` for demos, beside the dev stack. It
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_OVERRIDE_RECIPIENT` | Mail | localhost:587; override redirects all mail in dev/test |
 | `BOOTSTRAP_SUPER_USER_ENABLED`, `SUPER_USER_EMAIL`, `SUPER_USER_PASSWORD` | Bootstrap (see `domain/bootstrap.md`) | disabled |
 | `PUBLIC_BASE_URL` | What photo links start with (from #408) | `http://localhost:<server port>`; the console sets the LAN address |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | Photo store (from #409; until then photos stay in `backend/uploads`) | the local photo store, bucket `munserv-dev` |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | Photo store, any S3 host; the backend does not create the bucket | the local photo store, bucket `munserv-dev` (`munserv-demo` under the `demo` profile) |
 | `ADMIN_PORTAL_URL`, `APP_DOWNLOAD_URL`, `APP_NAME`; `FCM_SERVICE_ACCOUNT_FILE` | Links in emails; the path of the push key, see `docs/push.md` | localhost:3000; no push |
 | `MUNSERV_AUTH_LIMIT_*` | Limits of `/api/v1/auth`: `REQUESTS_PER_ADDRESS`, `ADDRESS_WINDOW`, `FAILURES_PER_ACCOUNT`, `ACCOUNT_WINDOW` | 60 in 1m from one address, 5 failures in 15m per account; local profile 600 from one address |
 | `PRIVACY_NOTICE_LOCATION` | A pod's privacy notice: a folder with `version.txt`, `en.txt`, `af.txt`, `zu.txt`, as `file:/path/` (see `domain/privacy-notice.md`) | the placeholder in the jar |

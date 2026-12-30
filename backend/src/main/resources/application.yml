@@ -60,6 +60,14 @@ munserv:
   public-address:
     # Where the outside world reaches this pod; every photo link starts with it.
     base-url: "${PUBLIC_BASE_URL:http://localhost:${server.port}}"
+  photo-store:
+    # The private S3 bucket of the photos. The defaults are the development store.
+    endpoint: ${S3_ENDPOINT:http://localhost:9010}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:munserv-dev}
+    access-key: ${S3_ACCESS_KEY:munserv}
+    secret-key: ${S3_SECRET_KEY:munserv_dev}
+    path-style: ${S3_PATH_STYLE:true}
   cors:
     # Comma-separated Spring origin patterns allowed to call /api/**; a pod sets its own.
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGIN_PATTERNS:}"

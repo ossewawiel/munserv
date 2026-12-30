@@ -145,7 +145,7 @@ class IssuePhotoService(
             return PhotoResult.Forbidden("Only the reporter or an admin can delete this photo")
         }
 
-        storageService.delete(photoId)
+        storageService.delete(listOf(photo.fileName, photo.thumbnailFileName))
         repository.deleteById(photoId)
 
         logger.info("Deleted photo $photoId")
@@ -171,7 +171,7 @@ class IssuePhotoService(
     fun deletePhotosForIssue(issueId: IssueId) {
         val photos = repository.findByIssueId(issueId)
         photos.forEach { photo ->
-            storageService.delete(photo.id)
+            storageService.delete(listOf(photo.fileName, photo.thumbnailFileName))
         }
         repository.deleteByIssueId(issueId)
         logger.info("Deleted ${photos.size} photos for issue $issueId")
