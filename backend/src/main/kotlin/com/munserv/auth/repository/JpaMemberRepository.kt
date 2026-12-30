@@ -5,7 +5,9 @@ import com.munserv.auth.domain.MemberStatus
 import com.munserv.shared.enums.GroundAdminStatus
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.SectorId
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
@@ -16,6 +18,10 @@ import java.util.UUID
  */
 interface MemberJpaRepository : JpaRepository<MemberEntity, UUID> {
     fun findByPhoneHash(phoneHash: String): MemberEntity?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM MemberEntity m WHERE m.id = :id")
+    fun findByIdForUpdate(id: UUID): MemberEntity?
 
     fun findByEmailHash(emailHash: String): MemberEntity?
 
@@ -68,6 +74,8 @@ class JpaMemberRepository(
 ) : MemberRepository {
     override fun findById(id: MemberId): Member? = jpa.findByIdOrNull(id.value)?.toDomain()
 
+    override fun findByIdForUpdate(id: MemberId): Member? = jpa.findByIdForUpdate(id.value)?.toDomain()
+
     override fun findStatusById(id: MemberId): MemberStatus? = jpa.findStatusById(id.value)?.let { MemberStatus.fromString(it) }
 
     override fun findByPhoneHash(phoneHash: String): Member? = jpa.findByPhoneHash(phoneHash)?.toDomain()
@@ -82,6 +90,8 @@ class JpaMemberRepository(
     ): List<Member> = jpa.findBySectorIdAndStatus(sectorId.value, status.toString()).map { it.toDomain() }
 
     override fun save(member: Member): Member = jpa.save(MemberEntity.fromDomain(member)).toDomain()
+
+    override fun saveAndFlush(member: Member): Member = jpa.saveAndFlush(MemberEntity.fromDomain(member)).toDomain()
 
     override fun delete(id: MemberId) {
         jpa.deleteById(id.value)

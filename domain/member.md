@@ -21,8 +21,8 @@ High-trust communities. A member is vouched for by an administrator before they 
 |---|---|---|
 | pending_approval | active | Sector admin approves (welcome email with temporary password) |
 | pending_approval | (gone) | Sector admin rejects. The row is deleted, so there is no status to show. The person gets an email (story B77) |
-| active | suspended | An administrator of their area, for policy violation, with a reason. The member gets an email with the reason (story B80) |
-| suspended | active | An administrator of their area reinstates. The member gets an email (story B80) |
+| active | suspended | An administrator of their area, for policy violation, with a reason. The member gets an email with the reason |
+| suspended | active | An administrator of their area reinstates. The member gets an email |
 | active or suspended | deleted | The member, or an administrator of their area. This is [erasure](personal-data.md): the row stays without personal data (stories B54 and B55) |
 
 ## Invariants
