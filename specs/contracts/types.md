@@ -79,7 +79,7 @@
 | createdAt | DateTime | ISO 8601 upload time |
 | check | PhotoCheck | optional; only when an administrator or a support grant lists the photos |
 
-`PhotoCheck`: `place` and `time` are `photo_check_result` (`matches`, `differs`, `unknown`); `distanceMeters` (int, left out when the place is unknown); `minutesBeforeUpload` (int, left out when the time is unknown, negative when taken after the upload). The place a photo was taken is never sent.
+`PhotoCheck`: `place` and `time` are `photo_check_result` (`matches`, `differs`, `unknown`); `distanceMeters` (int, left out when the place is unknown); `minutesBeforeUpload` (int, left out when the time is unknown, counted to the moment the member submitted the photo, negative when taken after it). The upload takes an optional `submittedAt` (DateTime) that no answer gives back. The place a photo was taken is never sent.
 
 ## Message
 

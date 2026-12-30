@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -67,13 +68,13 @@ data class PhotoResponse(
 data class PhotoCheckResponse(
     @field:Schema(description = "Place result: matches within 250 m of the issue")
     val place: PhotoCheckResult,
-    @field:Schema(description = "Time result: matches from 24 hours before the upload to 10 minutes after it")
+    @field:Schema(description = "Time result: matches from 24 hours before the member submitted the photo to 10 minutes after it")
     val time: PhotoCheckResult,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     @field:Schema(description = "Metres from the issue; left out when the place is unknown", example = "42")
     val distanceMeters: Int?,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
-    @field:Schema(description = "Minutes before the upload, negative after it; left out when the time is unknown", example = "2880")
+    @field:Schema(description = "Minutes between the photo and the moment the member submitted it", example = "2880")
     val minutesBeforeUpload: Long?,
 )
 
@@ -125,7 +126,10 @@ class PhotoController(
                 description = "The issue already has a photo with this photoId; that photo is returned",
                 content = [Content(schema = Schema(implementation = PhotoResponse::class))],
             ),
-            ApiResponse(responseCode = "400", description = "Invalid file format or size, or a photoId that is not a UUID"),
+            ApiResponse(
+                responseCode = "400",
+                description = "Invalid file format or size, a photoId that is not a UUID, or a submittedAt that is not a time",
+            ),
             ApiResponse(responseCode = "409", description = "Another issue already has a photo with this id"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
             ApiResponse(
@@ -147,6 +151,12 @@ class PhotoController(
         @RequestParam("file") file: MultipartFile,
         @Parameter(description = "Id the app gave the photo. Sending the same id again returns the photo that is already stored.")
         @RequestParam("photoId", required = false) photoId: String?,
+        @Parameter(
+            description = "When the member submitted the photo in the app. Without it, the time of the upload counts.",
+            schema = Schema(type = "string", format = "date-time"),
+            example = "2026-12-25T08:15:00Z",
+        )
+        @RequestParam("submittedAt", required = false) submittedAt: String?,
         authentication: Authentication?,
     ): ResponseEntity<*> {
         val actor =
@@ -157,12 +167,15 @@ class PhotoController(
         val photoIdValue =
             photoId?.let {
                 runCatching { PhotoId.fromString(it) }.getOrNull()
-                    ?: return ResponseEntity
-                        .status(HttpStatus.BAD_REQUEST)
-                        .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, "photoId must be a UUID")))
+                    ?: return invalidField("photoId must be a UUID")
+            }
+        val submittedAtValue =
+            submittedAt?.let {
+                runCatching { Instant.parse(it) }.getOrNull()
+                    ?: return invalidField("submittedAt must be a time such as 2026-12-25T08:15:00Z")
             }
 
-        return when (val result = photoService.uploadPhoto(issueIdValue, file, actor, photoIdValue)) {
+        return when (val result = photoService.uploadPhoto(issueIdValue, file, actor, photoIdValue, submittedAtValue)) {
             is PhotoResult.Success -> {
                 ResponseEntity
                     .status(HttpStatus.CREATED)
@@ -306,6 +319,11 @@ class PhotoController(
         }
     }
 }
+
+private fun invalidField(message: String): ResponseEntity<ErrorResponse> =
+    ResponseEntity
+        .status(HttpStatus.BAD_REQUEST)
+        .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, message)))
 
 /**
  * Map the request's authentication to a photo actor; null when unauthenticated or the subject is not a UUID.

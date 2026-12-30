@@ -7,10 +7,10 @@ import java.time.Instant
 import kotlin.math.roundToInt
 
 private const val PLACE_LIMIT_METRES = 250.0
-private val TIME_LIMIT_BEFORE_UPLOAD: Duration = Duration.ofHours(24)
+private val TIME_LIMIT_BEFORE_SUBMIT: Duration = Duration.ofHours(24)
 
 // A camera clock that runs fast
-private val TIME_LIMIT_AFTER_UPLOAD: Duration = Duration.ofMinutes(10)
+private val TIME_LIMIT_AFTER_SUBMIT: Duration = Duration.ofMinutes(10)
 
 enum class PhotoCheckResult(
     @get:JsonValue val wireValue: String,
@@ -22,7 +22,7 @@ enum class PhotoCheckResult(
 
 /**
  * The photo facts compared with the report. A hint and never proof.
- * [minutesBeforeUpload] is negative for a photo taken after the upload.
+ * [minutesBeforeUpload] counts to the moment the member submitted the photo; negative for a photo taken after it.
  */
 data class PhotoCheck(
     val place: PhotoCheckResult,
@@ -33,13 +33,13 @@ data class PhotoCheck(
 
 fun PhotoFacts.checkAgainst(
     issueLocation: GeoPoint,
-    uploadedAt: Instant,
+    submittedAt: Instant,
 ): PhotoCheck {
     val distance = takenLocation?.distanceTo(issueLocation)
-    val age = takenAt?.let { Duration.between(it, uploadedAt) }
+    val age = takenAt?.let { Duration.between(it, submittedAt) }
     return PhotoCheck(
         place = resultOf(distance?.let { it <= PLACE_LIMIT_METRES }),
-        time = resultOf(age?.let { it <= TIME_LIMIT_BEFORE_UPLOAD && it.negated() <= TIME_LIMIT_AFTER_UPLOAD }),
+        time = resultOf(age?.let { it <= TIME_LIMIT_BEFORE_SUBMIT && it.negated() <= TIME_LIMIT_AFTER_SUBMIT }),
         distanceMeters = distance?.roundToInt(),
         minutesBeforeUpload = age?.toMinutes(),
     )

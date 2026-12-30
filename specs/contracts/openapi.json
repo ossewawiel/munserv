@@ -1558,7 +1558,7 @@
             "type" : [ "integer", "null" ]
           },
           "minutesBeforeUpload" : {
-            "description" : "Minutes before the upload, negative after it; left out when the time is unknown",
+            "description" : "Minutes between the photo and the moment the member submitted it",
             "example" : 2880,
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -1569,7 +1569,7 @@
             "type" : "string"
           },
           "time" : {
-            "description" : "Time result: matches from 24 hours before the upload to 10 minutes after it",
+            "description" : "Time result: matches from 24 hours before the member submitted the photo to 10 minutes after it",
             "enum" : [ "matches", "differs", "unknown" ],
             "type" : "string"
           }
@@ -4599,6 +4599,16 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "When the member submitted the photo in the app. Without it, the time of the upload counts.",
+          "example" : "2026-12-25T08:15:00Z",
+          "in" : "query",
+          "name" : "submittedAt",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -4646,7 +4656,7 @@
                 }
               }
             },
-            "description" : "Invalid file format or size, or a photoId that is not a UUID"
+            "description" : "Invalid file format or size, a photoId that is not a UUID, or a submittedAt that is not a time"
           },
           "401" : {
             "content" : {

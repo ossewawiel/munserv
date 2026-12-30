@@ -36,6 +36,8 @@ class IssuePhotoEntity(
     val takenAt: Instant? = null,
     @Column(name = "taken_location", columnDefinition = "geography(Point,4326)")
     val takenLocation: Point? = null,
+    @Column(name = "submitted_at", nullable = false)
+    val submittedAt: Instant = createdAt,
 ) {
     /**
      * Convert JPA entity to domain model.
@@ -48,6 +50,7 @@ class IssuePhotoEntity(
             thumbnailFileName = thumbnailFileName,
             sortOrder = sortOrder,
             createdAt = createdAt,
+            submittedAt = submittedAt,
             facts =
                 PhotoFacts(
                     takenAt = takenAt,

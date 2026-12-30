@@ -3,7 +3,7 @@ issue: 412
 story: B30
 title: "The photo check counts from the moment the member sent the report"
 platform: backend
-status: pending
+status: completed
 depends_on: [399, 410]
 touches: [backend/src/main/kotlin/com/munserv/photos, backend/src/main/resources/db/migration, specs/contracts, domain]
 ui: false
@@ -15,8 +15,20 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/resources/db/migration/V048__add_photo_submitted_at.sql
+  - backend/src/main/kotlin/com/munserv/photos/api/PhotoController.kt
+  - backend/src/main/kotlin/com/munserv/photos/domain/IssuePhoto.kt
+  - backend/src/main/kotlin/com/munserv/photos/domain/PhotoCheck.kt
+  - backend/src/main/kotlin/com/munserv/photos/repository/IssuePhotoEntity.kt
+  - backend/src/main/kotlin/com/munserv/photos/repository/JpaIssuePhotoRepository.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+  - domain/photo.md
+  - specs/contracts/openapi.json
+  - specs/contracts/types.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoSubmittedAtTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/IssuePhotoServiceTest.kt
 ---
 
 # B30 · The photo check counts from the moment the member sent the report (Backend)

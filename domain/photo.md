@@ -10,7 +10,7 @@ A report without a photo is an opinion. Photos carry the location and time of th
 | Platform | Identifier |
 |---|---|
 | Kotlin | `com.munserv.photos.domain.IssuePhoto`, `PhotoId`, `PhotoValidationService`, `PhotoFacts`, `PhotoCheck`, `PhotoCheckResult` |
-| Database | `issue_photos` (`file_name`, `thumbnail_file_name`, `sort_order`, `taken_at`, `taken_location`) |
+| Database | `issue_photos` (`file_name`, `thumbnail_file_name`, `sort_order`, `taken_at`, `taken_location`, `submitted_at`) |
 | API | `check` on a photo (`place`, `time`, `distanceMeters`, `minutesBeforeUpload`) |
 | TypeScript | photo URLs on `Issue` |
 | Dart | photo URLs on `Issue`; gallery and camera pages |
@@ -25,9 +25,11 @@ The camera writes the time and place of a picture into the file, out of sight (E
 
 | Result | Place | Time |
 |---|---|---|
-| `matches` | Taken within 250 m of the issue | Taken at most 24 hours before the upload, or up to 10 minutes after it (a clock that runs fast) |
+| `matches` | Taken within 250 m of the issue | Taken at most 24 hours before the member submitted it in the app, or up to 10 minutes after it (a clock that runs fast) |
 | `differs` | Taken further away | Taken outside that time |
 | `unknown` | The file held no place | The file held no time |
+
+The app sends the moment of submitting with the photo, because a [queued report](queued-report.md) can wait days for signal. Without it, or when it is later than the server's clock, the time of the upload counts.
 
 The photo check is a hint and never proof, because a sender can change what a file hides. It refuses no upload and changes no issue state.
 
