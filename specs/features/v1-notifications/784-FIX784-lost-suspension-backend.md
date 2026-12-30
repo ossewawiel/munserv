@@ -3,7 +3,7 @@ issue: 784
 story: FIX784
 title: "A suspension or deletion survives a change of the same person at the same moment"
 platform: backend
-status: pending
+status: completed
 depends_on: [499, 451]
 touches: [backend/src/main/kotlin/com/munserv/auth/repository, backend/src/main/kotlin/com/munserv/admin, backend/src/test/kotlin/com/munserv/auth, backend/src/test/kotlin/com/munserv/admin]
 ui: false
@@ -15,8 +15,16 @@ design_artboards: []
 design_approved: false
 created_by: main session
 created_at: "2026-12-30"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/auth/repository/MemberEntity.kt
+  - backend/src/main/kotlin/com/munserv/admin/repository/AdminEntity.kt
+  - backend/src/test/kotlin/com/munserv/auth/repository/MemberSavedAtTheSameMomentTest.kt
+  - backend/src/test/kotlin/com/munserv/admin/repository/AdminSavedAtTheSameMomentTest.kt
+  - backend/src/test/kotlin/com/munserv/members/api/MemberSuspensionTest.kt
+tests_added:
+  - MemberSavedAtTheSameMomentTest (3 tests)
+  - AdminSavedAtTheSameMomentTest (2 tests)
+  - MemberSuspensionTest.should leave a member suspended who changes their password at the same moment
 ---
 
 # FIX784 · A suspension or deletion survives a change of the same person at the same moment (Backend)

@@ -35,6 +35,9 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.post
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Not @Transactional on purpose: AC5 proves that the service transaction rolls back.
@@ -191,6 +194,37 @@ class MemberSuspensionTest {
         listOf(rowOf(active.id), rowOf(suspended.id)) shouldBe before
     }
 
+    @Test
+    fun `should leave a member suspended who changes their password at the same moment`() {
+        val member = newMember(MemberStatus.Active)
+        val memberToken = jwtService.generateAccessToken(member.id, "member")
+        val adminToken = adminToken(sectorAdminId)
+        val changeStarted = CountDownLatch(1)
+
+        fun changePassword(currentPassword: String) =
+            mockMvc.post("/api/v1/auth/change-password") {
+                header("Authorization", "Bearer $memberToken")
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"currentPassword":"$currentPassword","newPassword":"Changed789"}"""
+            }
+        // The first request on a route is slow to start, which would let the two miss each other
+        changePassword("Wrong1234").andExpect { status { isUnauthorized() } }
+        suspend(MemberId.generate(), adminToken).andExpect { status { isNotFound() } }
+
+        val change =
+            CompletableFuture.runAsync {
+                changeStarted.countDown()
+                changePassword(password)
+            }
+        changeStarted.await()
+        // Lets the change read the member first. It then hashes for longer than this
+        TimeUnit.MILLISECONDS.sleep(HEAD_START_MILLIS)
+        suspend(member.id, adminToken).andExpect { status { isNoContent() } }
+        change.get(30, TimeUnit.SECONDS)
+
+        statusOf(member.id) shouldBe "suspended"
+    }
+
     private fun suspend(
         memberId: MemberId,
         token: String?,
@@ -277,5 +311,9 @@ class MemberSuspensionTest {
         )
         createdAdmins.add(id)
         return id
+    }
+
+    private companion object {
+        const val HEAD_START_MILLIS = 150L
     }
 }
