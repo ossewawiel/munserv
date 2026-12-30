@@ -1,6 +1,7 @@
 package com.munserv.photos.config
 
 import com.munserv.photos.service.PhotoStorageService
+import com.munserv.photos.service.PhotoTurns
 import com.munserv.photos.service.PhotoValidationService
 import com.munserv.photos.service.S3PhotoStorageService
 import jakarta.servlet.http.HttpServletRequest
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Import
 import org.springframework.http.CacheControl
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
@@ -31,6 +33,7 @@ import java.time.Duration
 @Configuration
 // Named here because web slice tests take in this class without the application's property scan.
 @EnableConfigurationProperties(PhotoStoreProperties::class)
+@Import(PhotoTurns::class)
 class StorageConfig(
     private val storage: ObjectProvider<PhotoStorageService>,
 ) : WebMvcConfigurer {
@@ -67,7 +70,8 @@ class StorageConfig(
     fun photoStorageService(
         photoStoreClient: S3Client,
         properties: PhotoStoreProperties,
-    ): PhotoStorageService = S3PhotoStorageService(photoStoreClient, properties.bucket)
+        turns: PhotoTurns,
+    ): PhotoStorageService = S3PhotoStorageService(photoStoreClient, properties.bucket, turns)
 
     /**
      * Create the photo validation service bean.

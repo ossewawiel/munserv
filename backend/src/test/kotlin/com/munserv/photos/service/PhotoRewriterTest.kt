@@ -20,6 +20,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.lang.management.ManagementFactory
+import java.time.Duration
 import java.util.Base64
 import javax.imageio.ImageIO
 
@@ -28,7 +29,18 @@ private enum class Edge { LEFT, RIGHT, TOP, BOTTOM }
 private enum class Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
 class PhotoRewriterTest {
-    private val rewriter = PhotoRewriter()
+    private val turns = PhotoTurns()
+    private val rewriter = PhotoRewriter(turns, Duration.ofMillis(100))
+
+    @Test
+    fun `should answer busy when no turn comes free`() {
+        val upload = encode(20, 10, "jpg")
+
+        turns.whileFull {
+            rewriter.photo(upload) shouldBe RewriteResult.Busy
+            rewriter.logo(upload) shouldBe RewriteResult.Busy
+        }
+    }
 
     private fun encode(
         width: Int,

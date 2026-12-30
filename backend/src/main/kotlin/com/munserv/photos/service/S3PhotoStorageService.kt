@@ -10,14 +10,17 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
+import java.time.Duration
 
 /** Keeps photos in one private bucket of an S3 store, under their file names. */
 class S3PhotoStorageService(
     private val s3: S3Client,
     private val bucket: String,
-    private val rewriter: PhotoRewriter = PhotoRewriter(),
+    turns: PhotoTurns,
+    wait: Duration = WAIT_FOR_TURN,
 ) : PhotoStorageService {
     private val logger = LoggerFactory.getLogger(S3PhotoStorageService::class.java)
+    private val rewriter = PhotoRewriter(turns, wait)
 
     private data class Format(
         val extension: String,
@@ -28,6 +31,7 @@ class S3PhotoStorageService(
         private val PHOTO = Format("jpg", "image/jpeg")
         private val LOGO = Format("png", "image/png")
         private val THUMBNAIL = PHOTO
+        private val WAIT_FOR_TURN: Duration = Duration.ofSeconds(20)
     }
 
     override fun store(
@@ -48,6 +52,11 @@ class S3PhotoStorageService(
         rewrite: (ByteArray) -> RewriteResult,
     ): UploadResult =
         when (val rewritten = rewrite(file.bytes)) {
+            is RewriteResult.Busy -> {
+                logger.warn("No turn came free for photo ${photoId.value}")
+                UploadResult.StorageError("Too many photos at the same moment")
+            }
+
             is RewriteResult.Unreadable -> {
                 logger.debug("Rejected photo ${photoId.value}: ${rewritten.reason}")
                 UploadResult.ValidationError(listOf("File is not a readable image"))

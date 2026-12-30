@@ -25,12 +25,16 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.net.ServerSocket
 import java.net.URI
+import java.time.Duration
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import javax.imageio.ImageIO
 import kotlin.system.measureTimeMillis
 
 class S3PhotoStorageServiceTest {
     private val client by lazy { clientFor(TestContainersConfig.photoStoreEndpoint()) }
-    private val service by lazy { S3PhotoStorageService(client, TestContainersConfig.PHOTO_BUCKET) }
+    private val turns = PhotoTurns()
+    private val service by lazy { S3PhotoStorageService(client, TestContainersConfig.PHOTO_BUCKET, turns) }
 
     private fun clientFor(endpoint: String): S3Client =
         StorageConfig.s3Client(
@@ -106,6 +110,29 @@ class S3PhotoStorageServiceTest {
         }
 
         @Test
+        fun `should return a storage error and put nothing when no turn comes free`() {
+            val untouched = mockk<S3Client>()
+            val busy = S3PhotoStorageService(untouched, "bucket", turns, wait = Duration.ofMillis(100))
+
+            val results =
+                turns.whileFull {
+                    listOf(busy.store(file(), PhotoId.generate()), busy.storeLogo(file(), PhotoId.generate()))
+                }
+
+            results shouldBe List(2) { UploadResult.StorageError("Too many photos at the same moment") }
+            verify(exactly = 0) { untouched.putObject(any<PutObjectRequest>(), any<RequestBody>()) }
+        }
+
+        @Test
+        fun `should store six uploads that arrive at the same moment`() {
+            val uploads = List(6) { Callable { service.store(file(), PhotoId.generate()) } }
+
+            val results = Executors.newFixedThreadPool(6).use { pool -> pool.invokeAll(uploads).map { it.get() } }
+
+            results.forEach { it.shouldBeInstanceOf<UploadResult.Success>() }
+        }
+
+        @Test
         fun `should remove the first file again when the second cannot be put`() {
             val failing = mockk<S3Client>()
             every { failing.putObject(any<PutObjectRequest>(), any<RequestBody>()) } returns
@@ -113,7 +140,7 @@ class S3PhotoStorageServiceTest {
             every { failing.deleteObject(any<DeleteObjectRequest>()) } returns DeleteObjectResponse.builder().build()
             val photoId = PhotoId.generate()
 
-            val result = S3PhotoStorageService(failing, "bucket").store(file(), photoId)
+            val result = S3PhotoStorageService(failing, "bucket", turns).store(file(), photoId)
 
             result.shouldBeInstanceOf<UploadResult.StorageError>()
             listOf("${photoId.value}.jpg", "${photoId.value}-thumb.jpg").forEach { name ->
@@ -132,7 +159,7 @@ class S3PhotoStorageServiceTest {
         @Test
         fun `should return a storage error within 20 seconds when the store cannot be reached`() {
             val closedPort = ServerSocket(0).use { it.localPort }
-            val unreachable = S3PhotoStorageService(clientFor("http://localhost:$closedPort"), "bucket")
+            val unreachable = S3PhotoStorageService(clientFor("http://localhost:$closedPort"), "bucket", turns)
 
             val result: UploadResult
             val millis = measureTimeMillis { result = unreachable.store(file(), PhotoId.generate()) }
@@ -162,7 +189,7 @@ class S3PhotoStorageServiceTest {
             val failing = mockk<S3Client>()
             every { failing.deleteObject(any<DeleteObjectRequest>()) } throws SdkClientException.create("store is gone")
 
-            S3PhotoStorageService(failing, "bucket").delete(listOf("a.jpg")) shouldBe false
+            S3PhotoStorageService(failing, "bucket", turns).delete(listOf("a.jpg")) shouldBe false
         }
     }
 }

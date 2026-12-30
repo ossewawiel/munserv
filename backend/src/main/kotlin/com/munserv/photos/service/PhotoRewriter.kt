@@ -7,6 +7,7 @@ import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.time.Duration
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageReader
@@ -24,6 +25,9 @@ sealed interface RewriteResult {
     data class Unreadable(
         val reason: String,
     ) : RewriteResult
+
+    /** No turn came free in time. */
+    data object Busy : RewriteResult
 }
 
 /**
@@ -31,6 +35,8 @@ sealed interface RewriteResult {
  * and without any of the metadata the file came with.
  */
 class PhotoRewriter(
+    private val turns: PhotoTurns,
+    private val wait: Duration,
     private val maxEdge: Int = PHOTO_MAX_EDGE,
 ) {
     companion object {
@@ -63,6 +69,12 @@ class PhotoRewriter(
     fun logo(bytes: ByteArray): RewriteResult = rewrite(bytes, BufferedImage.TYPE_INT_ARGB, ::png)
 
     private fun rewrite(
+        bytes: ByteArray,
+        imageType: Int,
+        encode: (BufferedImage) -> ByteArray,
+    ): RewriteResult = turns.take(wait) { decode(bytes, imageType, encode) } ?: RewriteResult.Busy
+
+    private fun decode(
         bytes: ByteArray,
         imageType: Int,
         encode: (BufferedImage) -> ByteArray,

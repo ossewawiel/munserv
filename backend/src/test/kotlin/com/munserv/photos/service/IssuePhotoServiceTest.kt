@@ -25,6 +25,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.transaction.support.TransactionOperations
 import org.springframework.web.multipart.MultipartFile
 import java.time.Clock
 import java.time.Duration
@@ -89,6 +90,7 @@ class IssuePhotoServiceTest {
                 PhotoFactsReader(ZoneOffset.UTC),
                 clock,
                 PhotoLinks(PublicAddressProperties("https://ward42.example.org")),
+                TransactionOperations.withoutTransaction(),
             )
         every { sectorScopeService.mayActIn(any(), any()) } returns true
         every { issueService.findById(issueId) } returns IssueResult.Success(issue)

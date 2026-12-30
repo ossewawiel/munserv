@@ -6,10 +6,12 @@ import com.munserv.ai.domain.AiQuestion
 import com.munserv.ai.service.AiCalls
 import com.munserv.ai.service.AiOutcome
 import com.munserv.ai.service.AiPictureMaker
+import com.munserv.ai.service.PictureResult
+import com.munserv.photos.service.PhotoTurns
+import com.munserv.photos.service.whileFull
 import com.munserv.privacy.domain.NoticeLanguage
 import com.munserv.shared.types.MemberId
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
-import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -17,12 +19,12 @@ import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Test
 import tools.jackson.module.kotlin.jacksonObjectMapper
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
-import java.util.concurrent.Callable
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
+import javax.imageio.ImageIO
 
 class ReportSuggesterTest {
     private val timeout = Duration.ofSeconds(3)
@@ -39,17 +41,11 @@ class ReportSuggesterTest {
 
     private fun suggest() = suggester.suggest(MemberId(UUID.randomUUID()), jpeg, NoticeLanguage.EN)
 
-    private fun making(
-        takes: Duration,
-        onStart: () -> Unit = {},
-        onEnd: () -> Unit = {},
-    ) {
+    private fun making(takes: Duration) {
         every { pictures.pixelsOf(any()) } returns 1_000_000
         every { pictures.make(any()) } answers {
-            onStart()
             Thread.sleep(takes.toMillis())
-            onEnd()
-            AiPicture(jpeg)
+            PictureResult.Made(AiPicture(jpeg))
         }
     }
 
@@ -74,20 +70,17 @@ class ReportSuggesterTest {
     }
 
     @Test
-    fun `should make at most four pictures at the same moment`() {
-        every { calls.ask(any(), any()) } returns AiOutcome.TryLater
-        val now = AtomicInteger()
-        val most = AtomicInteger()
-        making(
-            takes = Duration.ofMillis(100),
-            onStart = { most.accumulateAndGet(now.incrementAndGet(), ::maxOf) },
-            onEnd = { now.decrementAndGet() },
-        )
+    fun `should give nothing and not ask when the house is full`() {
+        val turns = PhotoTurns()
+        val real = AiPictureMaker(turns)
+        val full = ReportSuggester(calls, mockk(), real, properties, mockk(), jacksonObjectMapper(), Clock.systemUTC(), perHour = 10)
+        val out = ByteArrayOutputStream()
+        ImageIO.write(BufferedImage(20, 10, BufferedImage.TYPE_INT_RGB), "jpg", out)
 
-        Executors.newFixedThreadPool(12).use { pool -> pool.invokeAll(List(12) { Callable { suggest() } }).forEach { it.get() } }
+        val result = turns.whileFull { full.suggest(MemberId(UUID.randomUUID()), out.toByteArray(), NoticeLanguage.EN) }
 
-        most.get() shouldBeLessThanOrEqual 4
-        verify(exactly = 12) { pictures.make(any()) }
+        result shouldBe SuggestionResult.Nothing
+        verify(exactly = 0) { calls.ask(any(), any()) }
     }
 
     @Test
