@@ -9,16 +9,13 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
-import org.locationtech.jts.geom.Coordinate
-import org.locationtech.jts.geom.GeometryFactory
 import org.locationtech.jts.geom.Point
-import org.locationtech.jts.geom.PrecisionModel
 import java.time.Instant
 import java.util.UUID
 
 /**
  * JPA Entity for issue_photos table.
- * Converts between database representation and domain model.
+ * Reads database rows into the domain model.
  */
 @Entity
 @Table(name = "issue_photos")
@@ -57,26 +54,4 @@ class IssuePhotoEntity(
                     takenLocation = takenLocation?.let { GeoPoint(latitude = it.y, longitude = it.x) },
                 ),
         )
-
-    companion object {
-        private val geometryFactory = GeometryFactory(PrecisionModel(), 4326)
-
-        /**
-         * Convert domain model to JPA entity.
-         */
-        fun fromDomain(photo: IssuePhoto): IssuePhotoEntity =
-            IssuePhotoEntity(
-                id = photo.id.value,
-                issueId = photo.issueId.value,
-                fileName = photo.fileName,
-                thumbnailFileName = photo.thumbnailFileName,
-                sortOrder = photo.sortOrder,
-                createdAt = photo.createdAt,
-                takenAt = photo.facts.takenAt,
-                takenLocation =
-                    photo.facts.takenLocation?.let {
-                        geometryFactory.createPoint(Coordinate(it.longitude, it.latitude))
-                    },
-            )
-    }
 }

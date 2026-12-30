@@ -124,6 +124,8 @@ class PhotoResultTest {
                     is PhotoResult.StorageError -> "Storage error"
                     is PhotoResult.Forbidden -> "Forbidden"
                     is PhotoResult.IssueNotFound -> "Issue not found"
+                    is PhotoResult.AlreadyStored -> "Already stored"
+                    is PhotoResult.IdTaken -> "Id taken"
                 }
 
             message shouldBe "Photo uploaded: ${testPhoto.id}"
@@ -141,6 +143,8 @@ class PhotoResultTest {
                     is PhotoResult.StorageError -> "Storage error"
                     is PhotoResult.Forbidden -> "Forbidden"
                     is PhotoResult.IssueNotFound -> "Issue not found"
+                    is PhotoResult.AlreadyStored -> "Already stored"
+                    is PhotoResult.IdTaken -> "Id taken"
                 }
 
             message shouldBe "Errors: 2"

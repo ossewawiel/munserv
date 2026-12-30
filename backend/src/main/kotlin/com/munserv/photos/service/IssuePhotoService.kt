@@ -42,6 +42,7 @@ class IssuePhotoService(
      * @param issueId The issue to attach the photo to
      * @param file The uploaded file
      * @param actor Who is uploading: the reporter, an admin or the verifying ground admin may
+     * @param photoId The id the app gave the photo; the same id again stores nothing
      * @return PhotoResult with the saved photo on success
      */
     @Transactional
@@ -49,6 +50,7 @@ class IssuePhotoService(
         issueId: IssueId,
         file: MultipartFile,
         actor: PhotoActor,
+        photoId: PhotoId? = null,
     ): PhotoResult {
         val issue =
             (issueService.findById(issueId) as? IssueResult.Success)?.issue
@@ -61,20 +63,19 @@ class IssuePhotoService(
             return PhotoResult.Forbidden("Only the reporter, an admin or the verifying ground admin can add photos to this issue")
         }
 
+        photoId?.let { repository.findById(it) }?.let { return sentAgain(it, issueId) }
+
         // Validate the file
         val validationResult = validationService.validate(file)
         if (validationResult is ValidationResult.Invalid) {
             return PhotoResult.ValidationError(validationResult.errors)
         }
 
-        // Generate a new photo ID
-        val photoId = PhotoId.generate()
-
         // Read from the upload: the stored copy holds none of them
         val facts = factsReader.read(file.bytes)
 
-        // Store the file
-        val uploadResult = storageService.store(file, photoId)
+        // The file name is the server's own: anyone with a link may open /uploads
+        val uploadResult = storageService.store(file, PhotoId.generate())
         if (uploadResult !is UploadResult.Success) {
             return when (uploadResult) {
                 is UploadResult.ValidationError -> PhotoResult.ValidationError(uploadResult.errors)
@@ -89,7 +90,7 @@ class IssuePhotoService(
         // Create and save the photo entity
         val photo =
             IssuePhoto(
-                id = photoId,
+                id = photoId ?: PhotoId.generate(),
                 issueId = issueId,
                 fileName = uploadResult.fileName,
                 thumbnailFileName = uploadResult.thumbnailFileName,
@@ -98,11 +99,21 @@ class IssuePhotoService(
                 facts = facts,
             )
 
-        val savedPhoto = repository.save(photo)
-        logger.info("Uploaded photo ${savedPhoto.id} for issue $issueId")
+        if (!repository.insertIfAbsent(photo)) {
+            // Another upload of the same id inserted first: these two files belong to no row
+            storageService.delete(listOf(photo.fileName, photo.thumbnailFileName))
+            return repository.findById(photo.id)?.let { sentAgain(it, issueId) }
+                ?: PhotoResult.StorageError("Failed to store photo")
+        }
+        logger.info("Uploaded photo ${photo.id} for issue $issueId")
 
-        return PhotoResult.Success(savedPhoto)
+        return PhotoResult.Success(photo)
     }
+
+    private fun sentAgain(
+        stored: IssuePhoto,
+        issueId: IssueId,
+    ): PhotoResult = if (stored.issueId == issueId) PhotoResult.AlreadyStored(stored) else PhotoResult.IdTaken(stored.id)
 
     /**
      * Get all photos for an issue, ordered by sort order.

@@ -47,6 +47,10 @@ The error bodies differ by area until [#246](https://github.com/ossewawiel/munse
 
 A revoked or expired grant token gets 401 `UNAUTHENTICATED`. A token with no grant gets 403 `not_support_grant`.
 
+## Sending again
+
+A client may give the id of what it creates, so that it can safely send the request again. The same id returns the first result with `200`.
+
 ## Known gaps
 
 The old hand-written contract documented these routes, but they were never built:

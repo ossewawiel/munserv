@@ -120,7 +120,13 @@ class PhotoController(
                 description = "Photo uploaded successfully",
                 content = [Content(schema = Schema(implementation = PhotoResponse::class))],
             ),
-            ApiResponse(responseCode = "400", description = "Invalid file format or size"),
+            ApiResponse(
+                responseCode = "200",
+                description = "The issue already has a photo with this photoId; that photo is returned",
+                content = [Content(schema = Schema(implementation = PhotoResponse::class))],
+            ),
+            ApiResponse(responseCode = "400", description = "Invalid file format or size, or a photoId that is not a UUID"),
+            ApiResponse(responseCode = "409", description = "Another issue already has a photo with this id"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
             ApiResponse(
                 responseCode = "403",
@@ -139,6 +145,8 @@ class PhotoController(
         @PathVariable issueId: String,
         @Parameter(description = "Photo file (JPEG, PNG, or WebP, max 5MB)", required = true)
         @RequestParam("file") file: MultipartFile,
+        @Parameter(description = "Id the app gave the photo. Sending the same id again returns the photo that is already stored.")
+        @RequestParam("photoId", required = false) photoId: String?,
         authentication: Authentication?,
     ): ResponseEntity<*> {
         val actor =
@@ -146,11 +154,29 @@ class PhotoController(
                 ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(unauthorizedError())
         val issueIdValue = IssueId(UUID.fromString(issueId))
 
-        return when (val result = photoService.uploadPhoto(issueIdValue, file, actor)) {
+        val photoIdValue =
+            photoId?.let {
+                runCatching { PhotoId.fromString(it) }.getOrNull()
+                    ?: return ResponseEntity
+                        .status(HttpStatus.BAD_REQUEST)
+                        .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, "photoId must be a UUID")))
+            }
+
+        return when (val result = photoService.uploadPhoto(issueIdValue, file, actor, photoIdValue)) {
             is PhotoResult.Success -> {
                 ResponseEntity
                     .status(HttpStatus.CREATED)
                     .body(result.photo.toResponse(links))
+            }
+
+            is PhotoResult.AlreadyStored -> {
+                ResponseEntity.ok(result.photo.toResponse(links))
+            }
+
+            is PhotoResult.IdTaken -> {
+                ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(ErrorResponse(ErrorBody(ErrorCodes.CONFLICT, "Another issue already has a photo with this id")))
             }
 
             is PhotoResult.ValidationError -> {
@@ -254,7 +280,7 @@ class PhotoController(
                 ResponseEntity.noContent().build<Unit>()
             }
 
-            is PhotoResult.NotFound, is PhotoResult.IssueNotFound -> {
+            is PhotoResult.NotFound, is PhotoResult.IssueNotFound, is PhotoResult.AlreadyStored, is PhotoResult.IdTaken -> {
                 ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
                     .body(ErrorResponse(ErrorBody(ErrorCodes.NOT_FOUND, "Photo not found")))
