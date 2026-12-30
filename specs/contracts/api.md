@@ -34,6 +34,8 @@ Every route has at least one tag.
 
 401 `UNAUTHENTICATED`: no, expired or invalid token; 403: authenticated but not allowed.
 
+401 `ACCOUNT_DELETED`: the token of a deleted member or administrator, on every route but the logins and the refresh. `POST /auth/refresh` with the refresh token of a deleted member answers 401 with `{ error: "account_deleted", message }`.
+
 The error bodies differ by area until [#246](https://github.com/ossewawiel/munserv/issues/246) closes:
 
 | Body | Where |
