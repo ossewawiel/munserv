@@ -32,7 +32,7 @@ High-trust communities. A member is vouched for by an administrator before they 
 - Other members never see who reported an issue.
 - The pod keeps the **member status history**: for each status, from when to when somebody of a sector had it (stories B112 and B113). It starts on the day that the pod gets the table; nothing is made up for the time before. The [area reports](area-report.md) count from it.
 - A `deleted` member cannot log in, and tokens from before stop working. Lists and counts of members leave them out.
-- A `suspended` member cannot log in, and every call and token refresh is refused (story B79). A ground admin who is suspended loses that role, and does not get it back when reinstated (story B84).
+- A `suspended` member cannot log in, and every call and token refresh is refused. A ground admin who is suspended loses that role, and does not get it back when reinstated (story B84).
 - When the email to a member or administrator cannot be sent, the change it reports is not made, and the administrator is told.
 - A member who forgot their password can [reset](password-reset.md) it by email.
 - A member can turn push off for themselves (`push_enabled`, story B81). It is on by default. [Messages](message.md) still arrive in the app.

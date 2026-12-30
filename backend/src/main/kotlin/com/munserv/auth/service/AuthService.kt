@@ -377,13 +377,15 @@ class AuthService(
             memberRepository.findById(memberId)
                 ?: return AuthResult.InvalidToken
 
-        if (member.status == MemberStatus.Deleted) {
-            return AuthResult.AccountDeleted
+        return when (member.status) {
+            MemberStatus.Deleted -> AuthResult.AccountDeleted
+
+            MemberStatus.Suspended -> AuthResult.AccountSuspended
+
+            MemberStatus.Active,
+            MemberStatus.PendingApproval,
+            -> AuthResult.TokenRefreshed(jwtService.generateTokenPair(member.id, MEMBER_ROLE))
         }
-
-        val tokens = jwtService.generateTokenPair(member.id, MEMBER_ROLE)
-
-        return AuthResult.TokenRefreshed(tokens)
     }
 
     /**

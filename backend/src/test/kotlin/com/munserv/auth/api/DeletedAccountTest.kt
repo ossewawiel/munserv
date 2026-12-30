@@ -80,7 +80,7 @@ class DeletedAccountTest {
         val tokens: TokenPair,
     )
 
-    private fun newMember(status: MemberStatus = MemberStatus.Active): TestMember {
+    private fun newMember(): TestMember {
         val id = MemberId.generate()
         val email = "deleted-account-${id.value}@example.com"
         val phone = "+2782${(1_000_000..9_999_999).random()}"
@@ -99,7 +99,7 @@ class DeletedAccountTest {
                 surname = "Member",
                 address = "1 Main Street",
                 registrationLocation = GeoPoint(-26.135, 27.98),
-                status = status,
+                status = MemberStatus.Active,
             ),
         )
         return TestMember(id, email, phone, jwtService.generateTokenPair(id, "member"))
@@ -207,7 +207,6 @@ class DeletedAccountTest {
     @Transactional
     fun `should leave other tokens alone`() {
         val active = newMember()
-        val suspended = newMember(MemberStatus.Suspended)
         val admin = newSectorAdmin()
         val grant =
             supportGrantRepository.save(
@@ -227,7 +226,7 @@ class DeletedAccountTest {
                 JwtService.SCOPE_SUPPORT_GRANT,
             )
 
-        listOf(active.tokens.accessToken, suspended.tokens.accessToken, tokensOf(admin).accessToken, grantToken)
+        listOf(active.tokens.accessToken, tokensOf(admin).accessToken, grantToken)
             .forEach { getAs(it, "/api/v1/issues").andExpect { status { isOk() } } }
     }
 

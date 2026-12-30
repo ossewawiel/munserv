@@ -3,7 +3,7 @@ issue: 498
 story: B79
 title: "Tokens of a suspended member stop working at once"
 platform: backend
-status: pending
+status: completed
 depends_on: [451]
 touches: [backend/src/main/kotlin/com/munserv/shared/security, backend/src/main/kotlin/com/munserv/shared/api, backend/src/main/kotlin/com/munserv/auth, specs/contracts/openapi.json, domain/member.md]
 ui: false
@@ -15,8 +15,23 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/shared/security/AccountStatusFilter.kt
+  - backend/src/main/kotlin/com/munserv/shared/api/ErrorResponse.kt
+  - backend/src/main/kotlin/com/munserv/auth/service/AuthService.kt
+  - backend/src/main/kotlin/com/munserv/auth/api/AuthController.kt
+  - backend/src/test/kotlin/com/munserv/auth/api/DeletedAccountTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/service/AuthServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/api/SuspendedAccountTest.kt
+  - specs/contracts/openapi.json
+  - specs/contracts/api.md
+  - domain/member.md
+tests_added:
+  - "SuspendedAccountTest: should refuse every call when the member is suspended"
+  - "SuspendedAccountTest: should refuse the refresh when the member is suspended"
+  - "SuspendedAccountTest: should accept the same tokens when the member is active again"
+  - "SuspendedAccountTest: should leave an administrator token alone when its subject is a suspended member"
+  - "AuthServiceTest: refreshToken should return AccountSuspended for suspended member"
 ---
 
 # B79 · Tokens of a suspended member stop working at once (Backend)

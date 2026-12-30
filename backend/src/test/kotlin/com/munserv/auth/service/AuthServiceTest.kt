@@ -292,6 +292,18 @@ class AuthServiceTest {
     }
 
     @Test
+    fun `refreshToken should return AccountSuspended for suspended member`() {
+        val member = createTestMember("phonehash", "pinhash", MemberStatus.Suspended)
+        val refreshToken = jwtService.generateRefreshToken(member.id)
+
+        every { memberRepository.findById(member.id) } returns member
+
+        val result = authService.refreshToken(refreshToken)
+
+        result.shouldBeInstanceOf<AuthResult.AccountSuspended>()
+    }
+
+    @Test
     fun `refreshToken should fail for invalid token`() {
         val result = authService.refreshToken("invalid.token")
 

@@ -3767,6 +3767,16 @@
             },
             "description" : "Invalid or expired refresh token, or account_deleted when the member is deleted"
           },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "account_suspended when the member is suspended"
+          },
           "429" : {
             "description" : "Too many tries; the Retry-After header says how many seconds to wait"
           }
