@@ -2,9 +2,10 @@
 const D=window.PLAN;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safe=u=>/^https:\/\//.test(u||'')?u:'';
+const safe=u=>/^(https:\/\/|#[a-z])/.test(u||'')?u:'';
+const tab=u=>u[0]==='#'?'':' target="_blank" rel="noopener"';
 const ic=n=>'<span class="ic" aria-hidden="true">'+esc(n)+'</span>';
-const link=(u,t)=>safe(u)?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a>':esc(t);
+const link=(u,t)=>safe(u)?'<a href="'+esc(u)+'"'+tab(u)+'>'+esc(t)+'</a>':esc(t);
 const S={steps:{},exits:{},panel:{},decisions:{},milestones:{},features:{},diary:{},library:{}};
 const STEPS=D.stages.flatMap(s=>s.steps);
 const PARTS=[...D.milestones,D.look];
@@ -13,7 +14,7 @@ const when=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('en-GB',{
 let db=null,budget=null;
 
 /* Pages */
-const PAGES={home:'Overview',what:'What it is',built:'Works today',roadmap:'Roadmap',proof:'Proof',factory:'Factory',diary:'Diary',library:'Library',steps:'Working plan'};
+const PAGES={home:'Overview',demo:'Try the demo',what:'What it is',built:'Works today',roadmap:'Roadmap',proof:'Proof',factory:'Factory',diary:'Diary',library:'Library',steps:'Working plan'};
 const OLD={now:'home',you:'home',switches:'factory',north:'proof',road:'steps',history:'diary',method:'home'};
 function route(){
   let h=location.hash.slice(1)||'home',open=null;
@@ -49,7 +50,7 @@ function drawHome(){
   $('next').innerHTML=(p.next||[]).map(li).join('')||none('Nothing planned yet.');
   $('landed').innerHTML=(p.landed||[]).map(li).join('')||none('Nothing yet.');
   const w=p.waiting||[];$('n-wait').textContent=w.length;
-  $('waiting').innerHTML=w.map(i=>'<li class="li"><div><b>'+esc(i.title)+'</b><small>'+esc(i.detail)+'</small></div>'+(safe(i.url)?'<a class="btn" href="'+esc(i.url)+'" target="_blank" rel="noopener">'+esc(i.action||'Open')+'</a>':'')+(i.command?'<pre>'+esc(i.command)+'</pre>':'')+'</li>').join('')||none('Nothing right now.');
+  $('waiting').innerHTML=w.map(i=>'<li class="li"><div><b>'+esc(i.title)+'</b><small>'+esc(i.detail)+'</small></div>'+(safe(i.url)?'<a class="btn" href="'+esc(i.url)+'"'+tab(i.url)+'>'+esc(i.action||'Open')+'</a>':'')+(i.command?'<pre>'+esc(i.command)+'</pre>':'')+'</li>').join('')||none('Nothing right now.');
 }
 function drawRoad(){
   const ph=S.panel.road?.phases||[];if(!ph.length)return;
@@ -134,6 +135,7 @@ $('sw-pause').href=form('Switch: pause');$('sw-resume').href=form('Switch: resum
 function drawStory(){const n=$('story').value.replace(/\D/g,'');for(const[id,verb]of[['sw-approve','approve'],['sw-first','first']]){const a=$(id);if(n){a.href=form('Switch: '+verb+' #'+n);a.removeAttribute('aria-disabled')}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true')}}}
 $('story').addEventListener('input',drawStory);
 function drawFactory(){
+  const on=S.panel.demo||{};$('demo-state').textContent=on.text?on.text+(on.updatedAt?' Checked '+when(on.updatedAt)+'.':''):'Nobody wrote down yet whether it is on.';
   const f=S.panel.factory||{};$('factory-state').textContent=f.text?f.text+(f.updatedAt?' Checked '+when(f.updatedAt)+'.':''):'No news recorded yet.';
   const d=S.panel.design,pick=S.decisions.D7?.choice,o=d?.options?.find(x=>x.key===pick);
   $('design').innerHTML='<h2>The look</h2>'+(o?'<p>You picked <strong>'+esc(o.name)+'</strong>. '+esc(o.line)+'</p>':'<p>No look has been picked yet.</p>')+(d?.options?'<div class="row">'+d.options.map(x=>'<button class="btn b" type="button" data-pick="'+esc(x.key)+'" aria-pressed="'+(x.key===pick)+'">'+esc(x.name)+'</button>').join('')+(safe(d.options[0]?.url)?'<a href="'+esc(d.options[0].url.split('#')[0])+'" target="_blank" rel="noopener">See all three</a>':'')+'</div>':'');
