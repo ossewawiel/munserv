@@ -3,7 +3,7 @@ issue: 499
 story: B80
 title: "An administrator can suspend and reinstate a member"
 platform: backend
-status: pending
+status: completed
 depends_on: [498, 254]
 touches: [backend/src/main/kotlin/com/munserv/members, backend/src/main/kotlin/com/munserv/shared/email, specs/contracts/openapi.json, domain/member.md]
 ui: false
@@ -15,8 +15,19 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/members/service/MemberSuspensionService.kt
+  - backend/src/main/kotlin/com/munserv/members/api/MemberSuspensionController.kt
+  - backend/src/main/kotlin/com/munserv/auth/repository/MemberRepository.kt
+  - backend/src/main/kotlin/com/munserv/auth/repository/JpaMemberRepository.kt
+  - backend/src/main/kotlin/com/munserv/shared/email/EmailService.kt
+  - domain/member.md
+  - specs/contracts/openapi.json
+tests_added:
+  - backend/src/test/kotlin/com/munserv/members/api/MemberSuspensionTest.kt
+  - backend/src/test/kotlin/com/munserv/members/service/MemberSuspensionServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/shared/email/EmailServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/service/AuthServiceTest.kt
 ---
 
 # B80 · An administrator can suspend and reinstate a member (Backend)
