@@ -92,6 +92,8 @@ allOpen {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Spring keeps every test context in the one test JVM, and Gradle's 512 MB no longer holds them.
+    maxHeapSize = "1g"
     // The contract test reads this file. Without the input a hand edit leaves :test UP-TO-DATE or FROM-CACHE.
     inputs
         .files("../specs/contracts/openapi.json")
