@@ -543,6 +543,11 @@
             "minLength" : 0,
             "type" : [ "null", "string" ]
           },
+          "id" : {
+            "description" : "Id the app gave the report. Sending the same id again returns the issue that it already made.",
+            "pattern" : "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "type" : [ "null", "string" ]
+          },
           "latitude" : {
             "description" : "GPS latitude",
             "example" : -26.135,
@@ -4105,6 +4110,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IssueDetailResponse"
+                }
+              }
+            },
+            "description" : "The member sent this id before; the issue that it made"
+          },
           "201" : {
             "content" : {
               "*/*" : {
@@ -4144,6 +4159,16 @@
               }
             },
             "description" : "The sector is not the member's own"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The id belongs to another member's issue"
           }
         },
         "security" : [ {

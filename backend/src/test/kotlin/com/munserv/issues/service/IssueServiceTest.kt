@@ -177,11 +177,12 @@ class IssueServiceTest {
         fun `should create issue with initial state and default heat`() {
             val savedIssueSlot = slot<Issue>()
             val historySlot = slot<IssueStateHistoryEntry>()
-            every { repository.save(capture(savedIssueSlot)) } answers { savedIssueSlot.captured }
+            every { repository.insertIfAbsent(capture(savedIssueSlot)) } returns true
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
             val command =
                 CreateIssueCommand(
+                    id = null,
                     sectorId = testSectorId,
                     reporterId = testReporterId,
                     type = IssueType.POTHOLE,
@@ -205,11 +206,12 @@ class IssueServiceTest {
         fun `should record initial state in history on creation`() {
             val savedIssueSlot = slot<Issue>()
             val historySlot = slot<IssueStateHistoryEntry>()
-            every { repository.save(capture(savedIssueSlot)) } answers { savedIssueSlot.captured }
+            every { repository.insertIfAbsent(capture(savedIssueSlot)) } returns true
             every { stateHistoryRepository.save(capture(historySlot)) } answers { historySlot.captured }
 
             val command =
                 CreateIssueCommand(
+                    id = null,
                     sectorId = testSectorId,
                     reporterId = testReporterId,
                     type = IssueType.POTHOLE,
@@ -236,7 +238,7 @@ class IssueServiceTest {
             val result = service.create(createCommand(sectorId = otherSectorId))
 
             result shouldBe IssueResult.Unauthorized("You can only report issues in your own sector")
-            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
             verify(exactly = 0) { stateHistoryRepository.save(any()) }
         }
 
@@ -247,19 +249,85 @@ class IssueServiceTest {
             val result = service.create(createCommand(sectorId = testSectorId))
 
             result shouldBe IssueResult.Unauthorized("You can only report issues in your own sector")
-            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
             verify(exactly = 0) { stateHistoryRepository.save(any()) }
         }
 
-        private fun createCommand(sectorId: SectorId) =
-            CreateIssueCommand(
-                sectorId = sectorId,
-                reporterId = testReporterId,
-                type = IssueType.POTHOLE,
-                location = testLocation,
-                address = "123 Test Street",
-                description = "A large pothole",
-            )
+        @Test
+        fun `should save the issue with the id the app gave when the id is new`() {
+            val savedIssueSlot = slot<Issue>()
+            every { repository.findById(testIssueId) } returns null
+            every { repository.insertIfAbsent(capture(savedIssueSlot)) } returns true
+            every { stateHistoryRepository.save(any()) } answers { firstArg() }
+
+            val result = service.create(createCommand(id = testIssueId))
+
+            result shouldBe IssueResult.Success(savedIssueSlot.captured)
+            savedIssueSlot.captured.id shouldBe testIssueId
+        }
+
+        @Test
+        fun `should return AlreadyReported and save nothing when the reporter sends a known id again`() {
+            val issue = createTestIssue()
+            every { repository.findById(testIssueId) } returns issue
+
+            val result = service.create(createCommand(id = testIssueId))
+
+            result shouldBe IssueResult.AlreadyReported(issue)
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
+            verify(exactly = 0) { stateHistoryRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return AlreadyReported when the reporter has moved to another sector since`() {
+            val issue = createTestIssue()
+            val otherSectorId = SectorId(UUID.fromString("550e8400-e29b-41d4-a716-446655440002"))
+            every { repository.findById(testIssueId) } returns issue
+            every { memberService.findById(testReporterId) } returns
+                MemberResult.Success(createTestMember().copy(sectorId = otherSectorId))
+
+            val result = service.create(createCommand(id = testIssueId))
+
+            result shouldBe IssueResult.AlreadyReported(issue)
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
+        }
+
+        @Test
+        fun `should return IdTaken and save nothing when the id is another member's`() {
+            val otherReporterId = MemberId(UUID.fromString("550e8400-e29b-41d4-a716-446655440011"))
+            every { repository.findById(testIssueId) } returns createTestIssue().copy(reporterId = otherReporterId)
+
+            val result = service.create(createCommand(id = testIssueId))
+
+            result shouldBe IssueResult.IdTaken(testIssueId)
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
+            verify(exactly = 0) { stateHistoryRepository.save(any()) }
+        }
+
+        @Test
+        fun `should return AlreadyReported and write no history when the insert is lost`() {
+            val issue = createTestIssue()
+            every { repository.findById(testIssueId) } returnsMany listOf(null, issue)
+            every { repository.insertIfAbsent(any()) } returns false
+
+            val result = service.create(createCommand(id = testIssueId))
+
+            result shouldBe IssueResult.AlreadyReported(issue)
+            verify(exactly = 0) { stateHistoryRepository.save(any()) }
+        }
+
+        private fun createCommand(
+            sectorId: SectorId = testSectorId,
+            id: IssueId? = null,
+        ) = CreateIssueCommand(
+            id = id,
+            sectorId = sectorId,
+            reporterId = testReporterId,
+            type = IssueType.POTHOLE,
+            location = testLocation,
+            address = "123 Test Street",
+            description = "A large pothole",
+        )
     }
 
     @Nested

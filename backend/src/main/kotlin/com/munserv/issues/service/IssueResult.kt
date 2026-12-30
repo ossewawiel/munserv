@@ -44,4 +44,18 @@ sealed interface IssueResult {
     data class Unauthorized(
         val reason: String,
     ) : IssueResult
+
+    /**
+     * The reporter sent this report before; [issue] is the one it made.
+     */
+    data class AlreadyReported(
+        val issue: Issue,
+    ) : IssueResult
+
+    /**
+     * The id belongs to another member's issue.
+     */
+    data class IdTaken(
+        val id: IssueId,
+    ) : IssueResult
 }

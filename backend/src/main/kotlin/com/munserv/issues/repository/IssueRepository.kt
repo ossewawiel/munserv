@@ -15,6 +15,9 @@ interface IssueRepository {
 
     fun save(issue: Issue): Issue
 
+    /** Insert a new issue. False, and nothing written, when the id is already stored. */
+    fun insertIfAbsent(issue: Issue): Boolean
+
     fun findAll(): List<Issue>
 
     fun findBySectorId(sectorId: SectorId): List<Issue>
