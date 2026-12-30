@@ -90,6 +90,8 @@ sealed interface AuthResult {
 
     data object InvalidToken : AuthResult
 
+    data object AccountDeleted : AuthResult
+
     // Email+password login results
     data class MemberLoginSuccess(
         val memberId: MemberId,

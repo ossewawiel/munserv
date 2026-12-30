@@ -280,6 +280,18 @@ class AuthServiceTest {
     }
 
     @Test
+    fun `refreshToken should return AccountDeleted for deleted member`() {
+        val member = createTestMember("phonehash", "pinhash", MemberStatus.Deleted)
+        val refreshToken = jwtService.generateRefreshToken(member.id)
+
+        every { memberRepository.findById(member.id) } returns member
+
+        val result = authService.refreshToken(refreshToken)
+
+        result.shouldBeInstanceOf<AuthResult.AccountDeleted>()
+    }
+
+    @Test
     fun `refreshToken should fail for invalid token`() {
         val result = authService.refreshToken("invalid.token")
 

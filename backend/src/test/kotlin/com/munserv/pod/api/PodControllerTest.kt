@@ -57,6 +57,11 @@ class PodControllerTest {
     @MockkBean
     private lateinit var adminRepository: AdminRepository
 
+    @BeforeEach
+    fun stubAccountStatus() {
+        every { adminRepository.isDeleted(any()) } returns false
+    }
+
     @MockkBean
     private lateinit var podLogoService: PodLogoService
 

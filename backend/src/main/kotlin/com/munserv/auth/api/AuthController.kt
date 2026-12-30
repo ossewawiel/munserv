@@ -95,6 +95,7 @@ class AuthController(
             is AuthResult.AccountSuspended,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
@@ -154,6 +155,7 @@ class AuthController(
             is AuthResult.AccountSuspended,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
@@ -243,6 +245,7 @@ class AuthController(
             is AuthResult.AccountSuspended,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
@@ -309,6 +312,7 @@ class AuthController(
             is AuthResult.LoggedOut,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
@@ -494,6 +498,7 @@ class AuthController(
             is AuthResult.AccountSuspended,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
@@ -517,7 +522,10 @@ class AuthController(
                 description = "Tokens refreshed successfully",
                 content = [Content(schema = Schema(implementation = TokenResponse::class))],
             ),
-            ApiResponse(responseCode = "401", description = "Invalid or expired refresh token"),
+            ApiResponse(
+                responseCode = "401",
+                description = "Invalid or expired refresh token, or account_deleted when the member is deleted",
+            ),
         ],
     )
     @PostMapping("/refresh")
@@ -533,6 +541,12 @@ class AuthController(
                 ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
                     .body(ErrorResponse("invalid_token", "Invalid or expired refresh token"))
+            }
+
+            is AuthResult.AccountDeleted -> {
+                ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(ErrorResponse("account_deleted", "This account has been deleted"))
             }
 
             // Exhaustive handling - these should never occur for refreshToken()
@@ -609,6 +623,7 @@ class AuthController(
             is AuthResult.AccountSuspended,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
@@ -798,6 +813,7 @@ class AuthController(
             is AuthResult.LoggedOut,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
             is AuthResult.ValidationError,
@@ -883,6 +899,7 @@ class AuthController(
             is AuthResult.AccountSuspended,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PendingApproval,
             -> {
@@ -946,6 +963,7 @@ class AuthController(
             is AuthResult.AccountSuspended,
             is AuthResult.TokenRefreshed,
             is AuthResult.InvalidToken,
+            is AuthResult.AccountDeleted,
             is AuthResult.MemberLoginSuccess,
             is AuthResult.PasswordChanged,
             is AuthResult.MemberNotFound,
