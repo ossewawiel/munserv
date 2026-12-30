@@ -3,7 +3,7 @@ issue: 449
 story: B51
 title: "Registration stores which privacy notice the person accepted"
 platform: backend
-status: pending
+status: completed
 depends_on: [448]
 touches: [backend/src/main/kotlin/com/munserv/privacy, backend/src/main/kotlin/com/munserv/auth, backend/src/main/resources/db/migration, specs/contracts/openapi.json, domain]
 ui: false
@@ -15,8 +15,25 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/admin/api/AdminController.kt
+  - backend/src/main/kotlin/com/munserv/auth/api/AuthController.kt
+  - backend/src/main/kotlin/com/munserv/auth/api/AuthRequest.kt
+  - backend/src/main/kotlin/com/munserv/auth/service/RegistrationService.kt
+  - backend/src/main/kotlin/com/munserv/privacy/domain/Consent.kt
+  - backend/src/main/kotlin/com/munserv/privacy/repository/ConsentEntity.kt
+  - backend/src/main/kotlin/com/munserv/privacy/repository/ConsentRepository.kt
+  - backend/src/main/kotlin/com/munserv/privacy/repository/JpaConsentRepository.kt
+  - backend/src/main/kotlin/com/munserv/privacy/service/ConsentService.kt
+  - backend/src/main/resources/db/migration/V047__create_consents.sql
+  - domain/consent.md
+  - domain/language.yaml
+  - specs/contracts/openapi.json
+tests_added:
+  - backend/src/test/kotlin/com/munserv/privacy/api/RegistrationConsentTest.kt
+  - backend/src/test/kotlin/com/munserv/privacy/repository/ConsentRepositoryTest.kt
+  - backend/src/test/kotlin/com/munserv/privacy/service/ConsentServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/service/RegistrationServiceTest.kt
 ---
 
 # B51 · Registration stores which privacy notice the person accepted (Backend)

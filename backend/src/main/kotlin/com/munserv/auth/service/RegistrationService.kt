@@ -5,6 +5,8 @@ import com.munserv.auth.domain.Member
 import com.munserv.auth.domain.MemberStatus
 import com.munserv.auth.domain.Password
 import com.munserv.auth.repository.MemberRepository
+import com.munserv.privacy.domain.AcceptedNotice
+import com.munserv.privacy.service.ConsentService
 import com.munserv.sectors.service.SectorService
 import com.munserv.shared.email.EmailService
 import com.munserv.shared.security.AdminActor
@@ -25,6 +27,7 @@ class RegistrationService(
     private val sectorService: SectorService,
     private val sectorScopeService: SectorScopeService,
     private val emailService: EmailService,
+    private val consentService: ConsentService,
     private val clock: Clock,
 ) {
     /**
@@ -33,6 +36,11 @@ class RegistrationService(
      */
     @Transactional
     fun registerMember(command: WebRegistrationCommand): RegistrationResult {
+        // Before everything else: a person who read an old notice must read the new one first
+        if (command.notice != null && !consentService.check(command.notice.version)) {
+            return RegistrationResult.NoticeOutdated
+        }
+
         // Validate email format
         val email =
             Email.fromStringOrNull(command.email)
@@ -73,6 +81,7 @@ class RegistrationService(
             )
 
         val saved = memberRepository.save(member)
+        command.notice?.let { consentService.record(saved.id, it.version, it.language) }
         return RegistrationResult.Success(saved)
     }
 
@@ -169,6 +178,7 @@ data class WebRegistrationCommand(
     val address: String,
     val location: GeoPoint,
     val sectorId: SectorId,
+    val notice: AcceptedNotice? = null,
 )
 
 /**
@@ -193,6 +203,8 @@ sealed interface RegistrationResult {
     data object MemberNotFound : RegistrationResult
 
     data object InvalidSector : RegistrationResult
+
+    data object NoticeOutdated : RegistrationResult
 
     data class Forbidden(
         val message: String,
