@@ -42,6 +42,7 @@ object ErrorCodes {
     const val FORBIDDEN = "FORBIDDEN"
     const val NOT_FOUND = "NOT_FOUND"
     const val CONFLICT = "CONFLICT"
+    const val NOTICE_OUTDATED = "NOTICE_OUTDATED"
     const val INVALID_STATE_TRANSITION = "INVALID_STATE_TRANSITION"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
     const val EMAIL_NOT_SENT = "EMAIL_NOT_SENT"

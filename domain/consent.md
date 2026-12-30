@@ -11,7 +11,7 @@ A tick in a box proves nothing afterwards. The record says which text the member
 |---|---|
 | Kotlin | `Consent`, `ConsentId`, `AcceptedNotice`, `ConsentService`, `ConsentRepository` |
 | Database | `consents` |
-| API | `noticeVersion` and `noticeLanguage` on `POST /api/v1/auth/register/web` |
+| API | `noticeVersion` and `noticeLanguage` on `POST /api/v1/auth/register/web`; `noticeToAccept` on `GET /api/v1/members/me`; `POST /api/v1/members/me/consents` |
 | TypeScript | None |
 | Dart | None |
 

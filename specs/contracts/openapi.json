@@ -9,6 +9,26 @@
         },
         "type" : "object"
       },
+      "AcceptNoticeRequest" : {
+        "description" : "The privacy notice that the member read and accepts",
+        "properties" : {
+          "language" : {
+            "description" : "Language of the text that the member read",
+            "enum" : [ "en", "af", "zu" ],
+            "example" : "en",
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "noticeVersion" : {
+            "description" : "Version of the notice that the member read",
+            "example" : "placeholder-1",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "language", "noticeVersion" ],
+        "type" : "object"
+      },
       "AdminCreatedResponse" : {
         "description" : "Response after creating a new admin",
         "properties" : {
@@ -1119,6 +1139,11 @@
             "description" : "Member UUID",
             "example" : "550e8400-e29b-41d4-a716-446655440001",
             "type" : "string"
+          },
+          "noticeToAccept" : {
+            "description" : "Current privacy notice version, present while the member has no consent for it",
+            "example" : "placeholder-1",
+            "type" : [ "null", "string" ]
           },
           "phoneNumber" : {
             "description" : "Masked phone number",
@@ -5193,6 +5218,72 @@
         } ],
         "summary" : "Get current member profile",
         "tags" : [ "Members" ]
+      }
+    },
+    "/api/v1/members/me/consents" : {
+      "post" : {
+        "description" : "Stores the consent of the signed-in member; accepting the same version again stores nothing",
+        "operationId" : "acceptPrivacyNotice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptNoticeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "The member has accepted this version"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "A missing field or an unknown language"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Only a member can accept"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "NOTICE_OUTDATED: the version is not the current one"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Accept the current privacy notice",
+        "tags" : [ "Privacy" ]
       }
     },
     "/api/v1/members/me/ground-admin" : {

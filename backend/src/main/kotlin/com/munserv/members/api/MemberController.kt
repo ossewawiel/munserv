@@ -2,6 +2,7 @@ package com.munserv.members.api
 
 import com.munserv.members.service.MemberResult
 import com.munserv.members.service.MemberService
+import com.munserv.privacy.service.ConsentService
 import com.munserv.shared.api.ErrorBody
 import com.munserv.shared.api.ErrorCodes
 import com.munserv.shared.api.ErrorResponse
@@ -31,6 +32,7 @@ import java.util.UUID
 @SecurityRequirement(name = "bearerAuth")
 class MemberController(
     private val memberService: MemberService,
+    private val consentService: ConsentService,
 ) {
     /**
      * Get the current authenticated member's profile.
@@ -73,7 +75,7 @@ class MemberController(
 
         return when (val result = memberService.findById(memberIdValue)) {
             is MemberResult.Success -> {
-                ResponseEntity.ok(result.member.toResponse())
+                ResponseEntity.ok(result.member.toResponse(consentService.versionToAccept(memberIdValue)))
             }
 
             is MemberResult.NotFound -> {
