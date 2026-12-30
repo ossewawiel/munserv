@@ -57,6 +57,8 @@ private val PUBLIC =
         "POST /auth/register/web" to "a newcomer has no account yet",
         "POST /auth/verify-otp" to "a newcomer has no account yet",
         "POST /auth/complete-registration" to "a newcomer has no account yet",
+        "POST /auth/password-reset" to "a person who forgot the password has no token",
+        "POST /auth/password-reset/confirm" to "the token in the email is the proof",
         "GET /auth/check-phone" to "the app asks whether to log in or to register",
         "GET /sectors" to "a newcomer picks a sector",
         "GET /sectors/{id}" to "a newcomer picks a sector",
@@ -70,6 +72,7 @@ private val OPEN_TO_MEMBERS =
         "POST /auth/logout" to "their own session",
         "GET /issues" to "every signed-in caller may read issues",
         "GET /issues/mine" to "their own reports",
+        "GET /issues/map" to "every signed-in caller may read issues",
         "GET /issues/{id}" to "every signed-in caller may read issues",
         "GET /issues/{issueId}/photos" to "every signed-in caller may read issues",
         "GET /issues/{issueId}/verifications" to "every signed-in caller may read issues",
@@ -80,6 +83,11 @@ private val OPEN_TO_MEMBERS =
         "POST /issues/{issueId}/verify" to "a ground admin is a member; a plain member gets 403, tested below",
         "GET /ai-helpers" to "every signed-in caller may ask which helpers are on",
         "GET /members/me" to "their own profile",
+        "POST /members/me/consents" to "their own consent",
+        "GET /members/me/notification-settings" to "their own settings",
+        "PATCH /members/me/notification-settings" to "their own settings",
+        "PUT /members/me/devices/{installationId}" to "their own phone",
+        "DELETE /members/me/devices/{installationId}" to "their own phone",
         "GET /members/me/pending-verifications" to "their own list, empty for a plain member",
         "GET /members/me/ground-admin" to "their own status",
         "POST /members/me/ground-admin/apply" to "every member may apply",
@@ -96,7 +104,19 @@ private val OPEN_TO_MEMBERS =
  * In a list above or below, but not in the contract yet: the code and this proof never share a branch, so the list goes
  * first. Take a route out once its story has merged.
  */
-private val ANNOUNCED = emptySet<String>()
+private val ANNOUNCED =
+    setOf(
+        "POST /members/me/consents", // #450
+        "GET /issues/map", // #472
+        "POST /auth/password-reset", // #497
+        "POST /auth/password-reset/confirm", // #497
+        "POST /admin/members/{id}/suspend", // #499
+        "POST /admin/members/{id}/reinstate", // #499
+        "GET /members/me/notification-settings", // #500
+        "PATCH /members/me/notification-settings", // #500
+        "PUT /members/me/devices/{installationId}", // #501
+        "DELETE /members/me/devices/{installationId}", // #501
+    )
 
 /** For every administrator, and not checked for the sector here. */
 private val OPEN_TO_ADMINISTRATORS =
@@ -126,6 +146,8 @@ private val ON_ONE_SECTOR =
         "GET /admin/members/pending-count" to SectorCall(),
         "POST /admin/members/{id}/approve" to SectorCall("candidate"),
         "DELETE /admin/members/{id}" to SectorCall("candidate"),
+        "POST /admin/members/{id}/suspend" to SectorCall("reporter", body = """{"reason":"checking"}"""),
+        "POST /admin/members/{id}/reinstate" to SectorCall("suspended"),
         "GET /admins" to SectorCall(role = "sector_chief"),
         "POST /admins" to
             SectorCall(
@@ -377,6 +399,7 @@ class AccessMatrixExitTest {
             "sector" to OTHER_SECTOR,
             "candidate" to insertMember(OTHER_SECTOR, status = "pending_approval"),
             "administrator" to insertAdmin("sector_admin", OTHER_SECTOR),
+            "suspended" to insertMember(OTHER_SECTOR, status = "suspended"),
             "reporter" to reporter,
             "groundAdmin" to groundAdmin,
             "applicant" to applicant,
