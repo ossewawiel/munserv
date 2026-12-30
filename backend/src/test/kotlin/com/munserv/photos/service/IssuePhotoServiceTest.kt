@@ -94,7 +94,8 @@ class IssuePhotoServiceTest {
         every { validationService.validate(any()) } returns ValidationResult.Valid
         every { storageService.store(any(), any()) } returns UploadResult.Success("u", "t")
         every { repository.getNextSortOrder(issueId) } returns 0
-        every { repository.save(any()) } answers { firstArg() }
+        every { repository.insertIfAbsent(any()) } returns true
+        every { repository.findById(any()) } returns null
         every { repository.findById(photoId) } returns photo
     }
 
@@ -131,7 +132,7 @@ class IssuePhotoServiceTest {
             service.uploadPhoto(issueId, file, admin).shouldBeInstanceOf<PhotoResult.Forbidden>()
             verify(exactly = 0) { validationService.validate(any()) }
             verify(exactly = 0) { storageService.store(any(), any()) }
-            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
         }
 
         @Test
@@ -148,7 +149,7 @@ class IssuePhotoServiceTest {
             service.uploadPhoto(issueId, file, PhotoActor.Member(gaId)).shouldBeInstanceOf<PhotoResult.Forbidden>()
             verify(exactly = 0) { validationService.validate(any()) }
             verify(exactly = 0) { storageService.store(any(), any()) }
-            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
         }
 
         @Test
@@ -157,7 +158,7 @@ class IssuePhotoServiceTest {
 
             service.uploadPhoto(issueId, file, PhotoActor.Member(otherId)).shouldBeInstanceOf<PhotoResult.Forbidden>()
             verify(exactly = 0) { storageService.store(any(), any()) }
-            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
         }
 
         @Test
@@ -172,7 +173,60 @@ class IssuePhotoServiceTest {
             every { storageService.store(any(), any()) } returns UploadResult.StorageError("Failed to store photo")
 
             service.uploadPhoto(issueId, file, admin) shouldBe PhotoResult.StorageError("Failed to store photo")
-            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
+        }
+    }
+
+    @Nested
+    inner class SentAgain {
+        private val newId = PhotoId.generate()
+        private val reporter = PhotoActor.Member(reporterId)
+
+        @Test
+        fun `should save the photo with the id the app gave when the id is new`() {
+            val result = service.uploadPhoto(issueId, file, reporter, newId)
+
+            result.shouldBeInstanceOf<PhotoResult.Success>().photo.id shouldBe newId
+            verify { repository.insertIfAbsent(match { it.id == newId }) }
+            verify(exactly = 0) { storageService.store(any(), newId) }
+        }
+
+        @Test
+        fun `should return AlreadyStored and store nothing when the issue has a photo with the id`() {
+            service.uploadPhoto(issueId, file, reporter, photoId) shouldBe PhotoResult.AlreadyStored(photo)
+
+            verify(exactly = 0) { storageService.store(any(), any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
+        }
+
+        @Test
+        fun `should return IdTaken and store nothing when a photo of another issue has the id`() {
+            every { repository.findById(photoId) } returns photo.copy(issueId = IssueId.generate())
+
+            service.uploadPhoto(issueId, file, reporter, photoId) shouldBe PhotoResult.IdTaken(photoId)
+
+            verify(exactly = 0) { storageService.store(any(), any()) }
+            verify(exactly = 0) { repository.insertIfAbsent(any()) }
+        }
+
+        @Test
+        fun `should delete its two files and return AlreadyStored when another upload inserted first`() {
+            val first = photo.copy(id = newId)
+            every { repository.findById(newId) } returnsMany listOf(null, first)
+            every { repository.insertIfAbsent(any()) } returns false
+
+            service.uploadPhoto(issueId, file, reporter, newId) shouldBe PhotoResult.AlreadyStored(first)
+
+            verify(exactly = 1) { storageService.delete(listOf("u", "t")) }
+        }
+
+        @Test
+        fun `should return Forbidden when a stranger sends a known id`() {
+            every { verificationService.mayVerify(issueId, otherId) } returns false
+
+            service
+                .uploadPhoto(issueId, file, PhotoActor.Member(otherId), photoId)
+                .shouldBeInstanceOf<PhotoResult.Forbidden>()
         }
     }
 
