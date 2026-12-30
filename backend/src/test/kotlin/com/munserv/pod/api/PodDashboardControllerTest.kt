@@ -53,6 +53,11 @@ class PodDashboardControllerTest {
     @MockkBean
     private lateinit var adminRepository: AdminRepository
 
+    @BeforeEach
+    fun stubAccountStatus() {
+        every { adminRepository.isDeleted(any()) } returns false
+    }
+
     private val testPodId = PodId(UUID.fromString("550e8400-e29b-41d4-a716-446655440000"))
     private val testWardId = WardId(UUID.fromString("550e8400-e29b-41d4-a716-446655440001"))
     private val testSectorId = SectorId(UUID.fromString("550e8400-e29b-41d4-a716-446655440002"))

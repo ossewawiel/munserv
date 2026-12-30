@@ -19,6 +19,9 @@ interface MemberJpaRepository : JpaRepository<MemberEntity, UUID> {
 
     fun findByEmailHash(emailHash: String): MemberEntity?
 
+    @Query("SELECT m.status FROM MemberEntity m WHERE m.id = :id")
+    fun findStatusById(id: UUID): String?
+
     fun findBySectorId(sectorId: UUID): List<MemberEntity>
 
     @Query(
@@ -64,6 +67,8 @@ class JpaMemberRepository(
     private val jpa: MemberJpaRepository,
 ) : MemberRepository {
     override fun findById(id: MemberId): Member? = jpa.findByIdOrNull(id.value)?.toDomain()
+
+    override fun findStatusById(id: MemberId): MemberStatus? = jpa.findStatusById(id.value)?.let { MemberStatus.fromString(it) }
 
     override fun findByPhoneHash(phoneHash: String): Member? = jpa.findByPhoneHash(phoneHash)?.toDomain()
 

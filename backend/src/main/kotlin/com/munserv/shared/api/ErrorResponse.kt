@@ -37,6 +37,7 @@ object ErrorCodes {
     const val VALIDATION_ERROR = "VALIDATION_ERROR"
     const val UNAUTHENTICATED = "UNAUTHENTICATED"
     const val UNAUTHORIZED = "UNAUTHORIZED"
+    const val ACCOUNT_DELETED = "ACCOUNT_DELETED"
     const val FORBIDDEN = "FORBIDDEN"
     const val NOT_FOUND = "NOT_FOUND"
     const val CONFLICT = "CONFLICT"

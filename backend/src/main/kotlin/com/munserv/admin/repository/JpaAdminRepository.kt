@@ -27,6 +27,8 @@ interface SpringDataAdminRepository : JpaRepository<AdminEntity, UUID> {
 
     fun existsByEmailAndDeletedAtIsNull(email: String): Boolean
 
+    fun existsByIdAndDeletedAtIsNotNull(id: UUID): Boolean
+
     fun countBySectorIdAndDeletedAtIsNull(sectorId: UUID): Int
 
     @Query(
@@ -82,6 +84,8 @@ class JpaAdminRepository(
     private val passwordEncoder: PasswordEncoder,
 ) : AdminRepository {
     override fun findById(id: AdminId): Admin? = jpa.findByIdAndDeletedAtIsNull(id.value)?.toDomain()
+
+    override fun isDeleted(id: AdminId): Boolean = jpa.existsByIdAndDeletedAtIsNotNull(id.value)
 
     override fun findBySectorId(sectorId: SectorId): List<Admin> =
         jpa.findBySectorIdAndDeletedAtIsNull(sectorId.value).map { it.toDomain() }

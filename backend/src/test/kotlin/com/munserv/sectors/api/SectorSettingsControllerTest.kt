@@ -51,6 +51,11 @@ class SectorSettingsControllerTest {
     @MockkBean
     private lateinit var adminRepository: AdminRepository
 
+    @BeforeEach
+    fun stubAccountStatus() {
+        every { adminRepository.isDeleted(any()) } returns false
+    }
+
     private val testSectorId = UUID.fromString("550e8400-e29b-41d4-a716-446655440001")
     private val testSettingsId = SectorSettingsId(UUID.fromString("550e8400-e29b-41d4-a716-446655440010"))
     private val testAdminId = AdminId.fromString("550e8400-e29b-41d4-a716-446655440020")

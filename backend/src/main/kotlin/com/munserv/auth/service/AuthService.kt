@@ -377,6 +377,10 @@ class AuthService(
             memberRepository.findById(memberId)
                 ?: return AuthResult.InvalidToken
 
+        if (member.status == MemberStatus.Deleted) {
+            return AuthResult.AccountDeleted
+        }
+
         val tokens = jwtService.generateTokenPair(member.id, MEMBER_ROLE)
 
         return AuthResult.TokenRefreshed(tokens)
