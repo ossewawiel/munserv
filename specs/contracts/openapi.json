@@ -4566,6 +4566,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "Id the app gave the photo. Sending the same id again returns the photo that is already stored.",
+          "in" : "query",
+          "name" : "photoId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -4585,6 +4593,16 @@
           }
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description" : "The issue already has a photo with this photoId; that photo is returned"
+          },
           "201" : {
             "content" : {
               "*/*" : {
@@ -4603,7 +4621,7 @@
                 }
               }
             },
-            "description" : "Invalid file format or size"
+            "description" : "Invalid file format or size, or a photoId that is not a UUID"
           },
           "401" : {
             "content" : {
@@ -4634,6 +4652,16 @@
               }
             },
             "description" : "Issue not found"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Another issue already has a photo with this id"
           },
           "500" : {
             "content" : {

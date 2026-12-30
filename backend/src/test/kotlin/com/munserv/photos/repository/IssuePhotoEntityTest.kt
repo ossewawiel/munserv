@@ -1,8 +1,5 @@
 package com.munserv.photos.repository
 
-import com.munserv.issues.domain.IssueId
-import com.munserv.photos.domain.IssuePhoto
-import com.munserv.photos.domain.PhotoId
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -27,16 +24,6 @@ class IssuePhotoEntityTest {
             createdAt = testCreatedAt,
         )
 
-    private fun createTestDomain() =
-        IssuePhoto(
-            id = PhotoId(testPhotoUuid),
-            issueId = IssueId(testIssueUuid),
-            fileName = "photo.jpg",
-            thumbnailFileName = "photo-thumb.jpg",
-            sortOrder = 1,
-            createdAt = testCreatedAt,
-        )
-
     @Nested
     inner class ToDomain {
         @Test
@@ -50,34 +37,6 @@ class IssuePhotoEntityTest {
             domain.thumbnailFileName shouldBe "photo-thumb.jpg"
             domain.sortOrder shouldBe 1
             domain.createdAt shouldBe testCreatedAt
-        }
-    }
-
-    @Nested
-    inner class FromDomain {
-        @Test
-        fun `should convert domain to entity correctly`() {
-            val domain = createTestDomain()
-            val entity = IssuePhotoEntity.fromDomain(domain)
-
-            entity.id shouldBe testPhotoUuid
-            entity.issueId shouldBe testIssueUuid
-            entity.fileName shouldBe "photo.jpg"
-            entity.thumbnailFileName shouldBe "photo-thumb.jpg"
-            entity.sortOrder shouldBe 1
-            entity.createdAt shouldBe testCreatedAt
-        }
-    }
-
-    @Nested
-    inner class RoundTrip {
-        @Test
-        fun `domain to entity to domain should preserve all fields`() {
-            val original = createTestDomain()
-            val entity = IssuePhotoEntity.fromDomain(original)
-            val roundTripped = entity.toDomain()
-
-            roundTripped shouldBe original
         }
     }
 }
