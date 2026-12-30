@@ -13,6 +13,9 @@ import com.munserv.shared.types.SectorId
 interface MemberRepository {
     fun findById(id: MemberId): Member?
 
+    /** The status alone, read on every authenticated request of a member. */
+    fun findStatusById(id: MemberId): MemberStatus?
+
     fun findByPhoneHash(phoneHash: String): Member?
 
     fun findByEmailHash(emailHash: String): Member?
