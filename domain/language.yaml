@@ -297,9 +297,15 @@ concepts:
     definition: The record that a member accepted one version of the privacy notice, in one language, at one time.
     file: consent.md
     code:
-      kotlin: []
+      kotlin:
+        - com.munserv.privacy.domain.Consent
+        - com.munserv.privacy.domain.ConsentId
+        - com.munserv.privacy.domain.AcceptedNotice
+        - com.munserv.privacy.service.ConsentService
+        - com.munserv.privacy.repository.ConsentRepository
       typescript: []
       dart: []
+    db: { tables: [consents] }
     relationships: { belongs_to: [member, privacy-notice] }
     synonyms_avoid: ["agreement", "opt-in"]
 

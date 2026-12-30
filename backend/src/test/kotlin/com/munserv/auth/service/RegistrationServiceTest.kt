@@ -5,6 +5,10 @@ import com.munserv.auth.domain.Member
 import com.munserv.auth.domain.MemberStatus
 import com.munserv.auth.domain.Password
 import com.munserv.auth.repository.MemberRepository
+import com.munserv.privacy.domain.AcceptedNotice
+import com.munserv.privacy.domain.NoticeLanguage
+import com.munserv.privacy.domain.NoticeVersion
+import com.munserv.privacy.service.ConsentService
 import com.munserv.sectors.domain.Sector
 import com.munserv.sectors.service.SectorService
 import com.munserv.shared.email.EmailService
@@ -40,6 +44,7 @@ class RegistrationServiceTest {
     private lateinit var emailService: EmailService
     private lateinit var clock: Clock
     private lateinit var sectorScopeService: SectorScopeService
+    private lateinit var consentService: ConsentService
 
     private val actor = AdminActor.Administrator(AdminId(UUID.randomUUID()))
     private val testSectorId = SectorId.generate()
@@ -55,8 +60,9 @@ class RegistrationServiceTest {
         emailService = mockk(relaxed = true)
         sectorScopeService = mockk()
         every { sectorScopeService.mayActIn(any(), any()) } returns true
+        consentService = mockk(relaxed = true)
         registrationService =
-            RegistrationService(memberRepository, sectorService, sectorScopeService, emailService, clock)
+            RegistrationService(memberRepository, sectorService, sectorScopeService, emailService, consentService, clock)
     }
 
     @Nested
@@ -89,6 +95,43 @@ class RegistrationServiceTest {
 
     @Nested
     inner class RegisterMember {
+        private val notice = AcceptedNotice(requireNotNull(NoticeVersion.parse("placeholder-1")), NoticeLanguage.ZU)
+
+        @Test
+        fun `should save nothing when the notice version is outdated`() {
+            every { consentService.check(notice.version) } returns false
+
+            val result = registrationService.registerMember(createTestCommand(email = "invalid-email", notice = notice))
+
+            result shouldBe RegistrationResult.NoticeOutdated
+            verify(exactly = 0) { memberRepository.save(any()) }
+            verify(exactly = 0) { consentService.record(any(), any(), any()) }
+        }
+
+        @Test
+        fun `should record the consent for the saved member when the notice is current`() {
+            val memberSlot = slot<Member>()
+            every { consentService.check(notice.version) } returns true
+            every { memberRepository.existsByEmailHash(any()) } returns false
+            every { sectorService.findById(any()) } returns createTestSector()
+            every { memberRepository.save(capture(memberSlot)) } answers { memberSlot.captured }
+
+            registrationService.registerMember(createTestCommand(notice = notice))
+
+            verify { consentService.record(memberSlot.captured.id, notice.version, NoticeLanguage.ZU) }
+        }
+
+        @Test
+        fun `should record no consent when no notice is sent`() {
+            every { memberRepository.existsByEmailHash(any()) } returns false
+            every { sectorService.findById(any()) } returns createTestSector()
+            every { memberRepository.save(any()) } answers { firstArg() }
+
+            registrationService.registerMember(createTestCommand())
+
+            verify(exactly = 0) { consentService.record(any(), any(), any()) }
+        }
+
         @Test
         fun `should create member with PendingApproval status`() {
             val command = createTestCommand()
@@ -264,6 +307,7 @@ class RegistrationServiceTest {
         address: String = "123 Main Street",
         location: GeoPoint = GeoPoint(-26.2041, 28.0473),
         sectorId: SectorId = testSectorId,
+        notice: AcceptedNotice? = null,
     ) = WebRegistrationCommand(
         email = email,
         firstName = firstName,
@@ -272,6 +316,7 @@ class RegistrationServiceTest {
         address = address,
         location = location,
         sectorId = sectorId,
+        notice = notice,
     )
 
     private fun createTestSector() =

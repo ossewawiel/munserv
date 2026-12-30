@@ -2350,6 +2350,17 @@
             "minimum" : -180.0,
             "type" : "number"
           },
+          "noticeLanguage" : {
+            "description" : "Language of the notice the person read. Send it together with noticeVersion. Optional for now; it becomes required.",
+            "enum" : [ "en", "af", "zu" ],
+            "example" : "zu",
+            "type" : [ "null", "string" ]
+          },
+          "noticeVersion" : {
+            "description" : "Version of the privacy notice the person accepted. Send it together with noticeLanguage. Optional for now; it becomes required.",
+            "example" : "placeholder-1",
+            "type" : [ "null", "string" ]
+          },
           "phone" : {
             "maxLength" : 20,
             "minLength" : 0,
@@ -3785,7 +3796,7 @@
                 }
               }
             },
-            "description" : "Validation error"
+            "description" : "Validation error, only one of the two notice fields, or an unknown notice language"
           },
           "409" : {
             "content" : {
@@ -3795,7 +3806,7 @@
                 }
               }
             },
-            "description" : "Email already registered"
+            "description" : "Email already registered, or notice_outdated"
           },
           "429" : {
             "description" : "Too many tries; the Retry-After header says how many seconds to wait"
