@@ -57,6 +57,11 @@ dependencies {
     // Reads the orientation of an upload, and later the photo facts
     implementation("com.drewnoakes:metadata-extractor:2.22.0")
 
+    // Photo store: any S3 bucket
+    implementation(platform("software.amazon.awssdk:bom:2.61.7"))
+    implementation("software.amazon.awssdk:s3")
+    implementation("software.amazon.awssdk:url-connection-client")
+
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test") {
         exclude(group = "org.mockito")

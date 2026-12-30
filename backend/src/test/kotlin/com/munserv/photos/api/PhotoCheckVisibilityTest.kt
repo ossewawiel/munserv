@@ -80,13 +80,6 @@ class PhotoCheckVisibilityTest {
         private const val MINUTES_BEFORE_UPLOAD = 90
         private val CAMERA_OFFSET = ZoneOffset.ofHours(5)
         private val EXIF_TIME = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss")
-        private val uploadDir: Path = Files.createTempDirectory("photo-check-uploads")
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun storage(registry: DynamicPropertyRegistry) {
-            registry.add("storage.local.upload-dir") { uploadDir.toString() }
-        }
     }
 
     @AfterEach

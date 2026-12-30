@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
+import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.test.context.ActiveProfiles
@@ -25,6 +26,8 @@ import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.multipart
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -53,14 +56,17 @@ class PhotoUploadIntegrityTest {
     companion object {
         private val ISSUE_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440100")
         private val REPORTER_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440010")
-        private val uploadDir: Path = Files.createTempDirectory("photo-uploads")
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun storage(registry: DynamicPropertyRegistry) {
-            registry.add("storage.local.upload-dir") { uploadDir.toString() }
-        }
     }
+
+    @Autowired
+    private lateinit var s3: S3Client
+
+    private fun storedFileNames(): Set<String> =
+        s3
+            .listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(TestContainersConfig.PHOTO_BUCKET).build())
+            .contents()
+            .map { it.key() }
+            .toSet()
 
     @AfterEach
     fun deleteRows() {
@@ -102,11 +108,11 @@ class PhotoUploadIntegrityTest {
         content: ByteArray,
         contentType: String,
     ) {
-        val before = uploadDir.listDirectoryEntries().toSet()
+        val before = storedFileNames()
 
         upload(content, contentType).andExpect { status { isBadRequest() } }
 
-        uploadDir.listDirectoryEntries().toSet() shouldBe before
+        storedFileNames() shouldBe before
     }
 
     private fun assertNoMetadata(bytes: ByteArray) {
@@ -168,5 +174,26 @@ class PhotoUploadIntegrityTest {
             header { string("X-Content-Type-Options", "nosniff") }
             header { string("Content-Disposition", "attachment; filename=\"${photo.substringAfterLast('/')}\"") }
         }
+    }
+
+    @Test
+    fun `should serve a stored photo to anyone with its type and a cache time of one year`() {
+        val (photo, _) = store(exifJpeg())
+
+        mockMvc.get(photo).andExpect {
+            status { isOk() }
+            content { contentType(MediaType.IMAGE_JPEG) }
+            header { string("Cache-Control", "max-age=31536000, private, immutable") }
+        }
+    }
+
+    @Test
+    fun `should answer 404 for a name that no file has`() {
+        mockMvc.get("/uploads/no-such-photo.jpg").andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `should answer 404 for a name that no stored file can have`() {
+        mockMvc.get("/uploads/notes.txt").andExpect { status { isNotFound() } }
     }
 }

@@ -41,7 +41,7 @@ The photo check is a hint and never proof, because a sender can change what a fi
 - Each photo has a JPEG thumbnail, longest edge 320 px, written next to it on upload.
 - The time and place results, with the distance and the minutes, are for administrators. A ground admin who verifies the issue sees only the result and the reasons of the [photo check](photo-check.md). No other member sees anything of it, not even the reporter. The API never gives the place a photo was taken.
 - The database holds file names. A link is the pod's public address (`PUBLIC_BASE_URL`) plus `/uploads/` and the file name.
-- Storage is local disk for now (`storage.type: local`); Cloudflare R2 is the planned production store.
+- Photos are kept in a private S3 bucket. The backend serves them under /uploads; the bucket itself is not public.
 
 ## Relationships
 - Belongs to an [issue](issue.md). Has at most one [photo check](photo-check.md).
@@ -51,4 +51,4 @@ The photo check is a hint and never proof, because a sender can change what a fi
 - Say **photo check**. Do not say "verification": that is a ground admin on site.
 
 ## Decided by
-Domain model v0.3 §7; Tech stack selection §7 (R2). Photo facts, the photo check and the rewrite: `specs/features/v1-security/spec.md`.
+Domain model v0.3 §7; Tech stack selection §7. Photo facts, the photo check and the rewrite: `specs/features/v1-security/spec.md`.

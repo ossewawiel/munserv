@@ -173,7 +173,7 @@ class IssuePhotoServiceTest {
         @Test
         fun `should return Success when the reporter deletes`() {
             service.deletePhoto(photoId, PhotoActor.Member(reporterId)).shouldBeInstanceOf<PhotoResult.Success>()
-            verify { storageService.delete(photoId) }
+            verify { storageService.delete(listOf(photo.fileName, photo.thumbnailFileName)) }
             verify { repository.deleteById(photoId) }
         }
 

@@ -3,7 +3,7 @@ issue: 409
 story: B27
 title: "The backend keeps photos in an S3 bucket"
 platform: backend
-status: pending
+status: completed
 depends_on: [398, 407, 408]
 touches: [backend/src/main/kotlin/com/munserv/photos, backend/src/main/resources, backend/src/test/kotlin/com/munserv/TestContainersConfig.kt, backend/build.gradle.kts, domain, infrastructure/CLAUDE.md]
 ui: false
@@ -15,8 +15,29 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/build.gradle.kts
+  - backend/src/main/kotlin/com/munserv/photos/config/PhotoFileResolver.kt
+  - backend/src/main/kotlin/com/munserv/photos/config/PhotoStoreProperties.kt
+  - backend/src/main/kotlin/com/munserv/photos/config/StorageConfig.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/LocalPhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoFileResult.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/S3PhotoStorageService.kt
+  - backend/src/main/resources/application-demo.yml
+  - backend/src/main/resources/application.yml
+  - backend/src/test/kotlin/com/munserv/TestContainersConfig.kt
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoCheckVisibilityTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoUploadIntegrityTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/IssuePhotoServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/LocalPhotoStorageServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/S3PhotoStorageServiceTest.kt
+  - domain/photo.md
+  - infrastructure/CLAUDE.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/photos/service/S3PhotoStorageServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoUploadIntegrityTest.kt (cache header and type, unknown name, bad name)
 ---
 
 # B27 · The backend keeps photos in an S3 bucket (Backend)
