@@ -78,7 +78,10 @@ internal fun webpFrameFits(bytes: ByteArray): Boolean {
                 it.name != "ANMF" &&
                 (it.name != "VP8X" || (it === canvasChunk && it.length == CANVAS_LENGTH))
         }
-    if (!wellFormed || canvasChunk == null) return wellFormed
+    // The reader decodes every picture and every alpha chunk, so each further one costs time and memory again
+    val single =
+        chunks.count { it.name == "VP8 " || it.name == "VP8L" } <= 1 && chunks.count { it.name == "ALPH" } <= 1
+    if (!wellFormed || !single || canvasChunk == null) return wellFormed && single
     val canvas = canvasOf(bytes, canvasChunk.dataAt)
     return chunks.mapNotNull { pictureOf(bytes, it) }.all { it.fitsIn(canvas) }
 }

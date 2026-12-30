@@ -35,6 +35,8 @@ tests_added:
   - "PhotoRewriterTest: should refuse an animated webp"
   - "PhotoRewriterTest: should refuse a webp that hides a large picture inside its canvas chunk"
   - "PhotoRewriterTest: should skip the padding byte of a chunk as the reader does"
+  - "PhotoRewriterTest: should refuse a webp with two pictures"
+  - "PhotoRewriterTest: should refuse a webp with two alpha chunks"
   - "AiPictureMakerTest: should count no pixels of a webp whose picture is larger than its canvas"
   - "AiPictureMakerTest: should count the pixels of a webp whose picture fits its canvas"
 ---

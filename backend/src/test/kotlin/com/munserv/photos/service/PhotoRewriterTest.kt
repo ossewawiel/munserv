@@ -391,6 +391,21 @@ class PhotoRewriterTest {
     }
 
     @Test
+    fun `should refuse a webp with two pictures`() {
+        val upload = webpFile(webpChunk("VP8X", canvas(300, 200)), pictureChunk(300, 200), pictureChunk(300, 200))
+
+        assertRefusedCheaply(upload)
+    }
+
+    @Test
+    fun `should refuse a webp with two alpha chunks`() {
+        val alpha = webpChunk("ALPH", ByteArray(2))
+        val upload = webpFile(webpChunk("VP8X", canvas(300, 200)), alpha, alpha, pictureChunk(300, 200))
+
+        assertRefusedCheaply(upload)
+    }
+
+    @Test
     fun `should return unreadable when bytes are not an image`() {
         rewriter.photo("not an image".toByteArray()).shouldBeInstanceOf<RewriteResult.Unreadable>()
     }
