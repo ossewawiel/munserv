@@ -11,6 +11,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import org.hibernate.annotations.ColumnTransformer
+import org.hibernate.annotations.DynamicUpdate
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.GeometryFactory
 import org.locationtech.jts.geom.Point
@@ -29,6 +30,8 @@ import java.util.UUID
  */
 @Entity
 @Table(name = "members")
+// Stops a save from writing back old values over what another transaction changed since the load (#784)
+@DynamicUpdate
 class MemberEntity(
     @Id
     val id: UUID,
