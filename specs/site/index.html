@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>MunServ Operation V1</title>
-<meta name="claude:search" content="The project site of MunServ, a community issue tracker: a small website with pages for the overview, what is being built, what works today, the roadmap with forecast dates, the proof lamps, the factory and its switches, a diary, and a library of every page made for it. A project dashboard, progress panel, status page and switchboard in one.">
+<meta name="claude:search" content="The project site of MunServ, a community issue tracker: a small website with pages for the overview, how to open and start the demo, what is being built, what works today, the roadmap with forecast dates, the proof lamps, the factory and its switches, a diary, and a library of every page made for it. A project dashboard, progress panel, status page and switchboard in one.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Overpass:wght@600..900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
 <link rel="stylesheet" href="site.css">
 </head><body>
 <nav aria-label="Pages"><img src="mark.png" alt="MunServ">
 <a href="#home"><span class="ic" aria-hidden="true">home</span>Overview</a>
+<a href="#demo"><span class="ic" aria-hidden="true">play_circle</span>Try the demo</a>
 <a href="#what"><span class="ic" aria-hidden="true">signpost</span>What it is</a>
 <a href="#built"><span class="ic" aria-hidden="true">check_circle</span>Works today</a>
 <a href="#roadmap"><span class="ic" aria-hidden="true">route</span>Roadmap</a>
@@ -38,6 +39,51 @@
     <div class="card"><h2>Next up</h2><ul id="next"><li class="li q">Loading.</li></ul></div>
   </div>
   <div class="card"><h2>Finished lately</h2><ul id="landed"><li class="li q">Loading.</li></ul><p><a href="#diary">Read the whole diary</a></p></div>
+</section>
+
+<section class="page" id="p-demo" hidden>
+  <header class="top"><h1>Try the demo yourself</h1>
+    <p>The demo runs on your Windows PC, with made-up people and made-up issues. Try anything you like in it.</p>
+    <span class="sm" id="demo-state">Looking up whether it's on.</span></header>
+  <div class="two">
+    <div class="card"><h2>In the browser, on the PC</h2>
+      <ol class="do">
+        <li><div>Open the demo. This address works only on the PC itself.<pre>http://localhost:4000</pre><a class="btn" href="http://localhost:4000" target="_blank" rel="noopener">Open the demo</a></div></li>
+        <li><div>Under <b>Quick login</b>, choose <b>Sector Admin</b>. You're in at once, without a password.</div></li>
+        <li><div>You see the dashboard. Issues and Members are in the menu.</div></li>
+      </ol>
+      <p class="sm">Photos stay blank here, because the PC doesn't know the demo's own name. They're meant to show on your phone. To see it as someone else, log out and choose another person.</p></div>
+    <div class="card"><h2>Start it and stop it</h2>
+      <p>Docker Desktop must run first. Then paste this in PowerShell, and wait for "The showcase runs".</p>
+      <pre>wsl -d Ubuntu --cd /home/marsel/munserv -- scripts/showcase.py start --phones</pre>
+      <p>Leave that window open and keep the PC awake, or the demo stops. To stop it yourself, paste this in a second window.</p>
+      <pre>wsl -d Ubuntu --cd /home/marsel/munserv -- scripts/showcase.py stop</pre>
+      <p class="sm">Tap a command once to select all of it. This starts the version that is already built. A Claude session can start or stop the demo for you too.</p></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Connect your Android phone, once</h2>
+      <ol class="do">
+        <li><div>Install <b>Cloudflare One Agent</b> from Google Play. It isn't the app called 1.1.1.1.</div></li>
+        <li><div>Open it, tap <b>Next</b>, accept the privacy policy, and type your Cloudflare team name.</div></li>
+        <li><div>Type your email address, then the code that Cloudflare mails you.</div></li>
+        <li><div>Tap <b>Install VPN Profile</b>, then <b>OK</b>, and switch the app on. It should say <b>Connected</b>.</div></li>
+      </ol>
+      <p class="sm">Only people you let in at Cloudflare can join.</p></div>
+    <div class="card"><h2>Put MunServ on the phone</h2>
+      <ol class="do">
+        <li><div>With Cloudflare connected, open this in Chrome on the phone. The file is about 180 MB.<pre>http://showcase.munserv.internal:4000/munserv-demo.apk</pre><a class="btn" href="http://showcase.munserv.internal:4000/munserv-demo.apk" target="_blank" rel="noopener">Get the app</a></div></li>
+        <li><div>Open the download. If Android asks, allow Chrome to install apps, then tap <b>Install</b>.</div></li>
+        <li><div>Open the new app. It's called <b>munserv_mobile</b>.</div></li>
+        <li><div>Under <b>Quick login</b>, choose <b>Member · John</b>. The first time, make up a PIN of four digits and type it twice.</div></li>
+        <li><div>Report an issue with a photo. Then look for it in the browser, as Sector Admin.</div></li>
+      </ol>
+      <p class="sm">The app is for Android only. The website opens on the phone too:</p>
+      <pre>http://showcase.munserv.internal:4000</pre></div>
+  </div>
+  <div class="card"><h2>If something doesn't work</h2><ul>
+    <li class="li"><div><b>The phone can't open the page</b><small>Look whether Cloudflare One Agent says Connected and whether the demo is on. Type the address with http:// in front.</small></div></li>
+    <li class="li"><div><b>You want to be sure it works away from home</b><small>Switch the phone's Wi-Fi off and open the website again.</small></div></li>
+    <li class="li"><div><b>Something else happens</b><small>Tell Claude the last step that worked, and what the screen says.</small></div></li></ul></div>
 </section>
 
 <section class="page" id="p-what" hidden>

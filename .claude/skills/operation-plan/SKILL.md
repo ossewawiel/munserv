@@ -19,6 +19,7 @@ Before you start a step, list `steps` and `decisions` in the store (`db_list`) a
 |---|---|
 | `panel/now` | `headline`; the lists `busy`, `next`, `landed` and `waiting`, whose items have `title` and optionally `detail`, `url`, `action` and `command`; `updatedAt`, which the Overview shows as the site's age. |
 | `panel/factory` | `text`: one or two sentences on the factory's last known state. |
+| `panel/demo` | `text`: whether the demo is on now, for the page "Try the demo". `updatedAt` goes with it. Write it when you start or stop the demo. |
 | `panel/road` | `phases`: the big phases, each with `name`, `when`, `state` (`done`, `now`, `next`, `later`) and `line`. |
 | `panel/pace` | What the forecast is worked out from: `budget`, `costLow`, `costHigh`, `capPerDay`, the build `order`, and `basis`, the sentence that explains it. |
 | `panel/proof` | `text`: the result of the newest North star run. |
