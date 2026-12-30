@@ -66,9 +66,13 @@ class IssueService(
     /**
      * Create a new issue. A member may report only in their own sector.
      * Records initial "reported" state in history.
+     * A report whose id is already stored is not made again, and this is answered before the sector rule:
+     * a repeat only confirms what was accepted the first time.
      */
     @Transactional
     fun create(command: CreateIssueCommand): IssueResult {
+        command.id?.let { id -> findRepeat(id, command.reporterId) }?.let { return it }
+
         val reporter = memberService.findById(command.reporterId)
         if (reporter !is MemberResult.Success || reporter.member.sectorId != command.sectorId) {
             return IssueResult.Unauthorized("You can only report issues in your own sector")
@@ -77,7 +81,7 @@ class IssueService(
         val now = Instant.now(clock)
         val issue =
             Issue(
-                id = IssueId.generate(),
+                id = command.id ?: IssueId.generate(),
                 sectorId = command.sectorId,
                 reporterId = command.reporterId,
                 type = command.type,
@@ -91,13 +95,16 @@ class IssueService(
                 updatedAt = now,
             )
 
-        val savedIssue = repository.save(issue)
+        if (!repository.insertIfAbsent(issue)) {
+            // Another call stored this id between the check above and the insert
+            return requireNotNull(findRepeat(issue.id, issue.reporterId)) { "Issue ${issue.id} was not inserted" }
+        }
 
         // Record initial state in history
         val historyEntry =
             IssueStateHistoryEntry(
                 id = IssueStateHistoryId.generate(),
-                issueId = savedIssue.id,
+                issueId = issue.id,
                 state = IssueState.Reported,
                 changedAt = now,
                 changedBy = null,
@@ -105,8 +112,17 @@ class IssueService(
             )
         stateHistoryRepository.save(historyEntry)
 
-        return IssueResult.Success(savedIssue)
+        return IssueResult.Success(issue)
     }
+
+    /** The answer to a report whose id is already stored, or null when the id is free. */
+    private fun findRepeat(
+        id: IssueId,
+        reporterId: MemberId,
+    ): IssueResult? =
+        repository.findById(id)?.let {
+            if (it.reporterId == reporterId) IssueResult.AlreadyReported(it) else IssueResult.IdTaken(id)
+        }
 
     /**
      * Update the state of an issue.

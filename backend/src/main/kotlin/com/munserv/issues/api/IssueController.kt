@@ -11,6 +11,7 @@ import com.munserv.photos.service.IssuePhotoService
 import com.munserv.shared.api.ErrorBody
 import com.munserv.shared.api.ErrorCodes
 import com.munserv.shared.api.ErrorResponse
+import com.munserv.shared.api.conflictError
 import com.munserv.shared.api.forbiddenError
 import com.munserv.shared.api.paginate
 import com.munserv.shared.api.toPaginationInfo
@@ -244,6 +245,8 @@ class IssueController(
             is IssueResult.InvalidTransition,
             is IssueResult.ValidationError,
             is IssueResult.Unauthorized,
+            is IssueResult.AlreadyReported,
+            is IssueResult.IdTaken,
             -> {
                 throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
             }
@@ -268,6 +271,12 @@ class IssueController(
             ApiResponse(responseCode = "400", description = "Validation error"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
             ApiResponse(responseCode = "403", description = "The sector is not the member's own"),
+            ApiResponse(
+                responseCode = "200",
+                description = "The member sent this id before; the issue that it made",
+                content = [Content(schema = Schema(implementation = IssueDetailResponse::class))],
+            ),
+            ApiResponse(responseCode = "409", description = "The id belongs to another member's issue"),
         ],
     )
     @PostMapping
@@ -308,6 +317,7 @@ class IssueController(
 
         val command =
             CreateIssueCommand(
+                id = request.id?.let { IssueId.fromString(it) },
                 sectorId = sectorId,
                 reporterId = reporterId,
                 type = IssueType.fromString(request.type),
@@ -334,6 +344,18 @@ class IssueController(
                 ResponseEntity
                     .status(HttpStatus.FORBIDDEN)
                     .body(forbiddenError(result.reason))
+            }
+
+            is IssueResult.AlreadyReported -> {
+                val photoUrls = photoService.getPhotoUrls(result.issue.id)
+                val stateHistory = issueService.getStateHistory(result.issue.id).map { it.toResponse() }
+                ResponseEntity.ok(result.issue.toDetailResponse(photoUrls, stateHistory))
+            }
+
+            is IssueResult.IdTaken -> {
+                ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(conflictError("This report id is already in use"))
             }
 
             // Exhaustive handling - these should never occur for create()
@@ -424,8 +446,11 @@ class IssueController(
                     .body(forbiddenError(result.reason))
             }
 
-            // Exhaustive handling - this should never occur for updateState()
-            is IssueResult.ValidationError -> {
+            // Exhaustive handling - these should never occur for updateState()
+            is IssueResult.ValidationError,
+            is IssueResult.AlreadyReported,
+            is IssueResult.IdTaken,
+            -> {
                 throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
             }
         }
