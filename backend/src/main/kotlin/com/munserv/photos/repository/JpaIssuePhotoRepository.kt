@@ -28,9 +28,10 @@ interface SpringDataIssuePhotoRepository : JpaRepository<IssuePhotoEntity, UUID>
     @Query(
         value = """
             INSERT INTO issue_photos
-                (id, issue_id, file_name, thumbnail_file_name, sort_order, created_at, taken_at, taken_location)
+                (id, issue_id, file_name, thumbnail_file_name, sort_order, created_at, submitted_at,
+                 taken_at, taken_location)
             VALUES
-                (:id, :issueId, :fileName, :thumbnailFileName, :sortOrder, :createdAt,
+                (:id, :issueId, :fileName, :thumbnailFileName, :sortOrder, :createdAt, :submittedAt,
                  CAST(:takenAt AS timestamptz),
                  CAST(ST_SetSRID(ST_MakePoint(
                      CAST(:longitude AS double precision), CAST(:latitude AS double precision)), 4326) AS geography))
@@ -45,6 +46,7 @@ interface SpringDataIssuePhotoRepository : JpaRepository<IssuePhotoEntity, UUID>
         thumbnailFileName: String,
         sortOrder: Int,
         createdAt: Instant,
+        submittedAt: Instant,
         takenAt: Instant?,
         longitude: Double?,
         latitude: Double?,
@@ -71,6 +73,7 @@ class JpaIssuePhotoRepository(
             thumbnailFileName = photo.thumbnailFileName,
             sortOrder = photo.sortOrder,
             createdAt = photo.createdAt,
+            submittedAt = photo.submittedAt,
             takenAt = photo.facts.takenAt,
             longitude = photo.facts.takenLocation?.longitude,
             latitude = photo.facts.takenLocation?.latitude,

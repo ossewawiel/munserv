@@ -15,4 +15,6 @@ data class IssuePhoto(
     val sortOrder: Int,
     val createdAt: Instant,
     val facts: PhotoFacts = PhotoFacts.NONE,
+    /** When the member submitted the photo in the app. The photo check counts from it. */
+    val submittedAt: Instant = createdAt,
 )

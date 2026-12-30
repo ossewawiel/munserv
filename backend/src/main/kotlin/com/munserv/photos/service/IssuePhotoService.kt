@@ -43,6 +43,7 @@ class IssuePhotoService(
      * @param file The uploaded file
      * @param actor Who is uploading: the reporter, an admin or the verifying ground admin may
      * @param photoId The id the app gave the photo; the same id again stores nothing
+     * @param submittedAt When the member submitted the photo, by the phone's clock; never later than the upload
      * @return PhotoResult with the saved photo on success
      */
     @Transactional
@@ -51,6 +52,7 @@ class IssuePhotoService(
         file: MultipartFile,
         actor: PhotoActor,
         photoId: PhotoId? = null,
+        submittedAt: Instant? = null,
     ): PhotoResult {
         val issue =
             (issueService.findById(issueId) as? IssueResult.Success)?.issue
@@ -88,6 +90,7 @@ class IssuePhotoService(
         val sortOrder = repository.getNextSortOrder(issueId)
 
         // Create and save the photo entity
+        val uploadedAt = Instant.now(clock)
         val photo =
             IssuePhoto(
                 id = photoId ?: PhotoId.generate(),
@@ -95,8 +98,9 @@ class IssuePhotoService(
                 fileName = uploadResult.fileName,
                 thumbnailFileName = uploadResult.thumbnailFileName,
                 sortOrder = sortOrder,
-                createdAt = Instant.now(clock),
+                createdAt = uploadedAt,
                 facts = facts,
+                submittedAt = minOf(submittedAt ?: uploadedAt, uploadedAt),
             )
 
         if (!repository.insertIfAbsent(photo)) {
@@ -124,7 +128,7 @@ class IssuePhotoService(
     fun getPhotosWithChecks(issueId: IssueId): List<Pair<IssuePhoto, PhotoCheck?>> {
         val issue = (issueService.findById(issueId) as? IssueResult.Success)?.issue
         return getPhotosForIssue(issueId).map { photo ->
-            photo to issue?.let { photo.facts.checkAgainst(it.location, photo.createdAt) }
+            photo to issue?.let { photo.facts.checkAgainst(it.location, photo.submittedAt) }
         }
     }
 

@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.web.multipart.MultipartFile
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -174,6 +175,37 @@ class IssuePhotoServiceTest {
 
             service.uploadPhoto(issueId, file, admin) shouldBe PhotoResult.StorageError("Failed to store photo")
             verify(exactly = 0) { repository.insertIfAbsent(any()) }
+        }
+    }
+
+    @Nested
+    inner class SubmittedAt {
+        private val now = Instant.now(clock)
+        private val reporter = PhotoActor.Member(reporterId)
+
+        private fun savedTimeFor(submittedAt: Instant?): Instant =
+            service
+                .uploadPhoto(issueId, file, reporter, submittedAt = submittedAt)
+                .shouldBeInstanceOf<PhotoResult.Success>()
+                .photo
+                .submittedAt
+
+        @Test
+        fun `should save the given time when it is in the past`() {
+            val threeDaysAgo = now.minus(Duration.ofDays(3))
+
+            savedTimeFor(threeDaysAgo) shouldBe threeDaysAgo
+            verify { repository.insertIfAbsent(match { it.submittedAt == threeDaysAgo && it.createdAt == now }) }
+        }
+
+        @Test
+        fun `should save the time of the upload when no time is given`() {
+            savedTimeFor(null) shouldBe now
+        }
+
+        @Test
+        fun `should save the time of the upload when the time is later than the clock`() {
+            savedTimeFor(now.plusSeconds(1)) shouldBe now
         }
     }
 
