@@ -14,6 +14,7 @@ import com.munserv.verification.service.VerificationService
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionOperations
 import org.springframework.web.multipart.MultipartFile
 import java.time.Clock
 import java.time.Instant
@@ -33,11 +34,13 @@ class IssuePhotoService(
     private val factsReader: PhotoFactsReader,
     private val clock: Clock,
     private val links: PhotoLinks,
+    private val transactions: TransactionOperations,
 ) {
     private val logger = LoggerFactory.getLogger(IssuePhotoService::class.java)
 
     /**
      * Upload a photo for an issue.
+     * No transaction around the method: storing waits for a turn, and must hold no connection while it does.
      *
      * @param issueId The issue to attach the photo to
      * @param file The uploaded file
@@ -46,7 +49,6 @@ class IssuePhotoService(
      * @param submittedAt When the member submitted the photo, by the phone's clock; never later than the upload
      * @return PhotoResult with the saved photo on success
      */
-    @Transactional
     fun uploadPhoto(
         issueId: IssueId,
         file: MultipartFile,
@@ -103,7 +105,7 @@ class IssuePhotoService(
                 submittedAt = minOf(submittedAt ?: uploadedAt, uploadedAt),
             )
 
-        if (!repository.insertIfAbsent(photo)) {
+        if (!transactions.execute { repository.insertIfAbsent(photo) }) {
             // Another upload of the same id inserted first: these two files belong to no row
             storageService.delete(listOf(photo.fileName, photo.thumbnailFileName))
             return repository.findById(photo.id)?.let { sentAgain(it, issueId) }

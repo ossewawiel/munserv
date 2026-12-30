@@ -22,7 +22,10 @@ files_changed:
   - backend/src/main/kotlin/com/munserv/photos/config/StorageConfig.kt
   - backend/src/main/kotlin/com/munserv/ai/service/AiPictureMaker.kt
   - backend/src/main/kotlin/com/munserv/ai/suggestion/ReportSuggester.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/IssuePhotoServiceTest.kt
 tests_added:
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoTurnsSharedTest.kt
   - backend/src/test/kotlin/com/munserv/photos/service/PhotoTurnsTest.kt
   - backend/src/test/kotlin/com/munserv/photos/service/PhotoRewriterTest.kt
   - backend/src/test/kotlin/com/munserv/photos/service/S3PhotoStorageServiceTest.kt
