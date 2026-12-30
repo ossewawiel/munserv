@@ -9,6 +9,7 @@ import com.munserv.auth.service.JwtService
 import com.munserv.photos.jpegWithExif
 import com.munserv.shared.types.MemberId
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import jakarta.servlet.ServletContext
@@ -24,6 +25,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import java.io.File
+import java.net.Socket
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -136,5 +138,26 @@ class ReportSuggestionOverTheWireTest {
         (seen + files() - before.toSet()).shouldBeEmpty()
         log shouldNotContain "zQrArE"
         log shouldNotContain member.toString()
+    }
+
+    // An upload stays in memory, so one that nobody asked for must not be read
+    @Test
+    fun `should refuse an anonymous upload without waiting for the rest of it`() {
+        val size = 4_000_000
+        val head =
+            "POST /uploads/x HTTP/1.1\r\nHost: localhost\r\nContent-Type: multipart/form-data; boundary=B\r\n" +
+                "Content-Length: $size\r\n\r\n--B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.jpg\"\r\n\r\n"
+
+        val status =
+            Socket("localhost", port).use { socket ->
+                socket.soTimeout = Duration.ofSeconds(10).toMillis().toInt()
+                socket.getOutputStream().apply {
+                    write(head.toByteArray() + ByteArray(size / 2))
+                    flush()
+                }
+                requireNotNull(socket.getInputStream().bufferedReader().readLine()).split(" ")[1].toInt()
+            }
+
+        status shouldBeInRange 400..499
     }
 }
