@@ -9,7 +9,7 @@ touches: [backend/src/main/kotlin/com/munserv/members, backend/src/main/kotlin/c
 ui: false
 user_facing: true
 proves: ""
-eyeball_exempt: [AC4]
+eyeball_exempt: [AC4, AC5]
 design_canvas: ""
 design_artboards: []
 design_approved: false
@@ -23,7 +23,7 @@ tests_added: []
 
 Read `domain/README.md`, `domain/ground-admin.md` and `domain/member.md` first. This handoff is complete on its own.
 
-B80 (#499) suspends and leaves the role alone. `GroundAdminService.revoke` takes an `AdminActor` since #379 and lets go of verifications since #270; #267 may have moved both into a private `endRole`.
+B80 (#499) suspends and leaves the role alone. `GroundAdminService.revoke` takes an `AdminActor` since #379 and lets go of verifications since #270; #267 may have moved both into a private `endRole`. Since #784 a save writes only the columns that changed, so a promotion that read the member before a suspension leaves the suspension alone, but still adds the role (found in the review of #787).
 
 ## Outcome
 A suspension ends the ground admin role in the one way that the role can end by an administrator.
@@ -33,20 +33,22 @@ A suspension ends the ground admin role in the one way that the role can end by 
 - [ ] AC2 The email of the suspension then also says that the person is no longer a ground admin.
 - [ ] AC3 An open application or invitation of a suspended member is withdrawn. Nobody can approve or accept it afterwards, also not after a reinstatement, and a reinstatement does not bring the role back.
 - [ ] AC4 When the email cannot be sent, nothing has changed: the role, the verifications, the application and the messages are as before.
+- [ ] AC5 A suspension while the approval of an application, or the acceptance of an invitation, is under way never leaves a suspended ground admin. Whichever comes first, the member ends `suspended` and without the role.
 
 ## Contract
 No route, request or answer changes. The email of B80 gets one more sentence for a ground admin: `You are also no longer a ground admin.`
 
 ## Steps
 Write step 1 first and see it fail.
-1. `backend/src/test/kotlin/com/munserv/members/api/SuspendedGroundAdminTest.kt` (new; class annotations and helpers of `MemberSuspensionTest` from B80). One test for each AC. For AC1 suspend one ground admin and revoke another, and compare the two in the member row, the verifications and the messages; run it for `active` and `on_hold`. For AC3 try to approve the application and to accept the invitation after a reinstatement: `409`. For AC4 let the mocked mail server refuse.
+1. `backend/src/test/kotlin/com/munserv/members/api/SuspendedGroundAdminTest.kt` (new; class annotations and helpers of `MemberSuspensionTest` from B80). One test for each AC. For AC1 suspend one ground admin and revoke another, and compare the two in the member row, the verifications and the messages; run it for `active` and `on_hold`. For AC3 try to approve the application and to accept the invitation after a reinstatement: `409`. For AC4 let the mocked mail server refuse. For AC5, once for the approval and once for the acceptance: a `TransactionTemplate` in the test holds the member's row with `SELECT … FOR UPDATE`, the promotion starts in another thread and waits, the test sets the application to `withdrawn` and the member to `suspended` and commits; the promotion then answers `409`, and the member has no role.
 2. `backend/src/main/kotlin/com/munserv/members/service/MemberSuspensionService.kt`, `suspend`, after the checks and before the status is saved:
    1. For `member.isCurrentGroundAdmin`: `groundAdminService.revoke(actor, memberId, "Your account was suspended")`. Any result other than `Success` ends the call with an error and rolls back.
    2. A pending row from `applicationRepository.findPendingForMemberInSector`: save `withdraw()`.
    3. Load the member again. `revoke` has saved it, and the copy from before would bring the role back.
    Test: `MemberSuspensionServiceTest`: a plain member never reaches `revoke`; the status is saved on the member as `revoke` left it.
-3. `backend/src/main/kotlin/com/munserv/shared/email/EmailService.kt`, `sendSuspendedEmail`: a parameter `wasGroundAdmin`. Test: `EmailServiceTest`, both values.
-4. `domain/ground-admin.md`, Invariants: "Suspending a member ends the role through the revoke path, and withdraws an open application or invitation. Reinstating does not bring either back." `domain/member.md`: take out "(story B84)".
+3. `GroundAdminService.kt`, `approveApplication` and `acceptInvitation`: load the member with `memberRepository.findByIdForUpdate` first, and read the application after that. The lock makes them wait for a suspension, and then they see the withdrawn application. The suspension locks the member first too, so the two cannot block each other.
+4. `backend/src/main/kotlin/com/munserv/shared/email/EmailService.kt`, `sendSuspendedEmail`: a parameter `wasGroundAdmin`. Test: `EmailServiceTest`, both values.
+5. `domain/ground-admin.md`, Invariants: "Suspending a member ends the role through the revoke path, and withdraws an open application or invitation. Reinstating does not bring either back." `domain/member.md`: take out "(story B84)".
 
 ## Do not
 - Do not set `ground_admin_status` here. `revoke` is the one place that ends the role.
