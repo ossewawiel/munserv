@@ -10,7 +10,6 @@ import com.munserv.photos.jpegWithExif
 import com.munserv.photos.service.PhotoFormat
 import com.munserv.shared.types.MemberId
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -35,6 +34,8 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -67,9 +68,18 @@ class ReportSuggestionTest {
     @Autowired
     private lateinit var jwtService: JwtService
 
+    @Autowired
+    private lateinit var s3: S3Client
+
+    private fun storedFileNames(): Set<String> =
+        s3
+            .listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(TestContainersConfig.PHOTO_BUCKET).build())
+            .contents()
+            .map { it.key() }
+            .toSet()
+
     companion object {
         private val fake = FakeClaude()
-        private val uploads: Path = Files.createTempDirectory("suggestion-uploads")
 
         @JvmStatic
         @DynamicPropertySource
@@ -77,7 +87,6 @@ class ReportSuggestionTest {
             registry.add("munserv.ai.base-url") { fake.baseUrl }
             registry.add("munserv.ai.key-secret") { TEST_SECRET }
             registry.add("munserv.ai.invented-data-only") { "true" }
-            registry.add("storage.local.upload-dir") { uploads.toString() }
         }
 
         @JvmStatic
@@ -338,6 +347,7 @@ class ReportSuggestionTest {
         val token = token(member, "member")
         val rowsBefore = rowCounts()
         val filesBefore = temporaryFiles()
+        val photosBefore = storedFileNames()
         val log =
             LogCapture(Level.DEBUG).use { capture ->
                 suggest(token = token).status shouldBe 200
@@ -348,7 +358,7 @@ class ReportSuggestionTest {
         log shouldNotContain member.toString()
         fake.requests.single().body shouldNotContain member.toString()
         rowCounts() shouldBe rowsBefore + ("ai_calls" to rowsBefore.getValue("ai_calls") + 1)
-        Files.list(uploads).use { it.count().toInt() } shouldBeLessThan 1
+        storedFileNames() shouldBe photosBefore
         (temporaryFiles() - filesBefore).filter { isPhoto(it) }.shouldBeEmpty()
     }
 

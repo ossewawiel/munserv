@@ -35,7 +35,7 @@ Versions come from the build files.
 | Database | PostgreSQL with PostGIS | PostgreSQL 18, PostGIS 3.6 (`postgis/postgis:18-3.6`) | `infrastructure/docker/docker-compose.yml` |
 | Tooling | Node, pnpm | Node 24, pnpm 10 | `mise.local.toml`, CI |
 
-Flyway migrations live in `backend/src/main/resources/db/migration/`. Photos go to local disk; Cloudflare R2 is wired but off (`storage.type`). Nothing is deployed anywhere yet: see `infrastructure/CLAUDE.md`.
+Flyway migrations live in `backend/src/main/resources/db/migration/`. Photos go to a private S3 bucket. Nothing is deployed anywhere yet: see `infrastructure/CLAUDE.md`.
 
 ## Run it
 
