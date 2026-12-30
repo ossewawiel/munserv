@@ -96,7 +96,7 @@ private val OPEN_TO_MEMBERS =
  * In a list above or below, but not in the contract yet: the code and this proof never share a branch, so the list goes
  * first. Take a route out once its story has merged.
  */
-private val ANNOUNCED = setOf("POST /issues/suggestion", "GET /ai-helpers") // #583
+private val ANNOUNCED = emptySet<String>()
 
 /** For every administrator, and not checked for the sector here. */
 private val OPEN_TO_ADMINISTRATORS =
