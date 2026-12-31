@@ -22,7 +22,7 @@ Administrators cannot visit every report. Trusted members on the ground turn a `
 | outcome | `confirmed`, `not_found`, `not_fixed`, `cannot_verify` |
 | reason (when declining) | `busy`, `away`, `cannot_find`, `wrong_location`, `not_an_issue` |
 
-`expired` is set when a sector chief overrides the issue's state.
+`expired` is set when a sector chief overrides the issue's state, or when the assigned ground admin's role ends (revocation or approved step-down).
 
 What a ground admin chooses on site, and what it sends. The main button (`Confirm Issue Exists`, `Confirm Fix is Complete`) sends `confirmed` without a reason. The other button (`Cannot Verify`, `Not Fixed`) offers these choices:
 

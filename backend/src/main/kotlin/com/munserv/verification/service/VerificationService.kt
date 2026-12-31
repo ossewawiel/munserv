@@ -64,6 +64,13 @@ class VerificationService(
     /** Verifications the member answered (completed with them as verifier). */
     fun countCompletedBy(memberId: MemberId): Long = verificationRepository.countCompletedByMember(memberId)
 
+    /** Expires the pending verifications assigned to a member who no longer holds the Ground Admin role. */
+    @Transactional
+    fun expireAssignedTo(memberId: MemberId) {
+        val pending = verificationRepository.findByAssignedToAndStatus(memberId, VerificationStatus.PENDING)
+        verificationRepository.saveAll(pending.map { it.expire() })
+    }
+
     /**
      * Request verification from Ground Admins (manual admin trigger).
      */
