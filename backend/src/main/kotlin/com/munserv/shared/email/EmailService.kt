@@ -80,15 +80,17 @@ class EmailService(
         toEmail: String,
         name: String,
         reason: String,
+        wasGroundAdmin: Boolean,
     ) {
         val originalSubject = "Your $appName account is suspended"
 
         val body =
-            listOf(
+            listOfNotNull(
                 "Hello $name,",
                 "Your account in the $appName app is suspended.",
                 "Reason: $reason",
                 "You can no longer log in. You can ask an administrator of your sector about this.",
+                "You are also no longer a ground admin.".takeIf { wasGroundAdmin },
                 "The $appName Team",
             ).joinToString("\n\n")
 

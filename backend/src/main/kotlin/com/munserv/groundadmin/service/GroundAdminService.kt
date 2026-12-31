@@ -94,6 +94,11 @@ class GroundAdminService(
         memberId: MemberId,
         applicationId: GroundAdminApplicationId,
     ): GroundAdminResult {
+        // Locked before the application is read, so that a suspension under way is seen
+        val member =
+            memberRepository.findByIdForUpdate(memberId)
+                ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
+
         val application =
             applicationRepository.findById(applicationId)
                 ?: return GroundAdminResult.NotFound(ERROR_APPLICATION_NOT_FOUND)
@@ -115,7 +120,6 @@ class GroundAdminService(
         applicationRepository.save(accepted)
 
         // Promote member
-        val member = memberRepository.findById(memberId)!!
         val promoted = member.promoteToGroundAdmin()
         memberRepository.save(promoted)
 
@@ -378,6 +382,11 @@ class GroundAdminService(
         memberId: MemberId,
         applicationId: GroundAdminApplicationId,
     ): GroundAdminResult {
+        // Locked before the application is read, so that a suspension under way is seen
+        val member =
+            memberRepository.findByIdForUpdate(memberId)
+                ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
+
         val application =
             applicationRepository.findById(applicationId)
                 ?: return GroundAdminResult.NotFound(ERROR_APPLICATION_NOT_FOUND)
@@ -400,7 +409,6 @@ class GroundAdminService(
         applicationRepository.save(approved)
 
         // Promote member
-        val member = memberRepository.findById(memberId)!!
         val promoted = member.promoteToGroundAdmin()
         memberRepository.save(promoted)
 
