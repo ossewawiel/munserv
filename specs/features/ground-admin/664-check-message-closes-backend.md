@@ -8,7 +8,7 @@ depends_on: [270]
 touches: [backend/src/main/kotlin/com/munserv/messages, backend/src/main/kotlin/com/munserv/verification, specs/contracts/openapi.json, domain/message.md]
 ui: false
 user_facing: true
-eyeball_exempt: [AC3, AC4]
+eyeball_exempt: [AC3, AC4, AC6]
 design_canvas: ""
 design_artboards: []
 design_approved: false
@@ -33,12 +33,13 @@ Once a check has its answer, no message asks for it any more, and an answer goes
 - [ ] AC3 A refused answer (`400`, `403`, `404`, `409`) changes no message. Messages about another verification of the same issue stay as they are, and so does a message that is already `actioned` or `dismissed`.
 - [ ] AC4 When a verification expires, through an override or the revocation of its ground admin, its open messages become `dismissed`.
 - [ ] AC5 `POST /messages/{id}/action` with `confirm` or `cannot_verify` on a `verify_new_issue` or `verify_fix` message answers `400` `VALIDATION_ERROR`. The message and the verification stay as they are.
+- [ ] AC6 An accepted answer is never lost. When an answer and an expiry of the same verification, or two answers, come at the same moment, the second one sees the first. Either the answer stays `completed` and the state of the issue follows it, or it gets `409` and the issue stays as it was.
 
 ## Contract
 No path changes. `MessageActionRequest.action` loses the allowed values `confirm` and `cannot_verify`. `actionResult` stays a string; for a check it now holds an outcome. `actionType` of these messages stays `confirm_verify`, because the app and the count of action messages read it. No client sends the two actions for a check: the app opens the check page, and an admin never gets these messages.
 
 ## Steps
-Write step 1 first. Run it and see AC1, AC2, AC4 and AC5 fail: the messages stay `unread`, and `confirm` answers `200`.
+Write step 1 first. Run it and see AC1, AC2, AC4, AC5 and AC6 fail: the messages stay `unread`, and `confirm` answers `200`.
 1. `backend/src/test/kotlin/com/munserv/verification/api/VerificationMessagesTest.kt` (new; class annotations of `VerificationFlowIntegrationTest`, not `@Transactional`). Use fresh issues in sector `…0001`, admin `…0020`, chief `…0021` and two new active ground admins. Clean up in `@AfterEach`. Read the messages through `GET /messages` with each ground admin's own token.
    - `` `should close the answerer's message with the outcome and dismiss the others` ``, over the three outcomes that fit a type, and `cannot_verify`.
    - `` `should lower the unread count of a ground admin who did not answer` ``.
@@ -46,6 +47,7 @@ Write step 1 first. Run it and see AC1, AC2, AC4 and AC5 fail: the messages stay
    - `` `should leave the message of another verification open` ``: a check of the issue as new, then one of its fix.
    - `` `should dismiss the messages when the verification expires` ``: an override by the chief, and a revoke of the assigned ground admin.
    - `` `should answer 400 and change nothing when a check is answered on its message` ``, over both types and both actions.
+   - `` `should keep an accepted answer when the verification expires at that moment` ``, for a revoke and an override, and `` `should accept one of two answers at the same moment` ``. A `TransactionTemplate` in the test holds the row of the verification with `SELECT … FOR UPDATE`, the call starts in another thread and waits, the test sets the row to the outcome of the other call and commits.
 2. `backend/src/main/kotlin/com/munserv/messages/domain/MessageRepository.kt`: a native query `findOpenByVerification(issueId: UUID, verificationId: UUID): List<MessageEntity>`:
    ```sql
    SELECT * FROM messages m
@@ -60,6 +62,7 @@ Write step 1 first. Run it and see AC1, AC2, AC4 and AC5 fail: the messages stay
    - Tests in `MessageServiceTest`: a nested `CloseVerificationMessages` with an answer, an expiry and no open message. Turn `` `should accept 'confirm' for confirm_verify action type` `` into `` `should refuse 'confirm' and 'cannot_verify' on a check` ``. Give `` `should not call GroundAdminService for non-GA invitation messages` `` the action type `acknowledge` and the action `dismiss`.
 4. `backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt`:
    - `submitVerification`: call `closeVerificationMessages(completed)` after the state of the issue.
+   - AC6, a fault seen on a running system after #270: in 4 of 24 tries, a revoke in the same moment put `expired` over an answer that got `200`. `submitVerification` loads the issue with `issueRepository.findByIdForUpdate` first and then the verification with a new `verificationRepository.findByIdForUpdate`; it keeps its refusals in the order of today. `findByIssueIdAndStatus` and `findByAssignedToAndStatus` serve only expiry: give their JPA queries `@Lock(LockModeType.PESSIMISTIC_WRITE)`, so that a row that was answered meanwhile falls out. Always the issue before the verification, or two calls block each other.
    - Put the expiry in one private `expireAll(verifications)`, which saves them and closes the messages of each. Use it in every place that calls `expire()`: `adminOverrideState`, `expireAssignedTo` from #270, and `expirePendingFor` from #532 when it is there.
    - Tests in `VerificationServiceTest`: each success verifies the call, each refusal verifies `exactly = 0`.
 5. `backend/src/main/kotlin/com/munserv/messages/api/MessageDto.kt`: take the two values out of `allowableValues`. Run `./gradlew test --tests '*OpenApiContractTest*'` twice: the first run writes `specs/contracts/openapi.json` and fails, the second passes.
