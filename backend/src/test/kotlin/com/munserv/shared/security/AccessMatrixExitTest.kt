@@ -106,12 +106,9 @@ private val OPEN_TO_MEMBERS =
  */
 private val ANNOUNCED =
     setOf(
-        "POST /members/me/consents", // #450
         "GET /issues/map", // #472
         "POST /auth/password-reset", // #497
         "POST /auth/password-reset/confirm", // #497
-        "POST /admin/members/{id}/suspend", // #499
-        "POST /admin/members/{id}/reinstate", // #499
         "GET /members/me/notification-settings", // #500
         "PATCH /members/me/notification-settings", // #500
         "PUT /members/me/devices/{installationId}", // #501
