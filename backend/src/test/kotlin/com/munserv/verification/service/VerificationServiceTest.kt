@@ -597,6 +597,37 @@ class VerificationServiceTest {
     }
 
     @Nested
+    inner class ExpireAssignedTo {
+        private val assignee = MemberId.generate()
+
+        private fun givenPending(pending: List<IssueVerification>) {
+            every {
+                verificationRepository.findByAssignedToAndStatus(assignee, VerificationStatus.PENDING)
+            } returns pending
+            every { verificationRepository.saveAll(any<List<IssueVerification>>()) } answers { firstArg() }
+        }
+
+        @Test
+        fun `should expire every pending verification when the assignee loses the role`() {
+            val pending = listOf(createTestVerification(), createTestVerification())
+            givenPending(pending)
+
+            service.expireAssignedTo(assignee)
+
+            verify { verificationRepository.saveAll(pending.map { it.expire() }) }
+        }
+
+        @Test
+        fun `should save nothing when the member has no pending verification`() {
+            givenPending(emptyList())
+
+            service.expireAssignedTo(assignee)
+
+            verify(exactly = 0) { verificationRepository.saveAll(match { it.isNotEmpty() }) }
+        }
+    }
+
+    @Nested
     inner class GetVerificationHistory {
         @Test
         fun `should return verification history`() {

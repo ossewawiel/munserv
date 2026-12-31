@@ -3,7 +3,7 @@ issue: 270
 story: FIX270
 title: "Revoking a ground admin expires the verifications assigned to them"
 platform: backend
-status: pending
+status: completed
 depends_on: [256]
 touches: [backend/src/main/kotlin/com/munserv/groundadmin, backend/src/main/kotlin/com/munserv/verification, domain/ground-admin.md, domain/verification.md]
 ui: false
@@ -14,8 +14,20 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/api/RevokeReleasesVerificationsTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/service/GroundAdminServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/service/VerificationServiceTest.kt
+  - domain/ground-admin.md
+  - domain/verification.md
+tests_added:
+  - "RevokeReleasesVerificationsTest: should expire the member's assigned verifications and accept a new request when the role is revoked"
+  - "RevokeReleasesVerificationsTest: should leave other verifications pending when a ground admin is revoked"
+  - "RevokeReleasesVerificationsTest: should leave the verification pending when the revoke is refused"
+  - "VerificationServiceTest: should expire every pending verification when the assignee loses the role"
+  - "VerificationServiceTest: should save nothing when the member has no pending verification"
 ---
 
 # #270 · Revoking a ground admin frees their verifications (Backend)
@@ -73,7 +85,7 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
     - 'Send {"email": "admin@ward42.example.com", "password": "admin123"}, copy the accessToken and paste it under Authorize.'
     - Open listGroundAdmins, enter sector 550e8400-e29b-41d4-a716-446655440001 and copy the memberId of Sipho Dlamini.
     - Open listIssues with state reported, and copy the id of the newest issue.
-    - 'Open requestVerification for that issue and send {"type": "existence", "assignTo": "<memberId>"}.'
+    - 'Open requestVerification for that issue and send {"type": "existence", "assignTo": "<memberId>"}. If it answers 409, the seed already asked for this issue: take the next reported issue.'
     - 'Open revokeGroundAdmin for that memberId and send {"reason": "Moved away"}.'
     - 'Open requestVerification for the same issue again and send {"type": "existence"}.'
   expect: Both requests for the issue answer 200, and the second one does not answer 409.

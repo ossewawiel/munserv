@@ -587,6 +587,7 @@ class GroundAdminService(
 
     private fun endRole(member: Member) {
         memberRepository.save(member.demoteFromGroundAdmin())
+        verificationService.expireAssignedTo(member.id)
     }
 
     /** The id for invited_by, processed_by and the sender; a support grant is no admin. */

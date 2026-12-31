@@ -30,8 +30,10 @@ import com.munserv.verification.domain.SectorPendingCounts
 import com.munserv.verification.service.VerificationService
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.mockk.Runs
 import io.mockk.clearAllMocks
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
@@ -66,6 +68,7 @@ class GroundAdminServiceTest {
         verificationService = mockk()
         every { verificationService.pendingCountsForSector(any()) } returns SectorPendingCounts.NONE
         every { verificationService.countCompletedBy(any()) } returns 0L
+        every { verificationService.expireAssignedTo(any()) } just Runs
         sectorScopeService = mockk()
         every { sectorScopeService.mayActIn(any(), any()) } returns true
         service =
@@ -553,6 +556,7 @@ class GroundAdminServiceTest {
             result.shouldBeInstanceOf<GroundAdminResult.Success>()
             verify { memberRepository.save(match { it.groundAdminStatus == GroundAdminStatus.INACTIVE && !it.isCurrentGroundAdmin }) }
             verify { messageService.createMessage(any()) }
+            verify { verificationService.expireAssignedTo(memberId) }
         }
 
         @Test
@@ -564,6 +568,7 @@ class GroundAdminServiceTest {
             val result = service.revoke(actor, memberId, "reason")
 
             result.shouldBeInstanceOf<GroundAdminResult.Conflict>()
+            verify(exactly = 0) { verificationService.expireAssignedTo(any()) }
         }
     }
 
@@ -664,6 +669,7 @@ class GroundAdminServiceTest {
                 )
             }
             verify(exactly = 0) { messageService.createMessage(any()) }
+            verify { verificationService.expireAssignedTo(memberId) }
         }
 
         @Test
