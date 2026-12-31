@@ -8,6 +8,7 @@ import com.munserv.photos.domain.PhotoCheckResult
 import com.munserv.photos.domain.PhotoId
 import com.munserv.photos.service.IssuePhotoService
 import com.munserv.photos.service.PhotoActor
+import com.munserv.photos.service.PhotoLinks
 import com.munserv.photos.service.PhotoResult
 import com.munserv.shared.api.ErrorBody
 import com.munserv.shared.api.ErrorCodes
@@ -37,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -66,28 +68,30 @@ data class PhotoResponse(
 data class PhotoCheckResponse(
     @field:Schema(description = "Place result: matches within 250 m of the issue")
     val place: PhotoCheckResult,
-    @field:Schema(description = "Time result: matches from 24 hours before the upload to 10 minutes after it")
+    @field:Schema(description = "Time result: matches from 24 hours before the member submitted the photo to 10 minutes after it")
     val time: PhotoCheckResult,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     @field:Schema(description = "Metres from the issue; left out when the place is unknown", example = "42")
     val distanceMeters: Int?,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
-    @field:Schema(description = "Minutes before the upload, negative after it; left out when the time is unknown", example = "2880")
+    @field:Schema(description = "Minutes between the photo and the moment the member submitted it", example = "2880")
     val minutesBeforeUpload: Long?,
 )
 
 /**
  * Convert domain to response. The check is left out unless the caller passes it.
  */
-fun IssuePhoto.toResponse(check: PhotoCheck? = null) =
-    PhotoResponse(
-        id = id.value.toString(),
-        url = url,
-        thumbnailUrl = thumbnailUrl,
-        sortOrder = sortOrder,
-        createdAt = createdAt.toString(),
-        check = check?.toResponse(),
-    )
+fun IssuePhoto.toResponse(
+    links: PhotoLinks,
+    check: PhotoCheck? = null,
+) = PhotoResponse(
+    id = id.value.toString(),
+    url = links.linkTo(fileName),
+    thumbnailUrl = links.linkTo(thumbnailFileName),
+    sortOrder = sortOrder,
+    createdAt = createdAt.toString(),
+    check = check?.toResponse(),
+)
 
 private fun PhotoCheck.toResponse() = PhotoCheckResponse(place, time, distanceMeters, minutesBeforeUpload)
 
@@ -100,6 +104,7 @@ private fun PhotoCheck.toResponse() = PhotoCheckResponse(place, time, distanceMe
 @SecurityRequirement(name = "bearerAuth")
 class PhotoController(
     private val photoService: IssuePhotoService,
+    private val links: PhotoLinks,
 ) {
     /**
      * POST /api/v1/issues/{issueId}/photos - Upload a photo for an issue.
@@ -116,7 +121,16 @@ class PhotoController(
                 description = "Photo uploaded successfully",
                 content = [Content(schema = Schema(implementation = PhotoResponse::class))],
             ),
-            ApiResponse(responseCode = "400", description = "Invalid file format or size"),
+            ApiResponse(
+                responseCode = "200",
+                description = "The issue already has a photo with this photoId; that photo is returned",
+                content = [Content(schema = Schema(implementation = PhotoResponse::class))],
+            ),
+            ApiResponse(
+                responseCode = "400",
+                description = "Invalid file format or size, a photoId that is not a UUID, or a submittedAt that is not a time",
+            ),
+            ApiResponse(responseCode = "409", description = "Another issue already has a photo with this id"),
             ApiResponse(responseCode = "401", description = "Unauthorized - invalid or missing token"),
             ApiResponse(
                 responseCode = "403",
@@ -135,6 +149,14 @@ class PhotoController(
         @PathVariable issueId: String,
         @Parameter(description = "Photo file (JPEG, PNG, or WebP, max 5MB)", required = true)
         @RequestParam("file") file: MultipartFile,
+        @Parameter(description = "Id the app gave the photo. Sending the same id again returns the photo that is already stored.")
+        @RequestParam("photoId", required = false) photoId: String?,
+        @Parameter(
+            description = "When the member submitted the photo in the app. Without it, the time of the upload counts.",
+            schema = Schema(type = "string", format = "date-time"),
+            example = "2026-12-25T08:15:00Z",
+        )
+        @RequestParam("submittedAt", required = false) submittedAt: String?,
         authentication: Authentication?,
     ): ResponseEntity<*> {
         val actor =
@@ -142,11 +164,32 @@ class PhotoController(
                 ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(unauthorizedError())
         val issueIdValue = IssueId(UUID.fromString(issueId))
 
-        return when (val result = photoService.uploadPhoto(issueIdValue, file, actor)) {
+        val photoIdValue =
+            photoId?.let {
+                runCatching { PhotoId.fromString(it) }.getOrNull()
+                    ?: return invalidField("photoId must be a UUID")
+            }
+        val submittedAtValue =
+            submittedAt?.let {
+                runCatching { Instant.parse(it) }.getOrNull()
+                    ?: return invalidField("submittedAt must be a time such as 2026-12-25T08:15:00Z")
+            }
+
+        return when (val result = photoService.uploadPhoto(issueIdValue, file, actor, photoIdValue, submittedAtValue)) {
             is PhotoResult.Success -> {
                 ResponseEntity
                     .status(HttpStatus.CREATED)
-                    .body(result.photo.toResponse())
+                    .body(result.photo.toResponse(links))
+            }
+
+            is PhotoResult.AlreadyStored -> {
+                ResponseEntity.ok(result.photo.toResponse(links))
+            }
+
+            is PhotoResult.IdTaken -> {
+                ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(ErrorResponse(ErrorBody(ErrorCodes.CONFLICT, "Another issue already has a photo with this id")))
             }
 
             is PhotoResult.ValidationError -> {
@@ -208,9 +251,9 @@ class PhotoController(
         val issueIdValue = IssueId(UUID.fromString(issueId))
         val photos =
             if (authentication.isAdmin()) {
-                photoService.getPhotosWithChecks(issueIdValue).map { (photo, check) -> photo.toResponse(check) }
+                photoService.getPhotosWithChecks(issueIdValue).map { (photo, check) -> photo.toResponse(links, check) }
             } else {
-                photoService.getPhotosForIssue(issueIdValue).map { it.toResponse() }
+                photoService.getPhotosForIssue(issueIdValue).map { it.toResponse(links) }
             }
         return ResponseEntity.ok(photos)
     }
@@ -250,7 +293,7 @@ class PhotoController(
                 ResponseEntity.noContent().build<Unit>()
             }
 
-            is PhotoResult.NotFound, is PhotoResult.IssueNotFound -> {
+            is PhotoResult.NotFound, is PhotoResult.IssueNotFound, is PhotoResult.AlreadyStored, is PhotoResult.IdTaken -> {
                 ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
                     .body(ErrorResponse(ErrorBody(ErrorCodes.NOT_FOUND, "Photo not found")))
@@ -276,6 +319,11 @@ class PhotoController(
         }
     }
 }
+
+private fun invalidField(message: String): ResponseEntity<ErrorResponse> =
+    ResponseEntity
+        .status(HttpStatus.BAD_REQUEST)
+        .body(ErrorResponse(ErrorBody(ErrorCodes.VALIDATION_ERROR, message)))
 
 /**
  * Map the request's authentication to a photo actor; null when unauthenticated or the subject is not a UUID.

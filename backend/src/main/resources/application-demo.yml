@@ -10,3 +10,7 @@ spring:
     url: jdbc:postgresql://localhost:5436/munserv_demo
   mail:
     port: 1027
+
+munserv:
+  photo-store:
+    bucket: ${S3_BUCKET:munserv-demo}

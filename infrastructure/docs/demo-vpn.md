@@ -75,7 +75,7 @@ The last command matters most. On this PC a container's call to Windows looks li
 6. In the app, log in as a demo member and report an issue. This is exit M5-1.
 7. For yourself only: open `http://showcase.munserv.internal:8027`. It shows every email that the showcase sent. The start command printed its name and password. This is exit M5-3.
 
-The site shows no photos on a phone yet: until #408 is built, the backend links to them as `localhost`. The app shows them, because it changes such links itself.
+Photos open under the name `showcase.munserv.internal` too. The PC itself does not know that name, so the site on `localhost:4000` shows no photos there.
 
 ## Let a person out again
 Do both, in this order. The first alone keeps a joined phone in; the second alone lets the person join again.

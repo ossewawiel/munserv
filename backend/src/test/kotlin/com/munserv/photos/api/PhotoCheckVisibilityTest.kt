@@ -27,15 +27,11 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.multipart
 import java.math.RoundingMode
-import java.nio.file.Files
-import java.nio.file.Path
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
@@ -80,13 +76,6 @@ class PhotoCheckVisibilityTest {
         private const val MINUTES_BEFORE_UPLOAD = 90
         private val CAMERA_OFFSET = ZoneOffset.ofHours(5)
         private val EXIF_TIME = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss")
-        private val uploadDir: Path = Files.createTempDirectory("photo-check-uploads")
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun storage(registry: DynamicPropertyRegistry) {
-            registry.add("storage.local.upload-dir") { uploadDir.toString() }
-        }
     }
 
     @AfterEach

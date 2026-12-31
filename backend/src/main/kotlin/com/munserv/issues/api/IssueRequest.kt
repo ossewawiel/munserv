@@ -43,6 +43,14 @@ data class CreateIssueRequest(
     @field:Size(max = 1000, message = "Description cannot exceed 1000 characters")
     @field:Schema(description = "Optional description of the issue", maxLength = 1000)
     val description: String? = null,
+    @field:Pattern(
+        regexp = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        message = "Invalid report ID format",
+    )
+    @field:Schema(
+        description = "Id the app gave the report. Sending the same id again returns the issue that it already made.",
+    )
+    val id: String? = null,
 )
 
 /**

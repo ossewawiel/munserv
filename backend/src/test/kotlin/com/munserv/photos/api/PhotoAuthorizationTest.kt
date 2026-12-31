@@ -104,8 +104,8 @@ class PhotoAuthorizationTest {
             IssuePhoto(
                 id = photoId,
                 issueId = issueId,
-                url = "u",
-                thumbnailUrl = "t",
+                fileName = "u",
+                thumbnailFileName = "t",
                 sortOrder = 0,
                 createdAt = Instant.now(),
             )
@@ -115,7 +115,7 @@ class PhotoAuthorizationTest {
         every { verificationService.mayVerify(issueId, otherId) } returns false
         every { photoRepository.findById(photoId) } returns photo
         every { photoRepository.getNextSortOrder(issueId) } returns 0
-        every { photoRepository.save(any()) } answers { firstArg() }
+        every { photoRepository.insertIfAbsent(any()) } returns true
         every { photoRepository.deleteById(any()) } returns Unit
         every { storageService.delete(any()) } returns true
         every { storageService.store(any(), any()) } returns UploadResult.Success("u", "t")

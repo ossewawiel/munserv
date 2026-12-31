@@ -1,5 +1,9 @@
 package com.munserv.auth.api
 
+import com.munserv.privacy.domain.AcceptedNotice
+import com.munserv.privacy.domain.NoticeLanguage
+import com.munserv.privacy.domain.NoticeVersion
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Email
@@ -118,7 +122,46 @@ data class WebRegisterRequest(
     val longitude: Double,
     @field:NotBlank(message = "Sector ID is required")
     val sectorId: String,
-)
+    @field:Schema(
+        description =
+            "Version of the privacy notice the person accepted. Send it together with noticeLanguage. " +
+                "Optional for now; it becomes required.",
+        example = "placeholder-1",
+    )
+    val noticeVersion: String? = null,
+    @field:Schema(
+        description =
+            "Language of the notice the person read. Send it together with noticeVersion. " +
+                "Optional for now; it becomes required.",
+        example = "zu",
+        allowableValues = ["en", "af", "zu"],
+    )
+    val noticeLanguage: String? = null,
+) {
+    fun noticeFields(): NoticeFields {
+        if (noticeVersion == null && noticeLanguage == null) return NoticeFields.Absent
+        if (noticeVersion == null || noticeLanguage == null) return NoticeFields.Incomplete
+        val language = NoticeLanguage.fromWire(noticeLanguage) ?: return NoticeFields.UnknownLanguage
+        val version = NoticeVersion.parse(noticeVersion) ?: return NoticeFields.UnknownVersion
+        return NoticeFields.Accepted(AcceptedNotice(version, language))
+    }
+}
+
+/** What the two notice fields of a registration say. */
+sealed interface NoticeFields {
+    data object Absent : NoticeFields
+
+    data class Accepted(
+        val notice: AcceptedNotice,
+    ) : NoticeFields
+
+    data object Incomplete : NoticeFields
+
+    data object UnknownLanguage : NoticeFields
+
+    /** Text that cannot be a version, so it is never the current one. */
+    data object UnknownVersion : NoticeFields
+}
 
 /**
  * Request for member login with email and password.

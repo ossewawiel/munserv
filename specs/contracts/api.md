@@ -34,6 +34,10 @@ Every route has at least one tag.
 
 401 `UNAUTHENTICATED`: no, expired or invalid token; 403: authenticated but not allowed.
 
+401 `ACCOUNT_DELETED`: the token of a deleted member or administrator, on every route but the logins and the refresh. `POST /auth/refresh` with the refresh token of a deleted member answers 401 with `{ error: "account_deleted", message }`.
+
+403 `ACCOUNT_SUSPENDED`: the token of a suspended member, on the same routes. A new login does not help. `POST /auth/refresh` with the refresh token of a suspended member answers 403 with `{ error: "account_suspended", message }`.
+
 The error bodies differ by area until [#246](https://github.com/ossewawiel/munserv/issues/246) closes:
 
 | Body | Where |
@@ -44,6 +48,10 @@ The error bodies differ by area until [#246](https://github.com/ossewawiel/munse
 | `{ messages: string[] }` | Support Access validation |
 
 A revoked or expired grant token gets 401 `UNAUTHENTICATED`. A token with no grant gets 403 `not_support_grant`.
+
+## Sending again
+
+A client may give the id of what it creates, so that it can safely send the request again. The same id returns the first result with `200`.
 
 ## Known gaps
 

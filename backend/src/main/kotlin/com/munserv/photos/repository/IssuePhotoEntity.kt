@@ -9,16 +9,13 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
-import org.locationtech.jts.geom.Coordinate
-import org.locationtech.jts.geom.GeometryFactory
 import org.locationtech.jts.geom.Point
-import org.locationtech.jts.geom.PrecisionModel
 import java.time.Instant
 import java.util.UUID
 
 /**
  * JPA Entity for issue_photos table.
- * Converts between database representation and domain model.
+ * Reads database rows into the domain model.
  */
 @Entity
 @Table(name = "issue_photos")
@@ -27,10 +24,10 @@ class IssuePhotoEntity(
     val id: UUID,
     @Column(name = "issue_id", nullable = false)
     val issueId: UUID,
-    @Column(nullable = false)
-    val url: String,
-    @Column(name = "thumbnail_url", nullable = false)
-    val thumbnailUrl: String,
+    @Column(name = "file_name", nullable = false)
+    val fileName: String,
+    @Column(name = "thumbnail_file_name", nullable = false)
+    val thumbnailFileName: String,
     @Column(name = "sort_order", nullable = false)
     val sortOrder: Int,
     @Column(name = "created_at", nullable = false)
@@ -39,6 +36,8 @@ class IssuePhotoEntity(
     val takenAt: Instant? = null,
     @Column(name = "taken_location", columnDefinition = "geography(Point,4326)")
     val takenLocation: Point? = null,
+    @Column(name = "submitted_at", nullable = false)
+    val submittedAt: Instant = createdAt,
 ) {
     /**
      * Convert JPA entity to domain model.
@@ -47,36 +46,15 @@ class IssuePhotoEntity(
         IssuePhoto(
             id = PhotoId(id),
             issueId = IssueId(issueId),
-            url = url,
-            thumbnailUrl = thumbnailUrl,
+            fileName = fileName,
+            thumbnailFileName = thumbnailFileName,
             sortOrder = sortOrder,
             createdAt = createdAt,
+            submittedAt = submittedAt,
             facts =
                 PhotoFacts(
                     takenAt = takenAt,
                     takenLocation = takenLocation?.let { GeoPoint(latitude = it.y, longitude = it.x) },
                 ),
         )
-
-    companion object {
-        private val geometryFactory = GeometryFactory(PrecisionModel(), 4326)
-
-        /**
-         * Convert domain model to JPA entity.
-         */
-        fun fromDomain(photo: IssuePhoto): IssuePhotoEntity =
-            IssuePhotoEntity(
-                id = photo.id.value,
-                issueId = photo.issueId.value,
-                url = photo.url,
-                thumbnailUrl = photo.thumbnailUrl,
-                sortOrder = photo.sortOrder,
-                createdAt = photo.createdAt,
-                takenAt = photo.facts.takenAt,
-                takenLocation =
-                    photo.facts.takenLocation?.let {
-                        geometryFactory.createPoint(Coordinate(it.longitude, it.latitude))
-                    },
-            )
-    }
 }

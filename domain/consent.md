@@ -9,8 +9,9 @@ A tick in a box proves nothing afterwards. The record says which text the member
 ## Code names
 | Platform | Identifier |
 |---|---|
-| Kotlin | None yet; story B51 adds `Consent` and `ConsentId` |
-| Database | None yet; story B51 adds `consents` |
+| Kotlin | `Consent`, `ConsentId`, `AcceptedNotice`, `ConsentService`, `ConsentRepository` |
+| Database | `consents` |
+| API | `noticeVersion` and `noticeLanguage` on `POST /api/v1/auth/register/web`; `noticeToAccept` on `GET /api/v1/members/me`; `POST /api/v1/members/me/consents` |
 | TypeScript | None |
 | Dart | None |
 

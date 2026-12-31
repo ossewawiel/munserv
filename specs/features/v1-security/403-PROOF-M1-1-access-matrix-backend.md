@@ -3,7 +3,7 @@ issue: 403
 story: PROOF-M1-1
 title: "Prove exit M1-1: every route refuses strangers, and downloads hold no EXIF"
 platform: backend
-status: blocked
+status: completed
 depends_on: [398, 254, 257, 379]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv/shared/security]
 ui: false

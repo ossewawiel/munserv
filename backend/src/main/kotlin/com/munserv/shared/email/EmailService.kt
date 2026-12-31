@@ -74,6 +74,47 @@ class EmailService(
     }
 
     /**
+     * Tells a member that the account is suspended, and why.
+     */
+    fun sendSuspendedEmail(
+        toEmail: String,
+        name: String,
+        reason: String,
+    ) {
+        val originalSubject = "Your $appName account is suspended"
+
+        val body =
+            listOf(
+                "Hello $name,",
+                "Your account in the $appName app is suspended.",
+                "Reason: $reason",
+                "You can no longer log in. You can ask an administrator of your sector about this.",
+                "The $appName Team",
+            ).joinToString("\n\n")
+
+        sendEmail(resolveRecipient(toEmail), resolveSubject(originalSubject, toEmail), body)
+    }
+
+    /**
+     * Tells a member that the account works again.
+     */
+    fun sendReinstatedEmail(
+        toEmail: String,
+        name: String,
+    ) {
+        val originalSubject = "Your $appName account works again"
+
+        val body =
+            listOf(
+                "Hello $name,",
+                "Your account in the $appName app works again. Log in with the same password as before.",
+                "The $appName Team",
+            ).joinToString("\n\n")
+
+        sendEmail(resolveRecipient(toEmail), resolveSubject(originalSubject, toEmail), body)
+    }
+
+    /**
      * Sends welcome email to newly created Pod Chief.
      * Includes temporary password and admin portal instructions.
      */

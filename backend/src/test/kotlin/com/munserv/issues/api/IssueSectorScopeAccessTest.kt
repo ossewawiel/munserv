@@ -178,7 +178,7 @@ class IssueSectorScopeAccessTest {
         createdIssues.add(id)
         jdbc.update("UPDATE issues SET sector_id = ? WHERE id = ?", sectorId, id)
         jdbc.update(
-            "INSERT INTO issue_photos (id, issue_id, url, thumbnail_url, sort_order) VALUES (?, ?, 'u', 't', 0)",
+            "INSERT INTO issue_photos (id, issue_id, file_name, thumbnail_file_name, sort_order) VALUES (?, ?, 'u', 't', 0)",
             UUID.randomUUID(),
             id,
         )

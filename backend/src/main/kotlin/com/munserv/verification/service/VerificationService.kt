@@ -324,6 +324,13 @@ class VerificationService(
             is IssueResult.ValidationError -> {
                 VerificationResult.ValidationError(result.errors)
             }
+
+            // Exhaustive handling - these should never occur for updateState()
+            is IssueResult.AlreadyReported,
+            is IssueResult.IdTaken,
+            -> {
+                throw IllegalStateException("Unexpected result type: ${result::class.simpleName}")
+            }
         }
 
     private fun expirePendingVerifications(issueId: IssueId) {

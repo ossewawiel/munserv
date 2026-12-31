@@ -20,9 +20,11 @@ interface IssuePhotoRepository {
     fun findByIssueId(issueId: IssueId): List<IssuePhoto>
 
     /**
-     * Save a photo.
+     * Insert a photo, unless a photo with its id is already there.
+     *
+     * @return true if this call inserted it
      */
-    fun save(photo: IssuePhoto): IssuePhoto
+    fun insertIfAbsent(photo: IssuePhoto): Boolean
 
     /**
      * Delete a photo by ID.

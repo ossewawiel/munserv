@@ -20,6 +20,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.lang.management.ManagementFactory
+import java.time.Duration
 import java.util.Base64
 import javax.imageio.ImageIO
 
@@ -28,7 +29,18 @@ private enum class Edge { LEFT, RIGHT, TOP, BOTTOM }
 private enum class Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
 class PhotoRewriterTest {
-    private val rewriter = PhotoRewriter()
+    private val turns = PhotoTurns()
+    private val rewriter = PhotoRewriter(turns, Duration.ofMillis(100))
+
+    @Test
+    fun `should answer busy when no turn comes free`() {
+        val upload = encode(20, 10, "jpg")
+
+        turns.whileFull {
+            rewriter.photo(upload) shouldBe RewriteResult.Busy
+            rewriter.logo(upload) shouldBe RewriteResult.Busy
+        }
+    }
 
     private fun encode(
         width: Int,
@@ -300,6 +312,109 @@ class PhotoRewriterTest {
         val result = rewriter.photo(bytes).success()
 
         assertSize(result.image, 1, 1)
+    }
+
+    private fun assertRefusedCheaply(
+        upload: ByteArray,
+        rewrite: (ByteArray) -> RewriteResult = rewriter::photo,
+    ) {
+        val (result, megabytes) = allocatedMegabytes { rewrite(upload) }
+
+        result.shouldBeInstanceOf<RewriteResult.Unreadable>()
+        megabytes shouldBeLessThan 10L
+    }
+
+    @Test
+    fun `should refuse a webp of 7000 by 7000 in little memory`() = assertRefusedCheaply(webpOf(7000, 7000))
+
+    @Test
+    fun `should read a webp of 2000 by 2000 in little memory`() {
+        val upload = webpOf(2000, 2000)
+
+        val (result, megabytes) = allocatedMegabytes { rewriter.photo(upload) }
+
+        assertSize(result.success().image, 2000, 2000)
+        megabytes shouldBeLessThan 100L
+    }
+
+    @Test
+    fun `should refuse a webp of 2001 by 2000 in little memory`() = assertRefusedCheaply(webpOf(2001, 2000))
+
+    @Test
+    fun `should refuse a webp that ends before its picture is complete`() {
+        val upload =
+            Base64.getDecoder().decode(
+                "UklGRlwAAABXRUJQVlA4TFAAAAAvr8TgAP8nJEjw/3jrBEzA/Ce2e3gUAICQJNu2Yq2xjbbtLtu2ray0bdt22bZtd7Vt99hW" +
+                    "/EZE/6MUxHeQvs8gGebvROUUNmiaFGSX+14YSQ==",
+            )
+
+        assertRefusedCheaply(upload)
+    }
+
+    @Test
+    fun `should refuse a webp picture larger than its canvas in little memory`() = assertRefusedCheaply(webpOnCanvas(100, 100, 7600, 7600))
+
+    @Test
+    fun `should refuse a logo whose webp picture is larger than its canvas`() =
+        assertRefusedCheaply(webpOnCanvas(100, 100, 7600, 7600), rewriter::logo)
+
+    @Test
+    fun `should read a webp whose picture has the size of its canvas`() {
+        val result = rewriter.photo(webpOnCanvas(300, 200, 300, 200)).success()
+
+        assertSize(result.image, 300, 200)
+    }
+
+    @Test
+    fun `should refuse a webp with a chunk that ends past the end of the file`() {
+        val upload =
+            webpFile(
+                webpChunk("VP8X", canvas(300, 200)),
+                pictureChunk(300, 200),
+                webpChunk("JUNK", ByteArray(2), length = 1000),
+            )
+
+        assertRefusedCheaply(upload)
+    }
+
+    @Test
+    fun `should refuse an animated webp`() {
+        val upload = webpFile(webpChunk("VP8X", canvas(100, 100)), webpChunk("ANMF", ByteArray(16)))
+
+        assertRefusedCheaply(upload)
+    }
+
+    @Test
+    fun `should refuse a webp that hides a large picture inside its canvas chunk`() {
+        val hidden = canvas(100, 100) + pictureChunk(7600, 7600)
+        val upload = webpFile(webpChunk("VP8X", hidden), pictureChunk(100, 100))
+
+        assertRefusedCheaply(upload)
+    }
+
+    @Test
+    fun `should skip the padding byte of a chunk as the reader does`() {
+        val odd = webpChunk("JUNK", ByteArray(1))
+        val small = webpFile(webpChunk("VP8X", canvas(300, 200)), odd, pictureChunk(300, 200))
+        val large = webpFile(webpChunk("VP8X", canvas(100, 100)), odd, pictureChunk(7600, 7600))
+
+        assertSize(rewriter.photo(small).success().image, 300, 200)
+        assertRefusedCheaply(large)
+    }
+
+    @Test
+    fun `should refuse a webp with two pictures`() {
+        val upload = webpFile(webpChunk("VP8X", canvas(300, 200)), pictureChunk(300, 200), pictureChunk(300, 200))
+
+        assertRefusedCheaply(upload)
+    }
+
+    @Test
+    fun `should refuse a webp with two alpha chunks`() {
+        val alpha = webpChunk("ALPH", ByteArray(2))
+        val upload = webpFile(webpChunk("VP8X", canvas(300, 200)), alpha, alpha, pictureChunk(300, 200))
+
+        assertRefusedCheaply(upload)
     }
 
     @Test

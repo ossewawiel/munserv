@@ -48,8 +48,9 @@ exits:
       - file: backend/src/main/kotlin/com/munserv/photos/service/PhotoRewriter.kt
         find: 'rewrite(bytes, OPAQUE, ::jpeg)'
         replace: 'rewrite(bytes, OPAQUE) { bytes }'
-    missing: 'an administrator of another sector who submits a verification gets 403; the test leaves this one call out until the bug is fixed'
-    waits_on: [751]
+      - file: backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+        find: 'VerificationResult.Forbidden("Not an active Ground Admin")'
+        replace: 'VerificationResult.NotFound("Member not found")'
   - id: M1-2
     text: 'The app refuses to start without `JWT_SECRET` outside local, and auth endpoints answer 429 past their limit.'
     tests:

@@ -17,6 +17,16 @@ sealed interface PhotoResult {
         val id: PhotoId,
     ) : PhotoResult
 
+    /** The issue already has a photo with the id that the upload gave. */
+    data class AlreadyStored(
+        val photo: IssuePhoto,
+    ) : PhotoResult
+
+    /** A photo of another issue has the id that the upload gave. */
+    data class IdTaken(
+        val id: PhotoId,
+    ) : PhotoResult
+
     data class ValidationError(
         val errors: List<String>,
     ) : PhotoResult
@@ -39,8 +49,8 @@ sealed interface PhotoResult {
  */
 sealed interface UploadResult {
     data class Success(
-        val url: String,
-        val thumbnailUrl: String,
+        val fileName: String,
+        val thumbnailFileName: String,
     ) : UploadResult
 
     data class ValidationError(

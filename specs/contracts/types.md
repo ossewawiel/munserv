@@ -12,6 +12,7 @@
 | role | MemberRole | enum |
 | sectorId | SectorId | Assigned sector |
 | createdAt | DateTime | ISO 8601 |
+| noticeToAccept | string | Current privacy notice version, on `GET /members/me` only and left out once the member has a consent for it; accept it with `POST /members/me/consents` |
 
 ## Issue
 
@@ -79,7 +80,7 @@
 | createdAt | DateTime | ISO 8601 upload time |
 | check | PhotoCheck | optional; only when an administrator or a support grant lists the photos |
 
-`PhotoCheck`: `place` and `time` are `photo_check_result` (`matches`, `differs`, `unknown`); `distanceMeters` (int, left out when the place is unknown); `minutesBeforeUpload` (int, left out when the time is unknown, negative when taken after the upload). The place a photo was taken is never sent.
+`PhotoCheck`: `place` and `time` are `photo_check_result` (`matches`, `differs`, `unknown`); `distanceMeters` (int, left out when the place is unknown); `minutesBeforeUpload` (int, left out when the time is unknown, counted to the moment the member submitted the photo, negative when taken after it). The upload takes an optional `submittedAt` (DateTime) that no answer gives back. The place a photo was taken is never sent.
 
 ## Message
 

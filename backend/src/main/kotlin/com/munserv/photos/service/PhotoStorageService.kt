@@ -5,15 +5,15 @@ import org.springframework.web.multipart.MultipartFile
 
 /**
  * Interface for photo storage operations.
- * Allows switching between local storage and cloud storage (R2).
+ * A file is known by its name alone.
  */
 interface PhotoStorageService {
     /**
-     * Store a new JPEG made from an uploaded photo, and return URLs.
+     * Store a new JPEG made from an uploaded photo, and return the file names.
      *
      * @param file The multipart file to rewrite
      * @param photoId The unique ID for this photo
-     * @return UploadResult with URLs on success, error otherwise
+     * @return UploadResult with file names on success, error otherwise
      */
     fun store(
         file: MultipartFile,
@@ -26,19 +26,13 @@ interface PhotoStorageService {
         photoId: PhotoId,
     ): UploadResult
 
-    /**
-     * Delete a stored photo.
-     *
-     * @param photoId The ID of the photo to delete
-     * @return true if deleted, false if not found
-     */
-    fun delete(photoId: PhotoId): Boolean
+    /** The bytes of a stored file. */
+    fun read(fileName: String): PhotoFileResult
 
     /**
-     * Generate the public URL for a filename.
+     * Delete stored files. A name that is not there counts as deleted.
      *
-     * @param filename The filename
-     * @return The public URL
+     * @return false if one of them could not be deleted
      */
-    fun generateUrl(filename: String): String
+    fun delete(fileNames: List<String>): Boolean
 }

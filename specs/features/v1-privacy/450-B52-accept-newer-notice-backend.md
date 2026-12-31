@@ -3,7 +3,7 @@ issue: 450
 story: B52
 title: "A member can accept a newer privacy notice"
 platform: backend
-status: pending
+status: completed
 depends_on: [449]
 touches: [backend/src/main/kotlin/com/munserv/privacy, backend/src/main/kotlin/com/munserv/members, specs/contracts/openapi.json]
 ui: false
@@ -15,8 +15,22 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/privacy/api/AcceptNoticeRequest.kt
+  - backend/src/main/kotlin/com/munserv/privacy/api/ConsentController.kt
+  - backend/src/main/kotlin/com/munserv/privacy/repository/ConsentRepository.kt
+  - backend/src/main/kotlin/com/munserv/privacy/repository/JpaConsentRepository.kt
+  - backend/src/main/kotlin/com/munserv/privacy/service/ConsentService.kt
+  - backend/src/main/kotlin/com/munserv/members/api/MemberController.kt
+  - backend/src/main/kotlin/com/munserv/members/api/MemberResponse.kt
+  - backend/src/main/kotlin/com/munserv/shared/api/ErrorResponse.kt
+  - domain/consent.md
+  - specs/contracts/openapi.json
+  - specs/contracts/types.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/privacy/api/AcceptNoticeTest.kt
+  - backend/src/test/kotlin/com/munserv/privacy/repository/ConsentRepositoryTest.kt
+  - backend/src/test/kotlin/com/munserv/privacy/service/ConsentServiceTest.kt
 ---
 
 # B52 · A member can accept a newer privacy notice (Backend)

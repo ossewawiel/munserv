@@ -3,7 +3,7 @@ issue: 410
 story: B28
 title: "A photo that is sent twice is stored once"
 platform: backend
-status: pending
+status: completed
 depends_on: [399, 409]
 touches: [backend/src/main/kotlin/com/munserv/photos, specs/contracts, domain]
 ui: false
@@ -15,8 +15,22 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/photos/api/PhotoController.kt
+  - backend/src/main/kotlin/com/munserv/photos/repository/IssuePhotoEntity.kt
+  - backend/src/main/kotlin/com/munserv/photos/repository/IssuePhotoRepository.kt
+  - backend/src/main/kotlin/com/munserv/photos/repository/JpaIssuePhotoRepository.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoResult.kt
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoAuthorizationTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/repository/IssuePhotoEntityTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoResultTest.kt
+  - domain/photo.md
+  - specs/contracts/api.md
+  - specs/contracts/openapi.json
+tests_added:
+  - backend/src/test/kotlin/com/munserv/photos/api/PhotoSentTwiceTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/IssuePhotoServiceTest.kt
 ---
 
 # B28 · A photo that is sent twice is stored once (Backend)

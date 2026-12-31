@@ -33,6 +33,7 @@ Responsibility follows geography. Each tier of the pod has a chief who sets it u
 - A role can manage only roles below it, and only inside its own pod, ward or sector; the same scope applies to issues, their verifications and their photos, to members, to ground admins and to sector settings. A support grant acts in every sector of its pod.
 - An admin has at most one of `podId`, `wardId`, `sectorId` set, matching its level.
 - One person may hold roles in several sectors, but each `Admin` row is one role in one place.
+- A deleted administrator cannot log in, and tokens from before stop working at once.
 
 ## Relationships
 - Belongs to a [pod](pod.md), [ward](ward.md) or [sector](sector.md) by level.

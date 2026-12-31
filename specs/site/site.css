@@ -65,6 +65,11 @@ textarea{width:100%;resize:vertical}#story{width:120px}
 .sg{width:48px;height:48px;border-radius:8px;background:var(--cream);color:var(--p);display:grid;place-items:center;flex:none}
 .sg.on{background:var(--act);color:var(--ona)}
 
+/* Steps to follow with your own hands */
+.do{counter-reset:do;display:grid;gap:14px}.do>li{counter-increment:do;display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start}
+.do>li:before{content:counter(do);width:34px;height:34px;border-radius:50%;background:var(--g);color:var(--bg);display:grid;place-items:center;font:800 16px/1 var(--head)}
+.do>li>div{padding-top:4px}.do pre,.do .btn{margin-top:10px}#p-demo pre{user-select:all}
+
 /* Areas inside each other */
 .nest{border:3px solid var(--g);border-radius:12px;padding:16px 18px;display:grid;gap:10px;background:var(--bg)}
 .nest .nest{border-color:light-dark(#8ba89e,#5d7a70);background:var(--b2)}.nest .nest .nest{border-color:var(--act);background:var(--bg)}

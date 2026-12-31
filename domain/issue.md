@@ -26,6 +26,7 @@ It is the thing the whole system tracks: from a member's photo to a municipal fi
 
 ## Invariants
 - An issue is created in state `reported` with heat 10.
+- The app gives each report the id of its issue. The same id sent again is the same issue.
 - A state change writes an `issue_state_history` row with the actor (an admin, a ground admin or a support grant) and an optional note.
 - Every new report makes an issue of its own. An administrator who sees that two issues are the same problem merges them (see below; stories B93 to B96).
 - Reporter identity is visible to admins only: the API leaves `reporterId` out for every member, the reporter included.

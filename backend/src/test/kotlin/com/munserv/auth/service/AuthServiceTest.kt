@@ -2,15 +2,21 @@ package com.munserv.auth.service
 
 import com.munserv.admin.repository.AdminRepository
 import com.munserv.audit.service.AuditService
+import com.munserv.auth.domain.Email
 import com.munserv.auth.domain.Member
 import com.munserv.auth.domain.MemberStatus
+import com.munserv.auth.domain.Password
 import com.munserv.auth.domain.PhoneNumber
 import com.munserv.auth.domain.Pin
 import com.munserv.auth.repository.MemberRepository
 import com.munserv.bootstrap.config.BootstrapConfig
 import com.munserv.bootstrap.service.BootstrapService
+import com.munserv.members.service.MemberSuspensionService
 import com.munserv.pod.repository.PodRepository
 import com.munserv.sectors.repository.SectorRepository
+import com.munserv.shared.security.AdminActor
+import com.munserv.shared.security.SectorScopeService
+import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.GeoPoint
 import com.munserv.shared.types.MemberId
 import com.munserv.shared.types.PodId
@@ -251,6 +257,24 @@ class AuthServiceTest {
     }
 
     @Test
+    fun `should refuse the login of a suspended member and allow it after reinstate`() {
+        val email = Email.fromString("thandi@example.com")
+        var stored =
+            createTestMember("phone", "pin", MemberStatus.Suspended)
+                .copy(email = email.value, emailHash = email.hash(), passwordHash = Password.hash("Member456"))
+        every { memberRepository.findByEmailHash(email.hash()) } answers { stored }
+        every { memberRepository.findByIdForUpdate(testMemberId) } answers { stored }
+        every { memberRepository.saveAndFlush(any()) } answers { firstArg<Member>().also { stored = it } }
+        val sectorScopeService = mockk<SectorScopeService> { every { mayActIn(any(), any()) } returns true }
+        val suspensionService = MemberSuspensionService(memberRepository, sectorScopeService, mockk(relaxed = true))
+
+        authService.loginWithEmail(email.value, "Member456").shouldBeInstanceOf<AuthResult.AccountSuspended>()
+        suspensionService.reinstate(AdminActor.Administrator(AdminId.generate()), testMemberId)
+
+        authService.loginWithEmail(email.value, "Member456").shouldBeInstanceOf<AuthResult.MemberLoginSuccess>()
+    }
+
+    @Test
     fun `login should fail for deleted member`() {
         val phone = PhoneNumber.fromString(testPhone)
         val pin = Pin.fromString(testPin)
@@ -277,6 +301,30 @@ class AuthServiceTest {
         result.shouldBeInstanceOf<AuthResult.TokenRefreshed>()
         val success = result as AuthResult.TokenRefreshed
         success.tokens.accessToken.isNotBlank() shouldBe true
+    }
+
+    @Test
+    fun `refreshToken should return AccountDeleted for deleted member`() {
+        val member = createTestMember("phonehash", "pinhash", MemberStatus.Deleted)
+        val refreshToken = jwtService.generateRefreshToken(member.id)
+
+        every { memberRepository.findById(member.id) } returns member
+
+        val result = authService.refreshToken(refreshToken)
+
+        result.shouldBeInstanceOf<AuthResult.AccountDeleted>()
+    }
+
+    @Test
+    fun `refreshToken should return AccountSuspended for suspended member`() {
+        val member = createTestMember("phonehash", "pinhash", MemberStatus.Suspended)
+        val refreshToken = jwtService.generateRefreshToken(member.id)
+
+        every { memberRepository.findById(member.id) } returns member
+
+        val result = authService.refreshToken(refreshToken)
+
+        result.shouldBeInstanceOf<AuthResult.AccountSuspended>()
     }
 
     @Test

@@ -3,7 +3,7 @@ issue: 408
 story: B26
 title: "Photo links start with a configured public address"
 platform: backend
-status: pending
+status: completed
 depends_on: [398]
 touches: [backend/src/main/kotlin/com/munserv/photos, backend/src/main/kotlin/com/munserv/pod/service, backend/src/main/kotlin/com/munserv/shared/config, backend/src/main/resources, domain]
 ui: false
@@ -15,8 +15,26 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/shared/config/PublicAddressProperties.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoLinks.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoResult.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/PhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/LocalPhotoStorageService.kt
+  - backend/src/main/kotlin/com/munserv/photos/service/IssuePhotoService.kt
+  - backend/src/main/kotlin/com/munserv/photos/config/StorageConfig.kt
+  - backend/src/main/kotlin/com/munserv/photos/api/PhotoController.kt
+  - backend/src/main/kotlin/com/munserv/photos/domain/IssuePhoto.kt
+  - backend/src/main/kotlin/com/munserv/photos/repository/IssuePhotoEntity.kt
+  - backend/src/main/kotlin/com/munserv/pod/service/PodLogoService.kt
+  - backend/src/main/resources/application.yml
+  - backend/src/main/resources/db/migration/V046__store_photo_file_names.sql
+  - domain/photo.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/shared/config/PublicAddressPropertiesTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/PhotoLinksTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/repository/PhotoFileNamesMigrationTest.kt
+  - backend/src/test/kotlin/com/munserv/photos/service/IssuePhotoServiceTest.kt
 ---
 
 # B26 · Photo links start with a configured public address (Backend)

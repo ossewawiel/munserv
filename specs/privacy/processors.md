@@ -19,7 +19,6 @@ Read from the code and the plan on 2026-12-25.
 | Location services | On the phone, Google Play services works out the place. In the browser, its maker may do so | When a member reports an issue or opens the map in the app, and when somebody asks for their own place on the map while registering in the browser | none | in use | open |
 | Google Android backup | Files of the app, among them the profile and reports that wait to be sent | When the phone makes its own backup. Story M37 (#461) turns this off | none | in use | open |
 | Cloudflare Tunnel | All traffic between a visitor and the demo, opened on Cloudflare's servers | While the demo is on (M5). Invented data only | none | planned | open |
-| Cloudflare R2 | Photos | Never. The code names it as a choice for photos, but holds nothing that can store them there. Story B27 (#409) removes the name | none | off | open |
 | Alert and uptime service | Whatever stands in an error report | When something breaks. Not chosen yet (M5) | none | planned | open |
 | GitHub | Nothing, as long as this rule holds: no data of a member goes into an issue, a pull request, a CI log or a screenshot | While MunServ is built, not while it runs | none | in use | open |
 

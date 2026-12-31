@@ -66,7 +66,8 @@ VALUES ('{RESIDENT_ID}', '{SECTOR}', '{OFFICIAL}', 'proof', 'Proof Official', 's
 INSERT INTO issues (id, sector_id, reporter_id, type, location)
 VALUES ('{RESIDENT_ID}', '{SECTOR}', '{RESIDENT_ID}', 'pothole',
         ST_SetSRID(ST_MakePoint(27.98, -26.13), 4326)::geography);
-INSERT INTO issue_photos (id, issue_id, url, thumbnail_url)
+-- No column names: #408 renames the two that hold the photo, and their place stays.
+INSERT INTO issue_photos
 VALUES ('{RESIDENT_ID}', '{RESIDENT_ID}', '/{RESIDENT_PHOTO}', '/{RESIDENT_PHOTO}');
 """
 RESIDENT_LINE = f"binding parameter: [Some One], [1 Proof Street], [{RESIDENT}]\n"
@@ -147,10 +148,12 @@ class SeedBackend:
 
 
 def run_seed() -> type[SeedBackend]:
+    """The seed as showcase.seed_once() runs it: on the showcase's port, where it saves no AI key."""
     spec = importlib.util.spec_from_file_location("dev_seed", ROOT / "scripts/dev-seed.py")
     seed = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(seed)
-    with mock.patch.object(seed, "Api", SeedBackend), mock.patch.object(sys, "argv", ["dev-seed.py"]), \
+    command = ["dev-seed.py", "--base-url", f"http://localhost:{CONFIG.showcase['backend_port']}"]
+    with mock.patch.object(seed, "Api", SeedBackend), mock.patch.object(sys, "argv", command), \
             contextlib.redirect_stdout(io.StringIO()):
         if seed.main() != 0:
             raise RuntimeError("dev-seed.py did not finish")

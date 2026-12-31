@@ -1,6 +1,8 @@
 package com.munserv.support.api
 
 import com.munserv.admin.domain.AdminRole
+import com.munserv.admin.repository.AdminRepository
+import com.munserv.auth.repository.MemberRepository
 import com.munserv.auth.service.JwtService
 import com.munserv.shared.config.CorsProperties
 import com.munserv.shared.types.AdminId
@@ -42,6 +44,12 @@ class SupportAccessControllerTest {
 
     @MockkBean
     private lateinit var jwtService: JwtService
+
+    @MockkBean
+    private lateinit var memberRepository: MemberRepository
+
+    @MockkBean
+    private lateinit var adminRepository: AdminRepository
 
     private val testPodId = PodId(UUID.fromString("550e8400-e29b-41d4-a716-446655440000"))
     private val podChiefId = AdminId(UUID.fromString("550e8400-e29b-41d4-a716-446655440031"))

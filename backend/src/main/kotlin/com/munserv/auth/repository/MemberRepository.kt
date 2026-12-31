@@ -13,6 +13,12 @@ import com.munserv.shared.types.SectorId
 interface MemberRepository {
     fun findById(id: MemberId): Member?
 
+    /** Locks the row until the transaction ends. */
+    fun findByIdForUpdate(id: MemberId): Member?
+
+    /** The status alone, read on every authenticated request of a member. */
+    fun findStatusById(id: MemberId): MemberStatus?
+
     fun findByPhoneHash(phoneHash: String): Member?
 
     fun findByEmailHash(emailHash: String): Member?
@@ -25,6 +31,9 @@ interface MemberRepository {
     ): List<Member>
 
     fun save(member: Member): Member
+
+    /** Writes to the database at once, so that a refusal there comes before what follows. */
+    fun saveAndFlush(member: Member): Member
 
     fun delete(id: MemberId)
 

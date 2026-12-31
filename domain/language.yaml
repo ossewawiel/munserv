@@ -297,9 +297,15 @@ concepts:
     definition: The record that a member accepted one version of the privacy notice, in one language, at one time.
     file: consent.md
     code:
-      kotlin: []
+      kotlin:
+        - com.munserv.privacy.domain.Consent
+        - com.munserv.privacy.domain.ConsentId
+        - com.munserv.privacy.domain.AcceptedNotice
+        - com.munserv.privacy.service.ConsentService
+        - com.munserv.privacy.repository.ConsentRepository
       typescript: []
       dart: []
+    db: { tables: [consents] }
     relationships: { belongs_to: [member, privacy-notice] }
     synonyms_avoid: ["agreement", "opt-in"]
 
@@ -327,7 +333,7 @@ concepts:
     definition: A part of MunServ that asks an AI service for advice; the photo check, the report suggestion and the duplicate hint.
     file: ai-helper.md
     code:
-      kotlin: [com.munserv.ai.domain.AiAdvisor, com.munserv.ai.domain.AiKey, com.munserv.ai.domain.AiPicture, com.munserv.ai.domain.AiQuestion, com.munserv.ai.domain.AiReply, com.munserv.ai.domain.AiUsage, com.munserv.ai.domain.AiAccount, com.munserv.ai.domain.AiKeyState, com.munserv.ai.domain.DailyAiLimit, com.munserv.ai.service.AiAccountService, com.munserv.ai.service.AiCalls, com.munserv.ai.domain.AiHelper, com.munserv.ai.service.AiHelpersState,com.munserv.ai.domain.AiOffReason, com.munserv.ai.domain.AiKeyTestResult, com.munserv.ai.domain.AiCallResult]
+      kotlin: [com.munserv.ai.domain.AiAdvisor, com.munserv.ai.domain.AiKey, com.munserv.ai.domain.AiPicture, com.munserv.ai.domain.AiQuestion, com.munserv.ai.domain.AiReply, com.munserv.ai.domain.AiUsage, com.munserv.ai.domain.AiAccount, com.munserv.ai.domain.AiKeyState, com.munserv.ai.domain.DailyAiLimit, com.munserv.ai.service.AiAccountService, com.munserv.ai.service.AiCalls, com.munserv.ai.domain.AiHelper, com.munserv.ai.service.AiHelpersState,com.munserv.ai.domain.AiOffReason, com.munserv.ai.domain.AiKeyTestResult, com.munserv.ai.domain.AiCallResult, com.munserv.ai.suggestion.ReportSuggester, com.munserv.ai.suggestion.ReportSuggestion, com.munserv.ai.suggestion.SuggestionResult]
       db: { tables: [ai_accounts, ai_calls] }
       typescript: []
       dart: []

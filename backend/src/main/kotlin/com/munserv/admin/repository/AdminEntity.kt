@@ -12,6 +12,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import org.hibernate.annotations.ColumnTransformer
+import org.hibernate.annotations.DynamicUpdate
 import java.time.Instant
 import java.util.UUID
 
@@ -21,6 +22,8 @@ import java.util.UUID
  */
 @Entity
 @Table(name = "admins")
+// Stops a save from writing back old values, such as an empty deleted_at, over a change made since the load (#784)
+@DynamicUpdate
 class AdminEntity(
     @Id
     val id: UUID,

@@ -18,8 +18,8 @@ class PhotoResultTest {
         IssuePhoto(
             id = PhotoId.generate(),
             issueId = IssueId(UUID.randomUUID()),
-            url = "http://localhost:8080/uploads/test.jpg",
-            thumbnailUrl = "http://localhost:8080/uploads/test-thumb.jpg",
+            fileName = "test.jpg",
+            thumbnailFileName = "test-thumb.jpg",
             sortOrder = 1,
             createdAt = Instant.now(),
         )
@@ -79,17 +79,17 @@ class PhotoResultTest {
     @Nested
     inner class UploadResultTypes {
         @Test
-        fun `Success should contain url and thumbnailUrl`() {
+        fun `Success should contain both file names`() {
             val result: UploadResult =
                 UploadResult.Success(
-                    url = "http://localhost:8080/uploads/photo.jpg",
-                    thumbnailUrl = "http://localhost:8080/uploads/photo-thumb.jpg",
+                    fileName = "photo.jpg",
+                    thumbnailFileName = "photo-thumb.jpg",
                 )
 
             result.shouldBeInstanceOf<UploadResult.Success>()
             val success = result as UploadResult.Success
-            success.url shouldBe "http://localhost:8080/uploads/photo.jpg"
-            success.thumbnailUrl shouldBe "http://localhost:8080/uploads/photo-thumb.jpg"
+            success.fileName shouldBe "photo.jpg"
+            success.thumbnailFileName shouldBe "photo-thumb.jpg"
         }
 
         @Test
@@ -124,6 +124,8 @@ class PhotoResultTest {
                     is PhotoResult.StorageError -> "Storage error"
                     is PhotoResult.Forbidden -> "Forbidden"
                     is PhotoResult.IssueNotFound -> "Issue not found"
+                    is PhotoResult.AlreadyStored -> "Already stored"
+                    is PhotoResult.IdTaken -> "Id taken"
                 }
 
             message shouldBe "Photo uploaded: ${testPhoto.id}"
@@ -141,6 +143,8 @@ class PhotoResultTest {
                     is PhotoResult.StorageError -> "Storage error"
                     is PhotoResult.Forbidden -> "Forbidden"
                     is PhotoResult.IssueNotFound -> "Issue not found"
+                    is PhotoResult.AlreadyStored -> "Already stored"
+                    is PhotoResult.IdTaken -> "Id taken"
                 }
 
             message shouldBe "Errors: 2"

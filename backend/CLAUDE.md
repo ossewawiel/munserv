@@ -20,7 +20,7 @@ Read `domain/README.md` first. Load the `backend-patterns` skill for worked exam
 - Test slices: `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`, `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest`, `org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase`.
 
 ## Tests
-JUnit 6 (Jupiter 6.0.3, managed by the Boot BOM; `build.gradle.kts` does not pin it), MockK + SpringMockK, Kotest assertions, Testcontainers 2. Every Spring context test does `@Import(TestContainersConfig::class)`; the container is PostGIS 18 via `@ServiceConnection`, so there is no datasource in `application-test.yml`. Domain and service tests are written first (TDD); controller and repository tests after. Names: `` `should X when Y` ``; Arrange / Act / Assert.
+JUnit 6 (Jupiter 6.0.3, managed by the Boot BOM; `build.gradle.kts` does not pin it), MockK + SpringMockK, Kotest assertions, Testcontainers 2. Every Spring context test does `@Import(TestContainersConfig::class)`; each test JVM starts one PostGIS 18 server, and each context gets its own copy of the migrated database, so there is no datasource in `application-test.yml`. Domain and service tests are written first (TDD); controller and repository tests after. Names: `` `should X when Y` ``; Arrange / Act / Assert.
 
 A role-check test proves both sides. Each caller starts plain: set a role flag only inside the test that needs it, never in `@BeforeEach`. A refused call asserts the 403, then every row the criterion names (state, history, child rows) against a snapshot taken before the call. An allowed call expects its 2xx with real fixtures; a 404 or 409 is no proof of access. Example: `IssueAdminEndpointsAccessTest.assertRefusedAndNothingChanged`.
 

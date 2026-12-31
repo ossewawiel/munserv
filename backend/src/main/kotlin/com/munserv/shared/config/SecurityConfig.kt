@@ -2,6 +2,7 @@ package com.munserv.shared.config
 
 import com.munserv.shared.ratelimit.AuthLimitProperties
 import com.munserv.shared.ratelimit.AuthRateLimitFilter
+import com.munserv.shared.security.AccountStatusFilter
 import com.munserv.shared.security.JwtAuthenticationFilter
 import com.munserv.support.api.SupportGrantActivityFilter
 import org.springframework.context.annotation.Bean
@@ -22,6 +23,7 @@ import java.time.Clock
 @EnableWebSecurity
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
+    @Lazy private val accountStatusFilter: AccountStatusFilter,
     @Lazy private val supportGrantActivityFilter: SupportGrantActivityFilter,
     private val unauthenticatedEntryPoint: UnauthenticatedEntryPoint,
     private val authLimitProperties: AuthLimitProperties,
@@ -89,6 +91,9 @@ class SecurityConfig(
                     .requestMatchers("/swagger-resources/**", "/webjars/**")
                     .permitAll()
                     // Protected endpoints require authentication
+                    // Only a member is about to report
+                    .requestMatchers(HttpMethod.POST, "/api/v1/issues/suggestion")
+                    .hasRole("MEMBER")
                     .requestMatchers("/api/v1/issues/**")
                     .authenticated()
                     .requestMatchers("/api/v1/members/**")
@@ -115,6 +120,7 @@ class SecurityConfig(
             .addFilterBefore(
                 AuthRateLimitFilter(authLimitProperties, objectMapper, clock),
                 JwtAuthenticationFilter::class.java,
-            ).addFilterAfter(supportGrantActivityFilter, JwtAuthenticationFilter::class.java)
+            ).addFilterAfter(accountStatusFilter, JwtAuthenticationFilter::class.java)
+            .addFilterAfter(supportGrantActivityFilter, JwtAuthenticationFilter::class.java)
             .build()
 }

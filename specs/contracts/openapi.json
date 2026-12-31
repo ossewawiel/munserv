@@ -9,6 +9,26 @@
         },
         "type" : "object"
       },
+      "AcceptNoticeRequest" : {
+        "description" : "The privacy notice that the member read and accepts",
+        "properties" : {
+          "language" : {
+            "description" : "Language of the text that the member read",
+            "enum" : [ "en", "af", "zu" ],
+            "example" : "en",
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "noticeVersion" : {
+            "description" : "Version of the notice that the member read",
+            "example" : "placeholder-1",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "language", "noticeVersion" ],
+        "type" : "object"
+      },
       "AdminCreatedResponse" : {
         "description" : "Response after creating a new admin",
         "properties" : {
@@ -541,6 +561,11 @@
             "description" : "Optional description of the issue",
             "maxLength" : 1000,
             "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "id" : {
+            "description" : "Id the app gave the report. Sending the same id again returns the issue that it already made.",
+            "pattern" : "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
             "type" : [ "null", "string" ]
           },
           "latitude" : {
@@ -1115,6 +1140,11 @@
             "example" : "550e8400-e29b-41d4-a716-446655440001",
             "type" : "string"
           },
+          "noticeToAccept" : {
+            "description" : "Current privacy notice version, present while the member has no consent for it",
+            "example" : "placeholder-1",
+            "type" : [ "null", "string" ]
+          },
           "phoneNumber" : {
             "description" : "Masked phone number",
             "example" : "***-***-4567",
@@ -1351,6 +1381,17 @@
         },
         "type" : "object"
       },
+      "OfferedAiHelpersResponse" : {
+        "description" : "Which AI helpers the app can use now",
+        "properties" : {
+          "reportSuggestion" : {
+            "description" : "Whether a photo can get a suggestion",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "OnboardingChangePasswordRequest" : {
         "description" : "Password change request",
         "properties" : {
@@ -1542,7 +1583,7 @@
             "type" : [ "integer", "null" ]
           },
           "minutesBeforeUpload" : {
-            "description" : "Minutes before the upload, negative after it; left out when the time is unknown",
+            "description" : "Minutes between the photo and the moment the member submitted it",
             "example" : 2880,
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -1553,7 +1594,7 @@
             "type" : "string"
           },
           "time" : {
-            "description" : "Time result: matches from 24 hours before the upload to 10 minutes after it",
+            "description" : "Time result: matches from 24 hours before the member submitted the photo to 10 minutes after it",
             "enum" : [ "matches", "differs", "unknown" ],
             "type" : "string"
           }
@@ -1805,6 +1846,22 @@
             "type" : "string"
           },
           "tokenType" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReportSuggestionResponse" : {
+        "description" : "What a photo seems to show. The member confirms, changes or ignores it",
+        "properties" : {
+          "description" : {
+            "description" : "One or two sentences, at most 200 characters",
+            "example" : "A deep pothole in the left lane.",
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "Issue type",
+            "example" : "pothole",
             "type" : "string"
           }
         },
@@ -2136,6 +2193,19 @@
         },
         "type" : "object"
       },
+      "SuspendMemberRequest" : {
+        "properties" : {
+          "reason" : {
+            "description" : "Reason, 1 to 500 characters; it is sent to the member by email",
+            "example" : "Posted insults in three reports",
+            "maxLength" : 500,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
       "TokenResponse" : {
         "properties" : {
           "accessToken" : {
@@ -2349,6 +2419,17 @@
             "maximum" : 180.0,
             "minimum" : -180.0,
             "type" : "number"
+          },
+          "noticeLanguage" : {
+            "description" : "Language of the notice the person read. Send it together with noticeVersion. Optional for now; it becomes required.",
+            "enum" : [ "en", "af", "zu" ],
+            "example" : "zu",
+            "type" : [ "null", "string" ]
+          },
+          "noticeVersion" : {
+            "description" : "Version of the privacy notice the person accepted. Send it together with noticeLanguage. Optional for now; it becomes required.",
+            "example" : "placeholder-1",
+            "type" : [ "null", "string" ]
           },
           "phone" : {
             "maxLength" : 20,
@@ -2792,6 +2873,200 @@
           "bearerAuth" : [ ]
         } ],
         "summary" : "Approve pending member registration",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/members/{id}/reinstate" : {
+      "post" : {
+        "description" : "Makes a suspended member of the caller's area active again and tells them by email.",
+        "operationId" : "reinstateMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Reinstated"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "VALIDATION_ERROR"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "FORBIDDEN"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "NOT_FOUND"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "CONFLICT: the member is not suspended"
+          },
+          "502" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "EMAIL_NOT_SENT: nothing has changed"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Reinstate a member",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/members/{id}/suspend" : {
+      "post" : {
+        "description" : "Suspends an active member of the caller's area and emails them the reason.",
+        "operationId" : "suspendMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SuspendMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Suspended"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "VALIDATION_ERROR"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "FORBIDDEN"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "NOT_FOUND"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "CONFLICT: the member is not active"
+          },
+          "502" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "EMAIL_NOT_SENT: nothing has changed"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Suspend a member",
         "tags" : [ "Admin" ]
       }
     },
@@ -3334,6 +3609,38 @@
         "tags" : [ "Admin Management" ]
       }
     },
+    "/api/v1/ai-helpers" : {
+      "get" : {
+        "operationId" : "getAiHelpers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferedAiHelpersResponse"
+                }
+              }
+            },
+            "description" : "Success"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferedAiHelpersResponse"
+                }
+              }
+            },
+            "description" : "Unauthorized - invalid or missing token"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Which AI helpers are on",
+        "tags" : [ "AI helpers" ]
+      }
+    },
     "/api/v1/auth/admin/login" : {
       "post" : {
         "description" : "Authenticate administrator with email and password. Under an active grant profile.admin.role is the granted role, never super_user, and profile.supportGrant carries the grant (null otherwise). tokens.expiresAt is the token's expiry, supportGrant.expiresAt the grant's sliding expiry. 401 also when the pod is not bootstrap-eligible and has no active grant.",
@@ -3690,7 +3997,17 @@
                 }
               }
             },
-            "description" : "Invalid or expired refresh token"
+            "description" : "Invalid or expired refresh token, or account_deleted when the member is deleted"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "account_suspended when the member is suspended"
           },
           "429" : {
             "description" : "Too many tries; the Retry-After header says how many seconds to wait"
@@ -3785,7 +4102,7 @@
                 }
               }
             },
-            "description" : "Validation error"
+            "description" : "Validation error, only one of the two notice fields, or an unknown notice language"
           },
           "409" : {
             "content" : {
@@ -3795,7 +4112,7 @@
                 }
               }
             },
-            "description" : "Email already registered"
+            "description" : "Email already registered, or notice_outdated"
           },
           "429" : {
             "description" : "Too many tries; the Retry-After header says how many seconds to wait"
@@ -4035,6 +4352,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IssueDetailResponse"
+                }
+              }
+            },
+            "description" : "The member sent this id before; the issue that it made"
+          },
           "201" : {
             "content" : {
               "*/*" : {
@@ -4074,6 +4401,16 @@
               }
             },
             "description" : "The sector is not the member's own"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The id belongs to another member's issue"
           }
         },
         "security" : [ {
@@ -4137,6 +4474,84 @@
           "bearerAuth" : [ ]
         } ],
         "summary" : "List my issues",
+        "tags" : [ "Issues" ]
+      }
+    },
+    "/api/v1/issues/suggestion" : {
+      "post" : {
+        "description" : "For members, before the report exists. Nothing of the photo or the answer is kept.",
+        "operationId" : "suggestReport",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "description" : "Photo (JPEG, PNG or WebP, max 5MB). Above 4 megapixels there is no suggestion",
+                    "format" : "binary",
+                    "type" : "string"
+                  },
+                  "language" : {
+                    "description" : "Language of the description",
+                    "enum" : [ "en", "af", "zu" ],
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file", "language" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportSuggestionResponse"
+                }
+              }
+            },
+            "description" : "A suggestion"
+          },
+          "204" : {
+            "description" : "No suggestion"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "No image, or another language"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Unauthorized - invalid or missing token"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Not a member"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Suggest an issue type and a description from a photo",
         "tags" : [ "Issues" ]
       }
     },
@@ -4418,6 +4833,24 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "Id the app gave the photo. Sending the same id again returns the photo that is already stored.",
+          "in" : "query",
+          "name" : "photoId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "When the member submitted the photo in the app. Without it, the time of the upload counts.",
+          "example" : "2026-12-25T08:15:00Z",
+          "in" : "query",
+          "name" : "submittedAt",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -4437,6 +4870,16 @@
           }
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description" : "The issue already has a photo with this photoId; that photo is returned"
+          },
           "201" : {
             "content" : {
               "*/*" : {
@@ -4455,7 +4898,7 @@
                 }
               }
             },
-            "description" : "Invalid file format or size"
+            "description" : "Invalid file format or size, a photoId that is not a UUID, or a submittedAt that is not a time"
           },
           "401" : {
             "content" : {
@@ -4486,6 +4929,16 @@
               }
             },
             "description" : "Issue not found"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Another issue already has a photo with this id"
           },
           "500" : {
             "content" : {
@@ -4765,6 +5218,72 @@
         } ],
         "summary" : "Get current member profile",
         "tags" : [ "Members" ]
+      }
+    },
+    "/api/v1/members/me/consents" : {
+      "post" : {
+        "description" : "Stores the consent of the signed-in member; accepting the same version again stores nothing",
+        "operationId" : "acceptPrivacyNotice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptNoticeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "The member has accepted this version"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "A missing field or an unknown language"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "Only a member can accept"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "NOTICE_OUTDATED: the version is not the current one"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Accept the current privacy notice",
+        "tags" : [ "Privacy" ]
       }
     },
     "/api/v1/members/me/ground-admin" : {
@@ -7610,6 +8129,9 @@
   "tags" : [ {
     "description" : "The pod's own account at the AI provider. Pod chief only.",
     "name" : "AI account"
+  }, {
+    "description" : "What the AI helpers offer",
+    "name" : "AI helpers"
   }, {
     "description" : "Admin dashboard and reporting endpoints. Requires admin role.",
     "name" : "Admin"

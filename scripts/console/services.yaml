@@ -54,7 +54,10 @@ backend:
   # CORS_ALLOWED_ORIGIN_PATTERNS lists the web origins the backend accepts: the Vite proxy forwards
   # the browser's Origin, so a remote eyeball arrives from the LAN address.
   # FCM_SERVICE_ACCOUNT_FILE is the pod's push key (infrastructure/docs/push.md); no file, no push.
-  start: FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 PUBLIC_BASE_URL=http://{host}:8080 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
+  # The AI helpers ask scripts/fake-ai.py on 8097, never the real service, and run without a privacy
+  # notice that names it, because all data here is invented. AI_KEY_SECRET comes from the file that
+  # scripts/save-ai-key.py --init makes; no file, no AI key (infrastructure/ai.md).
+  start: AI_KEY_SECRET="$(sed -n 's/^AI_KEY_SECRET=//p' "$HOME/.config/munserv/ai.env" 2>/dev/null)" AI_BASE_URL=http://localhost:8097 AI_INVENTED_DATA_ONLY=true FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 PUBLIC_BASE_URL=http://{host}:8080 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
   start_timeout: 300
   # The liveness group answers in milliseconds; the full health endpoint aggregates every indicator.
   health: http://localhost:8080/actuator/health/liveness

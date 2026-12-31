@@ -57,6 +57,8 @@ private val PUBLIC =
         "POST /auth/register/web" to "a newcomer has no account yet",
         "POST /auth/verify-otp" to "a newcomer has no account yet",
         "POST /auth/complete-registration" to "a newcomer has no account yet",
+        "POST /auth/password-reset" to "a person who forgot the password has no token",
+        "POST /auth/password-reset/confirm" to "the token in the email is the proof",
         "GET /auth/check-phone" to "the app asks whether to log in or to register",
         "GET /sectors" to "a newcomer picks a sector",
         "GET /sectors/{id}" to "a newcomer picks a sector",
@@ -70,14 +72,22 @@ private val OPEN_TO_MEMBERS =
         "POST /auth/logout" to "their own session",
         "GET /issues" to "every signed-in caller may read issues",
         "GET /issues/mine" to "their own reports",
+        "GET /issues/map" to "every signed-in caller may read issues",
         "GET /issues/{id}" to "every signed-in caller may read issues",
         "GET /issues/{issueId}/photos" to "every signed-in caller may read issues",
         "GET /issues/{issueId}/verifications" to "every signed-in caller may read issues",
         "POST /issues" to "a member reports in their own sector",
         "POST /issues/{issueId}/photos" to "the reporter adds photos; another member gets 403, tested below",
         "DELETE /photos/{photoId}" to "the reporter deletes a photo; another member gets 403, tested below",
+        "POST /issues/suggestion" to "a member asks for a suggestion for their own photo; nothing is stored",
         "POST /issues/{issueId}/verify" to "a ground admin is a member; a plain member gets 403, tested below",
+        "GET /ai-helpers" to "every signed-in caller may ask which helpers are on",
         "GET /members/me" to "their own profile",
+        "POST /members/me/consents" to "their own consent",
+        "GET /members/me/notification-settings" to "their own settings",
+        "PATCH /members/me/notification-settings" to "their own settings",
+        "PUT /members/me/devices/{installationId}" to "their own phone",
+        "DELETE /members/me/devices/{installationId}" to "their own phone",
         "GET /members/me/pending-verifications" to "their own list, empty for a plain member",
         "GET /members/me/ground-admin" to "their own status",
         "POST /members/me/ground-admin/apply" to "every member may apply",
@@ -90,6 +100,24 @@ private val OPEN_TO_MEMBERS =
         "POST /messages/{id}/action" to "their own messages",
     )
 
+/**
+ * In a list above or below, but not in the contract yet: the code and this proof never share a branch, so the list goes
+ * first. Take a route out once its story has merged.
+ */
+private val ANNOUNCED =
+    setOf(
+        "POST /members/me/consents", // #450
+        "GET /issues/map", // #472
+        "POST /auth/password-reset", // #497
+        "POST /auth/password-reset/confirm", // #497
+        "POST /admin/members/{id}/suspend", // #499
+        "POST /admin/members/{id}/reinstate", // #499
+        "GET /members/me/notification-settings", // #500
+        "PATCH /members/me/notification-settings", // #500
+        "PUT /members/me/devices/{installationId}", // #501
+        "DELETE /members/me/devices/{installationId}", // #501
+    )
+
 /** For every administrator, and not checked for the sector here. */
 private val OPEN_TO_ADMINISTRATORS =
     mapOf(
@@ -99,9 +127,6 @@ private val OPEN_TO_ADMINISTRATORS =
         "GET /admin/dashboard" to "its area belongs to milestone M9",
         "GET /admin/reports/heat" to "its area belongs to milestone M10",
     )
-
-/** Must answer 403 to an administrator of another sector, and does not yet. The exit is not proven while a line stands here. */
-private val WAITS_ON_A_BUG = mapOf("POST /issues/{issueId}/verify" to "#751: answers 404")
 
 /** Who may make a call that the administrator of another sector may not. */
 private enum class Insider { ADMINISTRATOR, POD_CHIEF, REPORTER, GROUND_ADMIN }
@@ -121,6 +146,8 @@ private val ON_ONE_SECTOR =
         "GET /admin/members/pending-count" to SectorCall(),
         "POST /admin/members/{id}/approve" to SectorCall("candidate"),
         "DELETE /admin/members/{id}" to SectorCall("candidate"),
+        "POST /admin/members/{id}/suspend" to SectorCall("reporter", body = """{"reason":"checking"}"""),
+        "POST /admin/members/{id}/reinstate" to SectorCall("suspended"),
         "GET /admins" to SectorCall(role = "sector_chief"),
         "POST /admins" to
             SectorCall(
@@ -360,7 +387,7 @@ class AccessMatrixExitTest {
         val invited = insertMember(OTHER_SECTOR)
         val issue = insertIssue(reporter)
         val photo = UUID.randomUUID()
-        jdbc.update("INSERT INTO issue_photos (id, issue_id, url, thumbnail_url) VALUES (?, ?, 'u', 't')", photo, issue)
+        jdbc.update("INSERT INTO issue_photos (id, issue_id, file_name, thumbnail_file_name) VALUES (?, ?, 'u', 't')", photo, issue)
         val issueToVerify = insertIssue(reporter)
         val verification = UUID.randomUUID()
         jdbc.update(
@@ -372,6 +399,7 @@ class AccessMatrixExitTest {
             "sector" to OTHER_SECTOR,
             "candidate" to insertMember(OTHER_SECTOR, status = "pending_approval"),
             "administrator" to insertAdmin("sector_admin", OTHER_SECTOR),
+            "suspended" to insertMember(OTHER_SECTOR, status = "suspended"),
             "reporter" to reporter,
             "groundAdmin" to groundAdmin,
             "applicant" to applicant,
@@ -408,7 +436,7 @@ class AccessMatrixExitTest {
     @Test
     fun `should answer 401 to an anonymous call on every operation that is not on the public list`() {
         val operations = operationsOfTheContract()
-        operations.map { it.name } shouldContainAll PUBLIC.keys
+        operations.map { it.name } shouldContainAll PUBLIC.keys - ANNOUNCED
 
         assertSoftly {
             operations.forEach { operation ->
@@ -429,7 +457,7 @@ class AccessMatrixExitTest {
     @Test
     fun `should answer 403 to a plain member on every operation that is not open to members`() {
         val operations = operationsOfTheContract()
-        operations.map { it.name } shouldContainAll OPEN_TO_MEMBERS.keys
+        operations.map { it.name } shouldContainAll OPEN_TO_MEMBERS.keys - ANNOUNCED
         val member = tokenOf(insertMember(SECTOR), "member")
 
         assertSoftly {
@@ -465,10 +493,10 @@ class AccessMatrixExitTest {
     @Test
     fun `should answer 403 to an administrator of another sector on every operation that acts on one sector`() {
         val operations = operationsOfTheContract()
-        operations.map { it.name } shouldContainAll ON_ONE_SECTOR.keys + OPEN_TO_ADMINISTRATORS.keys
+        operations.map { it.name } shouldContainAll ON_ONE_SECTOR.keys + OPEN_TO_ADMINISTRATORS.keys - ANNOUNCED
 
         assertSoftly {
-            operations.filter { it.name in ON_ONE_SECTOR && it.name !in WAITS_ON_A_BUG }.forEach { operation ->
+            operations.filter { it.name in ON_ONE_SECTOR }.forEach { operation ->
                 val sectorCall = ON_ONE_SECTOR.getValue(operation.name)
                 val rows = rowsOfTheOtherSector()
 

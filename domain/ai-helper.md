@@ -33,6 +33,7 @@ All in the backend package `com.munserv.ai`. Stories B118 to B124 add their name
 - `AiHelpersState`: on, paused or off, with an `AiOffReason`: `no_key`, `key_unreadable`, `privacy_notice`, `key_refused` or `limit_reached`.
 - `AiKeyTestResult`: `works`, `no_key`, `key_unreadable`, `refused`, `no_credit`, `limit_reached` or `unreachable`.
 - `AiCallResult`: what came of a call: `answer`, `no_answer`, `key_refused`, `no_credit`, `busy` or `failed`.
+- `ReportSuggester`: makes the report suggestion (`ReportSuggestion`, an issue type and at most 200 characters) from a photo, at most 10 an hour for one member. `SuggestionResult`: a suggestion, nothing, or no picture. The app learns from `GET /api/v1/ai-helpers` whether suggestions are on.
 - `AI_KEY_SECRET`: the server setting that encrypts the AI keys. `AI_INVENTED_DATA_ONLY`: the server setting of a pod without real residents. See `infrastructure/ai.md`.
 
 ## Invariants

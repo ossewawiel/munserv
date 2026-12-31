@@ -476,6 +476,39 @@ class EmailServiceTest {
     }
 
     @Nested
+    inner class SendSuspensionEmails {
+        @Test
+        fun `should tell a suspended member the reason and whom to ask`() {
+            val message = slot<SimpleMailMessage>()
+            every { mailSender.send(capture(message)) } just Runs
+
+            emailService.sendSuspendedEmail("john.doe@example.com", "John Doe", "Posted insults")
+
+            message.captured.to?.first() shouldBe "john.doe@example.com"
+            val text = requireNotNull(message.captured.text)
+            text shouldContain "John Doe"
+            text shouldContain "is suspended"
+            text shouldContain "Posted insults"
+            text shouldContain "You can no longer log in."
+            text shouldContain "an administrator of your sector"
+        }
+
+        @Test
+        fun `should tell a reinstated member that the account works again with the same password`() {
+            val message = slot<SimpleMailMessage>()
+            every { mailSender.send(capture(message)) } just Runs
+
+            emailService.sendReinstatedEmail("john.doe@example.com", "John Doe")
+
+            message.captured.to?.first() shouldBe "john.doe@example.com"
+            val text = requireNotNull(message.captured.text)
+            text shouldContain "John Doe"
+            text shouldContain "works again"
+            text shouldContain "same password"
+        }
+    }
+
+    @Nested
     inner class MaskEmail {
         @Test
         fun `should mask email correctly for normal email`() {

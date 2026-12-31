@@ -3,7 +3,7 @@ issue: 451
 story: B53
 title: "Tokens of a deleted member or administrator stop working at once"
 platform: backend
-status: pending
+status: completed
 depends_on: []
 touches: [backend/src/main/kotlin/com/munserv/shared/security, backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt, backend/src/main/kotlin/com/munserv/shared/api, backend/src/main/kotlin/com/munserv/auth, backend/src/main/kotlin/com/munserv/admin/repository, specs/contracts/openapi.json, domain/admin-role.md]
 ui: false
@@ -15,8 +15,28 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/shared/security/AccountStatusFilter.kt
+  - backend/src/main/kotlin/com/munserv/shared/config/SecurityConfig.kt
+  - backend/src/main/kotlin/com/munserv/shared/api/ErrorResponse.kt
+  - backend/src/main/kotlin/com/munserv/auth/api/AuthController.kt
+  - backend/src/main/kotlin/com/munserv/auth/service/AuthService.kt
+  - backend/src/main/kotlin/com/munserv/auth/service/AuthResult.kt
+  - backend/src/main/kotlin/com/munserv/auth/repository/MemberRepository.kt
+  - backend/src/main/kotlin/com/munserv/auth/repository/JpaMemberRepository.kt
+  - backend/src/main/kotlin/com/munserv/admin/repository/AdminRepository.kt
+  - backend/src/main/kotlin/com/munserv/admin/repository/JpaAdminRepository.kt
+  - backend/src/test/kotlin/com/munserv/pod/api/PodAdministratorControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/pod/api/PodControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/pod/api/PodDashboardControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/sectors/api/SectorSettingsControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/support/api/SupportAccessControllerTest.kt
+  - backend/src/test/kotlin/com/munserv/wards/api/WardControllerTest.kt
+  - specs/contracts/openapi.json
+  - domain/admin-role.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/auth/api/DeletedAccountTest.kt
+  - backend/src/test/kotlin/com/munserv/auth/service/AuthServiceTest.kt
 ---
 
 # B53 · Tokens of a deleted member or administrator stop working at once (Backend)

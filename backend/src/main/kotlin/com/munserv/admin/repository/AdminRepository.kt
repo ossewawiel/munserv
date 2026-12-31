@@ -16,6 +16,9 @@ interface AdminRepository {
      */
     fun findById(id: AdminId): Admin?
 
+    /** True only for a deleted admin; false for a live one and for an unknown id. */
+    fun isDeleted(id: AdminId): Boolean
+
     /**
      * Find all admins in a sector.
      */

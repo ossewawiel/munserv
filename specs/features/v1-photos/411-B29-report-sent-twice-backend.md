@@ -3,7 +3,7 @@ issue: 411
 story: B29
 title: "A report that is sent twice makes one issue"
 platform: backend
-status: pending
+status: completed
 depends_on: [257]
 touches: [backend/src/main/kotlin/com/munserv/issues, specs/contracts, domain]
 ui: false
@@ -15,8 +15,22 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/issues/api/IssueController.kt
+  - backend/src/main/kotlin/com/munserv/issues/api/IssueRequest.kt
+  - backend/src/main/kotlin/com/munserv/issues/repository/IssueRepository.kt
+  - backend/src/main/kotlin/com/munserv/issues/repository/JpaIssueRepository.kt
+  - backend/src/main/kotlin/com/munserv/issues/service/CreateIssueCommand.kt
+  - backend/src/main/kotlin/com/munserv/issues/service/IssueResult.kt
+  - backend/src/main/kotlin/com/munserv/issues/service/IssueService.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/test/kotlin/com/munserv/issues/api/ReportSentTwiceTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/service/IssueServiceTest.kt
+  - specs/contracts/openapi.json
+  - domain/issue.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/issues/api/ReportSentTwiceTest.kt
+  - backend/src/test/kotlin/com/munserv/issues/service/IssueServiceTest.kt
 ---
 
 # B29 · A report that is sent twice makes one issue (Backend)
