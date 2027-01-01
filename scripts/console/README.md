@@ -147,14 +147,23 @@ modes, and local mode is the default. The TUI and `scripts/showcase.py` read the
 uses the link that the console prints.
 Security trade-offs: `specs/architecture/decisions/007-remote-eyeball.md`.
 
+`scripts/eyeball-up.sh` starts a console when none runs, in the systemd user unit `munserv-eyeball`
+(without systemd, as a detached process). That console is there for the check only. `closing.py` stops
+what `ensure` started once every check of the PR has a submitted result, after two minutes to read it,
+or after `remote.close_after_hours` (12) without one; then the console ends too. A submit that leaves a
+check open closes nothing. What was up before `ensure` stays up, and so does the showcase: while it
+runs from this console the console stays, and its photo store is left alone. In a console that a person
+opened, `ensure` closes its services in the same way and the console stays.
+
 First-time setup, once:
-1. `scripts/install-console-service.sh` -- installs and starts the systemd user unit (no sudo). Add
-   `loginctl enable-linger $USER` to keep it running after logout.
+1. `loginctl enable-linger $USER`, when the services must stay up after you log out.
 2. Run the firewall command shown in the Eyeball page's Remote access panel (or printed by
    `eyeball-up.sh`), e.g. `sudo ufw allow from <subnet> to any port 3000,3999,8080 proto tcp`. The
    console cannot test it from this machine; open the Web link from another machine to confirm.
-3. Bookmark the console link with the token (the first lines of `journalctl --user -u
-   munserv-console`, or the Console line of `eyeball-up.sh`).
+3. Bookmark the console link with the token (the Console line of `eyeball-up.sh`).
+
+`scripts/install-console-service.sh` is for someone who wants the console on all the time: it installs
+`munserv-console`, which starts at every login and never ends by itself.
 
 Per PR, after review: `scripts/eyeball-up.sh <pr>` (or `python3 -m scripts.console ensure <pr>`
 with the console running). It checks out the PR head, runs Prepare when needed, and starts db,

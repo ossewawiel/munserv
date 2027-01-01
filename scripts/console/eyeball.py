@@ -49,6 +49,11 @@ def begin_submit(candidate_id: str) -> None:
         _submitting_candidates.add(candidate_id)
 
 
+def submitting() -> bool:
+    with _submitting_lock:
+        return bool(_submitting_candidates)
+
+
 def end_submit(candidate_id: str) -> None:
     with _submitting_lock:
         _submitting_candidates.discard(candidate_id)

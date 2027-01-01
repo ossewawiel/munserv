@@ -35,6 +35,8 @@ remote:
     console: 3999
   swagger_path: /swagger-ui.html
   ensure_services: [db, photo-store, backend, web]
+  # What ensure started stops when the check is submitted, or after this many hours without it.
+  close_after_hours: 12
 
 # Showcase stack (scripts/console/showcase.py): a second, independent run of origin/master for demos.
 # Ports here must match the demo-* entries in services.yaml and backend application-demo.yml.

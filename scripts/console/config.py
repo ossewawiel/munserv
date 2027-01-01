@@ -142,8 +142,9 @@ class Config:
     def remote(self) -> dict:
         """Remote eyeball settings (see remote.py): `enabled`, `bind` (the address the console
         listens on when enabled), `token_file` (where the access token lives; default under the XDG
-        state dir) and `ports` (name -> port exposed to the LAN: web, backend, console), `swagger_path` and
-        `ensure_services` (what ensure starts, in order)."""
+        state dir) and `ports` (name -> port exposed to the LAN: web, backend, console), `swagger_path`,
+        `ensure_services` (what ensure starts, in order) and `close_after_hours` (how long they wait
+        for the person, see closing.py)."""
         raw = self._raw().get("remote") or {}
         state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
         return {
@@ -154,6 +155,7 @@ class Config:
             "ports": raw.get("ports") or {"web": 3000, "backend": 8080, "console": self.port},
             "swagger_path": raw.get("swagger_path", "/swagger-ui.html"),
             "ensure_services": raw.get("ensure_services") or ["db", "photo-store", "backend", "web"],
+            "close_after_hours": float(raw.get("close_after_hours", 12)),
         }
 
     @property

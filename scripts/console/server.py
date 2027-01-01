@@ -10,12 +10,13 @@ from __future__ import annotations
 import json
 import mimetypes
 import signal
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import autocheck, cost, ensure, eyeball, github, knowledge, mobile, network, release, remote, services, showcase, showcase_reset
+from . import autocheck, closing, cost, ensure, eyeball, github, knowledge, mobile, network, release, remote, services, showcase, showcase_reset
 from .config import CONFIG, ROOT
 from .gitops import ApiError, CommandError, checkout_branch, current_branch, current_sha, default_checkout, \
     ensure_checked_out, is_worktree, local_files_copied, resolve_checkout_dir, validate_branch, validate_name
@@ -343,7 +344,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "unknown candidate"}, 404)
                 data = eyeball.load_results(self.checkout, candidate_id)
                 data = eyeball.submit(candidate, data, self.checkout)
-                return self._json({"ok": True, "data": data})
+                return self._json({"ok": True, "data": data, "closes": closing.submitted(candidate, data)})
             finally:
                 eyeball.end_submit(candidate_id)
         self.send_response(404)
@@ -354,7 +355,8 @@ def _raise_system_exit(signum, frame):  # noqa: ARG001 - signal handler signatur
     raise SystemExit(0)
 
 
-def run(port: int | None = None, checkout: Path | None = None) -> int:
+def run(port: int | None = None, checkout: Path | None = None, for_check: bool = False) -> int:
+    """`for_check`: the console was started for one eyeball and ends when that is over (closing.py)."""
     port = port or CONFIG.port
     if checkout:
         Handler.checkout, Handler.checkout_notice = checkout, None
@@ -369,10 +371,15 @@ def run(port: int | None = None, checkout: Path | None = None) -> int:
     if remote.enabled():
         print(f"remote eyeball: listening on {remote.listen_address()}; LAN link {remote.console_url(port, with_token=True)}", flush=True)
     print(f"checkout under test: {Handler.checkout}", flush=True)
+    if for_check:
+        closing.console_started()
+    threading.Thread(target=closing.watch, daemon=True,
+                     args=(lambda: Handler.checkout, ensure.ensure_lock, server.shutdown if for_check else None)).start()
     try:
         server.serve_forever()
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
+        closing.close(Handler.checkout)
         services.stop_all(Handler.checkout)
     return 0

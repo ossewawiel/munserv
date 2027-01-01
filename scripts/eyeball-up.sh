@@ -3,8 +3,12 @@
 # to check the PR out, prepare it, start or restart only the services that need it, and prints the
 # links, accounts and firewall command.
 #
+# A console it starts is there for this check only: it ends, with the services it started, when the
+# check is submitted or after remote.close_after_hours (scripts/console/closing.py). It runs in a
+# systemd unit of its own, because whatever a factory run starts inside its own unit ends with the run.
+#
 # Usage: scripts/eyeball-up.sh <pr-number>
-# Env:   CONSOLE_PORT (default 3999), CONSOLE_UNIT (default munserv-console),
+# Env:   CONSOLE_PORT (default 3999), EYEBALL_UNIT (default munserv-eyeball),
 #        CONSOLE_START_TIMEOUT (seconds to wait for a started console, default 30)
 set -euo pipefail
 
@@ -22,7 +26,7 @@ fi
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${CONSOLE_PORT:-3999}"
-UNIT="${CONSOLE_UNIT:-munserv-console}"
+UNIT="${EYEBALL_UNIT:-munserv-eyeball}"
 START_TIMEOUT="${CONSOLE_START_TIMEOUT:-30}"
 STATE_URL="http://localhost:$PORT/api/state"
 
@@ -31,14 +35,22 @@ console_up() {
 }
 
 start_console() {
-  if systemctl --user cat "$UNIT.service" >/dev/null 2>&1; then
-    systemctl --user start "$UNIT.service"
+  local console=(python3 -m scripts.console --remote --for-check --port "$PORT")
+  if systemctl --user show-environment >/dev/null 2>&1; then
+    # A console that hangs or is still ending holds the unit's name.
+    systemctl --user stop "$UNIT.service" 2>/dev/null || true
+    local env=(--setenv=PATH="$PATH") name
+    for name in JAVA_HOME ANDROID_HOME XDG_STATE_HOME; do
+      [[ -z "${!name:-}" ]] || env+=(--setenv="$name=${!name}")
+    done
+    systemd-run --user --quiet --collect --unit="$UNIT" --description="MunServ console for one check" \
+      --working-directory="$DIR" "${env[@]}" "${console[@]}"
   else
     # The log holds the link with the token, so only the owner may read it.
     LOG="${TMPDIR:-/tmp}/factory-console-$PORT.log"
     rm -f "$LOG"
     (umask 077 && : >"$LOG")
-    (cd "$DIR" && setsid nohup python3 -m scripts.console --remote --port "$PORT" </dev/null >>"$LOG" 2>&1 &)
+    (cd "$DIR" && setsid nohup "${console[@]}" </dev/null >>"$LOG" 2>&1 &)
   fi
 }
 

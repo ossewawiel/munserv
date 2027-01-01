@@ -685,7 +685,7 @@ function issueLine(labelText, issueUrl, reused, improvement) {
     improvement ? el('span', { class: 'chip', style: 'margin-left:6px' }, 'improvement') : null);
 }
 
-function submitSuccessModal(candidate, data) {
+function submitSuccessModal(candidate, data, closes) {
   const { el } = ctx;
   const sub = data.last_submission || {};
   const checkItems = (candidate.checks || [])
@@ -707,6 +707,7 @@ function submitSuccessModal(candidate, data) {
       ? el('div', { style: 'margin-top:10px' }, el('strong', {}, 'Issues:'),
           el('ul', { style: 'margin:4px 0 0;padding-left:18px' }, ...checkItems, ...obsItems))
       : null,
+    closes ? el('div', { style: 'margin-top:10px' }, 'The check is done. Its services stop in about two minutes.') : null,
     el('div', { style: 'margin-top:14px' },
       el('button', { class: 'primary', onclick: closeSubmitModal }, 'Done'))));
 }
@@ -732,7 +733,7 @@ async function doSubmit() {
     resultsData = data.data;
     submitting = false;
     renderAll();
-    submitSuccessModal(candidate, data.data);
+    submitSuccessModal(candidate, data.data, data.closes);
   } catch (e) {
     submitting = false;
     renderAll();
