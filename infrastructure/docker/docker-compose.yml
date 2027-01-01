@@ -150,6 +150,23 @@ services:
       tunnel:
         aliases: ["showcase.munserv.internal"]
 
+  # Linux only; scripts/showcase.py starts it with the tunnel. There host.docker.internal is an address
+  # of Docker's own network, and the showcase listens on 127.0.0.1, so the door finds nobody. This relay
+  # listens on that address for the door's network alone. On WSL, Docker Desktop passes the call on itself.
+  tunnel-relay:
+    profiles: ["tunnel"]
+    image: alpine/socat:1.8.0.3
+    container_name: munserv-tunnel-relay
+    init: true
+    network_mode: host
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        socat TCP-LISTEN:4000,bind=host.docker.internal,range=172.30.90.0/24,fork,reuseaddr TCP:127.0.0.1:4000 &
+        exec socat TCP-LISTEN:8090,bind=host.docker.internal,range=172.30.90.0/24,fork,reuseaddr TCP:127.0.0.1:8090
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 networks:
   # A fixed range, so that a firewall rule can name it.
   tunnel:

@@ -10,6 +10,7 @@ Read on Cloudflare's pages on 2026-12-25. The names of buttons change now and th
 | `showcase.munserv.internal` | The showcase's private name. It exists only for phones that joined. `.internal` is kept for private use, so nobody can buy it |
 | Tunnel (`munserv-tunnel`) | The PC's line to Cloudflare |
 | Door (`munserv-tunnel-door`) | What the name leads to. It passes on 4000 (site), 8090 (backend) and 8027 (mail). The console, the database and the development stack are not reachable through it |
+| Relay (`munserv-tunnel-relay`) | Linux only. The showcase listens on this machine alone, and a container cannot call that. The relay hands the door's calls to 4000 and 8090 on, and takes calls from the tunnel's own network only |
 | Cloudflare One, an app | The phone's side of the line |
 
 ## 1. In a browser
@@ -48,6 +49,18 @@ wsl -d Ubuntu --cd /home/marsel/munserv -- scripts/showcase.py start --update --
 The first time it builds for about a quarter of an hour. Then it prints the links, and the name and password of the mail page. On the day itself, leave out `--update`: it starts what is built.
 
 **During a demo the PC must stay on and awake, and the window open.** Nothing here changes the PC's sleep settings: set the PC so that it does not sleep, or move the mouse now and then.
+
+### On Linux
+The token block above is the same. Two things differ: the firewall, and the commands need no `wsl`. `ufw` refuses what a container sends to the machine, so a person opens the relay's two ports once, for the tunnel's network alone. The `to` address is the one of Docker's own network:
+```bash
+# the address after "to": usually 172.17.0.1
+docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'
+# let the door reach the site and the backend, and nothing else
+sudo ufw allow from 172.30.90.0/24 to 172.17.0.1 port 4000,8090 proto tcp
+# in the checkout: the newest version, open for phones
+git pull --ff-only && scripts/showcase.py start --update --phones
+```
+Switch the machine's sleep off for the demo. An app that another machine built has another signature: take the old one off the phone before you install the new one.
 
 ## 3. In the browser again: the name
 Open the tunnel, then Routes > Add route > Private hostname. Enter `showcase.munserv.internal`, choose "Only this hostname", and save. Add no other route: a route for an address range goes past the door.
