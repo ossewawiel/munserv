@@ -1084,6 +1084,18 @@ class ShowcaseVpnTests(unittest.TestCase):
         settings = showcase.cfg()
         self.assertEqual(opened, [(str(settings[key]),) * 2 for key in ("web_port", "backend_port")])
 
+    def test_the_relay_on_linux_serves_the_door_only(self) -> None:
+        compose = yaml.safe_load((ROOT / "infrastructure/docker/docker-compose.yml").read_text(encoding="utf-8"))
+        relay = compose["services"]["tunnel-relay"]
+        command, settings = relay["command"][0], showcase.cfg()
+        # On the host's network it must listen on Docker's own address, for the tunnel's network alone.
+        door_range = compose["networks"]["tunnel"]["ipam"]["config"][0]["subnet"]
+        opened = re.findall(r"TCP-LISTEN:(\d+),bind=host\.docker\.internal,range=(\S+?),\S* TCP:127\.0\.0\.1:(\d+)", command)
+        self.assertEqual(opened, [(str(settings[key]), door_range, str(settings[key]))
+                                  for key in ("web_port", "backend_port")])
+        self.assertEqual(len(re.findall("TCP-LISTEN", command)), 2)
+        self.assertNotIn("tunnel-relay", compose["services"]["tunnel"]["depends_on"])
+
 
 class ShowcaseMailTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -2875,7 +2887,7 @@ class ShowcaseCommandTests(unittest.TestCase):
 
     def assert_all_stopped(self) -> None:
         self.assertEqual(self.ended, [self.console])
-        self.compose.assert_called_once_with("stop", "tunnel", "tunnel-door", "mailpit-demo", "showcase-db")
+        self.compose.assert_called_once_with("stop", *showcase_cli.CONTAINERS)
         self.assertFalse(self.pid_file.exists())
 
     def test_a_failed_step_leaves_nothing_running(self) -> None:
@@ -2945,7 +2957,7 @@ class ShowcaseCommandTests(unittest.TestCase):
         with patch.object(showcase_cli.os, "kill") as kill:
             self.assertEqual(showcase_cli.stop(3999), 0)
         kill.assert_not_called()
-        self.compose.assert_called_once_with("stop", "tunnel", "tunnel-door", "mailpit-demo", "showcase-db")
+        self.compose.assert_called_once_with("stop", *showcase_cli.CONTAINERS)
 
     def test_stop_ends_a_showcase_that_the_tui_started(self) -> None:
         self.listening.return_value = True
@@ -3001,6 +3013,18 @@ class ShowcaseCommandTests(unittest.TestCase):
         with self.assertRaisesRegex(showcase_cli.StepFailed, "no tunnel yet"):
             showcase_cli.open_tunnel()
         self.compose.assert_not_called()
+
+    def test_phones_get_the_relay_on_linux_only(self) -> None:
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (folder / "tunnel-token").touch()
+        self.compose.return_value = SimpleNamespace(returncode=0)
+        for wsl, services_up in ((False, ["tunnel", "tunnel-relay"]), (True, ["tunnel"])):
+            with self.subTest(wsl=wsl), patch.object(showcase_cli, "on_wsl", return_value=wsl), \
+                    patch.object(showcase_cli, "config_dir", return_value=folder):
+                self.compose.reset_mock()
+                showcase_cli.open_tunnel()
+                self.compose.assert_called_once_with("up", "-d", *services_up)
+        self.assertIn("tunnel-relay", showcase_cli.CONTAINERS)
 
     def test_a_service_that_ends_fails_the_start_with_its_log(self) -> None:
         service = lambda name, up, code: SimpleNamespace(name=name, up=up, exit_code=code)  # noqa: E731
