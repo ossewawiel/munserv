@@ -74,7 +74,7 @@ class GroundAdminController(
             ),
             ApiResponse(responseCode = "401", description = "Not authenticated"),
             ApiResponse(responseCode = "404", description = "Member not found"),
-            ApiResponse(responseCode = "409", description = "Already a Ground Admin or has pending application"),
+            ApiResponse(responseCode = "409", description = "Member is not active, already a Ground Admin or has pending application"),
         ],
     )
     @PostMapping("/members/me/ground-admin/apply")
@@ -241,7 +241,7 @@ class GroundAdminController(
             ApiResponse(responseCode = "401", description = "Not authenticated"),
             ApiResponse(responseCode = "403", description = "Requires an admin role, or member outside the caller's sector or ward"),
             ApiResponse(responseCode = "404", description = "Member not found"),
-            ApiResponse(responseCode = "409", description = "Member already a Ground Admin or has pending application"),
+            ApiResponse(responseCode = "409", description = "Member is not active, already a Ground Admin or has pending application"),
         ],
     )
     @RequireRole(AdminRole.SECTOR_ADMIN)

@@ -3,7 +3,7 @@ issue: 795
 story: FIX795
 title: "Nobody is invited or kept as a ground admin while suspended"
 platform: backend
-status: pending
+status: completed
 depends_on: [503]
 touches: [backend/src/main/kotlin/com/munserv/groundadmin, backend/src/test/kotlin/com/munserv/members, backend/src/test/kotlin/com/munserv/groundadmin, specs/contracts/openapi.json, domain/ground-admin.md]
 ui: false
@@ -15,8 +15,21 @@ design_artboards: []
 design_approved: false
 created_by: main session
 created_at: "2027-01-01"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt
+  - backend/src/main/kotlin/com/munserv/groundadmin/api/GroundAdminController.kt
+  - backend/src/test/kotlin/com/munserv/members/api/SuspendedGroundAdminTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/service/GroundAdminServiceTest.kt
+  - specs/contracts/openapi.json
+  - domain/ground-admin.md
+tests_added:
+  - SuspendedGroundAdminTest.should refuse to invite a suspended member and store and send nothing
+  - SuspendedGroundAdminTest.should store nothing when a member applies while a suspension is under way
+  - SuspendedGroundAdminTest.should store nothing when a member is invited while a suspension is under way
+  - SuspendedGroundAdminTest.should keep the role inactive when it is set to active while the role is ending
+  - SuspendedGroundAdminTest.should keep the role inactive when it is set to on hold while the role is ending
+  - GroundAdminServiceTest.MemberNotActive.should return Conflict and store nothing when applying while not active
+  - GroundAdminServiceTest.MemberNotActive.should return Conflict and store nothing when inviting a member who is not active
 ---
 
 # FIX795 · Nobody is invited or kept as a ground admin while suspended (Backend)

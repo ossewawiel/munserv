@@ -26,6 +26,7 @@ Application status: `pending` → `approved` | `declined` (application path) or 
 
 ## Invariants
 - A ground admin is always also a [member](member.md) of the same sector.
+- Only an active member can apply or be invited.
 - A sector's minimum number of ground admins is a sector setting; the portal warns below it.
 - Revocation and step-down produce [messages](message.md).
 - Revocation and an approved step-down expire the pending [verifications](verification.md) assigned to that person, so the issue can be sent to someone else.

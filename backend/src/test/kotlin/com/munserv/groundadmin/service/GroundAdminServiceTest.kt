@@ -158,7 +158,7 @@ class GroundAdminServiceTest {
         fun `should create application and return Success`() {
             val member = createTestMember()
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
             every { adminRepository.findBySectorId(sectorId) } returns emptyList()
@@ -171,7 +171,7 @@ class GroundAdminServiceTest {
 
         @Test
         fun `should return NotFound when member not found`() {
-            every { memberRepository.findById(memberId) } returns null
+            every { memberRepository.findByIdForUpdate(memberId) } returns null
 
             val result = service.apply(memberId)
 
@@ -182,7 +182,7 @@ class GroundAdminServiceTest {
         fun `should return Conflict when already a ground admin`() {
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
 
             val result = service.apply(memberId)
 
@@ -194,7 +194,7 @@ class GroundAdminServiceTest {
             val member = createTestMember()
             val existingApplication = createTestApplication()
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns existingApplication
 
             val result = service.apply(memberId)
@@ -207,7 +207,7 @@ class GroundAdminServiceTest {
             val member = createTestMember()
             val messageSlot = slot<MessageEntity>()
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
             every { adminRepository.findBySectorId(sectorId) } returns listOf(createTestAdmin())
@@ -218,6 +218,30 @@ class GroundAdminServiceTest {
             messageSlot.captured.recipientId shouldBe adminId.value
             messageSlot.captured.recipientType shouldBe "admin"
         }
+    }
+
+    @Nested
+    inner class MemberNotActive {
+        private val notActive =
+            listOf(MemberStatus.PendingApproval, MemberStatus.Suspended, MemberStatus.Deleted)
+
+        private fun assertRefusedAndNothingStored(call: () -> GroundAdminResult) {
+            notActive.forEach { status ->
+                every { memberRepository.findByIdForUpdate(memberId) } returns createTestMember().copy(status = status)
+
+                call() shouldBe GroundAdminResult.Conflict("Member is not active")
+            }
+            verify(exactly = 0) { applicationRepository.save(any()) }
+            verify(exactly = 0) { messageService.createMessage(any()) }
+        }
+
+        @Test
+        fun `should return Conflict and store nothing when applying while not active`() =
+            assertRefusedAndNothingStored { service.apply(memberId) }
+
+        @Test
+        fun `should return Conflict and store nothing when inviting a member who is not active`() =
+            assertRefusedAndNothingStored { service.invite(actor, memberId, null) }
     }
 
     @Nested
@@ -382,7 +406,7 @@ class GroundAdminServiceTest {
             val sector = createTestSector()
 
             every { adminRepository.findById(AdminId(adminId.value)) } returns admin
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
             every { sectorRepository.findById(sectorId) } returns sector
             every { applicationRepository.findPendingForMemberInSector(memberId, sectorId) } returns null
             every { applicationRepository.save(any()) } answers { firstArg() }
@@ -397,7 +421,7 @@ class GroundAdminServiceTest {
         fun `should return Conflict when member already ground admin`() {
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
 
             val result = service.invite(actor, memberId, null)
 
@@ -417,6 +441,7 @@ class GroundAdminServiceTest {
         private fun givenMember() {
             // Not a ground admin: a refused caller must not learn that
             every { memberRepository.findById(memberId) } returns createTestMember()
+            every { memberRepository.findByIdForUpdate(memberId) } returns createTestMember()
         }
 
         private fun givenApplication(type: ApplicationType) {
@@ -583,7 +608,7 @@ class GroundAdminServiceTest {
         fun `should update status to ON_HOLD`() {
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
             every { memberRepository.save(any()) } answers { firstArg() }
 
             val result = service.updateStatus(actor, memberId, GroundAdminStatus.ON_HOLD)
@@ -596,7 +621,7 @@ class GroundAdminServiceTest {
         fun `should update status to ACTIVE`() {
             val member = createTestMember(isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ON_HOLD)
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
             every { memberRepository.save(any()) } answers { firstArg() }
 
             val result = service.updateStatus(actor, memberId, GroundAdminStatus.ACTIVE)
@@ -617,7 +642,7 @@ class GroundAdminServiceTest {
         fun `should return Conflict when member not a ground admin`() {
             val member = createTestMember(isGroundAdmin = false)
 
-            every { memberRepository.findById(memberId) } returns member
+            every { memberRepository.findByIdForUpdate(memberId) } returns member
 
             val result = service.updateStatus(actor, memberId, GroundAdminStatus.ON_HOLD)
 
