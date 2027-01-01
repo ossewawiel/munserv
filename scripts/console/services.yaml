@@ -26,7 +26,8 @@
 db:
   cwd: infrastructure/docker
   start: docker compose up -d
-  stop: docker compose stop
+  # By name: a plain `stop` would take the photo store along, which the showcase uses too.
+  stop: docker compose stop postgres mailpit
   detached: true
   start_timeout: 60
   health: "tcp:5435"
@@ -47,6 +48,8 @@ backend:
   # The local profile is required: bootstrap.super-user (application-local.yml) only loads under
   # it, and BootstrapConfig.enabled defaults to false without it, so the super_user account and
   # W22-W24/W29/W30-style checks cannot be exercised on a backend started any other way.
+  # --no-daemon: a Gradle daemon left by a factory run belongs to that run, and systemd would end
+  # the backend together with it.
   # The mailpit profile sends every e-mail to the Mailpit container the db service starts, so
   # member approval works offline (read the mail with the curl commands in infrastructure/CLAUDE.md).
   # MUNSERV_APP_ADMIN_PORTAL_URL is the web URL e-mailed links point at.
@@ -57,7 +60,7 @@ backend:
   # The AI helpers ask scripts/fake-ai.py on 8097, never the real service, and run without a privacy
   # notice that names it, because all data here is invented. AI_KEY_SECRET comes from the file that
   # scripts/save-ai-key.py --init makes; no file, no AI key (infrastructure/ai.md).
-  start: AI_KEY_SECRET="$(sed -n 's/^AI_KEY_SECRET=//p' "$HOME/.config/munserv/ai.env" 2>/dev/null)" AI_BASE_URL=http://localhost:8097 AI_INVENTED_DATA_ONLY=true FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 PUBLIC_BASE_URL=http://{host}:8080 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew bootRun
+  start: AI_KEY_SECRET="$(sed -n 's/^AI_KEY_SECRET=//p' "$HOME/.config/munserv/ai.env" 2>/dev/null)" AI_BASE_URL=http://localhost:8097 AI_INVENTED_DATA_ONLY=true FCM_SERVICE_ACCOUNT_FILE="$HOME/.config/munserv/firebase-service-account.json" CORS_ALLOWED_ORIGIN_PATTERNS='http://localhost:*,http://127.0.0.1:*,http://{host}:*,http://{hostname}:*' MUNSERV_APP_ADMIN_PORTAL_URL=http://{host}:3000 PUBLIC_BASE_URL=http://{host}:8080 SPRING_PROFILES_ACTIVE=local,mailpit ./gradlew --no-daemon bootRun
   start_timeout: 300
   # The liveness group answers in milliseconds; the full health endpoint aggregates every indicator.
   health: http://localhost:8080/actuator/health/liveness

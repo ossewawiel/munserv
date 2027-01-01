@@ -74,6 +74,17 @@ def owns(name: str) -> bool:
     return name in SERVICES
 
 
+def runs_here() -> bool:
+    """This console holds the showcase: its programs, or a build or a reset."""
+    return any(services.process_status(n)["running"] for n in SERVICES) or any(
+        j["service"] == JOB_SERVICE for j in services.jobs_snapshot() if j["status"] == "running")
+
+
+def is_up() -> bool:
+    """A showcase runs on this machine, from this console or from another one."""
+    return runs_here() or services.health_ok(f"http://localhost:{cfg()['backend_port']}/actuator/health/liveness")
+
+
 def state_file(name: str) -> Path:
     return services.state_dir(checkout()) / name
 

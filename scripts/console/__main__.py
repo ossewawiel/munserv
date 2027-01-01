@@ -18,6 +18,8 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--remote", action="store_true", help="listen on the LAN, require the access token")
     mode.add_argument("--local", action="store_true", help="listen on localhost only")
+    parser.add_argument("--for-check", action="store_true",
+                        help="end when the check that `ensure` opens is submitted or its time is over")
     subcommands = parser.add_subparsers(dest="command")
     ensure_parser = subcommands.add_parser("ensure", help="check out a PR and start what it needs")
     ensure_parser.add_argument("pr", type=int)
@@ -31,7 +33,7 @@ def main() -> int:
     if args.command == "inbox":
         return inbox.main("json" if args.json else "markdown", args.port, args.publish)
     remote.set_mode(True if args.remote else False if args.local else None)
-    return run(port=args.port, checkout=args.checkout)
+    return run(port=args.port, checkout=args.checkout, for_check=args.for_check)
 
 
 if __name__ == "__main__":

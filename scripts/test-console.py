@@ -29,7 +29,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from console import autocheck, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, showcase_mail, showcase_reset, smoke_run  # noqa: E402
+from console import autocheck, closing, cost, demo_input, ensure, eyeball, gitops, inbox, knowledge, mobile, network, remote, services, showcase, showcase_mail, showcase_reset, smoke_run  # noqa: E402
 from console.config import Config  # noqa: E402
 from console.pipeline import classify_pr  # noqa: E402
 from console.server import Handler  # noqa: E402
@@ -2067,8 +2067,78 @@ class EnsureFlowTests(_RemoteTestCase):
             self.addCleanup(patcher.stop)
         self.checkout = self.tmp / "checkout"
 
+        closing._session.update(pr=None, opened=[], due=None)
+        self.addCleanup(closing._session.update, pr=None, opened=[], due=None)
+
     def run_ensure(self):
         return ensure.ensure(42, self.checkout, 3999)
+
+    CHECKS = {"kind": "pr", "number": 42, "checks": [{"id": "E1"}, {"id": "E2"}]}
+
+    def submit(self, number=42, **results):
+        return closing.submitted({**self.CHECKS, "number": number}, {"checks": {k: {"result": v} for k, v in results.items()}})
+
+    def close_when_due(self, after: float, showcase_up: bool = False) -> list[str]:
+        with patch.object(closing.time, "time", return_value=closing.time.time() + after), \
+                patch.object(showcase, "is_up", return_value=showcase_up):
+            return closing.close(self.checkout) if closing.due() else []
+
+    def test_everything_ensure_started_stops_after_the_last_check_is_submitted(self) -> None:
+        self.run_ensure()
+        self.assertEqual(self.close_when_due(3600), [])
+        self.assertTrue(self.submit(E1="pass", E2="fail"))
+        self.assertEqual(self.close_when_due(1), [], "the tester still reads the result")
+        self.assertEqual(self.close_when_due(closing.GRACE_SECONDS + 1), ["web", "backend", "photo-store", "db"])
+        self.assertEqual(self.up, set())
+        self.assertFalse(closing.waiting())
+
+    def test_it_closes_without_a_submit_after_the_hours_of_the_setting(self) -> None:
+        before = closing.time.time()
+        closes_at = self.run_ensure()["closes_at"]
+        self.assertAlmostEqual(closes_at - before, 12 * 3600, delta=5)
+        self.assertEqual(self.close_when_due(12 * 3600 - 60), [])
+        self.assertEqual(len(self.close_when_due(12 * 3600 + 60)), 4)
+
+    def test_a_submit_with_open_checks_or_of_another_pr_closes_nothing(self) -> None:
+        self.run_ensure()
+        self.assertFalse(self.submit(E1="pass"))
+        self.assertFalse(self.submit(E1="pass", E2=None))
+        self.assertFalse(self.submit(number=7, E1="pass", E2="pass"))
+        self.assertEqual(self.close_when_due(3600), [])
+
+    def test_what_was_up_before_ensure_stays_up(self) -> None:
+        self.up |= {"db", "web"}
+        self.running.add("web")
+        self.shas["web"] = self.head
+        self.run_ensure()
+        self.run_ensure()  # a second run must not forget what the first one opened
+        self.submit(E1="pass", E2="pass")
+        self.assertEqual(self.close_when_due(closing.GRACE_SECONDS + 1), ["backend", "photo-store"])
+        self.assertEqual(self.up, {"db", "web"})
+
+    def test_the_photo_store_stays_while_a_showcase_uses_it(self) -> None:
+        self.run_ensure()
+        self.submit(E1="pass", E2="pass")
+        self.assertEqual(self.close_when_due(closing.GRACE_SECONDS + 1, showcase_up=True), ["web", "backend", "db"])
+
+    def test_nothing_closes_while_a_submit_runs(self) -> None:
+        self.run_ensure()
+        eyeball.begin_submit("pr-42")
+        self.addCleanup(eyeball.end_submit, "pr-42")
+        self.assertEqual(self.close_when_due(13 * 3600), [])
+
+    def test_a_failed_ensure_closes_what_it_had_started(self) -> None:
+        with patch.object(ensure, "run_auto", side_effect=gitops.ApiError("broken", 502)):
+            with self.assertRaises(gitops.ApiError):
+                self.run_ensure()
+        self.assertEqual(len(self.close_when_due(closing.GRACE_SECONDS + 1)), 4)
+
+    def test_a_wrong_pr_number_leaves_the_open_check_alone(self) -> None:
+        self.run_ensure()
+        with patch.object(ensure, "pr_branch", side_effect=gitops.ApiError("cannot read PR #43", 404)):
+            with self.assertRaises(gitops.ApiError):
+                ensure.ensure(43, self.checkout, 3999)
+        self.assertEqual(self.close_when_due(3600), [])
 
     def test_result_shape(self) -> None:
         result = self.run_ensure()
@@ -2115,6 +2185,93 @@ class EnsureFlowTests(_RemoteTestCase):
         self.started.clear()
         self.run_ensure()
         self.assertEqual(self.started, ["web"])
+
+
+class ClosingWatchTests(unittest.TestCase):
+    """The watcher of a console: when the console itself ends."""
+
+    def setUp(self) -> None:
+        self.ended = threading.Event()
+        self.runs_here = patch.object(showcase, "runs_here", return_value=False).start()
+        patch.object(closing, "POLL_SECONDS", 0.01).start()
+        patch.object(closing, "GRACE_SECONDS", 0).start()
+        self.addCleanup(patch.stopall)
+        self.addCleanup(closing._session.update, pr=None, opened=[], due=None)
+        self.addCleanup(self.ended.set)
+
+    def watch(self, end) -> None:
+        threading.Thread(target=closing.watch, args=(lambda: Path("."), threading.Lock(), end), daemon=True).start()
+
+    def test_a_console_for_a_check_ends_when_no_check_follows(self) -> None:
+        closing.console_started()
+        self.watch(self.ended.set)
+        self.assertTrue(self.ended.wait(5))
+
+    def test_it_stays_while_it_holds_the_showcase(self) -> None:
+        self.runs_here.return_value = True
+        closing.console_started()
+        self.watch(self.ended.set)
+        self.assertFalse(self.ended.wait(0.3))
+        self.runs_here.return_value = False
+        self.assertTrue(self.ended.wait(5))
+
+    def test_one_failure_does_not_end_the_watch(self) -> None:
+        self.runs_here.side_effect = [OSError("once"), False]
+        closing.console_started()
+        self.watch(self.ended.set)
+        self.assertTrue(self.ended.wait(5))
+
+
+class ClosedToTheNetworkTests(unittest.TestCase):
+    def test_every_port_docker_opens_is_on_this_machine_only(self) -> None:
+        compose = yaml.safe_load((ROOT / "infrastructure/docker/docker-compose.yml").read_text(encoding="utf-8"))
+        ports = [(name, p) for name, s in compose["services"].items() for p in s.get("ports", [])]
+        self.assertIn(("postgres", "127.0.0.1:5435:5432"), ports)
+        self.assertEqual([p for p in ports if not p[1].startswith("127.0.0.1:")], [])
+
+    def test_stopping_the_database_leaves_the_photo_store_alone(self) -> None:
+        self.assertEqual(services.CONFIG.services_config["db"]["stop"], "docker compose stop postgres mailpit")
+
+
+class EyeballUpScriptTests(unittest.TestCase):
+    """scripts/eyeball-up.sh with a fake systemd, curl and python3: how it starts the console."""
+
+    def run_script(self, systemd: bool, up: bool = False) -> str:
+        with tempfile.TemporaryDirectory() as d:
+            calls, bin_dir = Path(d) / "calls", Path(d) / "bin"
+            bin_dir.mkdir()
+            (Path(d) / "up").touch() if up else None
+            fakes = {
+                "systemctl": f'echo "systemctl $*" >>{calls}; ' + ("exit 0" if systemd else "exit 1"),
+                "systemd-run": f'echo "systemd-run $*" >>{calls}; touch {d}/up',
+                "setsid": f'echo "setsid $*" >>{calls}; touch {d}/up',
+                "curl": f"test -e {d}/up",
+                "python3": f'echo "python3 $*" >>{calls}',
+            }
+            for name, body in fakes.items():
+                (bin_dir / name).write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+                (bin_dir / name).chmod(0o755)
+            env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "TMPDIR": d}
+            result = subprocess.run(["bash", str(ROOT / "scripts/eyeball-up.sh"), "42"], env=env, text=True,
+                                    capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return calls.read_text(encoding="utf-8")
+
+    def test_the_console_gets_a_unit_of_its_own_and_ends_with_the_check(self) -> None:
+        calls = self.run_script(systemd=True)
+        self.assertRegex(calls, r"systemd-run --user .*--unit=munserv-eyeball .*--setenv=PATH=.* "
+                                r"python3 -m scripts.console --remote --for-check --port 3999")
+        self.assertNotIn("setsid", calls)
+        self.assertIn("python3 -m scripts.console --port 3999 ensure 42", calls)
+
+    def test_without_systemd_it_still_ends_with_the_check(self) -> None:
+        calls = self.run_script(systemd=False)
+        self.assertNotIn("systemd-run", calls)
+        self.assertIn("setsid nohup python3 -m scripts.console --remote --for-check --port 3999", calls)
+
+    def test_a_console_that_runs_is_used_as_it_is(self) -> None:
+        calls = self.run_script(systemd=True, up=True)
+        self.assertEqual(calls, "python3 -m scripts.console --port 3999 ensure 42\n")
 
 
 class RunningShaTests(unittest.TestCase):

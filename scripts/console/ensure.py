@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import autocheck, eyeball, remote, services
+from . import autocheck, closing, eyeball, remote, services
 from .config import CONFIG
 from .gitops import ApiError, CommandError, checkout_branch, current_sha, gh, repo
 
@@ -25,7 +25,7 @@ STOP_TIMEOUT_SECONDS = 30
 CLIENT_TIMEOUT_SECONDS = 3600
 LOG_LINE_MAX_CHARS = 300
 
-_ensure_lock = threading.Lock()
+ensure_lock = threading.Lock()
 
 
 def restart_reason(*, detached: bool, tracked_running: bool, healthy: bool,
@@ -147,28 +147,38 @@ def run_auto(pr: int, checkout: Path) -> dict:
 
 
 def ensure(pr: int, checkout: Path, console_port: int) -> dict:
-    """Check out PR `pr`, prepare, start or restart what changed, and return the report."""
-    with _ensure_lock:
-        branch = pr_branch(pr)
+    """Check out PR `pr`, prepare, start or restart what changed, and return the report. What it
+    starts closes by itself (closing.py)."""
+    with ensure_lock:
         try:
-            checkout_branch(checkout, branch)
-        except CommandError as e:
-            raise ApiError(f"checkout of {branch} failed: {e}", 409) from e
-        head = current_sha(checkout)
-        configured = services.services_config()
-        names = [n for n in CONFIG.remote["ensure_services"] if n in configured]
-        for name in names:
-            _prepare(name, checkout)
-        result_services = {name: _ensure_service(name, configured[name], checkout, head) for name in names}
-        auto = run_auto(pr, checkout)
-        return {
-            "pr": pr, "sha": head, "branch": branch, "services": result_services,
-            "urls": {**remote.urls(console_port), "console": remote.console_url(console_port, with_token=True)},
-            "accounts": story_accounts(pr),
-            "auto": auto,
-            "otp": services.latest_otp(checkout),
-            "firewall_command": remote.firewall(console_port)["command"] if remote.enabled() else None,
-        }
+            return {**_ensure(pr, checkout, console_port), "closes_at": closing.opened()}
+        except BaseException:
+            closing.failed(pr)
+            raise
+
+
+def _ensure(pr: int, checkout: Path, console_port: int) -> dict:
+    branch = pr_branch(pr)
+    try:
+        checkout_branch(checkout, branch)
+    except CommandError as e:
+        raise ApiError(f"checkout of {branch} failed: {e}", 409) from e
+    head = current_sha(checkout)
+    configured = services.services_config()
+    names = [n for n in CONFIG.remote["ensure_services"] if n in configured]
+    closing.opening(pr, names, configured)
+    for name in names:
+        _prepare(name, checkout)
+    result_services = {name: _ensure_service(name, configured[name], checkout, head) for name in names}
+    auto = run_auto(pr, checkout)
+    return {
+        "pr": pr, "sha": head, "branch": branch, "services": result_services,
+        "urls": {**remote.urls(console_port), "console": remote.console_url(console_port, with_token=True)},
+        "accounts": story_accounts(pr),
+        "auto": auto,
+        "otp": services.latest_otp(checkout),
+        "firewall_command": remote.firewall(console_port)["command"] if remote.enabled() else None,
+    }
 
 
 # --- client -------------------------------------------------------------------
@@ -188,6 +198,9 @@ def format_report(result: dict) -> str:
             lines.append(f"  {key}: {login} / {secret}")
     if result.get("auto"):
         lines += ["", "Auto checks:"] + [f"  {cid}: {outcome}" for cid, outcome in result["auto"].items()]
+    if result.get("closes_at"):
+        at = time.strftime("%Y-%m-%d %H:%M", time.localtime(result["closes_at"]))
+        lines += ["", f"Closes by itself when every check is submitted, or at {at}."]
     if result.get("otp"):
         lines += ["", f"Latest OTP: {result['otp']}"]
     if result.get("firewall_command"):
