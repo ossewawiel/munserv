@@ -27,11 +27,13 @@ from pathlib import Path
 from typing import IO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from console.remote import on_wsl  # noqa: E402
 from tui.api import ConsoleApi, ConsoleError  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPOSE_DIR = ROOT / "infrastructure" / "docker"
-CONTAINERS = ("tunnel", "tunnel-door", "mailpit-demo", "showcase-db")
+RELAY = "tunnel-relay"  # Linux only, see docker-compose.yml
+CONTAINERS = ("tunnel", "tunnel-door", RELAY, "mailpit-demo", "showcase-db")
 SERVICES = ("demo-backend", "demo-web")
 CONSOLE_MODULE = "scripts.console"
 START_PID = "pid"
@@ -139,7 +141,7 @@ def bring_up(api: ConsoleApi, console: subprocess.Popen, update: bool, phones: b
 def open_tunnel() -> None:
     if not (config_dir() / "tunnel-token").is_file():
         raise StepFailed("phones: there is no tunnel yet, see infrastructure/docs/demo-vpn.md")
-    result = compose("up", "-d", "tunnel")
+    result = compose("up", "-d", "tunnel", *([] if on_wsl() else [RELAY]))
     if result.returncode != 0:
         raise StepFailed(f"phones: {result.stderr.strip()}")
 
