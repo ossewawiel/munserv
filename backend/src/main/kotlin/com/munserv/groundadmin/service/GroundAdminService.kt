@@ -2,6 +2,7 @@ package com.munserv.groundadmin.service
 
 import com.munserv.admin.repository.AdminRepository
 import com.munserv.auth.domain.Member
+import com.munserv.auth.domain.MemberStatus
 import com.munserv.auth.repository.MemberRepository
 import com.munserv.groundadmin.api.GroundAdminInfoResponse
 import com.munserv.groundadmin.api.GroundAdminListResponse
@@ -52,6 +53,7 @@ class GroundAdminService(
         private const val ERROR_APPLICATION_NOT_FOUND = "Application not found"
         private const val ERROR_MEMBER_NOT_FOUND = "Member not found"
         private const val ERROR_NOT_GROUND_ADMIN = "Member is not a Ground Admin"
+        private const val ERROR_MEMBER_NOT_ACTIVE = "Member is not active"
         private const val SUPPORT_SENDER_NAME = "MunServ support"
         private const val SENDER_TYPE_ADMIN = "admin"
         private const val SENDER_TYPE_SYSTEM = "system"
@@ -64,9 +66,14 @@ class GroundAdminService(
      */
     @Transactional
     fun apply(memberId: MemberId): GroundAdminResult {
+        // Locked before anything else is read, so that a suspension under way is seen
         val member =
-            memberRepository.findById(memberId)
+            memberRepository.findByIdForUpdate(memberId)
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
+
+        if (member.status != MemberStatus.Active) {
+            return GroundAdminResult.Conflict(ERROR_MEMBER_NOT_ACTIVE)
+        }
 
         if (member.isCurrentGroundAdmin) {
             return GroundAdminResult.Conflict("Already a Ground Admin")
@@ -291,12 +298,17 @@ class GroundAdminService(
         memberId: MemberId,
         message: String?,
     ): GroundAdminResult {
+        // Locked before anything else is read, so that a suspension under way is seen
         val member =
-            memberRepository.findById(memberId)
+            memberRepository.findByIdForUpdate(memberId)
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
 
         if (!sectorScopeService.mayActIn(actor, member.sectorId)) {
             return GroundAdminResult.Forbidden(ERROR_MEMBER_OUTSIDE_AREA)
+        }
+
+        if (member.status != MemberStatus.Active) {
+            return GroundAdminResult.Conflict(ERROR_MEMBER_NOT_ACTIVE)
         }
 
         if (member.isCurrentGroundAdmin) {
@@ -530,8 +542,9 @@ class GroundAdminService(
             return GroundAdminResult.ValidationError(listOf("Use revoke to end the Ground Admin role"))
         }
 
+        // Locked, so that a suspension or a revocation under way is seen
         val member =
-            memberRepository.findById(memberId)
+            memberRepository.findByIdForUpdate(memberId)
                 ?: return GroundAdminResult.NotFound(ERROR_MEMBER_NOT_FOUND)
 
         if (!sectorScopeService.mayActIn(actor, member.sectorId)) {

@@ -30,6 +30,7 @@ import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
@@ -185,12 +186,51 @@ class SuspendedGroundAdminTest {
         assertPromotionWaitsForSuspension(member, invitation) { accept(member, invitation) }
     }
 
+    @Test
+    fun `should refuse to invite a suspended member and store and send nothing`() {
+        val member = newMember()
+        suspend(member).andExpect { status { isNoContent() } }
+        val before = storedFor(member)
+
+        invite(member).andExpect {
+            status { isConflict() }
+            jsonPath("$.error.code") { value("CONFLICT") }
+            jsonPath("$.error.message") { value("Member is not active") }
+        }
+
+        storedFor(member) shouldBe before
+    }
+
+    @Test
+    fun `should store nothing when a member applies while a suspension is under way`() {
+        val member = newMember()
+
+        assertNothingStoredDuringSuspension(member) { apply(member) }
+    }
+
+    @Test
+    fun `should store nothing when a member is invited while a suspension is under way`() {
+        val member = newMember()
+
+        assertNothingStoredDuringSuspension(member) { invite(member) }
+    }
+
+    @Test
+    fun `should keep the role inactive when it is set to active while the role is ending`() {
+        assertRoleStaysEnded(from = "on_hold", to = "active")
+    }
+
+    @Test
+    fun `should keep the role inactive when it is set to on hold while the role is ending`() {
+        assertRoleStaysEnded(from = "active", to = "on_hold")
+    }
+
     private fun assertSuspensionEndsRoleAsRevocationDoes(roleStatus: String) {
         val suspended = newGroundAdmin()
         val revoked = newGroundAdmin()
         val issues = listOf(suspended, revoked).map { issueAssignedTo(it) }
         listOf(suspended, revoked).forEach {
-            jdbc.update("UPDATE members SET ground_admin_status = ?::ground_admin_status WHERE id = ?", roleStatus, it.value)
+            setRoleStatus(it, roleStatus)
         }
 
         suspend(suspended).andExpect { status { isNoContent() } }
@@ -205,34 +245,85 @@ class SuspendedGroundAdminTest {
         messagesOf(revoked) shouldBe expected
     }
 
-    /** Holds the member's row as a suspension does, and lets the promotion run into it. */
     private fun assertPromotionWaitsForSuspension(
         member: MemberId,
         application: GroundAdminApplication,
         promote: () -> ResultActionsDsl,
     ) {
-        val promotion =
-            requireNotNull(
-                TransactionTemplate(transactionManager).execute {
-                    jdbc.queryForList("SELECT id FROM members WHERE id = ? FOR UPDATE", member.value)
-                    val running = CompletableFuture.supplyAsync { promote() }
-                    awaitBlockedTransaction()
-                    applicationRepository.save(application.withdraw())
-                    jdbc.update("UPDATE members SET status = 'suspended' WHERE id = ?", member.value)
-                    running
-                },
-            )
-
-        promotion.get(WAIT_SECONDS, TimeUnit.SECONDS).andExpect { status { isConflict() } }
+        assertCallWaitsForMember(member, promote) {
+            applicationRepository.save(application.withdraw())
+            setSuspended(member)
+        }
 
         rowOf(member)["status"] shouldBe "suspended"
         roleOf(member)["is_ground_admin"] shouldBe false
     }
 
+    private fun assertNothingStoredDuringSuspension(
+        member: MemberId,
+        call: () -> ResultActionsDsl,
+    ) {
+        val before = storedFor(member)
+
+        assertCallWaitsForMember(member, call) { setSuspended(member) }
+
+        storedFor(member) shouldBe before
+    }
+
+    private fun assertRoleStaysEnded(
+        from: String,
+        to: String,
+    ) {
+        val groundAdmin = newGroundAdmin()
+        setRoleStatus(groundAdmin, from)
+
+        assertCallWaitsForMember(groundAdmin, { updateRole(groundAdmin, to) }) { setRoleStatus(groundAdmin, "inactive") }
+
+        roleOf(groundAdmin)["role_status"] shouldBe "inactive"
+    }
+
+    /** Holds the member's row as a suspension does, lets the call run into it, and expects a 409 after the commit. */
+    private fun assertCallWaitsForMember(
+        member: MemberId,
+        call: () -> ResultActionsDsl,
+        change: () -> Unit,
+    ) {
+        val waiting =
+            requireNotNull(
+                TransactionTemplate(transactionManager).execute {
+                    jdbc.queryForList("SELECT id FROM members WHERE id = ? FOR UPDATE", member.value)
+                    val running = CompletableFuture.supplyAsync { call() }
+                    awaitBlockedTransaction()
+                    change()
+                    running
+                },
+            )
+
+        waiting.get(WAIT_SECONDS, TimeUnit.SECONDS).andExpect { status { isConflict() } }
+    }
+
+    private fun setSuspended(id: MemberId) {
+        jdbc.update("UPDATE members SET status = 'suspended' WHERE id = ?", id.value)
+    }
+
+    private fun setRoleStatus(
+        id: MemberId,
+        roleStatus: String,
+    ) {
+        jdbc.update("UPDATE members SET ground_admin_status = ?::ground_admin_status WHERE id = ?", roleStatus, id.value)
+    }
+
+    /** The applications of the member, and every message: an application notifies the admins. */
+    private fun storedFor(id: MemberId): List<Int?> =
+        listOf(
+            jdbc.queryForObject("SELECT count(*) FROM ground_admin_applications WHERE member_id = ?", Int::class.java, id.value),
+            jdbc.queryForObject("SELECT count(*) FROM messages", Int::class.java),
+        )
+
     private fun awaitBlockedTransaction() {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)
         while (jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE NOT granted", Int::class.java) == 0) {
-            check(System.nanoTime() < deadline) { "The promotion never waited for the member's row" }
+            check(System.nanoTime() < deadline) { "The call never waited for the member's row" }
             TimeUnit.MILLISECONDS.sleep(POLL_MILLIS)
         }
     }
@@ -260,6 +351,20 @@ class SuspendedGroundAdminTest {
         id: MemberId,
         application: GroundAdminApplication,
     ) = post("/api/v1/members/${id.value}/ground-admin/approve", adminToken(), """{"applicationId":"${application.id.value}"}""")
+
+    private fun apply(id: MemberId) = post("/api/v1/members/me/ground-admin/apply", memberToken(id))
+
+    private fun invite(id: MemberId) = post("/api/v1/members/${id.value}/ground-admin/invite", adminToken(), """{"message":"Join us"}""")
+
+    private fun updateRole(
+        id: MemberId,
+        roleStatus: String,
+    ): ResultActionsDsl =
+        mockMvc.patch("/api/v1/members/${id.value}/ground-admin/status") {
+            header("Authorization", "Bearer ${adminToken()}")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"status":"$roleStatus"}"""
+        }
 
     private fun accept(
         id: MemberId,

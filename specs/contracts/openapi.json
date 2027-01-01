@@ -5435,7 +5435,7 @@
                 }
               }
             },
-            "description" : "Already a Ground Admin or has pending application"
+            "description" : "Member is not active, already a Ground Admin or has pending application"
           }
         },
         "security" : [ {
@@ -5853,7 +5853,7 @@
                 }
               }
             },
-            "description" : "Member already a Ground Admin or has pending application"
+            "description" : "Member is not active, already a Ground Admin or has pending application"
           }
         },
         "security" : [ {
