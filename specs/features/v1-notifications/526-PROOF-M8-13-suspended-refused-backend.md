@@ -4,7 +4,7 @@ story: PROOF-M8-13
 title: "Prove exit M8-13: a suspended member can do nothing, and is no ground admin any more"
 platform: backend
 status: pending
-depends_on: [498, 499, 503]
+depends_on: [498, 499, 503, 795]
 touches: [specs/requirements/exits.yaml, backend/src/test/kotlin/com/munserv]
 ui: false
 user_facing: false
