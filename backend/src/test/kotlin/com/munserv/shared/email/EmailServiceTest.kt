@@ -3,6 +3,7 @@ package com.munserv.shared.email
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.mockk.Runs
 import io.mockk.clearAllMocks
 import io.mockk.every
@@ -482,7 +483,7 @@ class EmailServiceTest {
             val message = slot<SimpleMailMessage>()
             every { mailSender.send(capture(message)) } just Runs
 
-            emailService.sendSuspendedEmail("john.doe@example.com", "John Doe", "Posted insults")
+            emailService.sendSuspendedEmail("john.doe@example.com", "John Doe", "Posted insults", wasGroundAdmin = false)
 
             message.captured.to?.first() shouldBe "john.doe@example.com"
             val text = requireNotNull(message.captured.text)
@@ -491,6 +492,17 @@ class EmailServiceTest {
             text shouldContain "Posted insults"
             text shouldContain "You can no longer log in."
             text shouldContain "an administrator of your sector"
+            text shouldNotContain "ground admin"
+        }
+
+        @Test
+        fun `should tell a suspended ground admin that the role has ended`() {
+            val message = slot<SimpleMailMessage>()
+            every { mailSender.send(capture(message)) } just Runs
+
+            emailService.sendSuspendedEmail("john.doe@example.com", "John Doe", "Posted insults", wasGroundAdmin = true)
+
+            requireNotNull(message.captured.text) shouldContain "You are also no longer a ground admin."
         }
 
         @Test

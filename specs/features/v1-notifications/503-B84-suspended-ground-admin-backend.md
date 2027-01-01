@@ -3,7 +3,7 @@ issue: 503
 story: B84
 title: "A suspended ground admin loses the role"
 platform: backend
-status: pending
+status: completed
 depends_on: [499, 267, 270, 379]
 touches: [backend/src/main/kotlin/com/munserv/members, backend/src/main/kotlin/com/munserv/groundadmin, backend/src/main/kotlin/com/munserv/shared/email, domain/ground-admin.md, domain/member.md]
 ui: false
@@ -15,8 +15,18 @@ design_artboards: []
 design_approved: false
 created_by: feature-planner
 created_at: "2026-12-25"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/members/service/MemberSuspensionService.kt
+  - backend/src/main/kotlin/com/munserv/groundadmin/service/GroundAdminService.kt
+  - backend/src/main/kotlin/com/munserv/shared/email/EmailService.kt
+  - backend/src/test/kotlin/com/munserv/auth/service/AuthServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/groundadmin/service/GroundAdminServiceTest.kt
+  - domain/ground-admin.md
+  - domain/member.md
+tests_added:
+  - backend/src/test/kotlin/com/munserv/members/api/SuspendedGroundAdminTest.kt
+  - backend/src/test/kotlin/com/munserv/members/service/MemberSuspensionServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/shared/email/EmailServiceTest.kt
 ---
 
 # B84 · A suspended ground admin loses the role (Backend)

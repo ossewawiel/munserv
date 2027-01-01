@@ -3,6 +3,9 @@ package com.munserv.members.service
 import com.munserv.auth.domain.Member
 import com.munserv.auth.domain.MemberStatus
 import com.munserv.auth.repository.MemberRepository
+import com.munserv.groundadmin.repository.GroundAdminApplicationRepository
+import com.munserv.groundadmin.service.GroundAdminResult
+import com.munserv.groundadmin.service.GroundAdminService
 import com.munserv.shared.email.EmailService
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.security.SectorScopeService
@@ -21,6 +24,8 @@ class MemberSuspensionService(
     private val memberRepository: MemberRepository,
     private val sectorScopeService: SectorScopeService,
     private val emailService: EmailService,
+    private val groundAdminService: GroundAdminService,
+    private val applicationRepository: GroundAdminApplicationRepository,
 ) {
     fun suspend(
         actor: AdminActor,
@@ -32,11 +37,30 @@ class MemberSuspensionService(
             if (text.isEmpty() || text.length > MAX_REASON_LENGTH) {
                 SuspensionResult.ValidationError("Reason must be 1 to $MAX_REASON_LENGTH characters")
             } else {
-                val suspended = memberRepository.saveAndFlush(member.withStatus(MemberStatus.Suspended))
-                emailService.sendSuspendedEmail(suspended.email, suspended.fullName, text)
+                val wasGroundAdmin = member.isCurrentGroundAdmin
+                val current = if (wasGroundAdmin) endGroundAdminRole(actor, memberId) else member
+                withdrawOpenApplication(current)
+                val suspended = memberRepository.saveAndFlush(current.withStatus(MemberStatus.Suspended))
+                emailService.sendSuspendedEmail(suspended.email, suspended.fullName, text, wasGroundAdmin)
                 SuspensionResult.Success(suspended)
             }
         }
+
+    /** Returns the member as the revocation left it; the copy from before would bring the role back. */
+    private fun endGroundAdminRole(
+        actor: AdminActor,
+        memberId: MemberId,
+    ): Member {
+        val revocation = groundAdminService.revoke(actor, memberId, REVOCATION_REASON)
+        check(revocation is GroundAdminResult.Success) { "Ground admin role of $memberId not ended: $revocation" }
+        return checkNotNull(memberRepository.findById(memberId)) { "Member $memberId is gone" }
+    }
+
+    private fun withdrawOpenApplication(member: Member) {
+        applicationRepository
+            .findPendingForMemberInSector(member.id, member.sectorId)
+            ?.let { applicationRepository.save(it.withdraw()) }
+    }
 
     fun reinstate(
         actor: AdminActor,
@@ -73,6 +97,7 @@ class MemberSuspensionService(
 
     private companion object {
         const val MAX_REASON_LENGTH = 500
+        const val REVOCATION_REASON = "Your account was suspended"
     }
 }
 

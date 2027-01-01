@@ -266,7 +266,8 @@ class AuthServiceTest {
         every { memberRepository.findByIdForUpdate(testMemberId) } answers { stored }
         every { memberRepository.saveAndFlush(any()) } answers { firstArg<Member>().also { stored = it } }
         val sectorScopeService = mockk<SectorScopeService> { every { mayActIn(any(), any()) } returns true }
-        val suspensionService = MemberSuspensionService(memberRepository, sectorScopeService, mockk(relaxed = true))
+        val suspensionService =
+            MemberSuspensionService(memberRepository, sectorScopeService, mockk(relaxed = true), mockk(), mockk())
 
         authService.loginWithEmail(email.value, "Member456").shouldBeInstanceOf<AuthResult.AccountSuspended>()
         suspensionService.reinstate(AdminActor.Administrator(AdminId.generate()), testMemberId)

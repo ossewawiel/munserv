@@ -3,6 +3,9 @@ package com.munserv.members.service
 import com.munserv.auth.domain.Member
 import com.munserv.auth.domain.MemberStatus
 import com.munserv.auth.repository.MemberRepository
+import com.munserv.groundadmin.repository.GroundAdminApplicationRepository
+import com.munserv.groundadmin.service.GroundAdminResult
+import com.munserv.groundadmin.service.GroundAdminService
 import com.munserv.shared.email.EmailService
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.security.SectorScopeService
@@ -25,7 +28,10 @@ class MemberSuspensionServiceTest {
     private val memberRepository: MemberRepository = mockk()
     private val sectorScopeService: SectorScopeService = mockk()
     private val emailService: EmailService = mockk(relaxed = true)
-    private val service = MemberSuspensionService(memberRepository, sectorScopeService, emailService)
+    private val groundAdminService: GroundAdminService = mockk()
+    private val applicationRepository: GroundAdminApplicationRepository = mockk()
+    private val service =
+        MemberSuspensionService(memberRepository, sectorScopeService, emailService, groundAdminService, applicationRepository)
 
     private val actor = AdminActor.Administrator(AdminId.generate())
     private val memberId = MemberId.generate()
@@ -34,6 +40,34 @@ class MemberSuspensionServiceTest {
     fun setUp() {
         every { sectorScopeService.mayActIn(any(), any()) } returns true
         every { memberRepository.saveAndFlush(any()) } answers { firstArg() }
+        every { applicationRepository.findPendingForMemberInSector(any(), any()) } returns null
+    }
+
+    @Test
+    fun `should not revoke anything when a plain member is suspended`() {
+        given(MemberStatus.Active)
+
+        service.suspend(actor, memberId, "Reason")
+
+        verify { groundAdminService wasNot Called }
+    }
+
+    @Test
+    fun `should save the status on the member as the revocation left it`() {
+        val before = given(MemberStatus.Active).promoteToGroundAdmin()
+        val revoked = before.demoteFromGroundAdmin()
+        every { memberRepository.findByIdForUpdate(memberId) } returns before
+        every { groundAdminService.revoke(actor, memberId, any()) } returns GroundAdminResult.Success()
+        every { memberRepository.findById(memberId) } returns revoked
+
+        service.suspend(actor, memberId, "Reason")
+
+        verify {
+            memberRepository.saveAndFlush(
+                match { it.status == MemberStatus.Suspended && it.groundAdminStatus == revoked.groundAdminStatus },
+            )
+        }
+        verify { emailService.sendSuspendedEmail(before.email, before.fullName, "Reason", true) }
     }
 
     @Test
@@ -90,7 +124,7 @@ class MemberSuspensionServiceTest {
         result.shouldBeInstanceOf<SuspensionResult.Success>().member.status shouldBe MemberStatus.Suspended
         verifyOrder {
             memberRepository.saveAndFlush(match { it.status == MemberStatus.Suspended })
-            emailService.sendSuspendedEmail(member.email, member.fullName, "a".repeat(500))
+            emailService.sendSuspendedEmail(member.email, member.fullName, "a".repeat(500), false)
         }
     }
 

@@ -222,6 +222,11 @@ class GroundAdminServiceTest {
 
     @Nested
     inner class AcceptInvitation {
+        @BeforeEach
+        fun lockedMember() {
+            every { memberRepository.findByIdForUpdate(memberId) } returns createTestMember()
+        }
+
         @Test
         fun `should accept invitation and promote member`() {
             val applicationId = GroundAdminApplicationId.generate()
@@ -231,10 +236,8 @@ class GroundAdminServiceTest {
                     type = ApplicationType.INVITATION,
                     invitedBy = adminId,
                 )
-            val member = createTestMember()
 
             every { applicationRepository.findById(applicationId) } returns invitation
-            every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.save(any()) } answers { firstArg() }
             every { memberRepository.save(any()) } answers { firstArg() }
 
@@ -317,11 +320,9 @@ class GroundAdminServiceTest {
                     type = ApplicationType.INVITATION,
                     invitedBy = adminId,
                 )
-            val member = createTestMember()
             val messageSlot = slot<MessageEntity>()
 
             every { applicationRepository.findById(applicationId) } returns invitation
-            every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.save(any()) } answers { firstArg() }
             every { memberRepository.save(any()) } answers { firstArg() }
             every { messageService.createMessage(capture(messageSlot)) } answers { firstArg() }
@@ -446,6 +447,7 @@ class GroundAdminServiceTest {
         @Test
         fun `should return Forbidden when approving an application outside the area`() {
             givenApplication(ApplicationType.APPLICATION)
+            every { memberRepository.findByIdForUpdate(memberId) } returns createTestMember()
 
             assertRefused(service.approveApplication(actor, memberId, applicationId))
         }
@@ -482,14 +484,17 @@ class GroundAdminServiceTest {
 
     @Nested
     inner class ApproveApplication {
+        @BeforeEach
+        fun lockedMember() {
+            every { memberRepository.findByIdForUpdate(memberId) } returns createTestMember()
+        }
+
         @Test
         fun `should approve application and promote member`() {
             val applicationId = GroundAdminApplicationId.generate()
             val application = createTestApplication(id = applicationId)
-            val member = createTestMember()
 
             every { applicationRepository.findById(applicationId) } returns application
-            every { memberRepository.findById(memberId) } returns member
             every { applicationRepository.save(any()) } answers { firstArg() }
             every { memberRepository.save(any()) } answers { firstArg() }
 
