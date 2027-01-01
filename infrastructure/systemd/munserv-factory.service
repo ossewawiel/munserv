@@ -1,4 +1,4 @@
-# One factory tick (scripts/factory-tick.sh), started by munserv-factory.timer.
+# One factory tick (scripts/factory-tick.sh), started by hand, or by munserv-factory.timer when the schedule is on.
 # Install with scripts/install-factory-tick.sh: it fills in @REPO@ (the checkout that holds the
 # script) and @PATH@ (the installing shell's PATH, so claude, gh, git and jq resolve).
 [Unit]
