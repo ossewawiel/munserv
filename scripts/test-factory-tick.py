@@ -1117,6 +1117,75 @@ def case_wsl_starter_ends_a_run_that_hangs(sb: Sandbox) -> list[str]:
     return errors
 
 
+SYSTEMD_STUB = r"""#!/usr/bin/env python3
+import json, os, sys
+with open(os.environ["STUB_LOG"], "a") as f:
+    f.write(json.dumps({"tool": os.path.basename(sys.argv[0]), "argv": sys.argv[1:]}) + "\n")
+"""
+
+
+def install_on_linux(sb: Sandbox, *args: str) -> subprocess.CompletedProcess:
+    """Run the installer as on Linux, with a fake systemd: it writes its units under the sandbox's home."""
+    for tool in ("systemctl", "systemd-analyze"):
+        write_exe(sb.tmp / "bin" / tool, SYSTEMD_STUB)
+    home = sb.tmp / "home"
+    env = {k: v for k, v in sb.env.items() if k not in ("WSL_DISTRO_NAME", "XDG_CONFIG_HOME", "XDG_STATE_HOME")}
+    return subprocess.run([str(TICK.with_name("install-factory-tick.sh")), *args], capture_output=True, text=True, timeout=60,
+                          env={**env, "HOME": str(home), "USER": "tester"})
+
+
+def timer_switches(sb: Sandbox) -> list[str]:
+    """What the installer did to the timer, in order: enable, disable, start."""
+    return [verb for c in sb.calls("systemctl") for verb in ("enable", "disable", "start") if verb in c["argv"]]
+
+
+def case_linux_install_leaves_the_schedule_off(sb: Sandbox) -> list[str]:
+    r = install_on_linux(sb)
+    units = sb.tmp / "home" / ".config" / "systemd" / "user"
+    errors = [] if r.returncode == 0 else [f"exit {r.returncode}: {r.stderr}"]
+    if timer_switches(sb):
+        errors.append(f"a first install touched the timer: {timer_switches(sb)}")
+    if ["--user", "daemon-reload"] not in [c["argv"] for c in sb.calls("systemctl")]:
+        errors.append("systemd was not told about the units")
+    for unit in ("munserv-factory.service", "munserv-factory.timer"):
+        text = (units / unit).read_text() if (units / unit).exists() else "@"
+        if any(placeholder in text for placeholder in ("@REPO@", "@PATH@", "@ON_CALENDAR@")) or text == "@":
+            errors.append(f"{unit} is missing or not filled in")
+    if "Schedule:  off" not in r.stdout:
+        errors.append(f"the installer does not say that the schedule is off: {r.stdout}")
+    return errors
+
+
+def case_linux_schedule_is_a_step_of_its_own(sb: Sandbox) -> list[str]:
+    r = install_on_linux(sb, "--on-schedule")
+    errors = [] if r.returncode == 0 else [f"exit {r.returncode}: {r.stderr}"]
+    if timer_switches(sb) != ["enable"]:
+        errors.append(f"--on-schedule should only switch the timer on, got {timer_switches(sb)}")
+    timer = (sb.tmp / "home" / ".config" / "systemd" / "user" / "munserv-factory.timer").read_text()
+    if "OnCalendar=*-*-* 00..23/2:00:00" not in timer:
+        errors.append("the timer does not follow the hours of tick.env")
+    return errors
+
+
+def case_linux_reinstall_switches_the_schedule_off(sb: Sandbox) -> list[str]:
+    install_on_linux(sb, "--on-schedule")
+    r = install_on_linux(sb)
+    errors = [] if r.returncode == 0 else [f"exit {r.returncode}: {r.stderr}"]
+    if timer_switches(sb) != ["enable", "disable"]:
+        errors.append(f"want enable, then disable, got {timer_switches(sb)}")
+    verbs = [c["argv"][1] for c in sb.calls("systemctl")]
+    if verbs[-2:] != ["disable", "daemon-reload"]:
+        errors.append(f"the timer must be off before systemd reloads, got {verbs}")
+    return errors
+
+
+def case_linux_install_names_a_checkout_that_is_not_here(sb: Sandbox) -> list[str]:
+    sb.set_env("REPO_DIR=/home/old-machine/munserv-factory")
+    r = install_on_linux(sb)
+    return [] if r.returncode == 0 and "/home/old-machine/munserv-factory, which is not on this machine" in r.stderr else [
+        f"exit {r.returncode}, no warning about REPO_DIR: {r.stderr}"]
+
+
 def spent(amount: float) -> list[dict]:
     return [{"date": TODAY, "kind": "story", "total_cost_usd": amount}, {"date": "2000-01-01", "total_cost_usd": 99}]
 
@@ -1186,6 +1255,10 @@ CASES = [
     ("the WSL starter runs the tick and keeps the end of its log", case_wsl_starter_runs_the_tick_and_logs, {}),
     ("a host without Docker stops the tick and says so", case_no_docker_stops_the_tick, {}),
     ("the WSL starter ends a run that hangs, and its lock comes free", case_wsl_starter_ends_a_run_that_hangs, {}),
+    ("installing on Linux leaves the schedule off", case_linux_install_leaves_the_schedule_off, {}),
+    ("on Linux the schedule is a step of its own", case_linux_schedule_is_a_step_of_its_own, {}),
+    ("installing again on Linux switches the schedule off", case_linux_reinstall_switches_the_schedule_off, {}),
+    ("the installer warns when REPO_DIR is not on this machine", case_linux_install_names_a_checkout_that_is_not_here, {}),
 ]
 
 

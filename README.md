@@ -110,7 +110,7 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 
 ### Factory tick (unattended runs)
 
-`scripts/factory-tick.sh` builds up to two ready stories without anybody at the keyboard. **The owner decides when it runs** (since 2026-12-27): nothing starts it by itself on the Windows PC. **One machine runs it**: two would build the same story and each spend the day's budget. Today that is the Windows PC, in WSL; on Linux a systemd user timer would start it every 2 hours from 07:00 to 21:00. Each tick:
+`scripts/factory-tick.sh` builds up to two ready stories without anybody at the keyboard. **The owner decides when it runs** (since 2026-12-27): nothing starts it by itself, on Windows or on Linux, until the owner asks for the schedule. **One machine runs it at a time**: two would build the same story and each spend the day's budget. Today that is the Windows PC, in WSL. It is due to move to the owner's Linux PC; see "Moving the factory" below. Each tick:
 
 1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
@@ -134,7 +134,7 @@ The next tick applies open switches, oldest first, then answers and closes each 
 
 **Weekly retro.** On Mondays (`RETRO_WEEKDAY`), the day's first tick runs `claude -p "/factory-retro"` on Opus before the clerk, capped at `RETRO_BUDGET_USD` ($5). It runs once a day: a `retro` line in today's ledger or a `specs/metrics/last-retro` of today skips it, and a failed retro never stops the tick. The skill (`.claude/skills/factory-retro/SKILL.md`) reads the evidence since `last-retro` through `scripts/retro-gather.py`. The evidence is reviewer and design-reviewer verdicts on merged PRs, `source:eyeball`, `source:review` and `source:smoke` issues, red CI logs, `BLOCKED:` reasons, the ledger and the cost meter. It clusters the findings and names the earliest check that missed each cluster. It lands one fix per cluster, choosing in this order: hook or lint rule, skill line, card line, accept. It writes `specs/metrics/retro-<date>.md` with card and skill sizes and opens one PR. Unattended runs cannot write under `.claude/`, so a skill, agent or hook fix arrives as a proposal in the PR body for you to land. Run it by hand with `/factory-retro` in a session, or preview the evidence with `python3 scripts/retro-gather.py`.
 
-All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. A later move to a server or to GitHub Actions needs its own copy of that file and something that starts the tick.
+All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. Each machine needs its own copy of that file and something that starts the tick.
 
 **On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm, Flutter and the GitHub CLI (the one of Ubuntu 24.04 is too old for `gh pr edit`), and names the Android SDK and the JDK.
 
@@ -161,17 +161,29 @@ Nothing wakes the PC from sleep, also not the schedule. A run needs you logged i
 **On Linux:**
 
 ```bash
-# Install: writes tick.env once (never overwrites it), installs both units and enables the timer
+# Install: writes tick.env once (never overwrites it) and installs both units, with the timer switched off
 scripts/install-factory-tick.sh
-# Keep the timer running after you log out
-loginctl enable-linger "$USER"
 # Run one tick now
-systemctl --user start munserv-factory.service
+systemctl --user start --no-block munserv-factory.service
 # Follow a tick's output
 journalctl --user -u munserv-factory -f
-# Stop the timer altogether
-systemctl --user disable --now munserv-factory.timer
+# Only when the owner wants a schedule: start it on the hours of tick.env
+scripts/install-factory-tick.sh --on-schedule
+# Keep a run or the timer alive after you log out
+loginctl enable-linger "$USER"
+# Switch the schedule off again
+scripts/install-factory-tick.sh
 ```
+
+Nothing keeps a Linux machine awake during a run yet: switch its sleep off first. A run that is cut short by sleep goes on when the machine wakes.
+
+**Moving the factory** to another machine, in this order, when no tick runs:
+
+1. On the old machine, rerun `scripts/install-factory-tick.sh` without `--on-schedule`, so that its schedule is off. From here on, start no tick there.
+2. Copy `~/.config/munserv-factory/tick.env` and `~/.local/state/munserv-factory/`. The ledger in the second counts what today's runs cost, so the day's budget holds across the move.
+3. In the new `tick.env`, empty `REPO_DIR` or give it the new path. Clone the repository into a folder that only the factory uses, and write its `mise.local.toml`.
+4. Log in to GitHub and Claude there, install the plugin `bob-core@prject-bob`, and run `scripts/install-factory-tick.sh`.
+5. Try `scripts/factory-tick.sh --dry-run`. Then change the machine's name here and in `CLAUDE.md`.
 
 **On both:**
 
