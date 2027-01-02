@@ -1236,7 +1236,7 @@
         "properties" : {
           "action" : {
             "description" : "Action to perform",
-            "enum" : [ "accept", "decline", "approve", "reject", "confirm", "cannot_verify", "dismiss", "acknowledge" ],
+            "enum" : [ "accept", "decline", "approve", "reject", "dismiss", "acknowledge" ],
             "example" : "accept",
             "type" : "string"
           },

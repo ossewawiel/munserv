@@ -288,13 +288,17 @@ class VerificationServiceTest {
     inner class SubmitVerification {
         @BeforeEach
         fun givenTheIssue() {
-            every { issueRepository.findById(issueId) } returns createTestIssue()
+            every { issueRepository.findByIdForUpdate(issueId) } returns createTestIssue()
+        }
+
+        private fun verifyNoMessageClosed() {
+            verify(exactly = 0) { messageService.closeVerificationMessages(any()) }
         }
 
         @Test
         fun `should return Forbidden and save nothing when the ground admin belongs to another sector`() {
             val request = SubmitVerificationRequest(verificationId = verificationId.toString(), result = "confirmed")
-            every { verificationRepository.findById(verificationId) } returns createTestVerification()
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns createTestVerification()
             every { memberRepository.findById(memberId) } returns
                 createTestMember(sectorId = SectorId.generate(), isGroundAdmin = true, groundAdminStatus = GroundAdminStatus.ACTIVE)
 
@@ -303,6 +307,7 @@ class VerificationServiceTest {
             result.shouldBeInstanceOf<VerificationResult.Forbidden>()
             verify(exactly = 0) { verificationRepository.save(any()) }
             verify(exactly = 0) { messageService.createMessage(any()) }
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -315,7 +320,7 @@ class VerificationServiceTest {
                     result = "confirmed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
             every { verificationRepository.save(any()) } answers { firstArg() }
 
@@ -324,6 +329,7 @@ class VerificationServiceTest {
             result.shouldBeInstanceOf<VerificationResult.Success>()
             verify { verificationRepository.save(match { it.outcome == VerificationOutcome.CONFIRMED }) }
             verify { issueService.applyVerificationOutcome(issueId, IssueState.Confirmed, memberId) }
+            verify { messageService.closeVerificationMessages(match { it.outcome == VerificationOutcome.CONFIRMED }) }
         }
 
         @Test
@@ -336,7 +342,7 @@ class VerificationServiceTest {
                     result = "not_found",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
             every { verificationRepository.save(any()) } answers { firstArg() }
 
@@ -344,6 +350,7 @@ class VerificationServiceTest {
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
             verify { issueService.applyVerificationOutcome(issueId, IssueState.Rejected, memberId) }
+            verify { messageService.closeVerificationMessages(match { it.outcome == VerificationOutcome.NOT_FOUND }) }
         }
 
         @Test
@@ -356,7 +363,7 @@ class VerificationServiceTest {
                     result = "not_fixed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
             every { verificationRepository.save(any()) } answers { firstArg() }
 
@@ -364,6 +371,7 @@ class VerificationServiceTest {
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
             verify { issueService.applyVerificationOutcome(issueId, IssueState.Reopened, memberId) }
+            verify { messageService.closeVerificationMessages(match { it.outcome == VerificationOutcome.NOT_FIXED }) }
         }
 
         @Test
@@ -374,11 +382,12 @@ class VerificationServiceTest {
                     result = "confirmed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns null
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns null
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.NotFound>()
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -391,11 +400,12 @@ class VerificationServiceTest {
                     result = "confirmed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.NotFound>()
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -407,11 +417,12 @@ class VerificationServiceTest {
                     result = "confirmed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.Conflict>()
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -424,12 +435,13 @@ class VerificationServiceTest {
                     result = "confirmed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.Forbidden>()
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -442,12 +454,13 @@ class VerificationServiceTest {
                     result = "confirmed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.Forbidden>()
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -461,12 +474,13 @@ class VerificationServiceTest {
                     result = "confirmed",
                 )
 
-            every { verificationRepository.findById(verificationId) } returns verification
+            every { verificationRepository.findByIdForUpdate(verificationId) } returns verification
             every { memberRepository.findById(memberId) } returns member
 
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.Forbidden>()
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -480,6 +494,7 @@ class VerificationServiceTest {
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.ValidationError>()
+            verifyNoMessageClosed()
         }
 
         @Test
@@ -494,6 +509,7 @@ class VerificationServiceTest {
             val result = service.submitVerification(issueId, request, memberId)
 
             result.shouldBeInstanceOf<VerificationResult.ValidationError>()
+            verifyNoMessageClosed()
         }
     }
 
@@ -561,6 +577,7 @@ class VerificationServiceTest {
 
             result.shouldBeInstanceOf<VerificationResult.Success>()
             verify { verificationRepository.saveAll(match { it.all { v -> v.status == VerificationStatus.EXPIRED } }) }
+            verify { messageService.closeVerificationMessages(match { it.status == VerificationStatus.EXPIRED }) }
         }
 
         @Test
@@ -615,6 +632,7 @@ class VerificationServiceTest {
             service.expireAssignedTo(assignee)
 
             verify { verificationRepository.saveAll(pending.map { it.expire() }) }
+            pending.forEach { verify { messageService.closeVerificationMessages(it.expire()) } }
         }
 
         @Test

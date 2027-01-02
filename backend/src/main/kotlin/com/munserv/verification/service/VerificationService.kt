@@ -67,8 +67,7 @@ class VerificationService(
     /** Expires the pending verifications assigned to a member who no longer holds the Ground Admin role. */
     @Transactional
     fun expireAssignedTo(memberId: MemberId) {
-        val pending = verificationRepository.findByAssignedToAndStatus(memberId, VerificationStatus.PENDING)
-        verificationRepository.saveAll(pending.map { it.expire() })
+        expireAll(verificationRepository.findByAssignedToAndStatus(memberId, VerificationStatus.PENDING))
     }
 
     /**
@@ -184,9 +183,11 @@ class VerificationService(
             return VerificationResult.ValidationError(errors)
         }
 
+        // Both rows are locked, the issue before the verification, so that a second call sees this one
+        val lockedIssue = issueRepository.findByIdForUpdate(issueId)
         val verificationId = IssueVerificationId.fromString(request.verificationId)
         val verification =
-            verificationRepository.findById(verificationId)
+            verificationRepository.findByIdForUpdate(verificationId)
                 ?: return VerificationResult.NotFound("Verification not found")
 
         if (verification.issueId != issueId) {
@@ -203,9 +204,7 @@ class VerificationService(
             return VerificationResult.Forbidden("Not an active Ground Admin")
         }
 
-        val issue =
-            issueRepository.findById(issueId)
-                ?: return VerificationResult.NotFound("Issue not found")
+        val issue = lockedIssue ?: return VerificationResult.NotFound("Issue not found")
 
         if (member.sectorId != issue.sectorId) {
             return VerificationResult.Forbidden(OUTSIDE_SECTOR)
@@ -226,6 +225,7 @@ class VerificationService(
         verificationRepository.save(completed)
 
         updateIssueState(completed, verifiedBy)
+        messageService.closeVerificationMessages(completed)
 
         return VerificationResult.Success(IssueVerificationResponse.from(completed, member.fullName))
     }
@@ -341,8 +341,13 @@ class VerificationService(
         }
 
     private fun expirePendingVerifications(issueId: IssueId) {
-        val pending = verificationRepository.findByIssueIdAndStatus(issueId, VerificationStatus.PENDING)
-        verificationRepository.saveAll(pending.map { it.expire() })
+        expireAll(verificationRepository.findByIssueIdAndStatus(issueId, VerificationStatus.PENDING))
+    }
+
+    private fun expireAll(verifications: List<IssueVerification>) {
+        val expired = verifications.map { it.expire() }
+        verificationRepository.saveAll(expired)
+        expired.forEach { messageService.closeVerificationMessages(it) }
     }
 
     // ==================== Private Helpers ====================

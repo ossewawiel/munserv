@@ -13,6 +13,7 @@ import com.munserv.shared.enums.MessageType
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
+import com.munserv.verification.domain.IssueVerification
 import org.springframework.context.annotation.Lazy
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -277,6 +278,21 @@ class MessageService(
         }
 
     /**
+     * Closes the open messages about a verification that got its answer or expired. The message of the
+     * ground admin who answered is actioned with the outcome; every other one is dismissed.
+     */
+    @Transactional
+    fun closeVerificationMessages(verification: IssueVerification) {
+        val open = messageRepository.findOpenByVerification(verification.issueId.value, verification.id.value)
+        val closed =
+            open.map { message ->
+                val outcome = verification.outcome.takeIf { message.recipientId == verification.verifiedBy?.value }
+                if (outcome == null) message.dismiss() else message.markAsActioned(outcome.toDbValue())
+            }
+        messageRepository.saveAll(closed)
+    }
+
+    /**
      * Creates and saves a new message.
      */
     @Transactional
@@ -318,7 +334,6 @@ class MessageService(
         when (actionType) {
             "accept_decline" -> action in listOf("accept", "decline")
             "approve_reject" -> action in listOf("approve", "reject")
-            "confirm_verify" -> action in listOf("confirm", "cannot_verify")
             "acknowledge" -> action in listOf("dismiss", "acknowledge")
             "view" -> action in listOf("dismiss")
             else -> false

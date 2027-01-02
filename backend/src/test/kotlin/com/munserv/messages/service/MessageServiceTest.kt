@@ -3,6 +3,7 @@ package com.munserv.messages.service
 import com.munserv.groundadmin.domain.GroundAdminApplicationId
 import com.munserv.groundadmin.service.GroundAdminResult
 import com.munserv.groundadmin.service.GroundAdminService
+import com.munserv.issues.domain.IssueId
 import com.munserv.messages.api.MessageActionRequest
 import com.munserv.messages.domain.MessageEntity
 import com.munserv.messages.domain.MessageRepository
@@ -11,6 +12,8 @@ import com.munserv.shared.enums.MessageType
 import com.munserv.shared.security.AdminActor
 import com.munserv.shared.types.AdminId
 import com.munserv.shared.types.MemberId
+import com.munserv.verification.domain.IssueVerification
+import com.munserv.verification.domain.VerificationOutcome
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.clearAllMocks
@@ -374,25 +377,21 @@ class MessageServiceTest {
         }
 
         @Test
-        fun `should accept 'confirm' for confirm_verify action type`() {
+        fun `should refuse 'confirm' and 'cannot_verify' on a check`() {
             val message =
                 createTestMessage(
                     type = MessageType.VERIFY_NEW_ISSUE,
                     actionType = "confirm_verify",
                 )
-
             every { repository.findById(message.id) } returns Optional.of(message)
-            every { repository.save(any()) } answers { firstArg() }
 
-            val result =
-                service.performAction(
-                    message.id,
-                    recipientId,
-                    recipientType,
-                    MessageActionRequest("confirm"),
-                )
+            listOf("confirm", "cannot_verify").forEach { action ->
+                val result = service.performAction(message.id, recipientId, recipientType, MessageActionRequest(action))
 
-            result.shouldBeInstanceOf<MessageResult.Success>()
+                result.shouldBeInstanceOf<MessageResult.ValidationError>()
+            }
+            message.status shouldBe MessageStatus.UNREAD
+            verify(exactly = 0) { repository.save(any()) }
         }
 
         @Test
@@ -605,7 +604,7 @@ class MessageServiceTest {
             val message =
                 createTestMessage(
                     type = MessageType.VERIFY_NEW_ISSUE,
-                    actionType = "confirm_verify",
+                    actionType = "acknowledge",
                 )
 
             every { repository.findById(message.id) } returns Optional.of(message)
@@ -616,7 +615,7 @@ class MessageServiceTest {
                     message.id,
                     recipientId,
                     recipientType,
-                    MessageActionRequest("confirm"),
+                    MessageActionRequest("dismiss"),
                 )
 
             result.shouldBeInstanceOf<MessageResult.Success>()
@@ -836,6 +835,61 @@ class MessageServiceTest {
 
             result.shouldBeInstanceOf<MessageResult.Forbidden>()
             verify(exactly = 0) { repository.save(any()) }
+        }
+    }
+
+    @Nested
+    inner class CloseVerificationMessages {
+        private val answerer = MemberId(recipientId)
+        private val pending = IssueVerification.createExistenceVerification(IssueId.generate())
+
+        private fun givenOpen(messages: List<MessageEntity>) {
+            every { repository.findOpenByVerification(pending.issueId.value, pending.id.value) } returns messages
+            every { repository.saveAll(any<List<MessageEntity>>()) } answers { firstArg() }
+        }
+
+        private fun message(recipient: UUID) =
+            MessageEntity(
+                type = MessageType.VERIFY_NEW_ISSUE,
+                title = "Verify Issue",
+                body = "Please verify",
+                recipientId = recipient,
+                recipientType = "member",
+                actionType = "confirm_verify",
+            )
+
+        @Test
+        fun `should action the answerer's message with the outcome and dismiss the others`() {
+            val own = message(answerer.value)
+            val other = message(UUID.randomUUID())
+            givenOpen(listOf(own, other))
+
+            service.closeVerificationMessages(pending.complete(answerer, VerificationOutcome.NOT_FOUND))
+
+            own.status shouldBe MessageStatus.ACTIONED
+            own.actionResult shouldBe "not_found"
+            other.status shouldBe MessageStatus.DISMISSED
+            other.actionResult shouldBe null
+        }
+
+        @Test
+        fun `should dismiss every message when the verification expired`() {
+            val messages = listOf(message(answerer.value), message(UUID.randomUUID()))
+            givenOpen(messages)
+
+            service.closeVerificationMessages(pending.expire())
+
+            messages.map { it.status }.toSet() shouldBe setOf(MessageStatus.DISMISSED)
+        }
+
+        @Test
+        fun `should change nothing when no message is open`() {
+            givenOpen(emptyList())
+
+            service.closeVerificationMessages(pending.expire())
+
+            verify(exactly = 0) { repository.save(any()) }
+            verify(exactly = 0) { repository.saveAll(match<List<MessageEntity>> { it.isNotEmpty() }) }
         }
     }
 

@@ -3,7 +3,7 @@ issue: 664
 story: FIX664B
 title: "A message about a check closes when the check is answered or expires"
 platform: backend
-status: pending
+status: completed
 depends_on: [270]
 touches: [backend/src/main/kotlin/com/munserv/messages, backend/src/main/kotlin/com/munserv/verification, specs/contracts/openapi.json, domain/message.md]
 ui: false
@@ -14,8 +14,23 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-26"
-files_changed: []
-tests_added: []
+files_changed:
+  - backend/src/main/kotlin/com/munserv/messages/api/MessageDto.kt
+  - backend/src/main/kotlin/com/munserv/messages/domain/MessageRepository.kt
+  - backend/src/main/kotlin/com/munserv/messages/service/MessageService.kt
+  - backend/src/main/kotlin/com/munserv/verification/repository/DefaultIssueVerificationRepository.kt
+  - backend/src/main/kotlin/com/munserv/verification/repository/IssueVerificationRepository.kt
+  - backend/src/main/kotlin/com/munserv/verification/repository/JpaIssueVerificationRepository.kt
+  - backend/src/main/kotlin/com/munserv/verification/service/VerificationService.kt
+  - backend/src/test/kotlin/com/munserv/messages/service/MessageServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/service/VerificationServiceTest.kt
+  - backend/src/test/kotlin/com/munserv/verification/api/VerificationMessagesTest.kt
+  - domain/message.md
+  - specs/contracts/openapi.json
+tests_added:
+  - backend/src/test/kotlin/com/munserv/verification/api/VerificationMessagesTest.kt
+  - "MessageServiceTest: CloseVerificationMessages, should refuse 'confirm' and 'cannot_verify' on a check"
+  - "VerificationServiceTest: message closing verified on each success, refusal and expiry"
 ---
 
 # #664 · A message about a check closes with the check (Backend)
