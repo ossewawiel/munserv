@@ -7,6 +7,7 @@ import '../../../shared/models/verification.dart';
 import '../../../shared/providers/dio_provider.dart';
 import '../../../shared/utils/result.dart';
 import '../../issues/providers/issue_providers.dart';
+import '../../messages/providers/messages_providers.dart';
 import '../data/verification_api.dart';
 import '../data/verification_repository.dart';
 
@@ -78,6 +79,30 @@ class VerificationSubmitNotifier extends _$VerificationSubmitNotifier {
   }) async {
     state = const VerificationSubmitStateLoading();
 
+    await _send(
+      issueId: issueId,
+      type: type,
+      answer: answer,
+      note: note,
+      photo: photo,
+    );
+    if (!ref.mounted) return;
+
+    // Whatever the outcome, the server may have closed the message of this
+    // check: a refused answer means that somebody else was first.
+    ref
+      ..invalidate(messagesProvider)
+      ..invalidate(messageDetailProvider);
+    await ref.read(unreadCountProvider.notifier).refresh();
+  }
+
+  Future<void> _send({
+    required String issueId,
+    required VerificationType type,
+    required VerificationAnswer answer,
+    String? note,
+    File? photo,
+  }) async {
     final repository = ref.read(verificationRepositoryProvider);
     final pending = await repository.getPendingVerifications();
     if (!ref.mounted) return;

@@ -53,4 +53,78 @@ void main() {
 
     expect(find.text('2/12/2026 at 00:30'), findsOneWidget);
   });
+
+  Future<void> pumpCheck(
+    WidgetTester tester, {
+    required MessageStatus status,
+    String? actionResult,
+  }) async {
+    final message = Message(
+      id: 'message-1',
+      type: MessageType.verifyNewIssue,
+      title: 'Check an issue',
+      body: 'Is it there?',
+      recipientId: 'member-1',
+      recipientType: 'member',
+      status: status,
+      actionType: 'confirm_verify',
+      actionResult: actionResult,
+      createdAt: ServerTime('2026-12-01T22:30:00Z'),
+    );
+    final repository = MockMessagesRepository();
+    when(() => repository.markAsRead('message-1')).thenAnswer(
+      (_) async => const Result.failure(AppError.unknown(message: 'offline')),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          messagesRepositoryProvider.overrideWithValue(repository),
+          messageDetailProvider(
+            'message-1',
+          ).overrideWith((ref) async => message),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          home: MessageDetailPage(messageId: 'message-1'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  for (final (actionResult, words) in [
+    ('confirmed', 'Confirmed'),
+    ('not_found', 'Not Found'),
+    ('not_fixed', 'Not Fixed'),
+    ('cannot_verify', 'Cannot Verify'),
+  ]) {
+    testWidgets('shows $words for a check answered $actionResult', (
+      tester,
+    ) async {
+      await pumpCheck(
+        tester,
+        status: MessageStatus.actioned,
+        actionResult: actionResult,
+      );
+
+      expect(find.text('Action taken: $words'), findsOneWidget);
+      expect(find.text('Verify Now'), findsNothing);
+    });
+  }
+
+  testWidgets('offers Verify Now for an open check', (tester) async {
+    await pumpCheck(tester, status: MessageStatus.read);
+
+    expect(find.text('Verify Now'), findsOneWidget);
+  });
+
+  testWidgets('shows no button for a dismissed check', (tester) async {
+    await pumpCheck(tester, status: MessageStatus.dismissed);
+
+    expect(find.text('Is it there?'), findsOneWidget);
+    expect(find.text('Verify Now'), findsNothing);
+    expect(find.bySubtype<ButtonStyleButton>(), findsNothing);
+  });
 }
