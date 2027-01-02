@@ -4,14 +4,13 @@ import CardContent from '@mui/material/CardContent';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
-import { useTheme, alpha } from '@mui/material/styles';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import { cardHoverShadow, avatarSizes, lightScheme } from '@/theme';
 
 type StatCardVariant = 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info';
 
-interface StatCardProps {
+export interface StatCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
@@ -36,6 +35,16 @@ const variantBgColors: Record<StatCardVariant, string> = {
   info: '#1976D2',                        // Blue
 };
 
+// Text on a colored card, fixed like its background: each pair has a contrast of 4.5 or more
+const variantTextColors: Record<StatCardVariant, string> = {
+  primary: lightScheme.onPrimary,
+  secondary: lightScheme.onPrimary,
+  success: lightScheme.onSurface,
+  warning: lightScheme.onSurface,
+  error: lightScheme.onPrimary,
+  info: lightScheme.onPrimary,
+};
+
 // Light background colors for icon avatars (when card is not colored)
 const variantLightBgColors: Record<StatCardVariant, string> = {
   primary: lightScheme.primaryLight,      // #E8F0ED - Light forest green
@@ -55,13 +64,9 @@ export const StatCard: FC<StatCardProps> = ({
   colored = false,
   trend,
 }) => {
-  const theme = useTheme();
   const isColored = colored;
   // A plain card sets no colour: its text inherits the card's text colour.
-  const textColorSx = isColored ? { color: 'common.white' } : {};
-  const secondaryTextColorSx = isColored
-    ? { color: alpha(theme.palette.common.white, 0.7) }
-    : {};
+  const textColorSx = isColored ? { color: variantTextColors[variant] } : {};
 
   return (
     <Card
@@ -80,7 +85,7 @@ export const StatCard: FC<StatCardProps> = ({
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Box>
             <Typography variant="body2" sx={{
-              ...secondaryTextColorSx,
+              ...textColorSx,
               fontWeight: 500
             }}>
               {title}
@@ -96,7 +101,7 @@ export const StatCard: FC<StatCardProps> = ({
               {value}
             </Typography>
             {subtitle && (
-              <Typography variant="body2" sx={{ ...secondaryTextColorSx, mt: 0.5 }}>
+              <Typography variant="body2" sx={{ ...textColorSx, mt: 0.5 }}>
                 {subtitle}
               </Typography>
             )}
@@ -107,7 +112,7 @@ export const StatCard: FC<StatCardProps> = ({
                   alignItems: 'center',
                   mt: 1,
                   color: (() => {
-                    if (isColored) return 'common.white';
+                    if (isColored) return variantTextColors[variant];
                     return trend.isPositive ? 'success.main' : 'error.main';
                   })(),
                 }}

@@ -20,6 +20,8 @@ export const Default: Story = { args: { variant: 'primary' } };
 
 export const Colored: Story = { args: { variant: 'secondary', colored: true } };
 
+export const ColoredWithDarkText: Story = { args: { variant: 'success', colored: true } };
+
 export const WithPositiveTrend: Story = {
   args: { trend: { value: 12, isPositive: true } },
 };
