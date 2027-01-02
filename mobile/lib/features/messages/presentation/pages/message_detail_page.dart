@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/models/message.dart';
+import '../../../../shared/models/verification.dart';
 import '../../../../shared/theme/typography.dart';
 import '../../../../shared/utils/formatters.dart';
 import '../../../../shared/utils/result.dart';
@@ -220,6 +221,9 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
       'approved' => l10n.approved,
       'rejected' => l10n.rejected,
       'confirmed' => l10n.confirmed,
+      'not_found' => VerificationResult.notFound.displayName,
+      'not_fixed' => VerificationResult.notFixed.displayName,
+      'cannot_verify' => VerificationResult.cannotVerify.displayName,
       'dismissed' => l10n.dismissed,
       _ => message.actionResult ?? l10n.actioned,
     };

@@ -525,11 +525,6 @@
     "description": "Reject button label"
   },
 
-  "confirm": "Confirm",
-  "@confirm": {
-    "description": "Confirm button label"
-  },
-
   "dismiss": "Dismiss",
   "@dismiss": {
     "description": "Dismiss button label"

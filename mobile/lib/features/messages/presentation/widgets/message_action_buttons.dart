@@ -70,10 +70,6 @@ class MessageActionButtons extends StatelessWidget {
         _ActionInfo('approve', l10n.approve, true),
         _ActionInfo('reject', l10n.reject, false),
       ],
-      'confirm_verify' => [
-        _ActionInfo('confirm', l10n.confirm, true),
-        _ActionInfo('cannot_verify', l10n.cannotVerify, false),
-      ],
       'acknowledge' => [_ActionInfo('dismiss', l10n.dismiss, true)],
       _ => [],
     };

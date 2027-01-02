@@ -88,7 +88,10 @@ abstract class Message with _$Message {
   }) = _Message;
 
   /// Whether this message has pending actions
-  bool get hasActions => actionType != null && status != MessageStatus.actioned;
+  bool get hasActions =>
+      actionType != null &&
+      status != MessageStatus.actioned &&
+      status != MessageStatus.dismissed;
 
   /// Whether this message is unread
   bool get isUnread => status == MessageStatus.unread;

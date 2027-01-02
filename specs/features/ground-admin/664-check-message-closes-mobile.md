@@ -3,7 +3,7 @@ issue: 664
 story: FIX664M
 title: "The app stops asking for a check that has its answer"
 platform: mobile
-status: pending
+status: completed
 depends_on: [663, FIX664B, 719]
 touches: [mobile/lib/features/verification, mobile/lib/features/messages, mobile/lib/shared/models]
 ui: false
@@ -14,8 +14,19 @@ design_artboards: []
 design_approved: false
 created_by: investigator
 created_at: "2026-12-26"
-files_changed: []
-tests_added: []
+files_changed:
+  - mobile/lib/shared/models/message.dart
+  - mobile/lib/features/verification/providers/verification_providers.dart
+  - mobile/lib/features/verification/providers/verification_providers.g.dart
+  - mobile/lib/features/messages/presentation/pages/message_detail_page.dart
+  - mobile/lib/features/messages/presentation/widgets/message_action_buttons.dart
+  - mobile/lib/l10n/app_en.arb
+  - mobile/lib/l10n/app_localizations.dart
+  - mobile/lib/l10n/app_localizations_en.dart
+tests_added:
+  - mobile/test/shared/models/message_test.dart
+  - mobile/test/features/messages/presentation/pages/message_detail_page_test.dart
+  - mobile/test/features/verification/providers/verification_providers_test.dart
 ---
 
 # #664 · The app stops asking for a check that has its answer (Mobile)

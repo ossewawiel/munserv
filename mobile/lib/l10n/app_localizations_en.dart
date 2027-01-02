@@ -328,9 +328,6 @@ class SEn extends S {
   String get reject => 'Reject';
 
   @override
-  String get confirm => 'Confirm';
-
-  @override
   String get dismiss => 'Dismiss';
 
   @override
