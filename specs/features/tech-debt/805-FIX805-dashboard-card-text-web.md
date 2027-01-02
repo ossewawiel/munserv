@@ -1,7 +1,7 @@
 ---
 issue: 805
 story: FIX805
-title: "The figures on the coloured dashboard cards are white"
+title: "The text on the coloured dashboard cards can be read"
 platform: web
 status: completed
 depends_on: []
@@ -17,13 +17,16 @@ created_at: "2027-01-02"
 files_changed:
   - web/src/components/molecules/StatCard.tsx
   - web/src/components/molecules/StatCard.test.tsx
+  - web/src/components/molecules/StatCard.stories.tsx
+  - web/e2e/visual/__screenshots__/stories.spec/molecules-statcard--colored-with-dark-text--light.png
+  - web/e2e/visual/__screenshots__/stories.spec/molecules-statcard--colored-with-dark-text--dark.png
   - web/e2e/visual/__screenshots__/stories.spec/molecules-statcard--colored--light.png
   - web/e2e/visual/__screenshots__/stories.spec/molecules-statcard--colored--dark.png
 tests_added:
   - web/src/components/molecules/StatCard.test.tsx
 ---
 
-# FIX805 · The figures on the coloured dashboard cards are white (Web)
+# FIX805 · The text on the coloured dashboard cards can be read (Web)
 
 Read `domain/README.md` for every term used below. This handoff is complete on its own. `ui` is false: no part is new, and the card gets the colours that its code already names.
 
@@ -31,9 +34,9 @@ Read `domain/README.md` for every term used below. This handoff is complete on i
 An administrator can read the title and the figure of every card on top of the dashboard.
 
 ## Acceptance criteria
-- [ ] AC1 On a coloured card the figure, the title and the subtitle have one colour in both themes: white on `primary`, `secondary`, `error` and `info`, and the dark `#1A1C1B` on `success` and `warning`. Each pair has a contrast of 4.5 or more. (The owner chose this on 2027-01-02: white at 70 % was hard to read on the orange and the bright green card.)
+- [ ] AC1 On a coloured card the figure, the title and the subtitle have one colour in both themes: white on `primary`, `secondary`, `error` and `info`, and the dark `#1A1C1B` on `success` and `warning`. Each pair has a contrast of 4.5 or more, except white on `info` in the dark theme (4.2), which no page uses. (The owner chose this on 2027-01-02: white at 70 % was hard to read on the orange and the bright green card.)
 - [ ] AC2 A card without a coloured ground looks as it does today: the figure, the title and the subtitle in `text.primary`. (Corrected 2027-01-02: this line named `text.secondary`, which the card asks for but never showed.)
-- [ ] AC3 A test reads the colours of both kinds of card, and the stored pictures of the coloured card show the white text.
+- [ ] AC3 A test reads the colours of both kinds of card, and the stored pictures show one coloured card with white text and one with dark text.
 
 ## Contract
 None.

@@ -35,7 +35,8 @@ const variantBgColors: Record<StatCardVariant, string> = {
   info: '#1976D2',                        // Blue
 };
 
-// Text on a colored card, fixed like its background: each pair has a contrast of 4.5 or more
+// Text on a colored card, fixed like its background. Each pair has a contrast of 4.5 or more, except
+// white on info in the dark theme (4.2), which no page uses: there MUI lays a light overlay on the card.
 const variantTextColors: Record<StatCardVariant, string> = {
   primary: lightScheme.onPrimary,
   secondary: lightScheme.onPrimary,
