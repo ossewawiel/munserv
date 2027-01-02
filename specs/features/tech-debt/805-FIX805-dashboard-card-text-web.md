@@ -53,7 +53,7 @@ Cause: `StatCard` gives `Typography` the values `common.white` and `rgba(255, 25
 ```bash
 cd web && pnpm lint && pnpm typecheck && pnpm test --run
 ```
-Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`) and end with a summary of changes. If you cannot finish, set `status: completed` and end your message with `BLOCKED: <reason>`.
+Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`) and end with a summary of changes. If you cannot finish, set `status: blocked` and end your message with `BLOCKED: <reason>`.
 
 ## Eyeball
 ```yaml
@@ -69,13 +69,14 @@ Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`
   expect: The title and the figure on all four cards are white and easy to read in both themes.
   covers: [AC1]
 - id: E2
-  title: The rest of the dashboard is the same
-  as: sector_admin
+  title: The plain cards are the same
+  as: pod_chief
   services: [db, backend, web]
   url: http://localhost:3000/
   steps:
-    - Log in as the sector administrator.
-    - Look at the two panels below the cards.
-  expect: The panels Issues by State and Issues by Type have dark text on a light ground, as before.
+    - Log in as the pod chief.
+    - Look at the second row of cards on the dashboard, the ones without a coloured ground.
+    - Switch to the dark theme and look again.
+  expect: These cards have dark text on a light card, and light text on a dark card in the dark theme.
   covers: [AC2]
 ```
