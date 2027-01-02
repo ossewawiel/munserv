@@ -28,7 +28,7 @@ tests_added:
 
 # FIX805 · The text on the coloured dashboard cards can be read (Web)
 
-Read `domain/README.md` for every term used below. This handoff is complete on its own. `ui` is false: no part is new, and the card gets the colours that its code already names.
+Read `domain/README.md` for every term used below. This handoff is complete on its own. `ui` is false: no part is new, and only the text colour of a coloured card changes, as AC1 says.
 
 ## Outcome
 An administrator can read the title and the figure of every card on top of the dashboard.
@@ -45,7 +45,7 @@ None.
 Cause: `StatCard` gives `Typography` the values `common.white` and `rgba(255, 255, 255, 0.7)` in the prop `color`. On the running portal they have no effect, and the text inherits `rgb(26, 28, 27)`. The same kind of value inside `sx` does work, as the other uses of `common.white` in `web/src` show.
 1. `web/src/components/molecules/StatCard.test.tsx` (new): render a coloured card and a plain one, each with a title, a value and a subtitle, inside the app's theme. Read the colour of each text with `getComputedStyle`. See the coloured case fail first.
 2. `web/src/components/molecules/StatCard.tsx`: move `color` of the three `Typography` elements (title, value, subtitle) into their `sx`, with the colour of AC1 for the variant. The trend takes the same colour. Add the story `ColoredWithDarkText` for the picture test.
-3. Push. The picture test fails on `molecules-statcard--colored--light.png` and `--dark.png`, because they hold the dark text. Copy the new ones from that run with `python3 scripts/visual-baselines-from-ci.py --run <run-id> --apply`. Never make them on this machine. When any other picture changes, AC2 is broken: stop and say which.
+3. Push. The picture test needs new pictures of the stories `Colored` and `ColoredWithDarkText`, light and dark. Copy them from that run with `python3 scripts/visual-baselines-from-ci.py --run <run-id> --apply`. Never make them on this machine. When any other picture changes, AC2 is broken: stop and say which.
 
 ## Do not
 - Do not change a ground colour, a size or the theme. The look Signpost replaces this card later (#618 and after).
