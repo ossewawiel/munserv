@@ -42,5 +42,6 @@ Reviews stop after three rounds: the guard never releases a PR with three `REQUE
 
 ## 4. After the merge, in the same turn
 1. `git fetch origin && git switch master && git pull --ff-only`, then `git branch -d <branch>`. A session that starts on a stale branch works from old code.
-2. Update the plan (`operation-plan` skill): the step, its exits and the `panel/now` lists.
-3. End the message with the two lines, for example `CI: green, merged` and `Plan: S42 running - waits on your phone check`. The other forms are `Plan: S42 done`, `Plan: S42 blocked - <reason>` and `Plan: no step`.
+2. The handoff has `ui: true` or `user_facing: true`? Run its checks: `try-a-change` skill.
+3. Update the plan (`operation-plan` skill): the step, its exits and the `panel/now` lists.
+4. End the message with the two lines, for example `CI: green, merged` and `Plan: S42 running - waits on your look at the pictures`. The other forms are `Plan: S42 done`, `Plan: S42 blocked - <reason>` and `Plan: no step`.

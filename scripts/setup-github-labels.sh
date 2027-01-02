@@ -95,6 +95,7 @@ create_label "source:eyeball" "FBCA04" "Filed from a manual eyeball session"
 # ============================================
 create_label "eyeball:pass" "0E8A16" "Eyeball: every check passed"
 create_label "eyeball:fail" "D73A4A" "Eyeball: at least one check failed"
+create_label "eyeball:claude" "1D76DB" "Claude ran the checks on a running system; no person did"
 
 echo ""
 echo "Label setup complete!"

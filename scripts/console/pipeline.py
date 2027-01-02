@@ -48,7 +48,7 @@ def classify_pr(labels: set[str], comments: list[dict]) -> str:
     github.pr_verdict_sources), as `{"body": str}`, in the order they were actually posted --
     oldest first -- since only the *latest* verdict counts: an implementer can push a fix and get
     re-reviewed, and a bot's lint comment can land after the review without being one."""
-    if "eyeball:pass" in labels:
+    if labels & {"eyeball:pass", "eyeball:claude"}:
         return "ready_to_merge"
 
     verdicts = [c for c in comments if _verdict(c.get("body", ""))]
