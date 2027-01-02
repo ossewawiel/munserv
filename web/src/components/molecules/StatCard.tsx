@@ -57,10 +57,11 @@ export const StatCard: FC<StatCardProps> = ({
 }) => {
   const theme = useTheme();
   const isColored = colored;
-  const textColor = isColored ? 'common.white' : 'text.primary';
-  const secondaryTextColor = isColored
-    ? alpha(theme.palette.common.white, 0.7)
-    : 'text.secondary';
+  // A plain card sets no colour: its text inherits the card's text colour.
+  const textColorSx = isColored ? { color: 'common.white' } : {};
+  const secondaryTextColorSx = isColored
+    ? { color: alpha(theme.palette.common.white, 0.7) }
+    : {};
 
   return (
     <Card
@@ -78,7 +79,8 @@ export const StatCard: FC<StatCardProps> = ({
       <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Box>
-            <Typography variant="body2" color={secondaryTextColor} sx={{
+            <Typography variant="body2" sx={{
+              ...secondaryTextColorSx,
               fontWeight: 500
             }}>
               {title}
@@ -86,15 +88,15 @@ export const StatCard: FC<StatCardProps> = ({
             <Typography
               variant="h4"
               component="p"
-              color={textColor}
               sx={{
+                ...textColorSx,
                 fontWeight: 700,
                 mt: 1
               }}>
               {value}
             </Typography>
             {subtitle && (
-              <Typography variant="body2" color={secondaryTextColor} sx={{ mt: 0.5 }}>
+              <Typography variant="body2" sx={{ ...secondaryTextColorSx, mt: 0.5 }}>
                 {subtitle}
               </Typography>
             )}
