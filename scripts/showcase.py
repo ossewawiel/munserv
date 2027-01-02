@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start and stop the whole showcase with one command, without systemd. Made for the owner's PC (WSL).
+"""Start and stop the whole showcase with one command, without systemd. Works on Linux and in WSL.
 
 `start` keeps this terminal: it runs the factory console, the showcase's containers, its backend and
 its site, builds what is not built yet, prints the links, and waits. Ctrl-C there, or `stop` from

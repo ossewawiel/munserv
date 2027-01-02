@@ -21,24 +21,22 @@ Git ignores both names. The backend works without the key and the app builds wit
 Does Google refuse to make the key? Then the project sits in an organisation that forbids keys, which is the default for organisations made since May 2024. Make the project again with a personal account that belongs to no organisation.
 
 ## 2. Put both files in their place
-Both files are in the Downloads folder of Windows. In Ubuntu:
+Both files are in your Downloads folder. In a terminal:
 ```bash
 {
 # a folder that only you can open
 install -d -m 700 ~/.config/munserv
-# where Windows keeps your downloads
-W="$(/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command '(New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path' | tr -d '\r')"
 # the key, readable only for you, and out of Downloads; then the app's file, in the showcase's checkout
-if [ -n "$W" ] && cd "$(wslpath "$W")"; then
+if cd "$(xdg-user-dir DOWNLOAD)"; then
   install -m 600 ./*firebase-adminsdk*.json ~/.config/munserv/firebase-service-account.json && rm ./*firebase-adminsdk*.json
-  mv ./google-services.json ~/munserv/mobile/android/app/
+  mv ./google-services.json ~/Work/munserv-showcase/mobile/android/app/
   cd ~
 else echo "Downloads folder not found"; fi
 }
 ```
 
 ## 3. Check it
-Stop the showcase and start it with `--update` (`demo-vpn.md`, part 2). In its log, `~/munserv-console/.console/logs/demo-backend.log`, look for `Push is on`. Then install the app again: a build from before has no Firebase in it. The line and the app's part arrive with #502 and #509; before those, nothing reads the files.
+Stop the showcase and start it with `--update` (`demo-vpn.md`, part 2). In its log, `~/Work/munserv-console/.console/logs/demo-backend.log`, look for `Push is on`. Then install the app again: a build from before has no Firebase in it. The line and the app's part arrive with #502 and #509; before those, nothing reads the files.
 
 Is it off? `ls -l ~/.config/munserv` shows whether the key has its right name.
 
