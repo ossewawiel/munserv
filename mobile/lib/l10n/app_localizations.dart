@@ -693,12 +693,6 @@ abstract class S {
   /// **'Reject'**
   String get reject;
 
-  /// Confirm button label
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get confirm;
-
   /// Dismiss button label
   ///
   /// In en, this message translates to:

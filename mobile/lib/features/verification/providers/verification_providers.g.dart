@@ -146,7 +146,7 @@ final class VerificationSubmitNotifierProvider
 }
 
 String _$verificationSubmitNotifierHash() =>
-    r'26d72560632e5257ba86cb562830ba2ad2bcf12e';
+    r'04222d425a8b3b885ebe57f675a4ae608d63e21f';
 
 /// Manages verification submission
 
