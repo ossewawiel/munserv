@@ -3,7 +3,7 @@ issue: 805
 story: FIX805
 title: "The figures on the coloured dashboard cards are white"
 platform: web
-status: pending
+status: blocked
 depends_on: []
 touches: [web/src/components/molecules, web/e2e/visual/__screenshots__]
 ui: false
@@ -14,8 +14,13 @@ design_canvas: ""
 design_artboards: []
 design_approved: false
 created_at: "2027-01-02"
-files_changed: []
-tests_added: []
+files_changed:
+  - web/src/components/molecules/StatCard.tsx
+  - web/src/components/molecules/StatCard.test.tsx
+  - web/e2e/visual/__screenshots__/stories.spec/molecules-statcard--colored--light.png
+  - web/e2e/visual/__screenshots__/stories.spec/molecules-statcard--colored--dark.png
+tests_added:
+  - web/src/components/molecules/StatCard.test.tsx
 ---
 
 # FIX805 · The figures on the coloured dashboard cards are white (Web)
