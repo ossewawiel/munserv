@@ -110,7 +110,7 @@ Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashb
 
 ### Factory tick (unattended runs)
 
-`scripts/factory-tick.sh` builds up to two ready stories without anybody at the keyboard. **The owner decides when it runs** (since 2026-12-27): nothing starts it by itself, on Windows or on Linux, until the owner asks for the schedule. **One machine runs it at a time**: two would build the same story and each spend the day's budget. Today that is the Windows PC, in WSL. It is due to move to the owner's Linux PC; see "Moving the factory" below. Each tick:
+`scripts/factory-tick.sh` builds up to two ready stories without anybody at the keyboard. **The owner decides when it runs** (since 2026-12-27): nothing starts it by itself, on Windows or on Linux, until the owner asks for the schedule. **One machine runs it at a time**: two would build the same story and each spend the day's budget. Since 2027-01-01 that is the owner's Linux PC; "Moving the factory" below has the steps for another move. Each tick:
 
 1. Exits if another tick holds the lock. Then it applies your switches (below) and exits if `~/.config/munserv-factory/pause` exists.
 2. Fast-forwards `master` in `REPO_DIR`. It stops on another branch, uncommitted tracked changes or a failed fast-forward.
@@ -136,7 +136,26 @@ The next tick applies open switches, oldest first, then answers and closes each 
 
 All settings live in `~/.config/munserv-factory/tick.env`. The template is `infrastructure/systemd/tick.env.example`. Each machine needs its own copy of that file and something that starts the tick.
 
-**On the Windows PC.** The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm, Flutter and the GitHub CLI (the one of Ubuntu 24.04 is too old for `gh pr edit`), and names the Android SDK and the JDK.
+**On Linux, where the factory runs.** Its checkout is a folder that only the factory uses, with a `mise.local.toml` of its own, which git ignores.
+
+```bash
+# Install: writes tick.env once (never overwrites it) and installs both units, with the timer switched off
+scripts/install-factory-tick.sh
+# Run one tick now, and keep the machine awake until it ends
+systemd-inhibit --what=sleep:idle --who=munserv --why="Factory run" systemctl --user start munserv-factory.service
+# Follow a tick's output
+journalctl --user -u munserv-factory -f
+# Only when the owner wants a schedule: start it on the hours of tick.env
+scripts/install-factory-tick.sh --on-schedule
+# Keep a run or the timer alive after you log out
+loginctl enable-linger "$USER"
+# Switch the schedule off again
+scripts/install-factory-tick.sh
+```
+
+The run itself does not keep the machine awake; `systemd-inhibit` in the command above does, also when the schedule is off. A run on the schedule has no such guard: switch the machine's sleep off first. A run that is cut short by sleep goes on when the machine wakes.
+
+**In WSL, on Windows.** No factory runs there since 2027-01-01; this is for a later move. The checkout of the factory is `~/munserv-factory` in WSL (Ubuntu), apart from any folder you work in. Run these there; `mise.local.toml` in it, which git ignores, pins Node, pnpm, Flutter and the GitHub CLI (the one of Ubuntu 24.04 is too old for `gh pr edit`), and names the Android SDK and the JDK.
 
 ```bash
 # Install: writes tick.env once, and registers the Windows task switched off
@@ -157,25 +176,6 @@ powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\munserv-factory\fact
 ```
 
 Nothing wakes the PC from sleep, also not the schedule. A run needs you logged in, also behind a locked screen, and Docker Desktop running: without Docker the tick waits 3 minutes, then stops and says so in the Factory log issue. A tick that runs longer than 345 minutes is ended. In PowerShell, `Get-ScheduledTaskInfo 'MunServ factory tick'` shows the last and the next run (its result is always 0; the exit code of each run is in `%LOCALAPPDATA%\munserv-factory\starts.log`), and `Disable-ScheduledTask 'MunServ factory tick'` stops it.
-
-**On Linux:**
-
-```bash
-# Install: writes tick.env once (never overwrites it) and installs both units, with the timer switched off
-scripts/install-factory-tick.sh
-# Run one tick now
-systemctl --user start --no-block munserv-factory.service
-# Follow a tick's output
-journalctl --user -u munserv-factory -f
-# Only when the owner wants a schedule: start it on the hours of tick.env
-scripts/install-factory-tick.sh --on-schedule
-# Keep a run or the timer alive after you log out
-loginctl enable-linger "$USER"
-# Switch the schedule off again
-scripts/install-factory-tick.sh
-```
-
-Nothing keeps a Linux machine awake during a run yet: switch its sleep off first. A run that is cut short by sleep goes on when the machine wakes.
 
 **Moving the factory** to another machine, in this order, when no tick runs:
 
