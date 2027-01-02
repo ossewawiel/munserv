@@ -8,7 +8,7 @@ Rules for the `## Eyeball` block of a handoff. Read this when you write or corre
 
 Rules for every check: `url` is the complete address a tester can paste into a browser (scheme, host, port, path, and for Swagger the deep link `http://localhost:8080/swagger-ui/index.html#/<Tag>/<operationId>`). Steps that go through Swagger name the deep link of each operation, the exact request body, and say where the token goes (Authorize button). Never write a bare path like `/api/v1/pod/logo`. The tester reaches the laptop through a terminal only (root `CLAUDE.md`, "When a person must act"); the console rewrites `localhost` in `url` to the LAN host, so browser links stay as they are. A step that needs the laptop itself (a mail in Mailpit, a log line, a database row) is an exact command to paste into that terminal, never "open http://localhost:8026" or a desktop app.
 
-Manual acceptance checks a human runs before merge, from the console's Eyeball section or the TUI's Eyeball screen (`./tui.sh`, then `y`). The planner writes 2 to
+Acceptance checks that a Claude session runs after the merge on a throwaway copy (`try-a-change` skill). A person can run the same block from the console's Eyeball section or the TUI's Eyeball screen (`./tui.sh`, then `y`), so it stays in plain words. The planner writes 2 to
 6 checks that together cover every acceptance criterion above. Each check names the criteria it
 proves in `covers` (`[AC1, AC3]`, numbered in the order above). A criterion no person can see
 (lint, tests, a gate passing) goes in the front matter's `eyeball_exempt: [AC6]` instead.

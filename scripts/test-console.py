@@ -635,6 +635,9 @@ class ClassifyPrTests(unittest.TestCase):
     def test_eyeball_pass_label_wins_outright(self):
         self.assertEqual(classify_pr({"eyeball:pass", "status:review"}, []), "ready_to_merge")
 
+    def test_checks_that_claude_ran_wait_for_nobody(self):
+        self.assertEqual(classify_pr({"eyeball:claude"}, [{"body": "**APPROVE**"}]), "ready_to_merge")
+
     def test_status_review_label_alone_is_in_review(self):
         self.assertEqual(classify_pr({"status:review"}, []), "in_review")
 
@@ -1660,7 +1663,8 @@ class BuildCandidatesTests(unittest.TestCase):
         self.assertEqual([k["id"] for k in c["checks"]], ["E1"])
 
     def test_merged_pr_with_eyeball_label_is_not_listed(self):
-        self.assertEqual(self._build([], [self._merged(201, 55, ("eyeball:pass",))]), [])
+        for label in ("eyeball:pass", "eyeball:claude"):
+            self.assertEqual(self._build([], [self._merged(201, 55, (label,))]), [])
 
     def test_merged_pr_without_flag_is_not_listed(self):
         self.assertEqual(self._build([], [self._merged(202, 56)]), [])

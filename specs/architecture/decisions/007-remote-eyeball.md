@@ -13,6 +13,7 @@ Eyeball needs the services of a PR running on the developer laptop, but the test
 - `POST /api/eyeball/ensure` (`scripts/eyeball-up.sh <pr>`) checks a PR out, prepares it and restarts a service only when its process exited, the checkout HEAD moved since it started, or it is unhealthy. It prints the links, accounts and the one firewall command.
 - The console runs as a systemd user unit (`infrastructure/systemd/munserv-console.service`, installed without sudo).
 - **Changed 2027-01-01:** `scripts/eyeball-up.sh` no longer needs that unit. It starts the console for one check in a unit of its own (`systemd-run`, `munserv-eyeball`), and the console and what it started end after the submit or after `remote.close_after_hours`. The owner allowed the open ports only while a check waits; a unit of its own is needed because systemd ends everything a factory run started when the run ends.
+- **Changed 2027-01-02:** the owner no longer runs the checks. A Claude session runs them after the merge on a throwaway copy (`scripts/try-copy.sh`, label `eyeball:claude`), and the owner judges screenshots of pages and the app. The remote eyeball stays for a person who wants to click through a PR; the factory no longer opens it.
 
 ## Consequences
 ✅ An agent runs one command after approval; the tester opens the printed links from any machine on the subnet.

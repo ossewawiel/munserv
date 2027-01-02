@@ -103,7 +103,7 @@ The path of one story:
 2. An implementer builds the handoff on a branch and cannot finish while its platform gate is red.
 3. Pushing the branch opens a PR (`auto-pr.yml`) and arms auto-merge.
 4. CI runs. The reviewer checks the PR against the handoff, and no app code merges without its approval.
-5. UI and user-facing stories wait for an eyeball pass: a person runs the handoff's Eyeball block against the PR (`scripts/eyeball-up.sh <pr>` prints the links).
+5. After the merge, a Claude session on the PC runs the handoff's Eyeball block on a throwaway copy of the system (`scripts/try-copy.sh`). A server change ends there, with the label `eyeball:claude`. For a page or the app, the owner judges the screenshots. `scripts/eyeball-up.sh <pr>` still opens a PR for a person who wants to click through it.
 6. GitHub squash-merges when `CI status`, `CI edit guard`, `Infra review guard` and `Baseline guard` are green. A PR that changes CI files holds until the owner reads the diff and runs `gh pr edit <n> --add-label ci-edit-approved`. A PR that changes `backend/`, `web/`, `mobile/`, the proof of an exit or the factory's own machinery holds until the `reviewer` agent approves the change. The syncer updates specs and labels.
 
 Progress is public on the [dashboard](https://ossewawiel.github.io/munserv/dashboard/) and the [project board](https://github.com/users/ossewawiel/projects/5). The design catalogues are on [Pages](https://ossewawiel.github.io/munserv/): [Storybook](https://ossewawiel.github.io/munserv/storybook/) for web, [Widgetbook](https://ossewawiel.github.io/munserv/widgetbook/) for mobile.
