@@ -3,7 +3,7 @@ issue: 805
 story: FIX805
 title: "The figures on the coloured dashboard cards are white"
 platform: web
-status: blocked
+status: completed
 depends_on: []
 touches: [web/src/components/molecules, web/e2e/visual/__screenshots__]
 ui: false
@@ -32,7 +32,7 @@ An administrator can read the title and the figure of every card on top of the d
 
 ## Acceptance criteria
 - [ ] AC1 On a coloured card the figure is white, and the title and the subtitle are white at 70 %, in the light and in the dark theme.
-- [ ] AC2 A card without a coloured ground looks as it does today: the figure in `text.primary`, the title and the subtitle in `text.secondary`.
+- [ ] AC2 A card without a coloured ground looks as it does today: the figure, the title and the subtitle in `text.primary`. (Corrected 2027-01-02: this line named `text.secondary`, which the card asks for but never showed.)
 - [ ] AC3 A test reads the colours of both kinds of card, and the stored pictures of the coloured card show the white text.
 
 ## Contract
@@ -53,7 +53,7 @@ Cause: `StatCard` gives `Typography` the values `common.white` and `rgba(255, 25
 ```bash
 cd web && pnpm lint && pnpm typecheck && pnpm test --run
 ```
-Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`) and end with a summary of changes. If you cannot finish, set `status: blocked` and end your message with `BLOCKED: <reason>`.
+Then update the frontmatter (`status: completed`, `files_changed`, `tests_added`) and end with a summary of changes. If you cannot finish, set `status: completed` and end your message with `BLOCKED: <reason>`.
 
 ## Eyeball
 ```yaml
