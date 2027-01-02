@@ -119,6 +119,23 @@ interface MessageRepository : JpaRepository<MessageEntity, UUID> {
     ): Long
 
     /**
+     * Find the unread and read messages about one verification of an issue.
+     */
+    @Query(
+        value = """
+        SELECT * FROM messages m
+        WHERE m.related_entity_id = :issueId AND m.related_entity_type = 'issue'
+        AND m.metadata->>'verificationId' = CAST(:verificationId AS text)
+        AND m.status IN ('unread', 'read')
+        """,
+        nativeQuery = true,
+    )
+    fun findOpenByVerification(
+        issueId: UUID,
+        verificationId: UUID,
+    ): List<MessageEntity>
+
+    /**
      * Find messages related to a specific entity (e.g., issue, application).
      */
     fun findByRelatedEntityIdAndRelatedEntityType(

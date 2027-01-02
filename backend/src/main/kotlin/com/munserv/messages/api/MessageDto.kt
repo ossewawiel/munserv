@@ -106,7 +106,7 @@ data class MessageActionRequest(
     @field:Schema(
         description = "Action to perform",
         example = "accept",
-        allowableValues = ["accept", "decline", "approve", "reject", "confirm", "cannot_verify", "dismiss", "acknowledge"],
+        allowableValues = ["accept", "decline", "approve", "reject", "dismiss", "acknowledge"],
     )
     val action: String,
     @field:Schema(description = "Optional note for the action")

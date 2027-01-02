@@ -20,6 +20,8 @@ class DefaultIssueVerificationRepository(
 ) : IssueVerificationRepository {
     override fun findById(id: IssueVerificationId): IssueVerification? = jpa.findByIdOrNull(id.value)?.toDomain()
 
+    override fun findByIdForUpdate(id: IssueVerificationId): IssueVerification? = jpa.findByIdForUpdate(id.value)?.toDomain()
+
     override fun findByIssueId(issueId: IssueId): List<IssueVerification> = jpa.findByIssueId(issueId.value).map { it.toDomain() }
 
     override fun findByIssueIdAndStatus(

@@ -16,6 +16,9 @@ import com.munserv.verification.domain.VerificationType
 interface IssueVerificationRepository {
     fun findById(id: IssueVerificationId): IssueVerification?
 
+    /** Locks the row until the transaction ends. */
+    fun findByIdForUpdate(id: IssueVerificationId): IssueVerification?
+
     fun findByIssueId(issueId: IssueId): List<IssueVerification>
 
     fun findByIssueIdAndStatus(

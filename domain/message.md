@@ -54,6 +54,7 @@ Push is a way to deliver a message that is already stored. It is not a second ki
 - `ground_admin_application` and `ground_admin_stepdown_request` go to every admin of the member's sector (`sector_admin` and `sector_chief`), never to members.
 - Approving or rejecting a `ground_admin_application` decides the application, with the rejection note as the reason. Only an admin can answer a `ground_admin_application` or a `ground_admin_stepdown_request`.
 - An **action message** waits for an answer or an acknowledgement: it has an action type, and that is not `view`. The [dashboard](dashboard.md) counts the unread ones.
+- A `verify_new_issue` or `verify_fix` message is answered by answering its [verification](verification.md), never on the message. The message of the ground admin who answered becomes `actioned` with the outcome. The other messages about that verification become `dismissed`, and so do all of them when it expires.
 - A merge sends no message by itself.
 - A message that names a member points to that member: as recipient, sender or related entity, or with the member's id in its metadata. [Erasure](personal-data.md) and the rejection of a registration delete every message that points to the member.
 - `admin_welcome` is created with every new administrator, on both routes that create one, and carries the initial tasks in `metadata.tasks`. Until story B74 only `POST /pod/administrators` creates it.
